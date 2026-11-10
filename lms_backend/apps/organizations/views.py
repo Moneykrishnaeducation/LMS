@@ -1,0 +1,28 @@
+from rest_framework import viewsets, permissions
+from .models import *
+from .serializers import *
+
+import inspect
+import sys
+from . import models
+
+# Dynamically export ModelViewSets for all models in the app
+__all__ = []
+
+for name, obj in inspect.getmembers(models, inspect.isclass):
+    if issubclass(obj, models.models.Model) and not obj._meta.abstract:
+        viewset_name = f"{name}ViewSet"
+        serializer_name = f"{name}Serializer"
+        ser_cls = getattr(sys.modules['apps.organizations.serializers'], serializer_name, None)
+        
+        viewset_cls = type(
+            viewset_name,
+            (viewsets.ModelViewSet,),
+            {
+                'queryset': obj.objects.all(),
+                'serializer_class': ser_cls,
+                'permission_classes': [permissions.IsAuthenticatedOrReadOnly],
+            }
+        )
+        setattr(sys.modules[__name__], viewset_name, viewset_cls)
+        __all__.append(viewset_name)
