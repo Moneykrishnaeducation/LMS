@@ -9,7 +9,7 @@ interface AuthContextType {
   token: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (email: string, password?: string) => Promise<void>;
+  login: (email: string, password?: string) => Promise<User>;
   register: (data: { email: string; username: string; first_name: string; last_name: string; password?: string; role?: string }) => Promise<void>;
   logout: () => void;
   switchRole: (newRole: RoleType) => void;
@@ -47,7 +47,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsLoading(false);
   }, []);
 
-  const login = async (email: string, password?: string) => {
+  const login = async (email: string, password?: string): Promise<User> => {
     setIsLoading(true);
     try {
       const res = await api.login(email, password);
@@ -57,6 +57,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       localStorage.setItem('zenler_access_token', res.access);
       localStorage.setItem('zenler_user', JSON.stringify(res.user));
       localStorage.setItem('zenler_role', res.user.role);
+      return res.user;
     } finally {
       setIsLoading(false);
     }

@@ -6,8 +6,8 @@ import { useAuth } from '../../context/AuthContext';
 export const Login: React.FC = () => {
   const navigate = useNavigate();
   const { login } = useAuth();
-  const [email, setEmail] = useState('student@zenler.io');
-  const [password, setPassword] = useState('password123');
+  const [email, setEmail] = useState('admin@lmsplatform.com');
+  const [password, setPassword] = useState('AdminPassword123!');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -16,11 +16,12 @@ export const Login: React.FC = () => {
     setLoading(true);
     setError('');
     try {
-      await login(email, password);
-      if (email.includes('admin')) {
+      const loggedUser = await login(email, password);
+      const role = loggedUser?.role || (email.includes('admin') ? 'admin' : email.includes('instructor') ? 'instructor' : 'student');
+      if (role === 'admin') {
         navigate('/admin/dashboard');
-      } else if (email.includes('instructor')) {
-        navigate('/instructor/dashboard');
+      } else if (role === 'instructor' || role === 'staff') {
+        navigate('/staff/dashboard');
       } else {
         navigate('/student/dashboard');
       }
@@ -31,9 +32,9 @@ export const Login: React.FC = () => {
     }
   };
 
-  const handleQuickDemoLogin = (demoEmail: string) => {
-    setEmail(demoEmail);
-    setPassword('password123');
+  const handleQuickFill = (fillEmail: string, fillPassword: string) => {
+    setEmail(fillEmail);
+    setPassword(fillPassword);
   };
 
   return (
@@ -53,33 +54,33 @@ export const Login: React.FC = () => {
           </p>
         </div>
 
-        {/* Quick Demo Fill Buttons */}
+        {/* Quick Backend Fill Buttons */}
         <div className="p-4 rounded-2xl bg-indigo-50/80 border border-indigo-100 space-y-2">
           <div className="flex items-center gap-1.5 text-[11px] font-bold text-indigo-900">
             <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-            <span>1-Click Test Accounts (Demo Mode)</span>
+            <span>1-Click Seeded Backend Accounts</span>
           </div>
           <div className="grid grid-cols-3 gap-2">
             <button
               type="button"
-              onClick={() => handleQuickDemoLogin('student@zenler.io')}
+              onClick={() => handleQuickFill('student@lmsplatform.com', 'StudentPassword123!')}
               className="py-1.5 px-2 bg-white rounded-lg text-[11px] font-bold text-slate-700 hover:text-indigo-600 border border-slate-200 shadow-2xs transition-colors"
             >
               Student
             </button>
             <button
               type="button"
-              onClick={() => handleQuickDemoLogin('instructor@zenler.io')}
+              onClick={() => handleQuickFill('instructor@lmsplatform.com', 'InstructorPassword123!')}
               className="py-1.5 px-2 bg-white rounded-lg text-[11px] font-bold text-slate-700 hover:text-indigo-600 border border-slate-200 shadow-2xs transition-colors"
             >
               Instructor
             </button>
             <button
               type="button"
-              onClick={() => handleQuickDemoLogin('admin@zenler.io')}
-              className="py-1.5 px-2 bg-white rounded-lg text-[11px] font-bold text-slate-700 hover:text-indigo-600 border border-slate-200 shadow-2xs transition-colors"
+              onClick={() => handleQuickFill('admin@lmsplatform.com', 'AdminPassword123!')}
+              className="py-1.5 px-2 bg-white rounded-lg text-[11px] font-bold text-indigo-600 border border-indigo-200 shadow-2xs transition-colors ring-1 ring-indigo-500/20"
             >
-              Admin
+              Super Admin
             </button>
           </div>
         </div>

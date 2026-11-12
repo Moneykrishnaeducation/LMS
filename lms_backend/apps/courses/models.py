@@ -66,6 +66,7 @@ class Course(models.Model):
         db_table = 'courses'
         verbose_name = 'Course'
         verbose_name_plural = 'Courses'
+        ordering = ['-created_at']
         indexes = [
             models.Index(fields=['status'], name='idx_courses_status'),
             models.Index(fields=['category'], name='idx_courses_category'),

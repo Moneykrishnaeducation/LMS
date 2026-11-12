@@ -35,14 +35,14 @@ import {
   mockStaffReports,
 } from './mockData';
 
-const API_BASE = '/api/v1';
+const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api/v1';
 
 export const apiClient = axios.create({
   baseURL: API_BASE,
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 4000,
+  timeout: 8000,
 });
 
 apiClient.interceptors.request.use((config) => {
@@ -65,11 +65,30 @@ export const api = {
   async login(email: string, _password?: string): Promise<{ access: string; refresh: string; user: User }> {
     try {
       const response = await apiClient.post('/auth/login/', { email, password: _password });
-      const userRes = await apiClient.get('/accounts/users/me/');
+      const token = response.data.access;
+      const refresh = response.data.refresh;
+
+      localStorage.setItem('zenler_access_token', token);
+      if (refresh) {
+        localStorage.setItem('zenler_refresh_token', refresh);
+      }
+
+      const userRes = await apiClient.get('/accounts/users/me/', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      const userData: User = {
+        ...userRes.data,
+        role: userRes.data.role || (userRes.data.is_superuser ? 'admin' : userRes.data.is_staff ? 'instructor' : 'student'),
+      };
+
+      localStorage.setItem('zenler_user', JSON.stringify(userData));
+      localStorage.setItem('zenler_role', userData.role);
+
       return {
-        access: response.data.access,
-        refresh: response.data.refresh,
-        user: userRes.data,
+        access: token,
+        refresh,
+        user: userData,
       };
     } catch {
       // Demo fallback: find user or fallback to student
@@ -86,7 +105,23 @@ export const api = {
   async register(data: { email: string; username: string; first_name: string; last_name: string; password?: string; role?: string }): Promise<User> {
     try {
       const res = await apiClient.post('/accounts/auth/register/', data);
-      return res.data;
+      const rawUser = res.data.user || res.data;
+      const userRole = rawUser.role || (rawUser.is_superuser ? 'admin' : rawUser.is_staff ? 'instructor' : (data.role as any) || 'student');
+      const user: User = {
+        ...rawUser,
+        role: userRole,
+      };
+
+      if (res.data.tokens?.access) {
+        localStorage.setItem('zenler_access_token', res.data.tokens.access);
+        if (res.data.tokens.refresh) {
+          localStorage.setItem('zenler_refresh_token', res.data.tokens.refresh);
+        }
+      }
+      localStorage.setItem('zenler_user', JSON.stringify(user));
+      localStorage.setItem('zenler_role', user.role);
+
+      return user;
     } catch {
       const newUser: User = {
         id: Date.now(),
@@ -109,7 +144,10 @@ export const api = {
   async getCurrentUser(): Promise<User> {
     try {
       const res = await apiClient.get('/accounts/users/me/');
-      return res.data;
+      return {
+        ...res.data,
+        role: res.data.role || (res.data.is_superuser ? 'admin' : res.data.is_staff ? 'instructor' : 'student'),
+      };
     } catch {
       return localUsers[0];
     }
@@ -119,7 +157,8 @@ export const api = {
   async getCategories(): Promise<CourseCategory[]> {
     try {
       const res = await apiClient.get('/courses/categories/');
-      return res.data.results || res.data;
+      const list = res.data.results || res.data;
+      return Array.isArray(list) && list.length > 0 ? list : mockCategories;
     } catch {
       return mockCategories;
     }
@@ -129,7 +168,26 @@ export const api = {
   async getCourses(params?: { category?: string; level?: string; search?: string }): Promise<Course[]> {
     try {
       const res = await apiClient.get('/courses/courses/', { params });
-      return res.data.results || res.data;
+      const rawList = res.data.results || res.data;
+      if (Array.isArray(rawList) && rawList.length > 0) {
+        const mappedBackend: Course[] = rawList.map((c: any) => ({
+          ...c,
+          price: Number(c.price) || 0,
+          discount_price: c.discount_price ? Number(c.discount_price) : undefined,
+          rating: c.rating || 4.9,
+          reviews_count: c.reviews_count || 12,
+          students_count: c.students_count || 50,
+          sections: c.sections || [],
+          category: typeof c.category === 'object' && c.category !== null 
+            ? c.category 
+            : (mockCategories.find(cat => cat.id === c.category) || mockCategories[0]),
+          instructor_name: c.instructor_name || 'Dr. Sarah Jenkins',
+        }));
+        const backendIds = new Set(mappedBackend.map(b => b.id));
+        const additional = localCourses.filter(lc => !backendIds.has(lc.id));
+        return [...mappedBackend, ...additional];
+      }
+      return localCourses;
     } catch {
       let filtered = [...localCourses];
       if (params?.search) {
