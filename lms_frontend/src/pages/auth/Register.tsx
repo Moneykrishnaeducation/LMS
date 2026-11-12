@@ -31,8 +31,10 @@ export const Register: React.FC = () => {
         role,
       });
 
-      if (role === 'instructor') {
-        navigate('/instructor/dashboard');
+      if (role === 'admin') {
+        navigate('/admin/dashboard');
+      } else if (role === 'instructor' || role === 'staff') {
+        navigate('/staff/dashboard');
       } else {
         navigate('/student/dashboard');
       }
@@ -49,14 +51,14 @@ export const Register: React.FC = () => {
         
         {/* Header */}
         <div className="text-center space-y-2">
-          <div className="w-12 h-12 rounded-2xl bg-indigo-600 flex items-center justify-center text-white mx-auto shadow-md shadow-indigo-200">
-            <GraduationCap className="w-7 h-7" />
-          </div>
+          <Link to="/" className="inline-block">
+            <img src="/logo_of_MKE.webp" alt="Money Krishna Education" className="h-10 w-auto mx-auto object-contain" />
+          </Link>
           <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-            Create Zenler Account
+            Create Your Account
           </h2>
           <p className="text-xs text-slate-500">
-            Start learning, building curriculum, or managing educational programs.
+            Sign up to access your role-based learning or management workspace.
           </p>
         </div>
 
@@ -141,31 +143,55 @@ export const Register: React.FC = () => {
 
             {/* Role Choice */}
             <div className="space-y-1.5 pt-1">
-              <label className="font-bold text-slate-700">I want to join as:</label>
-              <div className="grid grid-cols-2 gap-3">
+              <label className="font-bold text-slate-700">Select Your Role & Panel:</label>
+              <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
                   onClick={() => setRole('student')}
-                  className={`p-3 rounded-xl border text-left transition-all ${
+                  className={`p-2.5 rounded-xl border text-left transition-all ${
                     role === 'student'
-                      ? 'border-indigo-600 bg-indigo-50/70 text-indigo-900 font-bold'
+                      ? 'border-indigo-600 bg-indigo-50/70 text-indigo-900 font-bold ring-2 ring-indigo-500/20'
                       : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                   }`}
                 >
-                  <p className="text-xs">Student</p>
-                  <p className="text-[10px] opacity-70">Enroll & learn</p>
+                  <p className="text-xs">🎓 Student</p>
+                  <p className="text-[10px] opacity-70">Learner workspace</p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRole('staff')}
+                  className={`p-2.5 rounded-xl border text-left transition-all ${
+                    role === 'staff'
+                      ? 'border-indigo-600 bg-indigo-50/70 text-indigo-900 font-bold ring-2 ring-indigo-500/20'
+                      : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  <p className="text-xs">💼 Staff</p>
+                  <p className="text-[10px] opacity-70">Academic operations</p>
                 </button>
                 <button
                   type="button"
                   onClick={() => setRole('instructor')}
-                  className={`p-3 rounded-xl border text-left transition-all ${
+                  className={`p-2.5 rounded-xl border text-left transition-all ${
                     role === 'instructor'
-                      ? 'border-indigo-600 bg-indigo-50/70 text-indigo-900 font-bold'
+                      ? 'border-indigo-600 bg-indigo-50/70 text-indigo-900 font-bold ring-2 ring-indigo-500/20'
                       : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                   }`}
                 >
-                  <p className="text-xs">Instructor</p>
-                  <p className="text-[10px] opacity-70">Teach & build courses</p>
+                  <p className="text-xs">👨‍🏫 Instructor</p>
+                  <p className="text-[10px] opacity-70">Teach & create</p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRole('admin')}
+                  className={`p-2.5 rounded-xl border text-left transition-all ${
+                    role === 'admin'
+                      ? 'border-indigo-600 bg-indigo-50/70 text-indigo-900 font-bold ring-2 ring-indigo-500/20'
+                      : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  <p className="text-xs">🛡️ Admin</p>
+                  <p className="text-[10px] opacity-70">System console</p>
                 </button>
               </div>
             </div>

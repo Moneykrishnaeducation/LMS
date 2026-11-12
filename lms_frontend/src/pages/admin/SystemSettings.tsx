@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import { Sliders, Server, Shield, Database, Save, CheckCircle2 } from 'lucide-react';
 
 export const SystemSettings: React.FC = () => {
-  const [platformName, setPlatformName] = useState('Zenler LMS Platform');
-  const [supportEmail, setSupportEmail] = useState('support@zenler.io');
+  const [platformName, setPlatformName] = useState('Money Krishna Education Platform');
+  const [supportEmail, setSupportEmail] = useState('support@moneykrishnaeducation.com');
   const [defaultCurrency, setDefaultCurrency] = useState('USD ($)');
   const [allowRegistration, setAllowRegistration] = useState(true);
   const [saved, setSaved] = useState(false);

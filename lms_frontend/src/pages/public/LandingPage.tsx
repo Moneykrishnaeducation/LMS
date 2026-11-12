@@ -50,7 +50,7 @@ export const LandingPage: React.FC = () => {
             {/* Tagline pill */}
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-indigo-100/80 text-indigo-800 text-xs font-semibold shadow-xs">
               <Sparkles className="w-4 h-4 text-indigo-600" />
-              <span>Full-Stack Zenler LMS • Multi-Tenant Architecture</span>
+              <span> Money Krishna Education • Multi-Tenant Architecture</span>
             </div>
 
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black text-slate-900 tracking-tight leading-tight">

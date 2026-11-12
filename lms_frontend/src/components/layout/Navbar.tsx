@@ -152,9 +152,21 @@ export const Navbar: React.FC = () => {
                   >
                     <div className="flex items-center gap-2">
                       <GraduationCap className="w-4 h-4 text-emerald-600" />
-                      <span>Student / Learner View</span>
+                      <span>🎓 Student Workspace</span>
                     </div>
                     {role === 'student' && <span className="w-1.5 h-1.5 rounded-full bg-indigo-600"></span>}
+                  </button>
+                  <button
+                    onClick={() => handleRoleChange('staff')}
+                    className={`w-full text-left px-3 py-2 text-xs flex items-center justify-between hover:bg-slate-50 transition-colors ${
+                      role === 'staff' ? 'text-indigo-600 font-bold bg-indigo-50/50' : 'text-slate-700'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <LayoutDashboard className="w-4 h-4 text-amber-600" />
+                      <span>💼 Staff Operations</span>
+                    </div>
+                    {role === 'staff' && <span className="w-1.5 h-1.5 rounded-full bg-indigo-600"></span>}
                   </button>
                   <button
                     onClick={() => handleRoleChange('instructor')}
@@ -164,7 +176,7 @@ export const Navbar: React.FC = () => {
                   >
                     <div className="flex items-center gap-2">
                       <BookOpen className="w-4 h-4 text-indigo-600" />
-                      <span>Instructor / Staff Panel</span>
+                      <span>👨‍🏫 Instructor Studio</span>
                     </div>
                     {role === 'instructor' && <span className="w-1.5 h-1.5 rounded-full bg-indigo-600"></span>}
                   </button>
@@ -176,7 +188,7 @@ export const Navbar: React.FC = () => {
                   >
                     <div className="flex items-center gap-2">
                       <ShieldCheck className="w-4 h-4 text-purple-600" />
-                      <span>Super Admin Console</span>
+                      <span>🛡️ Super Admin Console</span>
                     </div>
                     {role === 'admin' && <span className="w-1.5 h-1.5 rounded-full bg-indigo-600"></span>}
                   </button>

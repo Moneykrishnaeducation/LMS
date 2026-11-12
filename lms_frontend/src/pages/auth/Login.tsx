@@ -43,14 +43,14 @@ export const Login: React.FC = () => {
         
         {/* Header */}
         <div className="text-center space-y-2">
-          <div className="w-12 h-12 rounded-2xl bg-indigo-600 flex items-center justify-center text-white mx-auto shadow-md shadow-indigo-200">
-            <GraduationCap className="w-7 h-7" />
-          </div>
+          <Link to="/" className="inline-block">
+            <img src="/logo_of_MKE.webp" alt="Money Krishna Education" className="h-10 w-auto mx-auto object-contain" />
+          </Link>
           <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-            Sign In to Zenler LMS
+            Sign In to Your Workspace
           </h2>
           <p className="text-xs text-slate-500">
-            Access your courses, instructor studio, or administrative console.
+            Access your student, staff, instructor, or admin dashboard.
           </p>
         </div>
 
@@ -58,29 +58,36 @@ export const Login: React.FC = () => {
         <div className="p-4 rounded-2xl bg-indigo-50/80 border border-indigo-100 space-y-2">
           <div className="flex items-center gap-1.5 text-[11px] font-bold text-indigo-900">
             <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-            <span>1-Click Seeded Backend Accounts</span>
+            <span>1-Click Role Accounts (Seeded PostgreSQL)</span>
           </div>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <button
               type="button"
               onClick={() => handleQuickFill('student@lmsplatform.com', 'StudentPassword123!')}
-              className="py-1.5 px-2 bg-white rounded-lg text-[11px] font-bold text-slate-700 hover:text-indigo-600 border border-slate-200 shadow-2xs transition-colors"
+              className="py-1.5 px-2 bg-white rounded-lg text-[11px] font-bold text-slate-700 hover:text-emerald-700 hover:border-emerald-300 border border-slate-200 shadow-2xs transition-colors"
             >
-              Student
+              🎓 Student
+            </button>
+            <button
+              type="button"
+              onClick={() => handleQuickFill('staff@lmsplatform.com', 'StaffPassword123!')}
+              className="py-1.5 px-2 bg-white rounded-lg text-[11px] font-bold text-slate-700 hover:text-amber-700 hover:border-amber-300 border border-slate-200 shadow-2xs transition-colors"
+            >
+              💼 Staff
             </button>
             <button
               type="button"
               onClick={() => handleQuickFill('instructor@lmsplatform.com', 'InstructorPassword123!')}
-              className="py-1.5 px-2 bg-white rounded-lg text-[11px] font-bold text-slate-700 hover:text-indigo-600 border border-slate-200 shadow-2xs transition-colors"
+              className="py-1.5 px-2 bg-white rounded-lg text-[11px] font-bold text-slate-700 hover:text-indigo-700 hover:border-indigo-300 border border-slate-200 shadow-2xs transition-colors"
             >
-              Instructor
+              👨‍🏫 Instructor
             </button>
             <button
               type="button"
               onClick={() => handleQuickFill('admin@lmsplatform.com', 'AdminPassword123!')}
-              className="py-1.5 px-2 bg-white rounded-lg text-[11px] font-bold text-indigo-600 border border-indigo-200 shadow-2xs transition-colors ring-1 ring-indigo-500/20"
+              className="py-1.5 px-2 bg-white rounded-lg text-[11px] font-bold text-purple-700 hover:border-purple-300 border border-purple-200 shadow-2xs transition-colors ring-1 ring-purple-500/20"
             >
-              Super Admin
+              🛡️ Admin
             </button>
           </div>
         </div>

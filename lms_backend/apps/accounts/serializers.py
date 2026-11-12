@@ -4,6 +4,7 @@ from .models import UserProfile
 from apps.roles_permissions.models import Role, UserRole
 from apps.students.models import StudentProfile
 from apps.instructors.models import InstructorProfile
+from apps.staff.models import StaffProfile
 
 User = get_user_model()
 
@@ -33,10 +34,12 @@ class UserSerializer(serializers.ModelSerializer):
             code = first_role.role.code.lower()
             if 'admin' in code:
                 return 'admin'
-            if 'instructor' in code or 'manager' in code or 'staff' in code:
+            if 'staff' in code or 'support' in code:
+                return 'staff'
+            if 'instructor' in code or 'manager' in code:
                 return 'instructor'
         if obj.is_staff:
-            return 'instructor'
+            return 'staff'
         return 'student'
 
     def get_roles(self, obj):
@@ -86,7 +89,17 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
         UserProfile.objects.create(user=user)
 
         # Assign Role & Specific Profile
-        role_code = 'INSTRUCTOR' if role_type == 'instructor' else 'ADMIN' if role_type == 'admin' else 'STUDENT'
+        if role_type == 'admin':
+            role_code = 'ADMIN'
+            user.is_superuser = True
+            user.save(update_fields=['is_superuser'])
+        elif role_type == 'staff':
+            role_code = 'SUPPORT_STAFF'
+        elif role_type == 'instructor':
+            role_code = 'INSTRUCTOR'
+        else:
+            role_code = 'STUDENT'
+
         try:
             role_obj = Role.objects.filter(code=role_code).first()
             if role_obj:
@@ -103,7 +116,18 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
                 )
             except Exception:
                 pass
-        else:
+        elif role_type == 'staff':
+            try:
+                StaffProfile.objects.create(
+                    user=user,
+                    employee_code=f"STF-{user.id:04d}",
+                    department='Academic Operations',
+                    designation='Course Coordinator',
+                    status='active'
+                )
+            except Exception:
+                pass
+        elif role_type != 'admin':
             try:
                 StudentProfile.objects.create(
                     user=user,

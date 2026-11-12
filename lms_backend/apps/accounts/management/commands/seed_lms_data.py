@@ -5,6 +5,7 @@ from apps.roles_permissions.models import Role, Permission, RolePermission, User
 from apps.organizations.models import Organization, OrganizationUser
 from apps.students.models import StudentProfile
 from apps.instructors.models import InstructorProfile
+from apps.staff.models import StaffProfile
 from apps.courses.models import CourseCategory, Course
 from apps.lessons.models import CourseSection, CourseLesson
 
@@ -171,6 +172,39 @@ class Command(BaseCommand):
                 assigned_by=admin_user
             )
             self.stdout.write(self.style.SUCCESS(f"  [Created] Student: {student_email} (Pass: StudentPassword123!)"))
+
+        # 6b. Create Demo Support Staff
+        staff_email = 'staff@lmsplatform.com'
+        if not User.objects.filter(email=staff_email).exists():
+            staff_user = User.objects.create_user(
+                email=staff_email,
+                username='staff1',
+                password='StaffPassword123!',
+                first_name='Marcus',
+                last_name='Coordinator',
+                phone='+1234567893',
+                is_staff=True,
+                is_verified=True
+            )
+            UserProfile.objects.create(
+                user=staff_user,
+                bio='Academic operations coordinator and curriculum support specialist',
+                country='United States',
+                timezone='UTC'
+            )
+            StaffProfile.objects.create(
+                user=staff_user,
+                employee_code='STF-1001',
+                department='Academic Operations',
+                designation='Course Coordinator',
+                status='active'
+            )
+            UserRole.objects.create(
+                user=staff_user,
+                role=roles_dict['SUPPORT_STAFF'],
+                assigned_by=admin_user
+            )
+            self.stdout.write(self.style.SUCCESS(f"  [Created] Staff: {staff_email} (Pass: StaffPassword123!)"))
 
         # 7. Create Demo Course & Lessons
         cat, _ = CourseCategory.objects.get_or_create(

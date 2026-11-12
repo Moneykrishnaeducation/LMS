@@ -14,7 +14,7 @@ export const Footer: React.FC = () => {
               <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white">
                 <GraduationCap className="w-5 h-5" />
               </div>
-              <span>Zenler LMS</span>
+              <span>Money Krishna Education</span>
             </div>
             <p className="text-slate-400 text-xs leading-relaxed">
               Enterprise-grade Learning Management System with full Client, Staff, and Admin panels powered by Django REST Framework and React.
@@ -60,7 +60,7 @@ export const Footer: React.FC = () => {
         </div>
 
         <div className="pt-8 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px]">
-          <p>© {new Date().getFullYear()} Zenler LMS Platform. Production Ready.</p>
+          <p>© {new Date().getFullYear()} Money Krishna Education. Production Ready.</p>
           <div className="flex items-center gap-1 text-slate-500">
             <span>Crafted with</span>
             <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500" />
