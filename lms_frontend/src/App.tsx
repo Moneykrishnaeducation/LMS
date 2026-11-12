@@ -14,7 +14,7 @@ import { LiveClassesCatalog } from './pages/public/LiveClassesCatalog';
 import { Login } from './pages/auth/Login';
 import { Register } from './pages/auth/Register';
 
-// Student Panel pages
+// Student Panel pages (16 routes)
 import {
   StudentDashboard,
   MyCourses,
@@ -34,7 +34,7 @@ import {
   StudentSettings,
 } from './pages/student';
 
-// Staff / Instructor pages
+// Staff / Instructor pages (15 routes)
 import {
   StaffDashboard,
   StaffMyCourses,
@@ -53,12 +53,34 @@ import {
   StaffProfile,
 } from './pages/staff';
 
-// Admin pages
-import { AdminDashboard } from './pages/admin/AdminDashboard';
-import { UserManagement } from './pages/admin/UserManagement';
-import { CourseApprovals } from './pages/admin/CourseApprovals';
-import { FinancialsView } from './pages/admin/FinancialsView';
-import { SystemSettings } from './pages/admin/SystemSettings';
+// Super Admin Console pages (25 routes)
+import {
+  AdminDashboard,
+  AdminUsers,
+  AdminStaff,
+  AdminInstructors,
+  AdminRolesPermissions,
+  AdminCourses,
+  AdminCategories,
+  AdminEnrollments,
+  AdminMemberships,
+  AdminSubscriptions,
+  AdminPayments,
+  AdminTransactions,
+  AdminLiveClasses,
+  AdminAssignments,
+  AdminQuizzes,
+  AdminCertificates,
+  AdminCommunity,
+  AdminEmailMarketing,
+  AdminNotifications,
+  AdminCoupons,
+  AdminReviews,
+  AdminReportsAnalytics,
+  AdminCMS,
+  AdminSettings,
+  AdminAuditLogs,
+} from './pages/admin';
 
 export const App: React.FC = () => {
   return (
@@ -124,14 +146,37 @@ export const App: React.FC = () => {
           <Route path="/instructor" element={<Navigate to="/staff/dashboard" replace />} />
           <Route path="/instructor/*" element={<Navigate to="/staff/dashboard" replace />} />
 
-          {/* Super Admin Console */}
+          {/* Super Admin Console (25 Routes) */}
           <Route path="/admin" element={<DashboardLayout />}>
             <Route index element={<Navigate to="/admin/dashboard" replace />} />
             <Route path="dashboard" element={<AdminDashboard />} />
-            <Route path="users" element={<UserManagement />} />
-            <Route path="courses" element={<CourseApprovals />} />
-            <Route path="financials" element={<FinancialsView />} />
-            <Route path="settings" element={<SystemSettings />} />
+            <Route path="users" element={<AdminUsers />} />
+            <Route path="staff" element={<AdminStaff />} />
+            <Route path="instructors" element={<AdminInstructors />} />
+            <Route path="roles-permissions" element={<AdminRolesPermissions />} />
+            <Route path="courses" element={<AdminCourses />} />
+            <Route path="categories" element={<AdminCategories />} />
+            <Route path="enrollments" element={<AdminEnrollments />} />
+            <Route path="memberships" element={<AdminMemberships />} />
+            <Route path="subscriptions" element={<AdminSubscriptions />} />
+            <Route path="payments" element={<AdminPayments />} />
+            <Route path="transactions" element={<AdminTransactions />} />
+            <Route path="live-classes" element={<AdminLiveClasses />} />
+            <Route path="assignments" element={<AdminAssignments />} />
+            <Route path="quizzes" element={<AdminQuizzes />} />
+            <Route path="certificates" element={<AdminCertificates />} />
+            <Route path="community" element={<AdminCommunity />} />
+            <Route path="email-marketing" element={<AdminEmailMarketing />} />
+            <Route path="notifications" element={<AdminNotifications />} />
+            <Route path="coupons" element={<AdminCoupons />} />
+            <Route path="reviews" element={<AdminReviews />} />
+            <Route path="reports-analytics" element={<AdminReportsAnalytics />} />
+            <Route path="cms" element={<AdminCMS />} />
+            <Route path="settings" element={<AdminSettings />} />
+            <Route path="audit-logs" element={<AdminAuditLogs />} />
+
+            {/* Backward-Compatible Aliases */}
+            <Route path="financials" element={<Navigate to="/admin/transactions" replace />} />
           </Route>
 
           {/* Fallback */}

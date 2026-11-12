@@ -11,17 +11,26 @@ import {
   CreditCard, 
   Settings, 
   Sliders, 
-  Compass,
-  FileCheck,
-  TrendingUp,
-  HelpCircle,
-  MessageSquare,
-  Bookmark,
-  User as UserIcon,
-  Sparkles,
-  Layers,
-  Star,
-  BarChart3
+  Compass, 
+  FileCheck, 
+  TrendingUp, 
+  HelpCircle, 
+  MessageSquare, 
+  Bookmark, 
+  User as UserIcon, 
+  Sparkles, 
+  Layers, 
+  Star, 
+  BarChart3,
+  FolderTree,
+  DollarSign,
+  Tag,
+  Mail,
+  Bell,
+  FileText,
+  Key,
+  ShieldAlert,
+  ShieldCheck
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
@@ -51,12 +60,31 @@ export const Sidebar: React.FC = () => {
         ];
       case 'admin':
         return [
-          { to: '/admin/dashboard', label: 'Admin Overview', icon: LayoutDashboard },
-          { to: '/admin/users', label: 'User Directory', icon: Users },
-          { to: '/admin/courses', label: 'Course Approvals', icon: FileCheck },
-          { to: '/admin/financials', label: 'Payments & Coupons', icon: CreditCard },
-          { to: '/admin/settings', label: 'Audit Logs & Settings', icon: Sliders },
-          { to: '/courses', label: 'Public Course Catalog', icon: Compass },
+          { to: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+          { to: '/admin/users', label: 'Users', icon: Users },
+          { to: '/admin/staff', label: 'Staff', icon: ShieldAlert },
+          { to: '/admin/instructors', label: 'Instructors', icon: Award },
+          { to: '/admin/roles-permissions', label: 'Roles & Permissions', icon: Key },
+          { to: '/admin/courses', label: 'Courses', icon: BookOpen },
+          { to: '/admin/categories', label: 'Categories', icon: FolderTree },
+          { to: '/admin/enrollments', label: 'Enrollments', icon: Users },
+          { to: '/admin/memberships', label: 'Memberships', icon: Sparkles },
+          { to: '/admin/subscriptions', label: 'Subscriptions', icon: CreditCard },
+          { to: '/admin/payments', label: 'Payments', icon: DollarSign },
+          { to: '/admin/transactions', label: 'Transactions', icon: CreditCard },
+          { to: '/admin/live-classes', label: 'Live Classes', icon: Video },
+          { to: '/admin/assignments', label: 'Assignments', icon: CheckSquare },
+          { to: '/admin/quizzes', label: 'Quizzes', icon: HelpCircle },
+          { to: '/admin/certificates', label: 'Certificates', icon: Award },
+          { to: '/admin/community', label: 'Community', icon: MessageSquare },
+          { to: '/admin/email-marketing', label: 'Email Marketing', icon: Mail },
+          { to: '/admin/notifications', label: 'Notifications', icon: Bell },
+          { to: '/admin/coupons', label: 'Coupons', icon: Tag },
+          { to: '/admin/reviews', label: 'Reviews', icon: Star },
+          { to: '/admin/reports-analytics', label: 'Reports & Analytics', icon: BarChart3 },
+          { to: '/admin/cms', label: 'CMS', icon: FileText },
+          { to: '/admin/settings', label: 'Settings', icon: Sliders },
+          { to: '/admin/audit-logs', label: 'Audit Logs', icon: ShieldCheck },
         ];
       case 'student':
       default:
@@ -117,11 +145,15 @@ export const Sidebar: React.FC = () => {
       {/* Panel status badge */}
       <div className="p-3 m-3 rounded-xl bg-slate-50 border border-slate-200/80">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-bold text-slate-800">Zenler Student API</span>
+          <span className="text-[11px] font-bold text-slate-800">Zenler {role.toUpperCase()} API</span>
           <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
         </div>
         <p className="text-[10px] text-slate-400 mt-0.5 leading-relaxed">
-          16 active student routes connected.
+          {role === 'admin' 
+            ? '25 active admin routes connected.' 
+            : role === 'staff' || role === 'instructor' 
+            ? '15 active staff routes connected.' 
+            : '16 active student routes connected.'}
         </p>
       </div>
     </aside>
