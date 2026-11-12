@@ -153,7 +153,8 @@ if settings.DEBUG:
     urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
 
 # React Frontend SPA catch-all (serves React app at http://localhost:8000/)
+# Excludes /api/, /admin/, /media/, and /static/ so API 404s return JSON, not HTML
 urlpatterns += [
     path('', serve_frontend_app, {'path': ''}, name='frontend-root'),
-    re_path(r'^(?P<path>.*)$', serve_frontend_app, name='frontend-spa'),
+    re_path(r'^(?!api/|admin/|media/|static/)(?P<path>.*)$', serve_frontend_app, name='frontend-spa'),
 ]

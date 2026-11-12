@@ -53,6 +53,22 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
+function safeArray<T>(data: any, fallback: T[], preferFallbackIfEmpty: boolean = true): T[] {
+  let arr: T[] | null = null;
+  if (Array.isArray(data)) {
+    arr = data;
+  } else if (data && typeof data === 'object' && Array.isArray(data.results)) {
+    arr = data.results;
+  }
+  if (arr) {
+    if (arr.length === 0 && preferFallbackIfEmpty) {
+      return fallback;
+    }
+    return arr;
+  }
+  return fallback;
+}
+
 // Local state cache for live edits during demo mode
 let localCourses: Course[] = [...mockCourses];
 let localEnrollments: Enrollment[] = [...mockEnrollments];
@@ -157,8 +173,7 @@ export const api = {
   async getCategories(): Promise<CourseCategory[]> {
     try {
       const res = await apiClient.get('/courses/categories/');
-      const list = res.data.results || res.data;
-      return Array.isArray(list) && list.length > 0 ? list : mockCategories;
+      return safeArray<CourseCategory>(res.data, mockCategories);
     } catch {
       return mockCategories;
     }
@@ -168,8 +183,8 @@ export const api = {
   async getCourses(params?: { category?: string; level?: string; search?: string }): Promise<Course[]> {
     try {
       const res = await apiClient.get('/courses/courses/', { params });
-      const rawList = res.data.results || res.data;
-      if (Array.isArray(rawList) && rawList.length > 0) {
+      const rawList = safeArray<any>(res.data, [], false);
+      if (rawList.length > 0) {
         const mappedBackend: Course[] = rawList.map((c: any) => ({
           ...c,
           price: Number(c.price) || 0,
@@ -177,7 +192,7 @@ export const api = {
           rating: c.rating || 4.9,
           reviews_count: c.reviews_count || 12,
           students_count: c.students_count || 50,
-          sections: c.sections || [],
+          sections: Array.isArray(c.sections) ? c.sections : [],
           category: typeof c.category === 'object' && c.category !== null 
             ? c.category 
             : (mockCategories.find(cat => cat.id === c.category) || mockCategories[0]),
@@ -273,7 +288,7 @@ export const api = {
   async getEnrollments(): Promise<Enrollment[]> {
     try {
       const res = await apiClient.get('/enrollments/enrollments/');
-      return res.data.results || res.data;
+      return safeArray<Enrollment>(res.data, localEnrollments);
     } catch {
       return localEnrollments;
     }
@@ -336,7 +351,7 @@ export const api = {
   async getQuizzes(): Promise<Quiz[]> {
     try {
       const res = await apiClient.get('/quizzes/quizzes/');
-      return res.data.results || res.data;
+      return safeArray<Quiz>(res.data, mockQuizzes);
     } catch {
       return mockQuizzes;
     }
@@ -355,7 +370,7 @@ export const api = {
   async getLiveClasses(): Promise<LiveClass[]> {
     try {
       const res = await apiClient.get('/live-classes/live-classes/');
-      return res.data.results || res.data;
+      return safeArray<LiveClass>(res.data, localLiveClasses);
     } catch {
       return localLiveClasses;
     }
@@ -385,7 +400,7 @@ export const api = {
   async getCertificates(): Promise<Certificate[]> {
     try {
       const res = await apiClient.get('/certificates/certificates/');
-      return res.data.results || res.data;
+      return safeArray<Certificate>(res.data, localCertificates);
     } catch {
       return localCertificates;
     }
@@ -404,7 +419,7 @@ export const api = {
   async getUsers(): Promise<User[]> {
     try {
       const res = await apiClient.get('/accounts/users/');
-      return res.data.results || res.data;
+      return safeArray<User>(res.data, localUsers);
     } catch {
       return localUsers;
     }
@@ -423,7 +438,7 @@ export const api = {
   async getCoupons(): Promise<Coupon[]> {
     try {
       const res = await apiClient.get('/coupons/coupons/');
-      return res.data.results || res.data;
+      return safeArray<Coupon>(res.data, mockCoupons);
     } catch {
       return mockCoupons;
     }
@@ -432,7 +447,7 @@ export const api = {
   async getOrders(): Promise<Order[]> {
     try {
       const res = await apiClient.get('/payments/orders/');
-      return res.data.results || res.data;
+      return safeArray<Order>(res.data, mockOrders);
     } catch {
       return mockOrders;
     }
@@ -442,7 +457,7 @@ export const api = {
   async getCommunityPosts(): Promise<any[]> {
     try {
       const res = await apiClient.get('/community/posts/');
-      return res.data.results || res.data;
+      return safeArray<any>(res.data, mockCommunityPosts);
     } catch {
       return mockCommunityPosts;
     }
@@ -476,7 +491,7 @@ export const api = {
   async getConversations(): Promise<any[]> {
     try {
       const res = await apiClient.get('/messaging/conversations/');
-      return res.data.results || res.data;
+      return safeArray<any>(res.data, mockConversations);
     } catch {
       return mockConversations;
     }
@@ -485,7 +500,7 @@ export const api = {
   async getChatMessages(conversationId: number): Promise<any[]> {
     try {
       const res = await apiClient.get(`/messaging/messages/?conversation=${conversationId}`);
-      return res.data.results || res.data;
+      return safeArray<any>(res.data, mockChatMessages.filter(m => m.conversation_id === conversationId));
     } catch {
       return mockChatMessages.filter(m => m.conversation_id === conversationId);
     }
@@ -514,7 +529,7 @@ export const api = {
   async getSubscriptions(): Promise<any[]> {
     try {
       const res = await apiClient.get('/subscriptions/subscriptions/');
-      return res.data.results || res.data;
+      return safeArray<any>(res.data, mockSubscriptions);
     } catch {
       return mockSubscriptions;
     }
@@ -524,7 +539,7 @@ export const api = {
   async getStudentPayments(): Promise<any[]> {
     try {
       const res = await apiClient.get('/payments/payments/my/');
-      return res.data.results || res.data;
+      return safeArray<any>(res.data, mockStudentPayments);
     } catch {
       return mockStudentPayments;
     }
@@ -534,7 +549,7 @@ export const api = {
   async getWishlist(): Promise<any[]> {
     try {
       const res = await apiClient.get('/courses/wishlist/');
-      return res.data.results || res.data;
+      return safeArray<any>(res.data, mockWishlist);
     } catch {
       return mockWishlist;
     }
@@ -555,7 +570,7 @@ export const api = {
   async getStudentAssignments(): Promise<any[]> {
     try {
       const res = await apiClient.get('/assignments/assignments/');
-      return res.data.results || res.data;
+      return safeArray<any>(res.data, mockAssignments);
     } catch {
       return mockAssignments;
     }
@@ -565,7 +580,7 @@ export const api = {
   async getStaffReviews(): Promise<any[]> {
     try {
       const res = await apiClient.get('/reviews/reviews/');
-      return res.data.results || res.data;
+      return safeArray<any>(res.data, mockStaffReviews);
     } catch {
       return mockStaffReviews;
     }
@@ -586,7 +601,7 @@ export const api = {
   async getAttendanceRecords(): Promise<any[]> {
     try {
       const res = await apiClient.get('/attendance/records/');
-      return res.data.results || res.data;
+      return safeArray<any>(res.data, mockAttendanceRecords);
     } catch {
       return mockAttendanceRecords;
     }
@@ -596,7 +611,7 @@ export const api = {
   async getStaffStudents(): Promise<any[]> {
     try {
       const res = await apiClient.get('/students/students/');
-      return res.data.results || res.data;
+      return safeArray<any>(res.data, mockStaffStudents);
     } catch {
       return mockStaffStudents;
     }
