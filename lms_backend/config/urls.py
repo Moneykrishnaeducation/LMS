@@ -9,8 +9,10 @@ from django.contrib import admin
 from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
+from django.views.generic import RedirectView
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework.permissions import AllowAny
 from rest_framework_simplejwt.views import (
     TokenObtainPairView,
     TokenRefreshView,
@@ -22,46 +24,54 @@ class APIRootView(APIView):
     """
     Root API endpoint providing discovery of available LMS modules and endpoints.
     """
+    permission_classes = [AllowAny]
+
     def get(self, request, *args, **kwargs):
+        base_api = request.build_absolute_uri('/api/v1/')
         return Response({
             'name': 'Zenler-like LMS Backend API',
             'version': 'v1',
             'status': 'healthy',
+            'endpoints': {
+                'admin_panel': request.build_absolute_uri('/admin/'),
+                'api_v1_root': base_api,
+                'frontend_app': 'http://localhost:5173',
+            },
             'panels': {
-                'client': 'Learners & Students (/api/v1/students/, /api/v1/courses/, /api/v1/learning/)',
-                'staff': 'Instructors & Staff (/api/v1/staff/, /api/v1/courses/, /api/v1/live-classes/)',
-                'admin': 'Administrators (/api/v1/admin/dashboard/, /api/v1/analytics/, /api/v1/roles/)',
+                'client': f'{base_api}students/, {base_api}courses/, {base_api}learning-progress/',
+                'staff': f'{base_api}staff/, {base_api}courses/, {base_api}live-classes/',
+                'admin': f'{base_api}analytics/, {base_api}audit-logs/, {base_api}roles-permissions/',
             },
             'core_modules': {
-                'authentication': '/api/v1/auth/',
-                'accounts': '/api/v1/accounts/',
-                'roles_permissions': '/api/v1/roles-permissions/',
-                'organizations': '/api/v1/organizations/',
-                'students': '/api/v1/students/',
-                'staff': '/api/v1/staff/',
-                'instructors': '/api/v1/instructors/',
-                'courses': '/api/v1/courses/',
-                'lessons': '/api/v1/lessons/',
-                'enrollments': '/api/v1/enrollments/',
-                'learning_progress': '/api/v1/learning-progress/',
-                'assignments': '/api/v1/assignments/',
-                'quizzes': '/api/v1/quizzes/',
-                'certificates': '/api/v1/certificates/',
-                'live_classes': '/api/v1/live-classes/',
-                'attendance': '/api/v1/attendance/',
-                'community': '/api/v1/community/',
-                'messaging': '/api/v1/messaging/',
-                'memberships': '/api/v1/memberships/',
-                'subscriptions': '/api/v1/subscriptions/',
-                'payments': '/api/v1/payments/',
-                'coupons': '/api/v1/coupons/',
-                'reviews': '/api/v1/reviews/',
-                'notifications': '/api/v1/notifications/',
-                'email_marketing': '/api/v1/email-marketing/',
-                'support': '/api/v1/support/',
-                'cms': '/api/v1/cms/',
-                'analytics': '/api/v1/analytics/',
-                'audit_logs': '/api/v1/audit-logs/',
+                'authentication': f'{base_api}auth/',
+                'accounts': f'{base_api}accounts/',
+                'roles_permissions': f'{base_api}roles-permissions/',
+                'organizations': f'{base_api}organizations/',
+                'students': f'{base_api}students/',
+                'staff': f'{base_api}staff/',
+                'instructors': f'{base_api}instructors/',
+                'courses': f'{base_api}courses/',
+                'lessons': f'{base_api}lessons/',
+                'enrollments': f'{base_api}enrollments/',
+                'learning_progress': f'{base_api}learning-progress/',
+                'assignments': f'{base_api}assignments/',
+                'quizzes': f'{base_api}quizzes/',
+                'certificates': f'{base_api}certificates/',
+                'live_classes': f'{base_api}live-classes/',
+                'attendance': f'{base_api}attendance/',
+                'community': f'{base_api}community/',
+                'messaging': f'{base_api}messaging/',
+                'memberships': f'{base_api}memberships/',
+                'subscriptions': f'{base_api}subscriptions/',
+                'payments': f'{base_api}payments/',
+                'coupons': f'{base_api}coupons/',
+                'reviews': f'{base_api}reviews/',
+                'notifications': f'{base_api}notifications/',
+                'email_marketing': f'{base_api}email-marketing/',
+                'support': f'{base_api}support/',
+                'cms': f'{base_api}cms/',
+                'analytics': f'{base_api}analytics/',
+                'audit_logs': f'{base_api}audit-logs/',
             }
         })
 
@@ -107,7 +117,14 @@ api_v1_patterns = [
 ]
 
 urlpatterns = [
+    # Root Landing & API Discovery
+    path('', APIRootView.as_view(), name='api-root-landing'),
+    path('api/', RedirectView.as_view(url='/api/v1/', permanent=False)),
+
+    # Django Admin Site
     path('admin/', admin.site.urls),
+
+    # Versioned API (v1)
     path('api/v1/', include((api_v1_patterns, 'v1'), namespace='v1')),
 ]
 
