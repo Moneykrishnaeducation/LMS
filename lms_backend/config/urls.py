@@ -6,10 +6,12 @@ The `urlpatterns` list routes URLs to views. For more information please see:
 """
 
 from django.contrib import admin
-from django.urls import path, include
+from django.urls import path, include, re_path
 from django.conf import settings
 from django.conf.urls.static import static
 from django.views.generic import RedirectView
+from django.http import HttpResponse, FileResponse
+import mimetypes
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny
@@ -18,6 +20,26 @@ from rest_framework_simplejwt.views import (
     TokenRefreshView,
     TokenVerifyView,
 )
+
+FRONTEND_DIST = settings.BASE_DIR.parent / 'lms_frontend' / 'dist'
+
+
+def serve_frontend_app(request, path=''):
+    """
+    Serves the React frontend single-page application (SPA) build from lms_frontend/dist.
+    Handles static assets, index.html, and client-side SPA routing.
+    """
+    if path:
+        target = FRONTEND_DIST / path
+        if target.exists() and target.is_file():
+            content_type, _ = mimetypes.guess_type(str(target))
+            return FileResponse(open(target, 'rb'), content_type=content_type or 'application/octet-stream')
+
+    index_html = FRONTEND_DIST / 'index.html'
+    if index_html.exists():
+        return HttpResponse(index_html.read_text(encoding='utf-8'), content_type='text/html')
+
+    return APIRootView.as_view()(request)
 
 
 class APIRootView(APIView):
@@ -117,17 +139,21 @@ api_v1_patterns = [
 ]
 
 urlpatterns = [
-    # Root Landing & API Discovery
-    path('', APIRootView.as_view(), name='api-root-landing'),
-    path('api/', RedirectView.as_view(url='/api/v1/', permanent=False)),
-
     # Django Admin Site
     path('admin/', admin.site.urls),
 
     # Versioned API (v1)
     path('api/v1/', include((api_v1_patterns, 'v1'), namespace='v1')),
+    path('api/', RedirectView.as_view(url='/api/v1/', permanent=False)),
+    path('api-root/', APIRootView.as_view(), name='api-root-discovery'),
 ]
 
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
     urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
+
+# React Frontend SPA catch-all (serves React app at http://localhost:8000/)
+urlpatterns += [
+    path('', serve_frontend_app, {'path': ''}, name='frontend-root'),
+    re_path(r'^(?P<path>.*)$', serve_frontend_app, name='frontend-spa'),
+]
