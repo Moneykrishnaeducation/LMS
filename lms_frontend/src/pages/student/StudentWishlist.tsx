@@ -1,0 +1,118 @@
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Bookmark, Trash2, ArrowRight, Star, Clock, Users, BookOpen } from 'lucide-react';
+import { api } from '../../services/api';
+import { WishlistItem } from '../../types';
+
+export const StudentWishlist: React.FC = () => {
+  const [items, setItems] = useState<WishlistItem[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const load = async () => {
+      const data = await api.getWishlist();
+      setItems(data);
+      setLoading(false);
+    };
+    load();
+  }, []);
+
+  const handleRemove = async (id: number) => {
+    await api.removeFromWishlist(id);
+    setItems(prev => prev.filter(w => w.id !== id));
+  };
+
+  return (
+    <div className="space-y-8">
+      {/* Header */}
+      <div className="pb-6 border-b border-slate-200">
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 text-rose-700 text-xs font-semibold mb-2">
+          <Bookmark className="w-3.5 h-3.5" />
+          <span>Saved for Later</span>
+        </div>
+        <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+          My Course Wishlist
+        </h1>
+        <p className="text-xs text-slate-500 mt-0.5">
+          Programs and bootcamps you've saved to enroll in your next learning cycle.
+        </p>
+      </div>
+
+      {loading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {[1, 2].map(i => <div key={i} className="h-64 bg-slate-200 rounded-3xl animate-pulse"></div>)}
+        </div>
+      ) : items.length === 0 ? (
+        <div className="bg-white rounded-3xl p-12 text-center border border-slate-200 space-y-3">
+          <Bookmark className="w-10 h-10 text-slate-400 mx-auto" />
+          <h3 className="text-base font-bold text-slate-800">Your Wishlist is Empty</h3>
+          <p className="text-xs text-slate-500 max-w-sm mx-auto">
+            Browse our course catalog and save interesting programs to revisit anytime.
+          </p>
+          <Link
+            to="/courses"
+            className="inline-block px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-200 mt-2"
+          >
+            Explore Catalog
+          </Link>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {items.map((item) => (
+            <div
+              key={item.id}
+              className="bg-white rounded-3xl border border-slate-200 p-6 shadow-2xs hover:shadow-md transition-all flex flex-col justify-between space-y-4"
+            >
+              <div className="flex items-start gap-4">
+                <img
+                  src={item.course.thumbnail}
+                  alt={item.course.title}
+                  className="w-24 h-16 rounded-xl object-cover shrink-0"
+                />
+                <div className="space-y-1 min-w-0">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 uppercase">
+                    {item.course.category?.name}
+                  </span>
+                  <h3 className="font-bold text-slate-900 text-sm leading-snug line-clamp-2">
+                    {item.course.title}
+                  </h3>
+                  <p className="text-xs text-slate-500">Taught by {item.course.instructor_name}</p>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between pt-3 border-t border-slate-100">
+                <div className="flex items-baseline gap-2">
+                  <span className="text-lg font-black text-slate-900">
+                    ${item.course.discount_price || item.course.price}
+                  </span>
+                  {item.course.discount_price && (
+                    <span className="text-xs text-slate-400 line-through">
+                      ${item.course.price}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => handleRemove(item.id)}
+                    className="p-2 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors"
+                    title="Remove from wishlist"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                  <Link
+                    to={`/courses/${item.course.id}`}
+                    className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 transition-colors"
+                  >
+                    <span>Enroll Now</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};

@@ -1,0 +1,252 @@
+import React, { useEffect, useState } from 'react';
+import { useParams, Link } from 'react-router-dom';
+import { 
+  HelpCircle, 
+  CheckCircle2, 
+  XCircle, 
+  Clock, 
+  RotateCcw, 
+  Award,
+  ArrowRight,
+  BookOpen
+} from 'lucide-react';
+import { api } from '../../services/api';
+import { Quiz } from '../../types';
+
+export const StudentQuiz: React.FC = () => {
+  const { quizId } = useParams<{ quizId?: string }>();
+  const [quizzes, setQuizzes] = useState<Quiz[]>([]);
+  const [selectedQuiz, setSelectedQuiz] = useState<Quiz | null>(null);
+  const [selectedAnswers, setSelectedAnswers] = useState<Record<number, number>>({});
+  const [submitted, setSubmitted] = useState(false);
+  const [score, setScore] = useState(0);
+  const [passed, setPassed] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const load = async () => {
+      const list = await api.getQuizzes();
+      setQuizzes(list);
+      if (quizId) {
+        const found = list.find(q => q.id === Number(quizId));
+        if (found) setSelectedQuiz(found);
+      }
+      setLoading(false);
+    };
+    load();
+  }, [quizId]);
+
+  const handleStartQuiz = (q: Quiz) => {
+    setSelectedQuiz(q);
+    setSelectedAnswers({});
+    setSubmitted(false);
+    setScore(0);
+  };
+
+  const handleSelectOption = (questionId: number, optionId: number) => {
+    if (submitted) return;
+    setSelectedAnswers(prev => ({ ...prev, [questionId]: optionId }));
+  };
+
+  const handleSubmit = () => {
+    if (!selectedQuiz) return;
+    let earned = 0;
+    selectedQuiz.questions.forEach((q) => {
+      const chosenId = selectedAnswers[q.id];
+      const correctOption = q.options.find(o => o.is_correct);
+      if (chosenId && correctOption && chosenId === correctOption.id) {
+        earned += q.marks;
+      }
+    });
+
+    const percent = Math.round((earned / selectedQuiz.total_marks) * 100);
+    setScore(earned);
+    setPassed(percent >= selectedQuiz.pass_percentage);
+    setSubmitted(true);
+  };
+
+  if (loading) {
+    return <div className="p-8 text-xs text-slate-400">Loading quizzes...</div>;
+  }
+
+  // If a quiz is selected for taking
+  if (selectedQuiz) {
+    const answeredCount = Object.keys(selectedAnswers).length;
+    const percentage = Math.round((score / selectedQuiz.total_marks) * 100);
+
+    return (
+      <div className="max-w-3xl mx-auto space-y-6">
+        <div className="flex items-center justify-between pb-4 border-b border-slate-200">
+          <button
+            onClick={() => setSelectedQuiz(null)}
+            className="text-xs font-bold text-slate-500 hover:text-slate-900"
+          >
+            ← Back to Quiz Directory
+          </button>
+          <div className="flex items-center gap-1.5 text-xs text-slate-500 font-semibold">
+            <Clock className="w-4 h-4 text-indigo-600" />
+            <span>{selectedQuiz.duration_minutes} Minutes Allowed</span>
+          </div>
+        </div>
+
+        <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-2xs space-y-3">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-md">
+            {selectedQuiz.course_title}
+          </span>
+          <h1 className="text-2xl font-black text-slate-900">{selectedQuiz.title}</h1>
+          <p className="text-xs text-slate-500">{selectedQuiz.description}</p>
+        </div>
+
+        {/* Results banner */}
+        {submitted && (
+          <div className={`p-6 rounded-3xl border shadow-md space-y-3 ${
+            passed ? 'bg-emerald-50/80 border-emerald-200 text-emerald-900' : 'bg-rose-50/80 border-rose-200 text-rose-900'
+          }`}>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                {passed ? <CheckCircle2 className="w-8 h-8 text-emerald-600" /> : <XCircle className="w-8 h-8 text-rose-600" />}
+                <div>
+                  <h3 className="text-lg font-bold">{passed ? 'Passed Assessment!' : 'Assessment Not Passed'}</h3>
+                  <p className="text-xs opacity-80">You scored {score} of {selectedQuiz.total_marks} ({percentage}%)</p>
+                </div>
+              </div>
+              <button
+                onClick={() => { setSelectedAnswers({}); setSubmitted(false); }}
+                className="px-4 py-2 bg-white rounded-xl text-xs font-bold text-slate-800 border border-slate-200 shadow-xs flex items-center gap-1.5"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Retry</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Questions */}
+        <div className="space-y-6">
+          {selectedQuiz.questions.map((question, qIdx) => {
+            const chosenOptionId = selectedAnswers[question.id];
+
+            return (
+              <div key={question.id} className="bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs space-y-4">
+                <div className="flex items-start justify-between gap-4">
+                  <span className="w-6 h-6 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold flex items-center justify-center shrink-0">
+                    {qIdx + 1}
+                  </span>
+                  <p className="font-bold text-slate-900 text-sm flex-1 leading-snug">
+                    {question.question_text}
+                  </p>
+                  <span className="text-[11px] font-semibold text-slate-400 shrink-0">
+                    {question.marks} pts
+                  </span>
+                </div>
+
+                <div className="space-y-2.5 pt-2">
+                  {question.options.map((opt) => {
+                    const isSelected = chosenOptionId === opt.id;
+                    let optStyle = 'border-slate-200 hover:border-slate-300';
+                    if (submitted) {
+                      if (opt.is_correct) optStyle = 'border-emerald-500 bg-emerald-50 text-emerald-900 font-semibold';
+                      else if (isSelected) optStyle = 'border-rose-400 bg-rose-50 text-rose-900';
+                    } else if (isSelected) {
+                      optStyle = 'border-indigo-600 bg-indigo-50 text-indigo-900 font-semibold';
+                    }
+
+                    return (
+                      <div
+                        key={opt.id}
+                        onClick={() => handleSelectOption(question.id, opt.id)}
+                        className={`p-3.5 rounded-xl border text-xs cursor-pointer transition-all flex items-center justify-between ${optStyle}`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${isSelected ? 'border-indigo-600 bg-indigo-600' : 'border-slate-300'}`}>
+                            {isSelected && <div className="w-1.5 h-1.5 rounded-full bg-white"></div>}
+                          </div>
+                          <span>{opt.option_text}</span>
+                        </div>
+                        {submitted && opt.is_correct && <CheckCircle2 className="w-4 h-4 text-emerald-600" />}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {submitted && question.explanation && (
+                  <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-600 leading-relaxed">
+                    <span className="font-bold text-slate-800">Explanation: </span>
+                    {question.explanation}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {!submitted && (
+          <div className="flex items-center justify-between bg-white p-4 rounded-2xl border border-slate-200">
+            <span className="text-xs text-slate-500">
+              Answered {answeredCount} of {selectedQuiz.questions.length} questions
+            </span>
+            <button
+              onClick={handleSubmit}
+              disabled={answeredCount === 0}
+              className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-200 disabled:opacity-50 transition-all"
+            >
+              Submit Quiz Answers
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // Default: Quizzes Directory List
+  return (
+    <div className="space-y-8">
+      <div className="pb-6 border-b border-slate-200">
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-semibold mb-2">
+          <HelpCircle className="w-3.5 h-3.5" />
+          <span>Knowledge Checks</span>
+        </div>
+        <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+          Quizzes & Course Assessments
+        </h1>
+        <p className="text-xs text-slate-500 mt-0.5">
+          Assess your theoretical knowledge and reinforce programming principles.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {quizzes.map((quiz) => (
+          <div
+            key={quiz.id}
+            className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-2xs hover:shadow-md transition-all flex flex-col justify-between space-y-6"
+          >
+            <div className="space-y-3">
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 uppercase">
+                {quiz.course_title}
+              </span>
+              <h3 className="text-xl font-bold text-slate-900 leading-snug">{quiz.title}</h3>
+              <p className="text-xs text-slate-500 leading-relaxed">{quiz.description}</p>
+
+              <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                <span className="flex items-center gap-1">
+                  <Clock className="w-3.5 h-3.5" />
+                  {quiz.duration_minutes} Mins
+                </span>
+                <span>{quiz.questions.length} Questions</span>
+                <span className="font-bold text-emerald-600">Pass: {quiz.pass_percentage}%</span>
+              </div>
+            </div>
+
+            <button
+              onClick={() => handleStartQuiz(quiz)}
+              className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-200 flex items-center justify-center gap-2 transition-all"
+            >
+              <span>Take Assessment</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};

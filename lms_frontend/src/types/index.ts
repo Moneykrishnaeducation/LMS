@@ -1,0 +1,416 @@
+export type RoleType = 'student' | 'instructor' | 'admin' | 'staff';
+
+export interface User {
+  id: number;
+  email: string;
+  username: string;
+  first_name: string;
+  last_name: string;
+  phone?: string;
+  profile_image?: string;
+  date_of_birth?: string;
+  gender?: 'male' | 'female' | 'other' | 'prefer_not_to_say';
+  role: RoleType;
+  is_active: boolean;
+  is_verified: boolean;
+  is_staff: boolean;
+  is_superuser: boolean;
+  created_at?: string;
+}
+
+export interface UserProfile {
+  id: number;
+  user: number;
+  bio?: string;
+  address?: string;
+  city?: string;
+  state?: string;
+  country?: string;
+  postal_code?: string;
+  website?: string;
+  linkedin_url?: string;
+  timezone?: string;
+  language?: string;
+}
+
+export interface CourseCategory {
+  id: number;
+  name: string;
+  slug: string;
+  description?: string;
+  image?: string;
+  is_active: boolean;
+  course_count?: number;
+}
+
+export type CourseLevel = 'beginner' | 'intermediate' | 'advanced' | 'all_levels';
+export type AccessType = 'free' | 'paid' | 'membership';
+export type CourseStatus = 'draft' | 'pending' | 'published' | 'rejected' | 'archived';
+
+export interface CourseLesson {
+  id: number;
+  section_id: number;
+  title: string;
+  description?: string;
+  lesson_type: 'video' | 'text' | 'pdf' | 'audio' | 'quiz' | 'live';
+  video_url?: string;
+  content?: string;
+  attachment_url?: string;
+  duration_seconds: number;
+  sort_order: number;
+  is_preview: boolean;
+  is_downloadable: boolean;
+  is_published: boolean;
+  is_completed?: boolean;
+}
+
+export interface CourseSection {
+  id: number;
+  course_id: number;
+  title: string;
+  description?: string;
+  sort_order: number;
+  is_published: boolean;
+  lessons: CourseLesson[];
+}
+
+export interface Course {
+  id: number;
+  category?: CourseCategory;
+  category_id?: number;
+  instructor_id: number;
+  instructor_name: string;
+  instructor_avatar?: string;
+  instructor_title?: string;
+  title: string;
+  slug: string;
+  subtitle?: string;
+  description: string;
+  thumbnail: string;
+  preview_video?: string;
+  course_level: CourseLevel;
+  language: string;
+  duration_minutes: number;
+  price: number;
+  discount_price?: number;
+  access_type: AccessType;
+  status: CourseStatus;
+  approval_status: 'draft' | 'pending' | 'approved' | 'rejected';
+  rating: number;
+  reviews_count: number;
+  students_count: number;
+  sections?: CourseSection[];
+  what_you_will_learn?: string[];
+  requirements?: string[];
+  published_at?: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface Enrollment {
+  id: number;
+  student_id: number;
+  course_id: number;
+  course: Course;
+  enrolled_at: string;
+  started_at?: string;
+  completed_at?: string;
+  expiry_date?: string;
+  progress_percentage: number;
+  status: 'active' | 'completed' | 'expired' | 'cancelled';
+  last_lesson_id?: number;
+}
+
+export interface LearningProgress {
+  id: number;
+  enrollment_id: number;
+  lesson_id: number;
+  is_completed: boolean;
+  completed_at?: string;
+  playback_time_seconds: number;
+}
+
+export interface QuizQuestion {
+  id: number;
+  quiz_id: number;
+  question_text: string;
+  question_type: 'mcq' | 'multiple_select' | 'true_false' | 'short_answer';
+  marks: number;
+  explanation?: string;
+  options: {
+    id: number;
+    option_text: string;
+    is_correct?: boolean;
+  }[];
+}
+
+export interface Quiz {
+  id: number;
+  course_id: number;
+  course_title?: string;
+  lesson_id?: number;
+  title: string;
+  description?: string;
+  total_marks: number;
+  pass_percentage: number;
+  duration_minutes: number;
+  attempts_allowed: number;
+  questions: QuizQuestion[];
+}
+
+export interface QuizAttempt {
+  id: number;
+  quiz_id: number;
+  student_id: number;
+  attempt_number: number;
+  score: number;
+  percentage: number;
+  passed: boolean;
+  status: 'in_progress' | 'completed';
+  submitted_at?: string;
+}
+
+export interface LiveClass {
+  id: number;
+  course_id: number;
+  course_title: string;
+  instructor_id: number;
+  instructor_name: string;
+  title: string;
+  description?: string;
+  meeting_provider: 'zoom' | 'google_meet' | 'teams' | 'builtin';
+  meeting_url: string;
+  scheduled_start: string;
+  scheduled_end: string;
+  recording_url?: string;
+  status: 'scheduled' | 'live' | 'completed' | 'cancelled';
+  participants_count: number;
+  is_registered?: boolean;
+}
+
+export interface Certificate {
+  id: number;
+  certificate_number: string;
+  course_title: string;
+  student_name: string;
+  issue_date: string;
+  instructor_name: string;
+  verification_url: string;
+  grade_percentage: number;
+}
+
+export interface Assignment {
+  id: number;
+  course_id: number;
+  course_title: string;
+  title: string;
+  description: string;
+  due_date: string;
+  total_points: number;
+  submissions_count?: number;
+  submission_status?: 'pending' | 'submitted' | 'graded';
+  grade?: number;
+  feedback?: string;
+}
+
+export interface Coupon {
+  id: number;
+  code: string;
+  discount_type: 'percentage' | 'fixed';
+  discount_value: number;
+  max_uses: number;
+  times_used: number;
+  valid_from: string;
+  valid_until: string;
+  is_active: boolean;
+}
+
+export interface Order {
+  id: number;
+  order_number: string;
+  student_name: string;
+  student_email: string;
+  course_title: string;
+  amount: number;
+  status: 'succeeded' | 'pending' | 'failed' | 'refunded';
+  payment_method: string;
+  created_at: string;
+}
+
+export interface PlatformStats {
+  totalRevenue: number;
+  monthlyRevenue: number;
+  totalStudents: number;
+  totalInstructors: number;
+  totalCourses: number;
+  activeEnrollments: number;
+  completionRate: number;
+  pendingApprovals: number;
+}
+
+// Student Community & Discussions
+export interface CommunityPost {
+  id: number;
+  author_name: string;
+  author_avatar?: string;
+  author_role: string;
+  title: string;
+  content: string;
+  category: string;
+  tags: string[];
+  upvotes: number;
+  replies_count: number;
+  is_pinned?: boolean;
+  created_at: string;
+}
+
+// Direct Messaging
+export interface ChatMessage {
+  id: number;
+  conversation_id: number;
+  sender_id: number;
+  sender_name: string;
+  sender_avatar?: string;
+  content: string;
+  timestamp: string;
+  is_me: boolean;
+}
+
+export interface ChatConversation {
+  id: number;
+  contact_name: string;
+  contact_role: string;
+  contact_avatar?: string;
+  last_message: string;
+  unread_count: number;
+  online: boolean;
+  updated_at: string;
+}
+
+// Subscriptions & Memberships
+export interface StudentSubscription {
+  id: number;
+  plan_name: string;
+  price: number;
+  billing_period: 'monthly' | 'yearly';
+  status: 'active' | 'cancelled' | 'trial';
+  renewal_date: string;
+  card_last4: string;
+  features: string[];
+}
+
+// Student Payments & Receipts
+export interface StudentPaymentRecord {
+  id: number;
+  invoice_number: string;
+  course_title: string;
+  amount: number;
+  payment_method: string;
+  status: 'paid' | 'pending' | 'refunded';
+  date: string;
+  download_url?: string;
+}
+
+// Wishlist
+export interface WishlistItem {
+  id: number;
+  course: Course;
+  saved_at: string;
+}
+
+// Staff & Reviews
+export interface Review {
+  id: number;
+  course_id: number;
+  course_title: string;
+  student_name: string;
+  student_avatar?: string;
+  rating: number;
+  comment: string;
+  created_at: string;
+  response?: string;
+}
+
+// Staff Attendance
+export interface AttendanceRecord {
+  id: number;
+  live_class_id: number;
+  live_class_title: string;
+  student_name: string;
+  student_email: string;
+  joined_at: string;
+  left_at?: string;
+  duration_minutes: number;
+  status: 'present' | 'absent' | 'late';
+}
+
+// Staff Students
+export interface StaffStudent {
+  id: number;
+  name: string;
+  email: string;
+  avatar?: string;
+  enrolled_courses: string[];
+  progress_average: number;
+  last_active: string;
+  status: 'active' | 'inactive';
+}
+
+// Admin Interfaces
+export interface RolePermission {
+  id: number;
+  role_name: string;
+  description: string;
+  users_count: number;
+  permissions: string[];
+}
+
+export interface EmailCampaign {
+  id: number;
+  name: string;
+  subject: string;
+  audience: string;
+  sent_count: number;
+  open_rate: number;
+  status: 'sent' | 'scheduled' | 'draft';
+  sent_at: string;
+}
+
+export interface SystemNotification {
+  id: number;
+  title: string;
+  message: string;
+  target_group: string;
+  type: 'info' | 'warning' | 'success' | 'alert';
+  created_at: string;
+}
+
+export interface CMSPage {
+  id: number;
+  title: string;
+  slug: string;
+  is_published: boolean;
+  last_updated: string;
+  views: number;
+}
+
+export interface AuditLogEntry {
+  id: number;
+  user_email: string;
+  action: string;
+  module: string;
+  ip_address: string;
+  timestamp: string;
+}
+
+export interface MembershipTier {
+  id: number;
+  name: string;
+  price: number;
+  interval: 'monthly' | 'yearly';
+  active_members: number;
+  features: string[];
+  is_popular?: boolean;
+}
+
+

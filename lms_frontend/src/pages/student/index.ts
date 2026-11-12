@@ -1,0 +1,16 @@
+export { StudentDashboard } from './StudentDashboard';
+export { MyCourses } from './MyCourses';
+export { StudentCourseDetail } from './StudentCourseDetail';
+export { StudentLearningPlayer } from './StudentLearningPlayer';
+export { MyProgress } from './MyProgress';
+export { StudentAssignments } from './StudentAssignments';
+export { StudentQuiz } from './StudentQuiz';
+export { StudentCertificates } from './StudentCertificates';
+export { StudentLiveClasses } from './StudentLiveClasses';
+export { StudentCommunity } from './StudentCommunity';
+export { StudentMessages } from './StudentMessages';
+export { StudentPayments } from './StudentPayments';
+export { StudentSubscriptions } from './StudentSubscriptions';
+export { StudentWishlist } from './StudentWishlist';
+export { StudentProfile } from './StudentProfile';
+export { StudentSettings } from './StudentSettings';

@@ -1,0 +1,355 @@
+import React, { useState } from 'react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { 
+  GraduationCap, 
+  Search, 
+  Bell, 
+  User as UserIcon, 
+  BookOpen, 
+  Video, 
+  Award, 
+  LayoutDashboard, 
+  PlusCircle, 
+  ShieldCheck, 
+  LogOut, 
+  ChevronDown,
+  Sparkles,
+  Menu,
+  X
+} from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+import { RoleType } from '../../types';
+
+export const Navbar: React.FC = () => {
+  const { user, role, switchRole, logout, isAuthenticated } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [roleMenuOpen, setRoleMenuOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (searchQuery.trim()) {
+      navigate(`/courses?search=${encodeURIComponent(searchQuery.trim())}`);
+    }
+  };
+
+  const handleRoleChange = (newRole: RoleType) => {
+    switchRole(newRole);
+    setRoleMenuOpen(false);
+    if (newRole === 'instructor' || newRole === 'staff') {
+      navigate('/staff/dashboard');
+    } else if (newRole === 'admin') {
+      navigate('/admin/dashboard');
+    } else {
+      navigate('/student/dashboard');
+    }
+  };
+
+  const roleBadgeColors: Record<RoleType, string> = {
+    student: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    instructor: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+    admin: 'bg-purple-50 text-purple-700 border-purple-200',
+    staff: 'bg-amber-50 text-amber-700 border-amber-200',
+  };
+
+  return (
+    <header className="sticky top-0 z-40 w-full border-b border-slate-200 bg-white/95 backdrop-blur shadow-xs">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-16 gap-4">
+          
+          {/* Logo & Brand */}
+          <div className="flex items-center gap-6">
+            <Link to="/" className="flex items-center gap-2.5 group">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-700 to-violet-600 flex items-center justify-center text-white shadow-md shadow-indigo-100 group-hover:scale-105 transition-transform">
+                <GraduationCap className="w-6 h-6" />
+              </div>
+              <div className="flex flex-col">
+                <span className="font-extrabold text-xl tracking-tight text-slate-900 group-hover:text-indigo-600 transition-colors">
+                  Zenler<span className="text-indigo-600">LMS</span>
+                </span>
+                <span className="text-[10px] uppercase tracking-wider font-semibold text-slate-400 -mt-1">
+                  Enterprise Learning
+                </span>
+              </div>
+            </Link>
+
+            {/* Desktop Navigation links */}
+            <nav className="hidden md:flex items-center gap-1">
+              <Link 
+                to="/courses" 
+                className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+                  location.pathname === '/courses' 
+                    ? 'text-indigo-600 bg-indigo-50/70' 
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
+                }`}
+              >
+                Explore Courses
+              </Link>
+              <Link 
+                to="/live-classes" 
+                className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+                  location.pathname === '/live-classes' 
+                    ? 'text-indigo-600 bg-indigo-50/70' 
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
+                }`}
+              >
+                Live Sessions
+              </Link>
+              {isAuthenticated && (
+                <Link 
+                  to={role === 'admin' ? '/admin/dashboard' : (role === 'instructor' || role === 'staff') ? '/staff/dashboard' : '/student/dashboard'} 
+                  className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+                    location.pathname.includes('dashboard') 
+                      ? 'text-indigo-600 bg-indigo-50/70' 
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
+                  }`}
+                >
+                  My Workspace
+                </Link>
+              )}
+            </nav>
+          </div>
+
+          {/* Search bar */}
+          <div className="hidden lg:flex flex-1 max-w-md mx-2">
+            <form onSubmit={handleSearch} className="w-full relative">
+              <input
+                type="text"
+                placeholder="Search across courses, skills, and topics..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-9 pr-4 py-2 text-sm bg-slate-100/80 border border-transparent rounded-full focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all outline-none"
+              />
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+            </form>
+          </div>
+
+          {/* Right actions */}
+          <div className="flex items-center gap-3">
+            
+            {/* Panel / Role Switcher Demo Control */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setRoleMenuOpen(!roleMenuOpen)}
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg border shadow-xs transition-all ${roleBadgeColors[role]}`}
+                title="Switch active panel"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span className="capitalize">{role} Panel</span>
+                <ChevronDown className="w-3.5 h-3.5 opacity-60" />
+              </button>
+
+              {roleMenuOpen && (
+                <div className="absolute right-0 mt-2 w-56 rounded-xl bg-white shadow-xl border border-slate-200 py-2 z-50 animate-in fade-in zoom-in-95">
+                  <div className="px-3 py-1.5 border-b border-slate-100 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                    Switch Active Panel
+                  </div>
+                  <button
+                    onClick={() => handleRoleChange('student')}
+                    className={`w-full text-left px-3 py-2 text-xs flex items-center justify-between hover:bg-slate-50 transition-colors ${
+                      role === 'student' ? 'text-indigo-600 font-bold bg-indigo-50/50' : 'text-slate-700'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <GraduationCap className="w-4 h-4 text-emerald-600" />
+                      <span>Student / Learner View</span>
+                    </div>
+                    {role === 'student' && <span className="w-1.5 h-1.5 rounded-full bg-indigo-600"></span>}
+                  </button>
+                  <button
+                    onClick={() => handleRoleChange('instructor')}
+                    className={`w-full text-left px-3 py-2 text-xs flex items-center justify-between hover:bg-slate-50 transition-colors ${
+                      role === 'instructor' ? 'text-indigo-600 font-bold bg-indigo-50/50' : 'text-slate-700'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <BookOpen className="w-4 h-4 text-indigo-600" />
+                      <span>Instructor / Staff Panel</span>
+                    </div>
+                    {role === 'instructor' && <span className="w-1.5 h-1.5 rounded-full bg-indigo-600"></span>}
+                  </button>
+                  <button
+                    onClick={() => handleRoleChange('admin')}
+                    className={`w-full text-left px-3 py-2 text-xs flex items-center justify-between hover:bg-slate-50 transition-colors ${
+                      role === 'admin' ? 'text-indigo-600 font-bold bg-indigo-50/50' : 'text-slate-700'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <ShieldCheck className="w-4 h-4 text-purple-600" />
+                      <span>Super Admin Console</span>
+                    </div>
+                    {role === 'admin' && <span className="w-1.5 h-1.5 rounded-full bg-indigo-600"></span>}
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Quick Action Button for Instructor / Staff */}
+            {(role === 'instructor' || role === 'staff') && (
+              <Link
+                to="/staff/course-create"
+                className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg shadow-sm shadow-indigo-200 transition-all"
+              >
+                <PlusCircle className="w-3.5 h-3.5" />
+                <span>Create Course</span>
+              </Link>
+            )}
+
+            {/* Notification Bell */}
+            <button className="relative p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-full transition-colors">
+              <Bell className="w-4 h-4" />
+              <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-indigo-600 rounded-full ring-2 ring-white"></span>
+            </button>
+
+            {/* User Profile Dropdown or Auth Buttons */}
+            {isAuthenticated ? (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setDropdownOpen(!dropdownOpen)}
+                  className="flex items-center gap-2 p-1 pl-2 text-sm rounded-full hover:bg-slate-100 transition-colors"
+                >
+                  <span className="hidden sm:block text-xs font-semibold text-slate-800">
+                    {user?.first_name} {user?.last_name}
+                  </span>
+                  {user?.profile_image ? (
+                    <img
+                      src={user.profile_image}
+                      alt={user.first_name}
+                      className="w-8 h-8 rounded-full object-cover ring-2 ring-indigo-100"
+                    />
+                  ) : (
+                    <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs">
+                      {user?.first_name?.[0] || 'U'}
+                    </div>
+                  )}
+                </button>
+
+                {dropdownOpen && (
+                  <div className="absolute right-0 mt-2 w-64 rounded-xl bg-white shadow-xl border border-slate-200 py-2 z-50 animate-in fade-in">
+                    <div className="px-4 py-3 border-b border-slate-100">
+                      <p className="text-xs font-semibold text-slate-900">{user?.first_name} {user?.last_name}</p>
+                      <p className="text-xs text-slate-500 truncate">{user?.email}</p>
+                      <span className="inline-block mt-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 uppercase">
+                        {role}
+                      </span>
+                    </div>
+
+                    <div className="py-1">
+                      <Link
+                        to="/student/my-courses"
+                        onClick={() => setDropdownOpen(false)}
+                        className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
+                      >
+                        <BookOpen className="w-4 h-4 text-slate-400" />
+                        <span>My Enrolled Courses</span>
+                      </Link>
+                      <Link
+                        to="/student/certificates"
+                        onClick={() => setDropdownOpen(false)}
+                        className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
+                      >
+                        <Award className="w-4 h-4 text-slate-400" />
+                        <span>My Certificates</span>
+                      </Link>
+                      <Link
+                        to="/student/live-classes"
+                        onClick={() => setDropdownOpen(false)}
+                        className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
+                      >
+                        <Video className="w-4 h-4 text-slate-400" />
+                        <span>Live Classes</span>
+                      </Link>
+                    </div>
+
+                    <div className="pt-1 border-t border-slate-100">
+                      <button
+                        onClick={() => {
+                          setDropdownOpen(false);
+                          logout();
+                          navigate('/login');
+                        }}
+                        className="w-full flex items-center gap-2.5 px-4 py-2 text-xs text-rose-600 hover:bg-rose-50 transition-colors"
+                      >
+                        <LogOut className="w-4 h-4" />
+                        <span>Sign Out</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <Link
+                  to="/login"
+                  className="px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 transition-colors"
+                >
+                  Sign In
+                </Link>
+                <Link
+                  to="/register"
+                  className="px-3.5 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm transition-all"
+                >
+                  Get Started
+                </Link>
+              </div>
+            )}
+
+            {/* Mobile menu trigger */}
+            <button
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="md:hidden p-2 text-slate-500 hover:text-slate-700"
+            >
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile dropdown */}
+        {mobileMenuOpen && (
+          <div className="md:hidden py-4 border-t border-slate-200 space-y-2">
+            <Link
+              to="/courses"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg"
+            >
+              Explore Courses
+            </Link>
+            <Link
+              to="/live-classes"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg"
+            >
+              Live Sessions
+            </Link>
+            <Link
+              to="/student/dashboard"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg"
+            >
+              Student Dashboard
+            </Link>
+            <Link
+              to="/instructor/dashboard"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg"
+            >
+              Instructor Panel
+            </Link>
+            <Link
+              to="/admin/dashboard"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg"
+            >
+              Admin Console
+            </Link>
+          </div>
+        )}
+      </div>
+    </header>
+  );
+};
