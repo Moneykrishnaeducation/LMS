@@ -1,7 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { User, RoleType } from '../types';
 import { api } from '../services/api';
-import { mockUsers } from '../services/mockData';
 
 interface AuthContextType {
   user: User | null;
@@ -35,13 +34,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setToken(savedToken);
         setRole(savedRole || parsed.role || 'student');
       } catch {
-        setUser(mockUsers[0]);
+        setUser(null);
+        setToken(null);
         setRole('student');
       }
     } else {
-      // Default to student demo user for smooth first-time experience
-      setUser(mockUsers[0]);
-      setToken('demo_token');
+      setUser(null);
+      setToken(null);
       setRole('student');
     }
     setIsLoading(false);
@@ -67,13 +66,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsLoading(true);
     try {
       const newUser = await api.register(data);
-      const fakeToken = `token_${newUser.id}`;
+      const savedToken = localStorage.getItem('zenler_access_token');
       setUser(newUser);
-      setToken(fakeToken);
+      setToken(savedToken);
       setRole(newUser.role);
-      localStorage.setItem('zenler_access_token', fakeToken);
-      localStorage.setItem('zenler_user', JSON.stringify(newUser));
-      localStorage.setItem('zenler_role', newUser.role);
     } finally {
       setIsLoading(false);
     }
@@ -84,6 +80,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setToken(null);
     setRole('student');
     localStorage.removeItem('zenler_access_token');
+    localStorage.removeItem('zenler_refresh_token');
     localStorage.removeItem('zenler_user');
     localStorage.removeItem('zenler_role');
   };
@@ -91,12 +88,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const switchRole = (newRole: RoleType) => {
     setRole(newRole);
     localStorage.setItem('zenler_role', newRole);
-    // Find matching mock user if available
-    const matched = mockUsers.find(u => u.role === newRole);
-    if (matched) {
-      setUser(matched);
-      localStorage.setItem('zenler_user', JSON.stringify(matched));
-    } else if (user) {
+    if (user) {
       const updated = { ...user, role: newRole };
       setUser(updated);
       localStorage.setItem('zenler_user', JSON.stringify(updated));
@@ -109,7 +101,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         user,
         role,
         token,
-        isAuthenticated: !!user,
+        isAuthenticated: !!token && !!user,
         isLoading,
         login,
         register,

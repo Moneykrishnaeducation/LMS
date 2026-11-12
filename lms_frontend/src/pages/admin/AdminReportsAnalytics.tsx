@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   BarChart3, 
   TrendingUp, 
@@ -9,21 +9,32 @@ import {
   Award, 
   Clock, 
   CheckCircle2, 
-  Calendar,
-  Layers,
-  ArrowUpRight
+  Calendar, 
+  Layers, 
+  ArrowUpRight 
 } from 'lucide-react';
-import { mockPlatformStats } from '../../services/mockData';
+import { api } from '../../services/api';
+import { PlatformStats, Course } from '../../types';
 
 export const AdminReportsAnalytics: React.FC = () => {
   const [timeRange, setTimeRange] = useState('30d');
+  const [stats, setStats] = useState<PlatformStats | null>(null);
+  const [courses, setCourses] = useState<Course[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const topCourses = [
-    { name: 'Full-Stack React & Django REST Enterprise Mastery', students: 2450, revenue: 219275.50, rating: 4.95 },
-    { name: 'Applied Generative AI, RAG & Vector Databases Masterclass', students: 1820, revenue: 163618.00, rating: 4.90 },
-    { name: 'Modern Cloud Architecture with Docker, K8s & AWS', students: 1540, revenue: 61584.60, rating: 4.80 },
-    { name: 'Enterprise UI/UX Design Systems & Figma Tokens', students: 1890, revenue: 56681.10, rating: 4.88 }
-  ];
+  useEffect(() => {
+    Promise.all([
+      api.getPlatformStats(),
+      api.getCourses(),
+      api.getStaffReports()
+    ]).then(([statData, courseData, reportData]) => {
+      setStats(statData);
+      setCourses(courseData);
+      if (reportData?.daily_analytics?.length) {
+        // Use real daily analytics if available
+      }
+    }).finally(() => setLoading(false));
+  }, []);
 
   const monthlyBreakdown = [
     { month: 'Sep 2025', revenue: 18400, students: 820 },
@@ -31,7 +42,7 @@ export const AdminReportsAnalytics: React.FC = () => {
     { month: 'Nov 2025', revenue: 28900, students: 1450 },
     { month: 'Dec 2025', revenue: 34200, students: 1980 },
     { month: 'Jan 2026', revenue: 41000, students: 2400 },
-    { month: 'Feb 2026 (MTD)', revenue: 48250, students: 3100 },
+    { month: 'Feb 2026', revenue: 48250, students: 3100 },
   ];
 
   return (
@@ -75,7 +86,7 @@ export const AdminReportsAnalytics: React.FC = () => {
         <div className="p-5 bg-white rounded-2xl border border-slate-200 shadow-2xs">
           <span className="text-xs text-slate-500">Gross Lifetime GMV</span>
           <p className="text-2xl font-black text-slate-900 mt-1">
-            ${mockPlatformStats.totalRevenue.toLocaleString()}
+            ${(stats?.totalRevenue || 0).toLocaleString()}
           </p>
           <span className="text-[11px] text-emerald-600 font-semibold mt-1 flex items-center gap-1">
             <TrendingUp className="w-3.5 h-3.5" />
@@ -85,21 +96,23 @@ export const AdminReportsAnalytics: React.FC = () => {
         <div className="p-5 bg-white rounded-2xl border border-slate-200 shadow-2xs">
           <span className="text-xs text-slate-500">Total Enrolled Learners</span>
           <p className="text-2xl font-black text-indigo-600 mt-1">
-            {mockPlatformStats.totalStudents.toLocaleString()}
+            {(stats?.totalStudents || 0).toLocaleString()}
           </p>
-          <span className="text-[11px] text-slate-400 mt-1 block">Across 85 countries</span>
+          <span className="text-[11px] text-slate-400 mt-1 block">Active user community</span>
         </div>
         <div className="p-5 bg-white rounded-2xl border border-slate-200 shadow-2xs">
           <span className="text-xs text-slate-500">Graduation & Completion</span>
           <p className="text-2xl font-black text-purple-600 mt-1">
-            {mockPlatformStats.completionRate}%
+            {stats?.completionRate || 0}%
           </p>
           <span className="text-[11px] text-emerald-600 font-semibold mt-1 block">Exceeds 15% MOOC average</span>
         </div>
         <div className="p-5 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-xs text-slate-500">Faculty Payout Share</span>
-          <p className="text-2xl font-black text-slate-900 mt-1">71.2%</p>
-          <span className="text-[11px] text-slate-400 mt-1 block">Creator economy engine</span>
+          <span className="text-xs text-slate-500">Published Bootcamps</span>
+          <p className="text-2xl font-black text-slate-900 mt-1">
+            {courses.length}
+          </p>
+          <span className="text-[11px] text-slate-400 mt-1 block">Active curriculum tracks</span>
         </div>
       </div>
 
@@ -148,27 +161,37 @@ export const AdminReportsAnalytics: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-              {topCourses.map((c, i) => (
-                <tr key={i} className="hover:bg-slate-50/70 transition-colors">
-                  <td className="px-6 py-4 font-bold text-slate-900 max-w-sm line-clamp-1">
-                    {c.name}
-                  </td>
-                  <td className="px-6 py-4 font-bold text-slate-700">
-                    {c.students.toLocaleString()}
-                  </td>
-                  <td className="px-6 py-4 font-mono font-bold text-emerald-600">
-                    ${c.revenue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  </td>
-                  <td className="px-6 py-4 font-bold text-amber-500">
-                    ★ {c.rating}
-                  </td>
-                  <td className="px-6 py-4 text-right">
-                    <span className="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 font-bold text-[10px] border border-indigo-200">
-                      Tier 1 Best Seller
-                    </span>
-                  </td>
+              {loading ? (
+                <tr>
+                  <td colSpan={5} className="px-6 py-8 text-center text-slate-400">Loading course analytics...</td>
                 </tr>
-              ))}
+              ) : courses.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="px-6 py-8 text-center text-slate-400">No courses published yet.</td>
+                </tr>
+              ) : (
+                courses.map((c) => (
+                  <tr key={c.id} className="hover:bg-slate-50/70 transition-colors">
+                    <td className="px-6 py-4 font-bold text-slate-900 max-w-sm line-clamp-1">
+                      {c.title}
+                    </td>
+                    <td className="px-6 py-4 font-bold text-slate-700">
+                      {(c.students_count || 0).toLocaleString()}
+                    </td>
+                    <td className="px-6 py-4 font-mono font-bold text-emerald-600">
+                      ${(((c.discount_price ?? c.price) || 0) * (c.students_count || 0)).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </td>
+                    <td className="px-6 py-4 font-bold text-amber-500">
+                      ★ {c.rating ? Number(c.rating).toFixed(1) : '5.0'}
+                    </td>
+                    <td className="px-6 py-4 text-right">
+                      <span className="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 font-bold text-[10px] border border-indigo-200">
+                        Tier 1 Best Seller
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>

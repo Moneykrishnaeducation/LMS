@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Bell, 
   Search, 
@@ -8,14 +8,15 @@ import {
   CheckCircle, 
   ShieldAlert, 
   Trash2, 
-  Send,
-  Users
+  Send, 
+  Users 
 } from 'lucide-react';
-import { mockSystemNotifications } from '../../services/mockData';
+import { api } from '../../services/api';
 import { SystemNotification } from '../../types';
 
 export const AdminNotifications: React.FC = () => {
-  const [notifications, setNotifications] = useState<SystemNotification[]>(mockSystemNotifications);
+  const [notifications, setNotifications] = useState<SystemNotification[]>([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
   const [newNotif, setNewNotif] = useState({
@@ -25,31 +26,50 @@ export const AdminNotifications: React.FC = () => {
     type: 'info' as SystemNotification['type']
   });
 
-  const handleDelete = (id: number) => {
-    setNotifications(prev => prev.filter(n => n.id !== id));
+  const loadNotifications = () => {
+    api.getNotifications()
+      .then((data) => {
+        const mapped = data.map((n: any) => ({
+          id: n.id,
+          title: n.title,
+          message: n.message,
+          target_group: n.reference_type || n.target_group || 'All Users',
+          type: (n.notification_type === 'warning' ? 'warning' : n.notification_type === 'alert' ? 'alert' : 'info') as SystemNotification['type'],
+          created_at: n.created_at || new Date().toISOString()
+        }));
+        setNotifications(mapped);
+      })
+      .finally(() => setLoading(false));
   };
 
-  const handleCreate = (e: React.FormEvent) => {
+  useEffect(() => {
+    loadNotifications();
+  }, []);
+
+  const handleDelete = async (id: number) => {
+    setNotifications(prev => prev.filter(n => n.id !== id));
+    await api.deleteNotification(id);
+  };
+
+  const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newNotif.title || !newNotif.message) return;
 
-    const created: SystemNotification = {
-      id: Date.now(),
+    await api.createNotification({
       title: newNotif.title,
       message: newNotif.message,
-      target_group: newNotif.target_group,
-      type: newNotif.type,
-      created_at: new Date().toISOString()
-    };
+      notification_type: newNotif.type,
+      reference_type: newNotif.target_group
+    } as any);
 
-    setNotifications([created, ...notifications]);
+    loadNotifications();
     setShowAddModal(false);
     setNewNotif({ title: '', message: '', target_group: 'All Users', type: 'info' });
   };
 
   const filtered = notifications.filter(n => 
-    n.title.toLowerCase().includes(search.toLowerCase()) || 
-    n.message.toLowerCase().includes(search.toLowerCase())
+    (n.title || '').toLowerCase().includes(search.toLowerCase()) || 
+    (n.message || '').toLowerCase().includes(search.toLowerCase())
   );
 
   return (
@@ -81,24 +101,30 @@ export const AdminNotifications: React.FC = () => {
       {/* KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-xs text-slate-500">Active Banners</span>
+          <span className="text-xs text-slate-500">Total Notifications</span>
           <p className="text-2xl font-black text-slate-900 mt-1">{notifications.length}</p>
           <span className="text-[11px] text-emerald-600 font-semibold mt-1 block">Live across user sessions</span>
         </div>
         <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-xs text-slate-500">Global Audience Target</span>
-          <p className="text-2xl font-black text-indigo-600 mt-1">15,000+</p>
-          <span className="text-[11px] text-slate-400 mt-1 block">Connected sockets</span>
+          <span className="text-xs text-slate-500">Informational Banners</span>
+          <p className="text-2xl font-black text-indigo-600 mt-1">
+            {notifications.filter(n => n.type === 'info').length}
+          </p>
+          <span className="text-[11px] text-slate-400 mt-1 block">General announcements</span>
         </div>
         <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-xs text-slate-500">Read Acknowledgement</span>
-          <p className="text-2xl font-black text-emerald-600 mt-1">89.4%</p>
-          <span className="text-[11px] text-slate-400 mt-1 block">Viewed within 1 hour</span>
+          <span className="text-xs text-slate-500">Warning Alerts</span>
+          <p className="text-2xl font-black text-amber-600 mt-1">
+            {notifications.filter(n => n.type === 'warning').length}
+          </p>
+          <span className="text-[11px] text-slate-400 mt-1 block">Maintenance & updates</span>
         </div>
         <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-xs text-slate-500">Socket Latency</span>
-          <p className="text-2xl font-black text-slate-900 mt-1">12ms</p>
-          <span className="text-[11px] text-emerald-600 font-semibold mt-1 block">Instant Redis pub/sub</span>
+          <span className="text-xs text-slate-500">High-Priority Alerts</span>
+          <p className="text-2xl font-black text-rose-600 mt-1">
+            {notifications.filter(n => n.type === 'alert').length}
+          </p>
+          <span className="text-[11px] text-rose-600 font-semibold mt-1 block">Immediate attention</span>
         </div>
       </div>
 
@@ -117,49 +143,59 @@ export const AdminNotifications: React.FC = () => {
       </div>
 
       {/* Notifications List */}
-      <div className="space-y-4">
-        {filtered.map(notif => (
-          <div
-            key={notif.id}
-            className="p-5 rounded-3xl bg-white border border-slate-200 shadow-2xs flex items-start justify-between gap-4"
-          >
-            <div className="flex items-start gap-3.5">
-              <span className={`p-2.5 rounded-2xl mt-0.5 ${
-                notif.type === 'info' ? 'bg-indigo-50 text-indigo-600' :
-                notif.type === 'warning' ? 'bg-amber-50 text-amber-600' :
-                notif.type === 'success' ? 'bg-emerald-50 text-emerald-600' :
-                'bg-rose-50 text-rose-600'
-              }`}>
-                {notif.type === 'info' && <Info className="w-5 h-5" />}
-                {notif.type === 'warning' && <AlertTriangle className="w-5 h-5" />}
-                {notif.type === 'success' && <CheckCircle className="w-5 h-5" />}
-                {notif.type === 'alert' && <ShieldAlert className="w-5 h-5" />}
-              </span>
-
-              <div>
-                <div className="flex items-center gap-2">
-                  <h4 className="font-bold text-slate-900 text-sm">{notif.title}</h4>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 uppercase">
-                    Audience: {notif.target_group}
-                  </span>
-                </div>
-                <p className="text-xs text-slate-600 mt-1 leading-relaxed">{notif.message}</p>
-                <p className="text-[11px] text-slate-400 mt-2">
-                  Dispatched on {new Date(notif.created_at).toLocaleString()}
-                </p>
-              </div>
-            </div>
-
-            <button
-              onClick={() => handleDelete(notif.id)}
-              className="p-2 text-slate-400 hover:text-rose-600 rounded-xl hover:bg-rose-50 transition-colors cursor-pointer shrink-0"
-              title="Dismiss Broadcast"
+      {loading ? (
+        <div className="p-12 text-center text-slate-400 bg-white rounded-3xl border border-slate-200 text-xs">
+          Loading notifications from database...
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="p-12 text-center text-slate-400 bg-white rounded-3xl border border-slate-200 text-xs">
+          No active system alerts. Click "Dispatch In-App Banner" to create one.
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {filtered.map(notif => (
+            <div
+              key={notif.id}
+              className="p-5 rounded-3xl bg-white border border-slate-200 shadow-2xs flex items-start justify-between gap-4"
             >
-              <Trash2 className="w-4 h-4" />
-            </button>
-          </div>
-        ))}
-      </div>
+              <div className="flex items-start gap-3.5">
+                <span className={`p-2.5 rounded-2xl mt-0.5 ${
+                  notif.type === 'info' ? 'bg-indigo-50 text-indigo-600' :
+                  notif.type === 'warning' ? 'bg-amber-50 text-amber-600' :
+                  notif.type === 'success' ? 'bg-emerald-50 text-emerald-600' :
+                  'bg-rose-50 text-rose-600'
+                }`}>
+                  {notif.type === 'info' && <Info className="w-5 h-5" />}
+                  {notif.type === 'warning' && <AlertTriangle className="w-5 h-5" />}
+                  {notif.type === 'success' && <CheckCircle className="w-5 h-5" />}
+                  {notif.type === 'alert' && <ShieldAlert className="w-5 h-5" />}
+                </span>
+
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h4 className="font-bold text-slate-900 text-sm">{notif.title}</h4>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 uppercase">
+                      Audience: {notif.target_group}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-600 mt-1 leading-relaxed">{notif.message}</p>
+                  <p className="text-[11px] text-slate-400 mt-2">
+                    Dispatched on {new Date(notif.created_at).toLocaleString()}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                onClick={() => handleDelete(notif.id)}
+                className="p-2 text-slate-400 hover:text-rose-600 rounded-xl hover:bg-rose-50 transition-colors cursor-pointer shrink-0"
+                title="Dismiss Broadcast"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Modal */}
       {showAddModal && (

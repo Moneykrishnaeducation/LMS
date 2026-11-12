@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   FolderTree, 
   Plus, 
@@ -10,11 +10,12 @@ import {
   Trash2,
   Layers
 } from 'lucide-react';
-import { mockCategories } from '../../services/mockData';
+import { api } from '../../services/api';
 import { CourseCategory } from '../../types';
 
 export const AdminCategories: React.FC = () => {
-  const [categories, setCategories] = useState<CourseCategory[]>(mockCategories);
+  const [categories, setCategories] = useState<CourseCategory[]>([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
   const [newCat, setNewCat] = useState({
@@ -24,32 +25,49 @@ export const AdminCategories: React.FC = () => {
     image: '📁'
   });
 
-  const handleToggleActive = (id: number) => {
-    setCategories(prev => prev.map(c => c.id === id ? { ...c, is_active: !c.is_active } : c));
+  const loadCategories = () => {
+    api.getCategories()
+      .then(setCategories)
+      .finally(() => setLoading(false));
   };
 
-  const handleAddCategory = (e: React.FormEvent) => {
+  useEffect(() => {
+    loadCategories();
+  }, []);
+
+  const handleToggleActive = async (id: number) => {
+    const target = categories.find(c => c.id === id);
+    if (!target) return;
+    const newStatus = !target.is_active;
+    setCategories(prev => prev.map(c => c.id === id ? { ...c, is_active: newStatus } : c));
+    await api.updateCategory(id, { is_active: newStatus });
+  };
+
+  const handleAddCategory = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newCat.name) return;
 
-    const created: CourseCategory = {
-      id: Date.now(),
+    const payload: Partial<CourseCategory> = {
       name: newCat.name,
-      slug: newCat.slug || newCat.name.toLowerCase().replace(/\s+/g, '-'),
+      slug: newCat.slug || newCat.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),
       description: newCat.description || 'Enterprise learning track.',
       image: newCat.image || '📚',
-      is_active: true,
-      course_count: 0
+      is_active: true
     };
 
-    setCategories([...categories, created]);
+    const created = await api.createCategory(payload);
+    if (created) {
+      setCategories(prev => [...prev, created]);
+    } else {
+      loadCategories();
+    }
     setShowAddModal(false);
     setNewCat({ name: '', slug: '', description: '', image: '📁' });
   };
 
   const filtered = categories.filter(c => 
-    c.name.toLowerCase().includes(search.toLowerCase()) || 
-    c.slug.toLowerCase().includes(search.toLowerCase())
+    (c.name || '').toLowerCase().includes(search.toLowerCase()) || 
+    (c.slug || '').toLowerCase().includes(search.toLowerCase())
   );
 
   return (
@@ -96,8 +114,8 @@ export const AdminCategories: React.FC = () => {
         </div>
         <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
           <span className="text-xs text-slate-500">Top In-Demand Field</span>
-          <p className="text-lg font-black text-slate-900 mt-1 truncate">Web Development</p>
-          <span className="text-[11px] text-indigo-600 font-semibold mt-1 block">14 courses listed</span>
+          <p className="text-lg font-black text-slate-900 mt-1 truncate">Software Engineering</p>
+          <span className="text-[11px] text-indigo-600 font-semibold mt-1 block">Active curriculum</span>
         </div>
         <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
           <span className="text-xs text-slate-500">Taxonomy Health</span>
@@ -121,52 +139,62 @@ export const AdminCategories: React.FC = () => {
       </div>
 
       {/* Category Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {filtered.map(cat => (
-          <div
-            key={cat.id}
-            className="bg-white p-5 rounded-3xl border border-slate-200 shadow-2xs hover:shadow-md transition-all flex flex-col justify-between"
-          >
-            <div>
-              <div className="flex items-start justify-between gap-2 mb-3">
-                <span className="text-3xl p-3 bg-slate-50 rounded-2xl border border-slate-100 block">
-                  {cat.image || '📁'}
-                </span>
-                <button
-                  onClick={() => handleToggleActive(cat.id)}
-                  className={`px-2.5 py-1 rounded-full text-[10px] font-bold border transition-colors cursor-pointer ${
-                    cat.is_active 
-                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200' 
-                      : 'bg-rose-50 text-rose-700 border-rose-200'
-                  }`}
-                >
-                  {cat.is_active ? 'Active' : 'Hidden'}
-                </button>
+      {loading ? (
+        <div className="bg-white p-12 rounded-3xl border border-slate-200 text-center text-slate-400 text-xs">
+          Loading categories from database...
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="bg-white p-12 rounded-3xl border border-slate-200 text-center text-slate-400 text-xs">
+          No categories found. Click "New Category" to create one.
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {filtered.map(cat => (
+            <div
+              key={cat.id}
+              className="bg-white p-5 rounded-3xl border border-slate-200 shadow-2xs hover:shadow-md transition-all flex flex-col justify-between"
+            >
+              <div>
+                <div className="flex items-start justify-between gap-2 mb-3">
+                  <span className="text-3xl p-3 bg-slate-50 rounded-2xl border border-slate-100 block">
+                    {cat.image || '📁'}
+                  </span>
+                  <button
+                    onClick={() => handleToggleActive(cat.id)}
+                    className={`px-2.5 py-1 rounded-full text-[10px] font-bold border transition-colors cursor-pointer ${
+                      cat.is_active 
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200' 
+                        : 'bg-rose-50 text-rose-700 border-rose-200'
+                    }`}
+                  >
+                    {cat.is_active ? 'Active' : 'Hidden'}
+                  </button>
+                </div>
+
+                <h3 className="font-bold text-slate-900 text-base">{cat.name}</h3>
+                <p className="text-xs text-slate-400 font-mono mt-0.5">/{cat.slug}</p>
+                <p className="text-xs text-slate-500 mt-2 line-clamp-2">
+                  {cat.description || 'Comprehensive learning modules and professional development syllabus.'}
+                </p>
               </div>
 
-              <h3 className="font-bold text-slate-900 text-base">{cat.name}</h3>
-              <p className="text-xs text-slate-400 font-mono mt-0.5">/{cat.slug}</p>
-              <p className="text-xs text-slate-500 mt-2 line-clamp-2">
-                {cat.description || 'Comprehensive learning modules and professional development syllabus.'}
-              </p>
-            </div>
+              <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between">
+                <span className="text-xs font-bold text-indigo-600 flex items-center gap-1.5">
+                  <BookOpen className="w-4 h-4" />
+                  <span>{cat.course_count || 0} Courses</span>
+                </span>
 
-            <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between">
-              <span className="text-xs font-bold text-indigo-600 flex items-center gap-1.5">
-                <BookOpen className="w-4 h-4" />
-                <span>{cat.course_count || 0} Courses</span>
-              </span>
-
-              <button
-                onClick={() => handleToggleActive(cat.id)}
-                className="text-xs text-slate-500 hover:text-slate-800 font-semibold cursor-pointer"
-              >
-                {cat.is_active ? 'Disable' : 'Enable'}
-              </button>
+                <button
+                  onClick={() => handleToggleActive(cat.id)}
+                  className="text-xs text-slate-500 hover:text-slate-800 font-semibold cursor-pointer"
+                >
+                  {cat.is_active ? 'Disable' : 'Enable'}
+                </button>
+              </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
 
       {/* Add Category Modal */}
       {showAddModal && (

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Tag, 
   Search, 
@@ -9,14 +9,15 @@ import {
   Percent, 
   DollarSign, 
   CheckCircle, 
-  XCircle,
-  Clock
+  XCircle, 
+  Clock 
 } from 'lucide-react';
-import { mockCoupons } from '../../services/mockData';
+import { api } from '../../services/api';
 import { Coupon } from '../../types';
 
 export const AdminCoupons: React.FC = () => {
-  const [coupons, setCoupons] = useState<Coupon[]>(mockCoupons);
+  const [coupons, setCoupons] = useState<Coupon[]>([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
@@ -28,33 +29,58 @@ export const AdminCoupons: React.FC = () => {
     valid_until: '2026-12-31'
   });
 
+  const loadCoupons = () => {
+    api.getCoupons()
+      .then((data) => {
+        const mapped = data.map((c: any) => ({
+          id: c.id,
+          code: c.code,
+          discount_type: c.discount_type || 'percentage',
+          discount_value: Number(c.discount_value) || 20,
+          max_uses: c.usage_limit || c.max_uses || 500,
+          times_used: c.times_used || 0,
+          valid_from: c.valid_from ? new Date(c.valid_from).toISOString().split('T')[0] : '2026-01-01',
+          valid_until: c.valid_until ? new Date(c.valid_until).toISOString().split('T')[0] : '2026-12-31',
+          is_active: c.is_active !== undefined ? c.is_active : true
+        }));
+        setCoupons(mapped);
+      })
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    loadCoupons();
+  }, []);
+
   const handleCopy = (code: string) => {
     navigator.clipboard.writeText(code);
     setCopiedCode(code);
     setTimeout(() => setCopiedCode(null), 2000);
   };
 
-  const handleToggleActive = (id: number) => {
-    setCoupons(prev => prev.map(c => c.id === id ? { ...c, is_active: !c.is_active } : c));
+  const handleToggleActive = async (id: number) => {
+    const coupon = coupons.find(c => c.id === id);
+    if (!coupon) return;
+    const newStatus = !coupon.is_active;
+    setCoupons(prev => prev.map(c => c.id === id ? { ...c, is_active: newStatus } : c));
+    await api.toggleCouponActive(id, newStatus);
   };
 
-  const handleCreateCoupon = (e: React.FormEvent) => {
+  const handleCreateCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newCoupon.code) return;
 
-    const created: Coupon = {
-      id: Date.now(),
+    await api.createCoupon({
       code: newCoupon.code.toUpperCase().replace(/\s+/g, ''),
       discount_type: newCoupon.discount_type,
       discount_value: Number(newCoupon.discount_value),
       max_uses: Number(newCoupon.max_uses),
-      times_used: 0,
-      valid_from: new Date().toISOString().split('T')[0],
-      valid_until: newCoupon.valid_until,
+      valid_from: new Date().toISOString(),
+      valid_until: new Date(newCoupon.valid_until).toISOString(),
       is_active: true
-    };
+    } as any);
 
-    setCoupons([created, ...coupons]);
+    loadCoupons();
     setShowAddModal(false);
     setNewCoupon({
       code: '',
@@ -65,7 +91,7 @@ export const AdminCoupons: React.FC = () => {
     });
   };
 
-  const filtered = coupons.filter(c => c.code.toLowerCase().includes(search.toLowerCase()));
+  const filtered = coupons.filter(c => (c.code || '').toLowerCase().includes(search.toLowerCase()));
 
   return (
     <div className="space-y-6">
@@ -105,7 +131,7 @@ export const AdminCoupons: React.FC = () => {
         <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
           <span className="text-xs text-slate-500">Total Redemptions</span>
           <p className="text-2xl font-black text-indigo-600 mt-1">
-            {coupons.reduce((acc, c) => acc + c.times_used, 0).toLocaleString()}
+            {coupons.reduce((acc, c) => acc + (c.times_used || 0), 0).toLocaleString()}
           </p>
           <span className="text-[11px] text-slate-400 mt-1 block">Times successfully claimed</span>
         </div>
@@ -136,73 +162,83 @@ export const AdminCoupons: React.FC = () => {
       </div>
 
       {/* Coupons Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {filtered.map(coupon => (
-          <div
-            key={coupon.id}
-            className={`p-6 rounded-3xl border transition-all flex flex-col justify-between ${
-              coupon.is_active
-                ? 'bg-white border-slate-200 shadow-2xs hover:border-slate-300'
-                : 'bg-slate-50 border-slate-200 opacity-60'
-            }`}
-          >
-            <div>
-              <div className="flex items-center justify-between mb-3">
-                <span className="font-mono font-black text-lg px-3 py-1 bg-emerald-50 text-emerald-700 rounded-xl border border-emerald-200 tracking-wider">
-                  {coupon.code}
-                </span>
-                <button
-                  onClick={() => handleCopy(coupon.code)}
-                  className="p-2 text-slate-400 hover:text-slate-700 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer"
-                  title="Copy Code"
-                >
-                  {copiedCode === coupon.code ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
-                </button>
-              </div>
+      {loading ? (
+        <div className="p-12 text-center text-slate-400 bg-white rounded-3xl border border-slate-200 text-xs">
+          Loading coupons from database...
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="p-12 text-center text-slate-400 bg-white rounded-3xl border border-slate-200 text-xs">
+          No coupon codes found. Click "Create Coupon Code" to add one.
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {filtered.map(coupon => (
+            <div
+              key={coupon.id}
+              className={`p-6 rounded-3xl border transition-all flex flex-col justify-between ${
+                coupon.is_active
+                  ? 'bg-white border-slate-200 shadow-2xs hover:border-slate-300'
+                  : 'bg-slate-50 border-slate-200 opacity-60'
+              }`}
+            >
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <span className="font-mono font-black text-lg px-3 py-1 bg-emerald-50 text-emerald-700 rounded-xl border border-emerald-200 tracking-wider">
+                    {coupon.code}
+                  </span>
+                  <button
+                    onClick={() => handleCopy(coupon.code)}
+                    className="p-2 text-slate-400 hover:text-slate-700 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer"
+                    title="Copy Code"
+                  >
+                    {copiedCode === coupon.code ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
+                  </button>
+                </div>
 
-              <div className="mt-4">
-                <span className="text-3xl font-black text-slate-900">
-                  {coupon.discount_type === 'percentage' ? `${coupon.discount_value}% OFF` : `$${coupon.discount_value} OFF`}
-                </span>
-                <p className="text-xs text-slate-400 mt-1">
-                  Redeemed {coupon.times_used} of {coupon.max_uses} times ({Math.round((coupon.times_used / coupon.max_uses) * 100)}%)
-                </p>
+                <div className="mt-4">
+                  <span className="text-3xl font-black text-slate-900">
+                    {coupon.discount_type === 'percentage' ? `${coupon.discount_value}% OFF` : `$${coupon.discount_value} OFF`}
+                  </span>
+                  <p className="text-xs text-slate-400 mt-1">
+                    Redeemed {coupon.times_used || 0} of {coupon.max_uses || 500} times ({Math.round(((coupon.times_used || 0) / (coupon.max_uses || 500)) * 100)}%)
+                  </p>
 
-                <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden mt-2">
-                  <div
-                    className="bg-emerald-500 h-full rounded-full"
-                    style={{ width: `${Math.min(100, (coupon.times_used / coupon.max_uses) * 100)}%` }}
-                  />
+                  <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden mt-2">
+                    <div
+                      className="bg-emerald-500 h-full rounded-full"
+                      style={{ width: `${Math.min(100, ((coupon.times_used || 0) / (coupon.max_uses || 500)) * 100)}%` }}
+                    />
+                  </div>
+                </div>
+
+                <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                  <span className="flex items-center gap-1">
+                    <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                    Expires: {coupon.valid_until}
+                  </span>
                 </div>
               </div>
 
-              <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                <span className="flex items-center gap-1">
-                  <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                  Expires: {coupon.valid_until}
+              <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between">
+                <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
+                  coupon.is_active
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    : 'bg-rose-50 text-rose-700 border-rose-200'
+                }`}>
+                  {coupon.is_active ? 'Active' : 'Disabled'}
                 </span>
+
+                <button
+                  onClick={() => handleToggleActive(coupon.id)}
+                  className="text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer"
+                >
+                  {coupon.is_active ? 'Deactivate' : 'Reactivate'}
+                </button>
               </div>
             </div>
-
-            <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between">
-              <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
-                coupon.is_active
-                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                  : 'bg-rose-50 text-rose-700 border-rose-200'
-              }`}>
-                {coupon.is_active ? 'Active' : 'Disabled'}
-              </span>
-
-              <button
-                onClick={() => handleToggleActive(coupon.id)}
-                className="text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer"
-              >
-                {coupon.is_active ? 'Deactivate' : 'Reactivate'}
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
 
       {/* Create Coupon Modal */}
       {showAddModal && (

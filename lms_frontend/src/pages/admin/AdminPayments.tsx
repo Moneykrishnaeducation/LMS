@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   CreditCard, 
   DollarSign, 
@@ -11,10 +11,26 @@ import {
   RefreshCw,
   ExternalLink
 } from 'lucide-react';
-import { mockOrders } from '../../services/mockData';
+import { api } from '../../services/api';
 
 export const AdminPayments: React.FC = () => {
   const [gatewaySyncing, setGatewaySyncing] = useState(false);
+  const [orders, setOrders] = useState<any[]>([]);
+  const [transactions, setTransactions] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    Promise.all([api.getOrders(), api.getTransactions()])
+      .then(([ordList, txList]) => {
+        setOrders(ordList);
+        setTransactions(txList);
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
+  const totalGross = orders.reduce((sum, o) => sum + Number(o.total_amount || 0), 0);
+  const estFees = totalGross * 0.029;
+  const facultyPayouts = totalGross * 0.7;
 
   const handleSyncGateways = () => {
     setGatewaySyncing(true);
@@ -81,27 +97,33 @@ export const AdminPayments: React.FC = () => {
       {/* KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-xs text-slate-500">Gross Volume (30D)</span>
-          <p className="text-2xl font-black text-slate-900 mt-1">$48,250.00</p>
+          <span className="text-xs text-slate-500">Gross Volume (Live)</span>
+          <p className="text-2xl font-black text-slate-900 mt-1">
+            ${totalGross.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </p>
           <span className="text-[11px] text-emerald-600 font-semibold mt-1 flex items-center gap-0.5">
             <TrendingUp className="w-3.5 h-3.5" />
-            +14.2% month-over-month
+            From {orders.length} completed order{orders.length !== 1 ? 's' : ''}
           </span>
         </div>
         <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-xs text-slate-500">Gateway Processing Fees</span>
-          <p className="text-2xl font-black text-slate-900 mt-1">$1,410.20</p>
-          <span className="text-[11px] text-slate-400 mt-1 block">Effective rate: 2.9% + $0.30</span>
+          <span className="text-xs text-slate-500">Estimated Gateway Fees</span>
+          <p className="text-2xl font-black text-slate-900 mt-1">
+            ${estFees.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </p>
+          <span className="text-[11px] text-slate-400 mt-1 block">Effective rate: ~2.9%</span>
         </div>
         <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-xs text-slate-500">Faculty Payouts Disbursed</span>
-          <p className="text-2xl font-black text-indigo-600 mt-1">$31,200.00</p>
+          <span className="text-xs text-slate-500">Faculty Payout Allocation</span>
+          <p className="text-2xl font-black text-indigo-600 mt-1">
+            ${facultyPayouts.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </p>
           <span className="text-[11px] text-slate-400 mt-1 block">70% revenue share tier</span>
         </div>
         <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-xs text-slate-500">Chargeback / Dispute Rate</span>
-          <p className="text-2xl font-black text-emerald-600 mt-1">0.02%</p>
-          <span className="text-[11px] text-emerald-600 font-semibold mt-1 block">Far below Visa/MC thresholds</span>
+          <span className="text-xs text-slate-500">Total Transactions</span>
+          <p className="text-2xl font-black text-emerald-600 mt-1">{transactions.length}</p>
+          <span className="text-[11px] text-emerald-600 font-semibold mt-1 block">Processed records</span>
         </div>
       </div>
 

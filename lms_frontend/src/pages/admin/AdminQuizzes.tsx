@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   HelpCircle, 
   Search, 
@@ -7,19 +7,40 @@ import {
   CheckCircle2, 
   BookOpen, 
   Eye, 
-  Layers,
-  AlertTriangle
+  Layers, 
+  AlertTriangle 
 } from 'lucide-react';
-import { mockQuizzes } from '../../services/mockData';
+import { api } from '../../services/api';
 import { Quiz } from '../../types';
 
 export const AdminQuizzes: React.FC = () => {
-  const [quizzes, setQuizzes] = useState<Quiz[]>(mockQuizzes);
+  const [quizzes, setQuizzes] = useState<Quiz[]>([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [selectedQuiz, setSelectedQuiz] = useState<Quiz | null>(null);
 
+  useEffect(() => {
+    api.getQuizzes()
+      .then((data) => {
+        const mapped = data.map((q: any) => ({
+          id: q.id,
+          course_id: q.course?.id || q.course_id || 1,
+          course_title: q.course?.title || q.course_title || 'Enterprise Curriculum',
+          title: q.title,
+          description: q.description || 'Knowledge assessment module',
+          total_marks: Number(q.total_marks) || 100,
+          pass_percentage: Number(q.pass_percentage) || 80,
+          duration_minutes: Number(q.duration_minutes) || 30,
+          attempts_allowed: Number(q.attempts_allowed) || 3,
+          questions: Array.isArray(q.questions) ? q.questions : []
+        }));
+        setQuizzes(mapped);
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
   const filtered = quizzes.filter(q => 
-    q.title.toLowerCase().includes(search.toLowerCase()) || 
+    (q.title || '').toLowerCase().includes(search.toLowerCase()) || 
     (q.course_title && q.course_title.toLowerCase().includes(search.toLowerCase()))
   );
 
@@ -51,7 +72,7 @@ export const AdminQuizzes: React.FC = () => {
         <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
           <span className="text-xs text-slate-500">Total Questions Bank</span>
           <p className="text-2xl font-black text-emerald-600 mt-1">
-            {quizzes.reduce((acc, q) => acc + q.questions.length, 0)}
+            {quizzes.reduce((acc, q) => acc + (q.questions?.length || 0), 0)}
           </p>
           <span className="text-[11px] text-slate-400 mt-1 block">MCQ & True/False</span>
         </div>
@@ -96,47 +117,57 @@ export const AdminQuizzes: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-              {filtered.map((quiz) => (
-                <tr key={quiz.id} className="hover:bg-slate-50/70 transition-colors">
-                  <td className="px-6 py-4">
-                    <p className="font-bold text-slate-900">{quiz.title}</p>
-                    <p className="text-[11px] text-slate-400 font-normal line-clamp-1 mt-0.5">
-                      {quiz.description}
-                    </p>
-                  </td>
-
-                  <td className="px-6 py-4 font-bold text-slate-800">
-                    {quiz.course_title || 'Enterprise Curriculum'}
-                  </td>
-
-                  <td className="px-6 py-4">
-                    <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-800 font-bold text-[10px]">
-                      {quiz.questions.length} Items ({quiz.total_marks} Marks)
-                    </span>
-                  </td>
-
-                  <td className="px-6 py-4 text-slate-600">
-                    <span className="flex items-center gap-1 font-semibold">
-                      <Clock className="w-3.5 h-3.5 text-slate-400" />
-                      {quiz.duration_minutes} Minutes
-                    </span>
-                  </td>
-
-                  <td className="px-6 py-4 font-bold text-emerald-600">
-                    {quiz.pass_percentage}% Score
-                  </td>
-
-                  <td className="px-6 py-4 text-right space-x-2">
-                    <button
-                      onClick={() => setSelectedQuiz(quiz)}
-                      className="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 inline-flex items-center gap-1 transition-colors cursor-pointer"
-                    >
-                      <Eye className="w-3.5 h-3.5" />
-                      <span>Inspect Bank</span>
-                    </button>
-                  </td>
+              {loading ? (
+                <tr>
+                  <td colSpan={6} className="px-6 py-8 text-center text-slate-400">Loading quizzes from database...</td>
                 </tr>
-              ))}
+              ) : filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="px-6 py-8 text-center text-slate-400">No quizzes found.</td>
+                </tr>
+              ) : (
+                filtered.map((quiz) => (
+                  <tr key={quiz.id} className="hover:bg-slate-50/70 transition-colors">
+                    <td className="px-6 py-4">
+                      <p className="font-bold text-slate-900">{quiz.title}</p>
+                      <p className="text-[11px] text-slate-400 font-normal line-clamp-1 mt-0.5">
+                        {quiz.description}
+                      </p>
+                    </td>
+
+                    <td className="px-6 py-4 font-bold text-slate-800">
+                      {quiz.course_title || 'Enterprise Curriculum'}
+                    </td>
+
+                    <td className="px-6 py-4">
+                      <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-800 font-bold text-[10px]">
+                        {(quiz.questions || []).length} Items ({quiz.total_marks} Marks)
+                      </span>
+                    </td>
+
+                    <td className="px-6 py-4 text-slate-600">
+                      <span className="flex items-center gap-1 font-semibold">
+                        <Clock className="w-3.5 h-3.5 text-slate-400" />
+                        {quiz.duration_minutes} Minutes
+                      </span>
+                    </td>
+
+                    <td className="px-6 py-4 font-bold text-emerald-600">
+                      {quiz.pass_percentage}% Score
+                    </td>
+
+                    <td className="px-6 py-4 text-right space-x-2">
+                      <button
+                        onClick={() => setSelectedQuiz(quiz)}
+                        className="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 inline-flex items-center gap-1 transition-colors cursor-pointer"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>Inspect Bank</span>
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
@@ -149,50 +180,61 @@ export const AdminQuizzes: React.FC = () => {
             <div className="flex items-center justify-between pb-4 border-b border-slate-100">
               <div>
                 <h3 className="text-lg font-bold text-slate-900">{selectedQuiz.title}</h3>
-                <p className="text-xs text-slate-500">{selectedQuiz.questions.length} questions in this pool</p>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {(selectedQuiz.questions || []).length} Verified questions in this bank
+                </p>
               </div>
               <button
                 onClick={() => setSelectedQuiz(null)}
-                className="text-slate-400 hover:text-slate-600 font-bold text-sm cursor-pointer"
+                className="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
               >
-                ✕ Close
+                Close
               </button>
             </div>
 
-            <div className="space-y-4 mt-5">
-              {selectedQuiz.questions.map((q, idx) => (
-                <div key={q.id} className="p-4 bg-slate-50 rounded-2xl border border-slate-200">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-bold text-indigo-700">Question {idx + 1} ({q.marks} marks)</span>
-                    <span className="text-[10px] uppercase font-mono font-bold bg-white px-2 py-0.5 rounded border border-slate-200 text-slate-600">
-                      {q.question_type}
-                    </span>
-                  </div>
-                  <p className="text-xs font-semibold text-slate-800">{q.question_text}</p>
-                  
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
-                    {q.options.map(opt => (
-                      <div
-                        key={opt.id}
-                        className={`p-2.5 rounded-xl border text-xs font-medium ${
-                          opt.is_correct 
-                            ? 'bg-emerald-50 border-emerald-300 text-emerald-800 font-bold' 
-                            : 'bg-white border-slate-200 text-slate-600'
-                        }`}
-                      >
-                        {opt.is_correct && <span className="mr-1 text-emerald-600">✓</span>}
-                        {opt.option_text}
-                      </div>
-                    ))}
-                  </div>
+            <div className="mt-6 space-y-4">
+              {(selectedQuiz.questions || []).length === 0 ? (
+                <p className="text-xs text-slate-400 py-6 text-center">No questions added to this quiz bank yet.</p>
+              ) : (
+                selectedQuiz.questions.map((q, i) => (
+                  <div key={q.id || i} className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="font-bold text-slate-900 text-xs">
+                        Question {i + 1}: {q.question_text}
+                      </p>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 shrink-0">
+                        {q.marks} Marks
+                      </span>
+                    </div>
 
-                  {q.explanation && (
-                    <p className="text-[11px] text-slate-500 mt-2.5 bg-white p-2 rounded-lg border border-slate-200">
-                      <span className="font-bold text-slate-700">Explanation:</span> {q.explanation}
-                    </p>
-                  )}
-                </div>
-              ))}
+                    <div className="space-y-1.5">
+                      {(q.options || []).map((opt) => (
+                        <div
+                          key={opt.id}
+                          className={`p-2.5 rounded-xl text-xs border flex items-center justify-between ${
+                            opt.is_correct
+                              ? 'bg-emerald-50 border-emerald-300 font-bold text-emerald-800'
+                              : 'bg-white border-slate-200 text-slate-700'
+                          }`}
+                        >
+                          <span>{opt.option_text}</span>
+                          {opt.is_correct && (
+                            <span className="text-[10px] text-emerald-700 font-black uppercase">
+                              Correct Choice
+                            </span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+
+                    {q.explanation && (
+                      <p className="text-[11px] text-slate-500 bg-white p-2.5 rounded-xl border border-slate-100">
+                        <strong className="text-slate-700">Explanation:</strong> {q.explanation}
+                      </p>
+                    )}
+                  </div>
+                ))
+              )}
             </div>
           </div>
         </div>

@@ -18,7 +18,9 @@ export const StudentLiveClasses: React.FC = () => {
 
   const handleToggleRegister = async (id: number) => {
     const updated = await api.toggleRegisterLiveClass(id);
-    setClasses(prev => prev.map(c => c.id === id ? updated : c));
+    if (updated) {
+      setClasses(prev => prev.map(c => c.id === id ? updated : c));
+    }
   };
 
   return (

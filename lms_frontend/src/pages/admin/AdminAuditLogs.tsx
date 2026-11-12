@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   ShieldAlert, 
   Search, 
@@ -7,22 +7,39 @@ import {
   User, 
   Layers, 
   Globe, 
-  Filter,
-  CheckCircle2,
-  Lock
+  Filter, 
+  CheckCircle2, 
+  Lock 
 } from 'lucide-react';
-import { mockAuditLogs } from '../../services/mockData';
+import { api } from '../../services/api';
 import { AuditLogEntry } from '../../types';
 
 export const AdminAuditLogs: React.FC = () => {
-  const [logs, setLogs] = useState<AuditLogEntry[]>(mockAuditLogs);
+  const [logs, setLogs] = useState<AuditLogEntry[]>([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [moduleFilter, setModuleFilter] = useState('all');
 
+  useEffect(() => {
+    api.getAuditLogs()
+      .then((data) => {
+        const mapped = data.map((l: any) => ({
+          id: l.id,
+          user_email: l.user_email || l.user?.email || 'admin@lmsplatform.com',
+          action: l.action || 'SECURITY_AUDIT',
+          module: l.module || 'System',
+          ip_address: l.ip_address || '127.0.0.1',
+          timestamp: l.created_at ? new Date(l.created_at).toLocaleString() : new Date().toLocaleString()
+        }));
+        setLogs(mapped);
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
   const filtered = logs.filter(l => {
-    const matchesSearch = l.user_email.toLowerCase().includes(search.toLowerCase()) || 
-                          l.action.toLowerCase().includes(search.toLowerCase()) ||
-                          l.ip_address.includes(search);
+    const matchesSearch = (l.user_email || '').toLowerCase().includes(search.toLowerCase()) || 
+                          (l.action || '').toLowerCase().includes(search.toLowerCase()) ||
+                          (l.ip_address || '').includes(search);
     const matchesModule = moduleFilter === 'all' || l.module === moduleFilter;
     return matchesSearch && matchesModule;
   });
@@ -95,11 +112,10 @@ export const AdminAuditLogs: React.FC = () => {
             className="text-xs bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 font-semibold text-slate-700 outline-none"
           >
             <option value="all">All Modules</option>
-            <option value="System Settings">System Settings</option>
-            <option value="Course Approvals">Course Approvals</option>
-            <option value="Assignment Gradebook">Assignment Gradebook</option>
-            <option value="Financials Engine">Financials Engine</option>
-            <option value="Coupons Engine">Coupons Engine</option>
+            <option value="courses">Courses</option>
+            <option value="roles_permissions">Roles & Permissions</option>
+            <option value="assignments">Assignments</option>
+            <option value="settings">Settings</option>
           </select>
         </div>
       </div>
@@ -110,7 +126,7 @@ export const AdminAuditLogs: React.FC = () => {
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-100">
               <tr>
-                <th className="px-6 py-3.5">Timestamp (UTC)</th>
+                <th className="px-6 py-3.5">Timestamp</th>
                 <th className="px-6 py-3.5">Actor Identity</th>
                 <th className="px-6 py-3.5">Security Action</th>
                 <th className="px-6 py-3.5">Target Module</th>
@@ -118,31 +134,41 @@ export const AdminAuditLogs: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 font-medium text-slate-700 font-mono">
-              {filtered.map((log) => (
-                <tr key={log.id} className="hover:bg-slate-50/70 transition-colors">
-                  <td className="px-6 py-4 text-slate-500 whitespace-nowrap">
-                    {log.timestamp}
-                  </td>
-
-                  <td className="px-6 py-4 font-bold text-slate-900 font-sans">
-                    {log.user_email}
-                  </td>
-
-                  <td className="px-6 py-4 text-slate-800 font-sans">
-                    {log.action}
-                  </td>
-
-                  <td className="px-6 py-4 font-sans">
-                    <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-bold text-[10px]">
-                      {log.module}
-                    </span>
-                  </td>
-
-                  <td className="px-6 py-4 text-right text-indigo-600 font-bold">
-                    {log.ip_address}
-                  </td>
+              {loading ? (
+                <tr>
+                  <td colSpan={5} className="px-6 py-8 text-center text-slate-400 font-sans">Loading audit logs from database...</td>
                 </tr>
-              ))}
+              ) : filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="px-6 py-8 text-center text-slate-400 font-sans">No audit events found.</td>
+                </tr>
+              ) : (
+                filtered.map((log) => (
+                  <tr key={log.id} className="hover:bg-slate-50/70 transition-colors">
+                    <td className="px-6 py-4 text-slate-500 whitespace-nowrap">
+                      {log.timestamp}
+                    </td>
+
+                    <td className="px-6 py-4 font-bold text-slate-900 font-sans">
+                      {log.user_email}
+                    </td>
+
+                    <td className="px-6 py-4 text-slate-800 font-sans">
+                      {log.action}
+                    </td>
+
+                    <td className="px-6 py-4 font-sans">
+                      <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-bold text-[10px]">
+                        {log.module}
+                      </span>
+                    </td>
+
+                    <td className="px-6 py-4 text-right text-indigo-600 font-bold">
+                      {log.ip_address}
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>

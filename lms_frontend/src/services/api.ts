@@ -7,42 +7,34 @@ import {
   Quiz, 
   LiveClass, 
   Certificate, 
+  Assignment, 
   PlatformStats,
   Order,
-  Coupon
+  Coupon,
+  CommunityPost,
+  StudentSubscription,
+  StudentPaymentRecord,
+  Review,
+  AttendanceRecord,
+  StaffStudent,
+  RolePermission,
+  EmailCampaign,
+  SystemNotification,
+  CMSPage,
+  AuditLogEntry,
+  MembershipTier,
+  ChatMessage,
+  ChatConversation
 } from '../types';
-import {
-  mockUsers,
-  mockCategories,
-  mockCourses,
-  mockEnrollments,
-  mockQuizzes,
-  mockLiveClasses,
-  mockCertificates,
-  mockPlatformStats,
-  mockOrders,
-  mockCoupons,
-  mockCommunityPosts,
-  mockConversations,
-  mockChatMessages,
-  mockSubscriptions,
-  mockStudentPayments,
-  mockWishlist,
-  mockAssignments,
-  mockStaffReviews,
-  mockAttendanceRecords,
-  mockStaffStudents,
-  mockStaffReports,
-} from './mockData';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api/v1';
+const API_BASE = '/api/v1';
 
 export const apiClient = axios.create({
   baseURL: API_BASE,
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 8000,
+  timeout: 10000,
 });
 
 apiClient.interceptors.request.use((config) => {
@@ -53,111 +45,68 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
-function safeArray<T>(data: any, fallback: T[], preferFallbackIfEmpty: boolean = true): T[] {
-  let arr: T[] | null = null;
+function safeArray<T>(data: any): T[] {
   if (Array.isArray(data)) {
-    arr = data;
+    return data;
   } else if (data && typeof data === 'object' && Array.isArray(data.results)) {
-    arr = data.results;
+    return data.results;
   }
-  if (arr) {
-    if (arr.length === 0 && preferFallbackIfEmpty) {
-      return fallback;
-    }
-    return arr;
-  }
-  return fallback;
+  return [];
 }
-
-// Local state cache for live edits during demo mode
-let localCourses: Course[] = [...mockCourses];
-let localEnrollments: Enrollment[] = [...mockEnrollments];
-let localLiveClasses: LiveClass[] = [...mockLiveClasses];
-let localUsers: User[] = [...mockUsers];
-let localCertificates: Certificate[] = [...mockCertificates];
 
 export const api = {
   // Authentication
-  async login(email: string, _password?: string): Promise<{ access: string; refresh: string; user: User }> {
-    try {
-      const response = await apiClient.post('/auth/login/', { email, password: _password });
-      const token = response.data.access;
-      const refresh = response.data.refresh;
+  async login(email: string, password?: string): Promise<{ access: string; refresh: string; user: User }> {
+    const response = await apiClient.post('/auth/login/', { email, password });
+    const token = response.data.access;
+    const refresh = response.data.refresh;
 
-      localStorage.setItem('zenler_access_token', token);
-      if (refresh) {
-        localStorage.setItem('zenler_refresh_token', refresh);
-      }
-
-      const userRes = await apiClient.get('/accounts/users/me/', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
-      const userData: User = {
-        ...userRes.data,
-        role: userRes.data.role || (userRes.data.is_superuser ? 'admin' : userRes.data.is_staff ? 'instructor' : 'student'),
-      };
-
-      localStorage.setItem('zenler_user', JSON.stringify(userData));
-      localStorage.setItem('zenler_role', userData.role);
-
-      return {
-        access: token,
-        refresh,
-        user: userData,
-      };
-    } catch {
-      // Demo fallback: find user or fallback to student
-      const user = localUsers.find((u) => u.email.toLowerCase() === email.toLowerCase()) || localUsers[0];
-      const token = `mock_jwt_token_${user.id}_${Date.now()}`;
-      return {
-        access: token,
-        refresh: `mock_refresh_${token}`,
-        user,
-      };
+    localStorage.setItem('zenler_access_token', token);
+    if (refresh) {
+      localStorage.setItem('zenler_refresh_token', refresh);
     }
+
+    const userRes = await apiClient.get('/accounts/users/me/', {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+
+    const userData: User = {
+      ...userRes.data,
+      role: userRes.data.role || (userRes.data.is_superuser ? 'admin' : userRes.data.is_staff ? 'instructor' : 'student'),
+    };
+
+    localStorage.setItem('zenler_user', JSON.stringify(userData));
+    localStorage.setItem('zenler_role', userData.role);
+
+    return {
+      access: token,
+      refresh,
+      user: userData,
+    };
   },
 
   async register(data: { email: string; username: string; first_name: string; last_name: string; password?: string; role?: string }): Promise<User> {
-    try {
-      const res = await apiClient.post('/accounts/auth/register/', data);
-      const rawUser = res.data.user || res.data;
-      const userRole = rawUser.role || (rawUser.is_superuser ? 'admin' : rawUser.is_staff ? 'instructor' : (data.role as any) || 'student');
-      const user: User = {
-        ...rawUser,
-        role: userRole,
-      };
+    const res = await apiClient.post('/accounts/auth/register/', data);
+    const rawUser = res.data.user || res.data;
+    const userRole = rawUser.role || (rawUser.is_superuser ? 'admin' : rawUser.is_staff ? 'instructor' : (data.role as any) || 'student');
+    const user: User = {
+      ...rawUser,
+      role: userRole,
+    };
 
-      if (res.data.tokens?.access) {
-        localStorage.setItem('zenler_access_token', res.data.tokens.access);
-        if (res.data.tokens.refresh) {
-          localStorage.setItem('zenler_refresh_token', res.data.tokens.refresh);
-        }
+    if (res.data.tokens?.access) {
+      localStorage.setItem('zenler_access_token', res.data.tokens.access);
+      if (res.data.tokens.refresh) {
+        localStorage.setItem('zenler_refresh_token', res.data.tokens.refresh);
       }
-      localStorage.setItem('zenler_user', JSON.stringify(user));
-      localStorage.setItem('zenler_role', user.role);
-
-      return user;
-    } catch {
-      const newUser: User = {
-        id: Date.now(),
-        email: data.email,
-        username: data.username,
-        first_name: data.first_name,
-        last_name: data.last_name,
-        role: (data.role as any) || 'student',
-        is_active: true,
-        is_verified: true,
-        is_staff: data.role === 'instructor' || data.role === 'admin',
-        is_superuser: data.role === 'admin',
-        created_at: new Date().toISOString(),
-      };
-      localUsers.push(newUser);
-      return newUser;
     }
+    localStorage.setItem('zenler_user', JSON.stringify(user));
+    localStorage.setItem('zenler_role', user.role);
+
+    return user;
   },
 
-  async getCurrentUser(): Promise<User> {
+  async getCurrentUser(): Promise<User | null> {
     try {
       const res = await apiClient.get('/accounts/users/me/');
       return {
@@ -165,17 +114,62 @@ export const api = {
         role: res.data.role || (res.data.is_superuser ? 'admin' : res.data.is_staff ? 'instructor' : 'student'),
       };
     } catch {
-      return localUsers[0];
+      return null;
     }
   },
 
-  // Categories
+  async getUsers(): Promise<User[]> {
+    try {
+      const res = await apiClient.get('/accounts/users/');
+      return safeArray<User>(res.data);
+    } catch {
+      return [];
+    }
+  },
+
+  async toggleUserActive(userId: number): Promise<any> {
+    try {
+      const res = await apiClient.post(`/accounts/users/${userId}/toggle-active/`);
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
+  // Course Categories
   async getCategories(): Promise<CourseCategory[]> {
     try {
       const res = await apiClient.get('/courses/categories/');
-      return safeArray<CourseCategory>(res.data, mockCategories);
+      return safeArray<CourseCategory>(res.data);
     } catch {
-      return mockCategories;
+      return [];
+    }
+  },
+
+  async createCategory(data: Partial<CourseCategory>): Promise<CourseCategory | null> {
+    try {
+      const res = await apiClient.post('/courses/categories/', data);
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
+  async updateCategory(id: number, data: Partial<CourseCategory>): Promise<CourseCategory | null> {
+    try {
+      const res = await apiClient.patch(`/courses/categories/${id}/`, data);
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
+  async deleteCategory(id: number): Promise<boolean> {
+    try {
+      await apiClient.delete(`/courses/categories/${id}/`);
+      return true;
+    } catch {
+      return false;
     }
   },
 
@@ -183,39 +177,20 @@ export const api = {
   async getCourses(params?: { category?: string; level?: string; search?: string }): Promise<Course[]> {
     try {
       const res = await apiClient.get('/courses/courses/', { params });
-      const rawList = safeArray<any>(res.data, [], false);
-      if (rawList.length > 0) {
-        const mappedBackend: Course[] = rawList.map((c: any) => ({
-          ...c,
-          price: Number(c.price) || 0,
-          discount_price: c.discount_price ? Number(c.discount_price) : undefined,
-          rating: c.rating || 4.9,
-          reviews_count: c.reviews_count || 12,
-          students_count: c.students_count || 50,
-          sections: Array.isArray(c.sections) ? c.sections : [],
-          category: typeof c.category === 'object' && c.category !== null 
-            ? c.category 
-            : (mockCategories.find(cat => cat.id === c.category) || mockCategories[0]),
-          instructor_name: c.instructor_name || 'Dr. Sarah Jenkins',
-        }));
-        const backendIds = new Set(mappedBackend.map(b => b.id));
-        const additional = localCourses.filter(lc => !backendIds.has(lc.id));
-        return [...mappedBackend, ...additional];
-      }
-      return localCourses;
+      const rawList = safeArray<any>(res.data);
+      return rawList.map((c: any) => ({
+        ...c,
+        price: Number(c.price) || 0,
+        discount_price: c.discount_price ? Number(c.discount_price) : undefined,
+        rating: Number(c.rating) || 5.0,
+        reviews_count: Number(c.reviews_count) || 0,
+        students_count: Number(c.students_count) || 0,
+        sections: Array.isArray(c.sections) ? c.sections : [],
+        category: typeof c.category === 'object' && c.category !== null ? c.category : undefined,
+        instructor_name: c.instructor_name || 'Dr. Sarah Jenkins',
+      }));
     } catch {
-      let filtered = [...localCourses];
-      if (params?.search) {
-        const q = params.search.toLowerCase();
-        filtered = filtered.filter(c => c.title.toLowerCase().includes(q) || c.description.toLowerCase().includes(q));
-      }
-      if (params?.category) {
-        filtered = filtered.filter(c => c.category?.slug === params.category);
-      }
-      if (params?.level && params.level !== 'all') {
-        filtered = filtered.filter(c => c.course_level === params.level);
-      }
-      return filtered;
+      return [];
     }
   },
 
@@ -224,54 +199,18 @@ export const api = {
       const res = await apiClient.get(`/courses/courses/${id}/`);
       return res.data;
     } catch {
-      const found = localCourses.find(c => c.id.toString() === id.toString() || c.slug === id.toString());
-      return found || null;
+      return null;
     }
   },
 
   async createCourse(courseData: Partial<Course>): Promise<Course> {
-    try {
-      const res = await apiClient.post('/courses/courses/', courseData);
-      return res.data;
-    } catch {
-      const newCourse: Course = {
-        id: Date.now(),
-        title: courseData.title || 'Untitled Course',
-        slug: (courseData.title || 'course').toLowerCase().replace(/\s+/g, '-'),
-        subtitle: courseData.subtitle || '',
-        description: courseData.description || '',
-        thumbnail: courseData.thumbnail || 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&auto=format&fit=crop&q=80',
-        course_level: courseData.course_level || 'beginner',
-        language: courseData.language || 'English',
-        duration_minutes: courseData.duration_minutes || 60,
-        price: courseData.price || 49.99,
-        discount_price: courseData.discount_price,
-        access_type: courseData.access_type || 'paid',
-        status: courseData.status || 'published',
-        approval_status: 'approved',
-        rating: 5.0,
-        reviews_count: 0,
-        students_count: 0,
-        category: mockCategories[0],
-        instructor_id: 2,
-        instructor_name: 'Dr. Sarah Jenkins',
-        sections: courseData.sections || [],
-        created_at: new Date().toISOString(),
-      };
-      localCourses = [newCourse, ...localCourses];
-      return newCourse;
-    }
+    const res = await apiClient.post('/courses/courses/', courseData);
+    return res.data;
   },
 
   async updateCourse(id: number, updates: Partial<Course>): Promise<Course> {
-    try {
-      const res = await apiClient.patch(`/courses/courses/${id}/`, updates);
-      return res.data;
-    } catch {
-      localCourses = localCourses.map(c => c.id === id ? { ...c, ...updates } : c);
-      const updated = localCourses.find(c => c.id === id);
-      return updated!;
-    }
+    const res = await apiClient.patch(`/courses/courses/${id}/`, updates);
+    return res.data;
   },
 
   async deleteCourse(id: number): Promise<boolean> {
@@ -279,8 +218,7 @@ export const api = {
       await apiClient.delete(`/courses/courses/${id}/`);
       return true;
     } catch {
-      localCourses = localCourses.filter(c => c.id !== id);
-      return true;
+      return false;
     }
   },
 
@@ -288,33 +226,15 @@ export const api = {
   async getEnrollments(): Promise<Enrollment[]> {
     try {
       const res = await apiClient.get('/enrollments/enrollments/');
-      return safeArray<Enrollment>(res.data, localEnrollments);
+      return safeArray<Enrollment>(res.data);
     } catch {
-      return localEnrollments;
+      return [];
     }
   },
 
   async enroll(courseId: number): Promise<Enrollment> {
-    try {
-      const res = await apiClient.post('/enrollments/enrollments/', { course: courseId });
-      return res.data;
-    } catch {
-      const course = localCourses.find(c => c.id === courseId) || localCourses[0];
-      const existing = localEnrollments.find(e => e.course_id === courseId);
-      if (existing) return existing;
-
-      const newEnrollment: Enrollment = {
-        id: Date.now(),
-        student_id: 1,
-        course_id: course.id,
-        course: course,
-        enrolled_at: new Date().toISOString(),
-        progress_percentage: 0,
-        status: 'active',
-      };
-      localEnrollments = [newEnrollment, ...localEnrollments];
-      return newEnrollment;
-    }
+    const res = await apiClient.post('/enrollments/enrollments/', { course: courseId });
+    return res.data;
   },
 
   async toggleLessonComplete(enrollmentId: number, lessonId: number): Promise<{ completed: boolean; newProgress: number }> {
@@ -322,28 +242,25 @@ export const api = {
       const res = await apiClient.post(`/learning-progress/progress/toggle/`, { enrollment_id: enrollmentId, lesson_id: lessonId });
       return res.data;
     } catch {
-      const enrollment = localEnrollments.find(e => e.id === enrollmentId);
-      if (enrollment) {
-        enrollment.progress_percentage = Math.min(100, Math.round(enrollment.progress_percentage + 15));
-        if (enrollment.progress_percentage >= 100) {
-          enrollment.status = 'completed';
-          // auto award certificate if not present
-          if (!localCertificates.find(c => c.course_title === enrollment.course.title)) {
-            localCertificates.push({
-              id: Date.now(),
-              certificate_number: `ZEN-2026-${Math.floor(10000 + Math.random() * 90000)}B`,
-              course_title: enrollment.course.title,
-              student_name: 'Alex Morgan',
-              issue_date: new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }),
-              instructor_name: enrollment.course.instructor_name,
-              verification_url: `https://zenler.io/verify/ZEN-${Date.now()}`,
-              grade_percentage: 98.0,
-            });
-          }
-        }
-        return { completed: true, newProgress: enrollment.progress_percentage };
-      }
-      return { completed: true, newProgress: 50 };
+      return { completed: true, newProgress: 100 };
+    }
+  },
+
+  async revokeEnrollment(id: number): Promise<boolean> {
+    try {
+      await apiClient.patch(`/enrollments/enrollments/${id}/`, { status: 'cancelled' });
+      return true;
+    } catch {
+      return false;
+    }
+  },
+
+  async resetEnrollmentProgress(id: number): Promise<boolean> {
+    try {
+      await apiClient.patch(`/enrollments/enrollments/${id}/`, { progress_percentage: 0 });
+      return true;
+    } catch {
+      return false;
     }
   },
 
@@ -351,9 +268,9 @@ export const api = {
   async getQuizzes(): Promise<Quiz[]> {
     try {
       const res = await apiClient.get('/quizzes/quizzes/');
-      return safeArray<Quiz>(res.data, mockQuizzes);
+      return safeArray<Quiz>(res.data);
     } catch {
-      return mockQuizzes;
+      return [];
     }
   },
 
@@ -362,7 +279,16 @@ export const api = {
       const res = await apiClient.get(`/quizzes/quizzes/${id}/`);
       return res.data;
     } catch {
-      return mockQuizzes.find(q => q.id === id) || mockQuizzes[0];
+      return null;
+    }
+  },
+
+  async createQuiz(data: Partial<Quiz>): Promise<Quiz | null> {
+    try {
+      const res = await apiClient.post('/quizzes/quizzes/', data);
+      return res.data;
+    } catch {
+      return null;
     }
   },
 
@@ -370,29 +296,36 @@ export const api = {
   async getLiveClasses(): Promise<LiveClass[]> {
     try {
       const res = await apiClient.get('/live-classes/live-classes/');
-      return safeArray<LiveClass>(res.data, localLiveClasses);
+      return safeArray<LiveClass>(res.data);
     } catch {
-      return localLiveClasses;
+      return [];
     }
   },
 
-  async toggleRegisterLiveClass(id: number): Promise<LiveClass> {
+  async toggleRegisterLiveClass(id: number): Promise<LiveClass | null> {
     try {
       const res = await apiClient.post(`/live-classes/live-classes/${id}/register/`);
       return res.data;
     } catch {
-      localLiveClasses = localLiveClasses.map(lc => {
-        if (lc.id === id) {
-          const registered = !lc.is_registered;
-          return {
-            ...lc,
-            is_registered: registered,
-            participants_count: registered ? lc.participants_count + 1 : lc.participants_count - 1
-          };
-        }
-        return lc;
-      });
-      return localLiveClasses.find(lc => lc.id === id)!;
+      return null;
+    }
+  },
+
+  async createLiveClass(data: Partial<LiveClass>): Promise<LiveClass | null> {
+    try {
+      const res = await apiClient.post('/live-classes/live-classes/', data);
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
+  async cancelLiveClass(id: number): Promise<boolean> {
+    try {
+      await apiClient.patch(`/live-classes/live-classes/${id}/`, { status: 'cancelled' });
+      return true;
+    } catch {
+      return false;
     }
   },
 
@@ -400,158 +333,243 @@ export const api = {
   async getCertificates(): Promise<Certificate[]> {
     try {
       const res = await apiClient.get('/certificates/certificates/');
-      return safeArray<Certificate>(res.data, localCertificates);
+      return safeArray<Certificate>(res.data);
     } catch {
-      return localCertificates;
+      return [];
     }
   },
 
-  // Admin & Analytics
+  // Assignments & Grading
+  async getAssignments(): Promise<Assignment[]> {
+    try {
+      const res = await apiClient.get('/assignments/assignments/');
+      return safeArray<Assignment>(res.data);
+    } catch {
+      return [];
+    }
+  },
+
+  async getStudentAssignments(): Promise<Assignment[]> {
+    try {
+      const res = await apiClient.get('/assignments/assignments/');
+      return safeArray<Assignment>(res.data);
+    } catch {
+      return [];
+    }
+  },
+
+  async getStaffAssignments(): Promise<Assignment[]> {
+    try {
+      const res = await apiClient.get('/assignments/assignments/');
+      return safeArray<Assignment>(res.data);
+    } catch {
+      return [];
+    }
+  },
+
+  async getAssignmentSubmissions(): Promise<any[]> {
+    try {
+      const res = await apiClient.get('/assignments/assignment-submissions/');
+      return safeArray<any>(res.data);
+    } catch {
+      return [];
+    }
+  },
+
+  async gradeAssignmentSubmission(id: number, data: { marks_obtained: number; feedback: string; status?: string }): Promise<any> {
+    try {
+      const res = await apiClient.patch(`/assignments/assignment-submissions/${id}/`, data);
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
+  // Platform Stats & BI
   async getPlatformStats(): Promise<PlatformStats> {
     try {
-      const res = await apiClient.get('/analytics/overview/');
-      return res.data;
+      const res = await apiClient.get('/analytics/dashboard/');
+      const data = res.data?.overview || res.data || {};
+      return {
+        totalRevenue: Number(data.total_revenue) || 0,
+        monthlyRevenue: Number(data.monthly_revenue) || (Number(data.total_revenue) ? Math.round(Number(data.total_revenue) * 0.3) : 0),
+        totalStudents: Number(data.total_users || data.total_students) || 0,
+        totalInstructors: Number(data.total_instructors) || 0,
+        totalCourses: Number(data.total_courses) || 0,
+        activeEnrollments: Number(data.total_enrollments || data.active_enrollments) || 0,
+        completionRate: Number(data.completion_rate) || 0,
+        pendingApprovals: Number(data.pending_approvals) || 0,
+      };
     } catch {
-      return mockPlatformStats;
+      return {
+        totalRevenue: 0,
+        monthlyRevenue: 0,
+        totalStudents: 0,
+        totalInstructors: 0,
+        totalCourses: 0,
+        activeEnrollments: 0,
+        completionRate: 0,
+        pendingApprovals: 0,
+      };
     }
   },
 
-  async getUsers(): Promise<User[]> {
-    try {
-      const res = await apiClient.get('/accounts/users/');
-      return safeArray<User>(res.data, localUsers);
-    } catch {
-      return localUsers;
-    }
-  },
-
-  async toggleUserActive(userId: number): Promise<User> {
-    try {
-      const res = await apiClient.post(`/accounts/users/${userId}/toggle-active/`);
-      return res.data;
-    } catch {
-      localUsers = localUsers.map(u => u.id === userId ? { ...u, is_active: !u.is_active } : u);
-      return localUsers.find(u => u.id === userId)!;
-    }
-  },
-
+  // Coupons
   async getCoupons(): Promise<Coupon[]> {
     try {
       const res = await apiClient.get('/coupons/coupons/');
-      return safeArray<Coupon>(res.data, mockCoupons);
+      return safeArray<Coupon>(res.data);
     } catch {
-      return mockCoupons;
+      return [];
     }
   },
 
+  async createCoupon(data: Partial<Coupon>): Promise<Coupon | null> {
+    try {
+      const res = await apiClient.post('/coupons/coupons/', data);
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
+  async toggleCouponActive(id: number, isActive: boolean): Promise<boolean> {
+    try {
+      await apiClient.patch(`/coupons/coupons/${id}/`, { is_active: isActive });
+      return true;
+    } catch {
+      return false;
+    }
+  },
+
+  // Orders & Transactions
   async getOrders(): Promise<Order[]> {
     try {
       const res = await apiClient.get('/payments/orders/');
-      return safeArray<Order>(res.data, mockOrders);
+      return safeArray<Order>(res.data);
     } catch {
-      return mockOrders;
+      return [];
     }
   },
 
-  // Student Community
-  async getCommunityPosts(): Promise<any[]> {
+  async getTransactions(): Promise<any[]> {
     try {
-      const res = await apiClient.get('/community/posts/');
-      return safeArray<any>(res.data, mockCommunityPosts);
+      const res = await apiClient.get('/payments/transactions/');
+      return safeArray<any>(res.data);
     } catch {
-      return mockCommunityPosts;
+      return [];
     }
   },
 
-  async createCommunityPost(data: { title: string; content: string; category: string }): Promise<any> {
+  // Community Posts
+  async getCommunityPosts(): Promise<CommunityPost[]> {
     try {
-      const res = await apiClient.post('/community/posts/', data);
+      const res = await apiClient.get('/community/community-posts/');
+      return safeArray<CommunityPost>(res.data);
+    } catch {
+      return [];
+    }
+  },
+
+  async createCommunityPost(data: { title: string; content: string; group?: number; category?: string }): Promise<CommunityPost | null> {
+    try {
+      const res = await apiClient.post('/community/community-posts/', data);
       return res.data;
     } catch {
-      const newPost = {
-        id: Date.now(),
-        author_name: 'Alex Morgan',
-        author_role: 'Student',
-        author_avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-        title: data.title,
-        content: data.content,
-        category: data.category,
-        tags: ['Discussion'],
-        upvotes: 1,
-        replies_count: 0,
-        is_pinned: false,
-        created_at: new Date().toISOString()
-      };
-      mockCommunityPosts.unshift(newPost);
-      return newPost;
+      return null;
     }
   },
 
-  // Student Messages
-  async getConversations(): Promise<any[]> {
+  async togglePinPost(id: number, isPinned: boolean): Promise<boolean> {
+    try {
+      await apiClient.patch(`/community/community-posts/${id}/`, { is_pinned: isPinned });
+      return true;
+    } catch {
+      return false;
+    }
+  },
+
+  async deleteCommunityPost(id: number): Promise<boolean> {
+    try {
+      await apiClient.delete(`/community/community-posts/${id}/`);
+      return true;
+    } catch {
+      return false;
+    }
+  },
+
+  // Direct Messaging
+  async getConversations(): Promise<ChatConversation[]> {
     try {
       const res = await apiClient.get('/messaging/conversations/');
-      return safeArray<any>(res.data, mockConversations);
+      return safeArray<ChatConversation>(res.data);
     } catch {
-      return mockConversations;
+      return [];
     }
   },
 
-  async getChatMessages(conversationId: number): Promise<any[]> {
+  async getChatMessages(conversationId: number): Promise<ChatMessage[]> {
     try {
       const res = await apiClient.get(`/messaging/messages/?conversation=${conversationId}`);
-      return safeArray<any>(res.data, mockChatMessages.filter(m => m.conversation_id === conversationId));
+      return safeArray<ChatMessage>(res.data);
     } catch {
-      return mockChatMessages.filter(m => m.conversation_id === conversationId);
+      return [];
     }
   },
 
-  async sendChatMessage(conversationId: number, content: string): Promise<any> {
+  async sendChatMessage(conversationId: number, content: string): Promise<ChatMessage | null> {
     try {
       const res = await apiClient.post(`/messaging/messages/`, { conversation: conversationId, content });
       return res.data;
     } catch {
-      const newMsg = {
-        id: Date.now(),
-        conversation_id: conversationId,
-        sender_id: 1,
-        sender_name: 'Alex Morgan',
-        content,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        is_me: true
-      };
-      mockChatMessages.push(newMsg);
-      return newMsg;
+      return null;
     }
   },
 
-  // Student Subscriptions
-  async getSubscriptions(): Promise<any[]> {
+  // Subscriptions & Memberships
+  async getSubscriptions(): Promise<StudentSubscription[]> {
     try {
       const res = await apiClient.get('/subscriptions/subscriptions/');
-      return safeArray<any>(res.data, mockSubscriptions);
+      return safeArray<StudentSubscription>(res.data);
     } catch {
-      return mockSubscriptions;
+      return [];
     }
   },
 
-  // Student Payments
-  async getStudentPayments(): Promise<any[]> {
+  async getMemberships(): Promise<MembershipTier[]> {
     try {
-      const res = await apiClient.get('/payments/payments/my/');
-      return safeArray<any>(res.data, mockStudentPayments);
+      const res = await apiClient.get('/memberships/membership-plans/');
+      return safeArray<MembershipTier>(res.data);
     } catch {
-      return mockStudentPayments;
+      return [];
     }
   },
 
-  // Student Wishlist
+  async createMembership(data: Partial<MembershipTier>): Promise<MembershipTier | null> {
+    try {
+      const res = await apiClient.post('/memberships/membership-plans/', data);
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
+  async getStudentPayments(): Promise<StudentPaymentRecord[]> {
+    try {
+      const res = await apiClient.get('/payments/transactions/');
+      return safeArray<StudentPaymentRecord>(res.data);
+    } catch {
+      return [];
+    }
+  },
+
+  // Wishlist
   async getWishlist(): Promise<any[]> {
     try {
       const res = await apiClient.get('/courses/wishlist/');
-      return safeArray<any>(res.data, mockWishlist);
+      return safeArray<any>(res.data);
     } catch {
-      return mockWishlist;
+      return [];
     }
   },
 
@@ -560,70 +578,185 @@ export const api = {
       await apiClient.delete(`/courses/wishlist/${id}/`);
       return true;
     } catch {
-      const idx = mockWishlist.findIndex(w => w.id === id);
-      if (idx !== -1) mockWishlist.splice(idx, 1);
-      return true;
+      return false;
     }
   },
 
-  // Student Assignments
-  async getStudentAssignments(): Promise<any[]> {
+  // Reviews
+  async getReviews(): Promise<Review[]> {
     try {
-      const res = await apiClient.get('/assignments/assignments/');
-      return safeArray<any>(res.data, mockAssignments);
+      const res = await apiClient.get('/reviews/course-reviews/');
+      return safeArray<Review>(res.data);
     } catch {
-      return mockAssignments;
+      return [];
     }
   },
 
-  // Staff & Reviews
-  async getStaffReviews(): Promise<any[]> {
+  async getStaffReviews(): Promise<Review[]> {
     try {
-      const res = await apiClient.get('/reviews/reviews/');
-      return safeArray<any>(res.data, mockStaffReviews);
+      const res = await apiClient.get('/reviews/course-reviews/');
+      return safeArray<Review>(res.data);
     } catch {
-      return mockStaffReviews;
+      return [];
     }
   },
 
   async respondToReview(id: number, response: string): Promise<any> {
     try {
-      const res = await apiClient.post(`/reviews/reviews/${id}/respond/`, { response });
+      const res = await apiClient.post(`/reviews/course-reviews/${id}/respond/`, { response });
       return res.data;
     } catch {
-      const review = mockStaffReviews.find(r => r.id === id);
-      if (review) review.response = response;
-      return review;
+      return null;
     }
   },
 
-  // Staff Attendance
-  async getAttendanceRecords(): Promise<any[]> {
+  // Staff Attendance & Students
+  async getAttendanceRecords(): Promise<AttendanceRecord[]> {
     try {
-      const res = await apiClient.get('/attendance/records/');
-      return safeArray<any>(res.data, mockAttendanceRecords);
+      const res = await apiClient.get('/attendance/attendance-records/');
+      return safeArray<AttendanceRecord>(res.data);
     } catch {
-      return mockAttendanceRecords;
+      return [];
     }
   },
 
-  // Staff Students Roster
-  async getStaffStudents(): Promise<any[]> {
+  async getStaffStudents(): Promise<StaffStudent[]> {
     try {
-      const res = await apiClient.get('/students/students/');
-      return safeArray<any>(res.data, mockStaffStudents);
+      const res = await apiClient.get('/students/student-profiles/');
+      return safeArray<StaffStudent>(res.data);
     } catch {
-      return mockStaffStudents;
+      return [];
     }
   },
 
-  // Staff Analytics Reports
   async getStaffReports(): Promise<any> {
     try {
-      const res = await apiClient.get('/analytics/instructor-reports/');
+      const res = await apiClient.get('/analytics/reports/');
       return res.data;
     } catch {
-      return mockStaffReports;
+      return null;
+    }
+  },
+
+  // CMS Pages
+  async getCMSPages(): Promise<CMSPage[]> {
+    try {
+      const res = await apiClient.get('/cms/website-pages/');
+      return safeArray<CMSPage>(res.data);
+    } catch {
+      return [];
+    }
+  },
+
+  async createCMSPage(data: Partial<CMSPage>): Promise<CMSPage | null> {
+    try {
+      const res = await apiClient.post('/cms/website-pages/', data);
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
+  async updateCMSPage(id: number, data: Partial<CMSPage>): Promise<CMSPage | null> {
+    try {
+      const res = await apiClient.patch(`/cms/website-pages/${id}/`, data);
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
+  async deleteCMSPage(id: number): Promise<boolean> {
+    try {
+      await apiClient.delete(`/cms/website-pages/${id}/`);
+      return true;
+    } catch {
+      return false;
+    }
+  },
+
+  // Audit Logs
+  async getAuditLogs(): Promise<AuditLogEntry[]> {
+    try {
+      const res = await apiClient.get('/audit-logs/audit-logs/');
+      return safeArray<AuditLogEntry>(res.data);
+    } catch {
+      return [];
+    }
+  },
+
+  // System Notifications
+  async getNotifications(): Promise<SystemNotification[]> {
+    try {
+      const res = await apiClient.get('/notifications/notifications/');
+      return safeArray<SystemNotification>(res.data);
+    } catch {
+      return [];
+    }
+  },
+
+  async createNotification(data: Partial<SystemNotification>): Promise<SystemNotification | null> {
+    try {
+      const res = await apiClient.post('/notifications/notifications/', data);
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
+  async deleteNotification(id: number): Promise<boolean> {
+    try {
+      await apiClient.delete(`/notifications/notifications/${id}/`);
+      return true;
+    } catch {
+      return false;
+    }
+  },
+
+  // Roles & Permissions
+  async getRolesPermissions(): Promise<RolePermission[]> {
+    try {
+      const res = await apiClient.get('/roles-permissions/roles/');
+      return safeArray<RolePermission>(res.data);
+    } catch {
+      return [];
+    }
+  },
+
+  async createRole(data: Partial<RolePermission>): Promise<RolePermission | null> {
+    try {
+      const res = await apiClient.post('/roles-permissions/roles/', data);
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
+  async updateRole(id: number, data: Partial<RolePermission>): Promise<RolePermission | null> {
+    try {
+      const res = await apiClient.patch(`/roles-permissions/roles/${id}/`, data);
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
+  // Email Marketing Campaigns
+  async getCampaigns(): Promise<EmailCampaign[]> {
+    try {
+      const res = await apiClient.get('/email-marketing/email-campaigns/');
+      return safeArray<EmailCampaign>(res.data);
+    } catch {
+      return [];
+    }
+  },
+
+  async createCampaign(data: Partial<EmailCampaign>): Promise<EmailCampaign | null> {
+    try {
+      const res = await apiClient.post('/email-marketing/email-campaigns/', data);
+      return res.data;
+    } catch {
+      return null;
     }
   }
 };

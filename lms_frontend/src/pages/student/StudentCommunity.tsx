@@ -42,7 +42,9 @@ export const StudentCommunity: React.FC = () => {
     if (!title.trim() || !content.trim()) return;
 
     const created = await api.createCommunityPost({ title, content, category });
-    setPosts([created, ...posts]);
+    if (created) {
+      setPosts([created, ...posts]);
+    }
     setTitle('');
     setContent('');
     setIsModalOpen(false);

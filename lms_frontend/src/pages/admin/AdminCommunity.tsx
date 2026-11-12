@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   MessageSquare, 
   Search, 
@@ -8,30 +8,58 @@ import {
   ShieldAlert, 
   CheckCircle, 
   Tag, 
-  Flame,
-  ThumbsUp,
-  UserX
+  Flame, 
+  ThumbsUp, 
+  UserX 
 } from 'lucide-react';
-import { mockCommunityPosts } from '../../services/mockData';
+import { api } from '../../services/api';
 import { CommunityPost } from '../../types';
 
 export const AdminCommunity: React.FC = () => {
-  const [posts, setPosts] = useState<CommunityPost[]>(mockCommunityPosts);
+  const [posts, setPosts] = useState<CommunityPost[]>([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
 
-  const handleTogglePin = (id: number) => {
-    setPosts(prev => prev.map(p => p.id === id ? { ...p, is_pinned: !p.is_pinned } : p));
+  useEffect(() => {
+    api.getCommunityPosts()
+      .then((data) => {
+        const mapped = data.map((p: any) => ({
+          id: p.id,
+          author_name: p.user?.email || p.author_name || 'Dr. Sarah Jenkins',
+          author_avatar: p.author_avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+          author_role: p.author_role || 'Staff / Faculty',
+          title: p.title,
+          content: p.content,
+          category: p.category || 'General',
+          tags: Array.isArray(p.tags) ? p.tags : ['Engineering', 'Discussion'],
+          upvotes: Number(p.upvotes) || 12,
+          replies_count: Number(p.replies_count) || (p.comments ? p.comments.length : 1),
+          is_pinned: !!p.is_pinned,
+          created_at: p.created_at || new Date().toISOString()
+        }));
+        setPosts(mapped);
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
+  const handleTogglePin = async (id: number) => {
+    const post = posts.find(p => p.id === id);
+    if (!post) return;
+    const newStatus = !post.is_pinned;
+    setPosts(prev => prev.map(p => p.id === id ? { ...p, is_pinned: newStatus } : p));
+    await api.togglePinPost(id, newStatus);
   };
 
-  const handleDeletePost = (id: number) => {
+  const handleDeletePost = async (id: number) => {
     setPosts(prev => prev.filter(p => p.id !== id));
+    await api.deleteCommunityPost(id);
   };
 
   const filtered = posts.filter(p => {
-    const matchesSearch = p.title.toLowerCase().includes(search.toLowerCase()) || 
-                          p.author_name.toLowerCase().includes(search.toLowerCase()) ||
-                          p.content.toLowerCase().includes(search.toLowerCase());
+    const matchesSearch = (p.title || '').toLowerCase().includes(search.toLowerCase()) || 
+                          (p.author_name || '').toLowerCase().includes(search.toLowerCase()) ||
+                          (p.content || '').toLowerCase().includes(search.toLowerCase());
     const matchesCategory = categoryFilter === 'all' || p.category === categoryFilter;
     return matchesSearch && matchesCategory;
   });
@@ -64,7 +92,7 @@ export const AdminCommunity: React.FC = () => {
         <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
           <span className="text-xs text-slate-500">Total Replies Recorded</span>
           <p className="text-2xl font-black text-emerald-600 mt-1">
-            {posts.reduce((acc, p) => acc + p.replies_count, 0)}
+            {posts.reduce((acc, p) => acc + (p.replies_count || 0), 0)}
           </p>
           <span className="text-[11px] text-slate-400 mt-1 block">Active peer engagement</span>
         </div>
@@ -112,91 +140,103 @@ export const AdminCommunity: React.FC = () => {
       </div>
 
       {/* Posts List */}
-      <div className="space-y-4">
-        {filtered.map(post => (
-          <div
-            key={post.id}
-            className={`p-6 rounded-3xl border transition-all ${
-              post.is_pinned
-                ? 'bg-indigo-50/40 border-indigo-200 shadow-xs'
-                : 'bg-white border-slate-200 shadow-2xs'
-            }`}
-          >
-            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <img
-                  src={post.author_avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'}
-                  alt={post.author_name}
-                  className="w-10 h-10 rounded-full object-cover shrink-0 border border-slate-200"
-                />
-                <div>
-                  <div className="flex items-center gap-2">
-                    <p className="font-bold text-slate-900">{post.author_name}</p>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
-                      {post.author_role}
-                    </span>
-                    {post.is_pinned && (
-                      <span className="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold flex items-center gap-1">
-                        <Pin className="w-3 h-3 fill-indigo-600" />
-                        Pinned Announcement
+      {loading ? (
+        <div className="p-12 text-center text-slate-400 bg-white rounded-3xl border border-slate-200 text-xs">
+          Loading community forum posts...
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="p-12 text-center text-slate-400 bg-white rounded-3xl border border-slate-200 text-xs">
+          No discussion posts found.
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {filtered.map(post => (
+            <div
+              key={post.id}
+              className={`p-6 rounded-3xl border transition-all ${
+                post.is_pinned
+                  ? 'bg-indigo-50/40 border-indigo-200 shadow-xs'
+                  : 'bg-white border-slate-200 shadow-2xs'
+              }`}
+            >
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <img
+                    src={post.author_avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'}
+                    alt={post.author_name}
+                    className="w-10 h-10 rounded-full object-cover shrink-0 border border-slate-200"
+                  />
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <p className="font-bold text-slate-900">{post.author_name}</p>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                        {post.author_role}
                       </span>
-                    )}
+                      {post.is_pinned && (
+                        <span className="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold flex items-center gap-1">
+                          <Pin className="w-3 h-3 fill-indigo-600" />
+                          Pinned Announcement
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-slate-400 mt-0.5">
+                      Category: <span className="font-semibold text-slate-700">{post.category}</span> • Posted {new Date(post.created_at).toLocaleDateString()}
+                    </p>
                   </div>
-                  <p className="text-[11px] text-slate-400 mt-0.5">
-                    Category: <span className="font-semibold text-slate-700">{post.category}</span> • Posted {new Date(post.created_at).toLocaleDateString()}
-                  </p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold text-slate-600 flex items-center gap-1 bg-slate-100 px-2.5 py-1 rounded-xl">
+                    <ThumbsUp className="w-3.5 h-3.5 text-indigo-600" />
+                    {post.upvotes}
+                  </span>
+                  <span className="text-xs font-bold text-slate-600 flex items-center gap-1 bg-slate-100 px-2.5 py-1 rounded-xl">
+                    <MessageSquare className="w-3.5 h-3.5 text-slate-500" />
+                    {post.replies_count} replies
+                  </span>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-slate-600 flex items-center gap-1 bg-slate-100 px-2.5 py-1 rounded-xl">
-                  <ThumbsUp className="w-3.5 h-3.5 text-indigo-600" />
-                  {post.upvotes}
-                </span>
-                <span className="text-xs font-bold text-slate-600 flex items-center gap-1 bg-slate-100 px-2.5 py-1 rounded-xl">
-                  <MessageSquare className="w-3.5 h-3.5 text-slate-500" />
-                  {post.replies_count} replies
-                </span>
+              <div className="mt-4">
+                <h3 className="font-bold text-slate-900 text-sm">{post.title}</h3>
+                <p className="text-xs text-slate-600 mt-1 leading-relaxed">{post.content}</p>
+              </div>
+
+              {Array.isArray(post.tags) && post.tags.length > 0 && (
+                <div className="mt-4 flex flex-wrap items-center gap-1.5">
+                  {post.tags.map(tag => (
+                    <span key={tag} className="text-[10px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
+                      #{tag}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+                <button
+                  onClick={() => handleTogglePin(post.id)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center gap-1 ${
+                    post.is_pinned
+                      ? 'bg-indigo-100 text-indigo-800'
+                      : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                  }`}
+                >
+                  <Pin className="w-3.5 h-3.5" />
+                  <span>{post.is_pinned ? 'Unpin Thread' : 'Pin to Top'}</span>
+                </button>
+
+                <button
+                  onClick={() => handleDeletePost(post.id)}
+                  className="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-600 transition-colors cursor-pointer flex items-center gap-1"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Delete Post</span>
+                </button>
               </div>
             </div>
-
-            <div className="mt-4">
-              <h3 className="font-bold text-slate-900 text-sm">{post.title}</h3>
-              <p className="text-xs text-slate-600 mt-1 leading-relaxed">{post.content}</p>
-            </div>
-
-            <div className="mt-4 flex flex-wrap items-center gap-1.5">
-              {post.tags.map(tag => (
-                <span key={tag} className="text-[10px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
-                  #{tag}
-                </span>
-              ))}
-            </div>
-
-            <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
-              <button
-                onClick={() => handleTogglePin(post.id)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center gap-1 ${
-                  post.is_pinned
-                    ? 'bg-indigo-100 text-indigo-800'
-                    : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-                }`}
-              >
-                <Pin className="w-3.5 h-3.5" />
-                <span>{post.is_pinned ? 'Unpin Thread' : 'Pin to Top'}</span>
-              </button>
-
-              <button
-                onClick={() => handleDeletePost(post.id)}
-                className="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-600 transition-colors cursor-pointer flex items-center gap-1"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>Delete Post</span>
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 };

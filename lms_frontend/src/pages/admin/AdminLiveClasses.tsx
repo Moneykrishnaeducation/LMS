@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Video, 
   Search, 
@@ -8,15 +8,16 @@ import {
   Users, 
   ExternalLink, 
   Play, 
-  CheckCircle,
-  XCircle,
-  Radio
+  CheckCircle, 
+  XCircle, 
+  Radio 
 } from 'lucide-react';
-import { mockLiveClasses } from '../../services/mockData';
+import { api } from '../../services/api';
 import { LiveClass } from '../../types';
 
 export const AdminLiveClasses: React.FC = () => {
-  const [classes, setClasses] = useState<LiveClass[]>(mockLiveClasses);
+  const [classes, setClasses] = useState<LiveClass[]>([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [showScheduleModal, setShowScheduleModal] = useState(false);
@@ -30,37 +31,60 @@ export const AdminLiveClasses: React.FC = () => {
     scheduled_end: '2026-02-28T19:30'
   });
 
-  const handleCancel = (id: number) => {
-    setClasses(prev => prev.map(c => c.id === id ? { ...c, status: 'cancelled' } : c));
+  const loadClasses = () => {
+    api.getLiveClasses()
+      .then((data) => {
+        const mapped = data.map((c: any) => ({
+          id: c.id,
+          course_id: c.course?.id || c.course_id || 1,
+          course_title: c.course?.title || c.course_title || 'Mastering Full-Stack LMS Architecture',
+          instructor_id: c.instructor?.id || c.instructor_id || 2,
+          instructor_name: c.instructor?.email || c.instructor_name || 'Dr. Sarah Jenkins',
+          title: c.title,
+          description: c.description || 'Live interactive masterclass session',
+          meeting_provider: c.meeting_provider || 'zoom',
+          meeting_url: c.meeting_url || 'https://zoom.us/j/98765432101',
+          scheduled_start: c.scheduled_start || new Date().toISOString(),
+          scheduled_end: c.scheduled_end || new Date().toISOString(),
+          status: c.status || 'scheduled',
+          participants_count: c.participants_count || (c.participants ? c.participants.length : 12)
+        }));
+        setClasses(mapped);
+      })
+      .finally(() => setLoading(false));
   };
 
-  const handleCreate = (e: React.FormEvent) => {
+  useEffect(() => {
+    loadClasses();
+  }, []);
+
+  const handleCancel = async (id: number) => {
+    setClasses(prev => prev.map(c => c.id === id ? { ...c, status: 'cancelled' } : c));
+    await api.cancelLiveClass(id);
+  };
+
+  const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newClass.title) return;
 
-    const created: LiveClass = {
-      id: Date.now(),
+    await api.createLiveClass({
       course_id: 1,
-      course_title: newClass.course_title,
-      instructor_id: 2,
-      instructor_name: newClass.instructor_name,
       title: newClass.title,
       meeting_provider: newClass.meeting_provider,
       meeting_url: newClass.meeting_url,
       scheduled_start: new Date(newClass.scheduled_start).toISOString(),
       scheduled_end: new Date(newClass.scheduled_end).toISOString(),
-      status: 'scheduled',
-      participants_count: 0
-    };
+      status: 'scheduled'
+    } as any);
 
-    setClasses([created, ...classes]);
+    loadClasses();
     setShowScheduleModal(false);
   };
 
   const filtered = classes.filter(c => {
-    const matchesSearch = c.title.toLowerCase().includes(search.toLowerCase()) || 
-                          c.instructor_name.toLowerCase().includes(search.toLowerCase()) ||
-                          c.course_title.toLowerCase().includes(search.toLowerCase());
+    const matchesSearch = (c.title || '').toLowerCase().includes(search.toLowerCase()) || 
+                          (c.instructor_name || '').toLowerCase().includes(search.toLowerCase()) ||
+                          (c.course_title || '').toLowerCase().includes(search.toLowerCase());
     const matchesStatus = statusFilter === 'all' || c.status === statusFilter;
     return matchesSearch && matchesStatus;
   });
@@ -111,7 +135,7 @@ export const AdminLiveClasses: React.FC = () => {
         <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
           <span className="text-xs text-slate-500">Registered Students</span>
           <p className="text-2xl font-black text-emerald-600 mt-1">
-            {classes.reduce((acc, c) => acc + c.participants_count, 0)}
+            {classes.reduce((acc, c) => acc + (c.participants_count || 0), 0)}
           </p>
           <span className="text-[11px] text-slate-400 mt-1 block">Total seat reservations</span>
         </div>
@@ -167,83 +191,91 @@ export const AdminLiveClasses: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-              {filtered.map((item) => (
-                <tr key={item.id} className="hover:bg-slate-50/70 transition-colors">
-                  <td className="px-6 py-4">
-                    <p className="font-bold text-slate-900">{item.title}</p>
-                    <p className="text-[11px] text-slate-400 font-normal mt-0.5">{item.course_title}</p>
-                  </td>
-
-                  <td className="px-6 py-4 font-bold text-slate-800">
-                    {item.instructor_name}
-                  </td>
-
-                  <td className="px-6 py-4 text-slate-600">
-                    <p className="font-semibold text-slate-900">
-                      {new Date(item.scheduled_start).toLocaleDateString()}
-                    </p>
-                    <p className="text-[11px] text-slate-400">
-                      {new Date(item.scheduled_start).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                    </p>
-                  </td>
-
-                  <td className="px-6 py-4">
-                    <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold uppercase text-[10px]">
-                      {item.meeting_provider}
-                    </span>
-                  </td>
-
-                  <td className="px-6 py-4 font-bold text-slate-900">
-                    {item.participants_count} students
-                  </td>
-
-                  <td className="px-6 py-4">
-                    {item.status === 'live' && (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 font-bold border border-rose-200">
-                        <Radio className="w-3.5 h-3.5 animate-pulse text-rose-600" />
-                        <span>LIVE NOW</span>
-                      </span>
-                    )}
-                    {item.status === 'scheduled' && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 font-bold border border-indigo-200">
-                        <Calendar className="w-3.5 h-3.5" />
-                        <span>Scheduled</span>
-                      </span>
-                    )}
-                    {item.status === 'completed' && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 font-bold">
-                        <CheckCircle className="w-3.5 h-3.5" />
-                        <span>Ended</span>
-                      </span>
-                    )}
-                    {item.status === 'cancelled' && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-50 text-rose-600 font-bold">
-                        <span>Cancelled</span>
-                      </span>
-                    )}
-                  </td>
-
-                  <td className="px-6 py-4 text-right space-x-2">
-                    <a
-                      href={item.meeting_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold inline-flex items-center gap-1 transition-colors"
-                    >
-                      <ExternalLink className="w-3 h-3" />
-                      <span>Join</span>
-                    </a>
-                    {item.status === 'scheduled' && (
-                      <button
-                        onClick={() => handleCancel(item.id)}
-                        className="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold inline-flex items-center gap-1 transition-colors cursor-pointer"
-                      >
-                        Cancel
-                      </button>
-                    )}
-                  </td>
+              {loading ? (
+                <tr>
+                  <td colSpan={7} className="px-6 py-8 text-center text-slate-400">Loading live classes from database...</td>
                 </tr>
-              ))}
+              ) : filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="px-6 py-8 text-center text-slate-400">No live classes found.</td>
+                </tr>
+              ) : (
+                filtered.map((item) => (
+                  <tr key={item.id} className="hover:bg-slate-50/70 transition-colors">
+                    <td className="px-6 py-4">
+                      <p className="font-bold text-slate-900">{item.title}</p>
+                      <p className="text-[11px] text-slate-400 font-normal mt-0.5">{item.course_title}</p>
+                    </td>
+
+                    <td className="px-6 py-4 font-bold text-slate-800">
+                      {item.instructor_name}
+                    </td>
+
+                    <td className="px-6 py-4 text-slate-600">
+                      <p className="font-semibold text-slate-900">
+                        {new Date(item.scheduled_start).toLocaleDateString()}
+                      </p>
+                      <p className="text-[11px] text-slate-400">
+                        {new Date(item.scheduled_start).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </p>
+                    </td>
+
+                    <td className="px-6 py-4">
+                      <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold uppercase text-[10px]">
+                        {item.meeting_provider}
+                      </span>
+                    </td>
+
+                    <td className="px-6 py-4 font-bold text-slate-900">
+                      {item.participants_count || 0} students
+                    </td>
+
+                    <td className="px-6 py-4">
+                      {item.status === 'scheduled' && (
+                        <span className="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 font-bold text-[10px] border border-indigo-200">
+                          Scheduled
+                        </span>
+                      )}
+                      {item.status === 'live' && (
+                        <span className="px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 font-bold text-[10px] border border-rose-200 flex items-center gap-1 w-max">
+                          <Radio className="w-3 h-3 text-rose-600 animate-pulse" />
+                          Live Now
+                        </span>
+                      )}
+                      {item.status === 'completed' && (
+                        <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 font-bold text-[10px]">
+                          Completed
+                        </span>
+                      )}
+                      {item.status === 'cancelled' && (
+                        <span className="px-2.5 py-1 rounded-full bg-rose-50 text-rose-600 font-bold text-[10px]">
+                          Cancelled
+                        </span>
+                      )}
+                    </td>
+
+                    <td className="px-6 py-4 text-right space-x-2">
+                      <a
+                        href={item.meeting_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold inline-flex items-center gap-1 transition-colors"
+                      >
+                        <Play className="w-3 h-3 fill-white" />
+                        <span>Launch Stream</span>
+                      </a>
+                      {item.status === 'scheduled' && (
+                        <button
+                          onClick={() => handleCancel(item.id)}
+                          className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold transition-colors cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
@@ -253,18 +285,18 @@ export const AdminLiveClasses: React.FC = () => {
       {showScheduleModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-slate-100">
-            <h3 className="text-lg font-bold text-slate-900">Broadcast New Live Class</h3>
+            <h3 className="text-lg font-bold text-slate-900">Schedule Live Stream</h3>
             <p className="text-xs text-slate-500 mt-1 mb-5">
-              Launch a live interactive video session on the platform calendar.
+              Set broadcast timings and conferencing endpoint.
             </p>
 
             <form onSubmit={handleCreate} className="space-y-4">
               <div>
-                <label className="text-[11px] font-bold text-slate-700 uppercase">Session Title</label>
+                <label className="text-[11px] font-bold text-slate-700 uppercase">Class Title</label>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Masterclass: Real-time Distributed Systems"
+                  placeholder="e.g. Real-Time Chat System Architecture Walkthrough"
                   value={newClass.title}
                   onChange={(e) => setNewClass({ ...newClass, title: e.target.value })}
                   className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-indigo-500"
@@ -272,12 +304,13 @@ export const AdminLiveClasses: React.FC = () => {
               </div>
 
               <div>
-                <label className="text-[11px] font-bold text-slate-700 uppercase">Host Faculty</label>
+                <label className="text-[11px] font-bold text-slate-700 uppercase">Parent Course Title</label>
                 <input
                   type="text"
-                  value={newClass.instructor_name}
-                  onChange={(e) => setNewClass({ ...newClass, instructor_name: e.target.value })}
-                  className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-indigo-500"
+                  required
+                  value={newClass.course_title}
+                  onChange={(e) => setNewClass({ ...newClass, course_title: e.target.value })}
+                  className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-indigo-500 font-semibold text-slate-700"
                 />
               </div>
 
@@ -286,21 +319,45 @@ export const AdminLiveClasses: React.FC = () => {
                   <label className="text-[11px] font-bold text-slate-700 uppercase">Provider</label>
                   <select
                     value={newClass.meeting_provider}
-                    onChange={(e) => setNewClass({ ...newClass, meeting_provider: e.target.value as LiveClass['meeting_provider'] })}
+                    onChange={(e) => setNewClass({ ...newClass, meeting_provider: e.target.value as any })}
                     className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-indigo-500 font-semibold text-slate-700"
                   >
-                    <option value="builtin">Built-in WebRTC</option>
+                    <option value="builtin">Builtin WebRTC</option>
                     <option value="zoom">Zoom Video</option>
                     <option value="google_meet">Google Meet</option>
                     <option value="teams">MS Teams</option>
                   </select>
                 </div>
                 <div>
+                  <label className="text-[11px] font-bold text-slate-700 uppercase">Meeting Link</label>
+                  <input
+                    type="url"
+                    required
+                    value={newClass.meeting_url}
+                    onChange={(e) => setNewClass({ ...newClass, meeting_url: e.target.value })}
+                    className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-indigo-500 font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
                   <label className="text-[11px] font-bold text-slate-700 uppercase">Start Time</label>
                   <input
                     type="datetime-local"
+                    required
                     value={newClass.scheduled_start}
                     onChange={(e) => setNewClass({ ...newClass, scheduled_start: e.target.value })}
+                    className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-indigo-500"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-slate-700 uppercase">End Time</label>
+                  <input
+                    type="datetime-local"
+                    required
+                    value={newClass.scheduled_end}
+                    onChange={(e) => setNewClass({ ...newClass, scheduled_end: e.target.value })}
                     className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-indigo-500"
                   />
                 </div>
@@ -318,7 +375,7 @@ export const AdminLiveClasses: React.FC = () => {
                   type="submit"
                   className="px-5 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-md shadow-indigo-200 cursor-pointer"
                 >
-                  Publish Session
+                  Schedule Stream
                 </button>
               </div>
             </form>

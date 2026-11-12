@@ -197,6 +197,8 @@ export interface Certificate {
   instructor_name: string;
   verification_url: string;
   grade_percentage: number;
+  is_revoked?: boolean;
+  course_id?: number;
 }
 
 export interface Assignment {

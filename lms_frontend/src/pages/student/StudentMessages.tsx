@@ -43,7 +43,9 @@ export const StudentMessages: React.FC = () => {
     if (!inputMessage.trim() || !activeConversation) return;
 
     const newMsg = await api.sendChatMessage(activeConversation.id, inputMessage.trim());
-    setMessages(prev => [...prev, newMsg]);
+    if (newMsg) {
+      setMessages(prev => [...prev, newMsg]);
+    }
     setInputMessage('');
   };
 
