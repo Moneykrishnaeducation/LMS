@@ -20,6 +20,7 @@ from rest_framework_simplejwt.views import (
     TokenRefreshView,
     TokenVerifyView,
 )
+from apps.accounts.views import RegisterView
 
 FRONTEND_DIST = settings.BASE_DIR.parent / 'lms_frontend' / 'dist'
 
@@ -103,6 +104,7 @@ api_v1_patterns = [
 
     # Direct Auth & JWT Shortcuts
     path('auth/login/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
+    path('auth/register/', RegisterView.as_view(), name='token_register'),
     path('auth/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
     path('auth/verify/', TokenVerifyView.as_view(), name='token_verify'),
 
