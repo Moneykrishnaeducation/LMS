@@ -53,7 +53,7 @@ export const CoursePlayer: React.FC = () => {
               }
             }
           }
-          if (!foundLesson && c.sections[0]?.lessons[0]) {
+          if (!foundLesson && c.sections?.[0]?.lessons?.[0]) {
             foundLesson = c.sections[0].lessons[0];
           }
         }

@@ -108,7 +108,7 @@ export const UserManagement: React.FC = () => {
                         />
                       ) : (
                         <div className="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold">
-                          {user.first_name[0]}
+                          {user.first_name?.[0] || user.username?.[0] || 'U'}
                         </div>
                       )}
                       <div>

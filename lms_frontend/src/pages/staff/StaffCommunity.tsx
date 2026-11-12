@@ -96,7 +96,7 @@ export const StaffCommunity: React.FC = () => {
                     />
                   ) : (
                     <div className="w-10 h-10 rounded-full bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center justify-center">
-                      {post.author_name[0]}
+                      {post.author_name?.[0] || 'U'}
                     </div>
                   )}
                   <div>

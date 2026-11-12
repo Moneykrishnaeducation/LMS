@@ -89,7 +89,7 @@ export const StaffReviews: React.FC = () => {
                     />
                   ) : (
                     <div className="w-10 h-10 rounded-full bg-indigo-50 text-indigo-700 font-bold flex items-center justify-center text-xs">
-                      {rev.student_name[0]}
+                      {rev.student_name?.[0] || 'S'}
                     </div>
                   )}
                   <div>

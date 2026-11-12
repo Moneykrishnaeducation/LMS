@@ -484,7 +484,18 @@ export const api = {
   async getCommunityPosts(): Promise<CommunityPost[]> {
     try {
       const res = await apiClient.get('/community/community-posts/');
-      return safeArray<CommunityPost>(res.data);
+      const raw = safeArray<any>(res.data);
+      return raw.map((p: any) => ({
+        ...p,
+        author_name: p.author_name || (p.user_name || 'Community Member'),
+        author_avatar: p.author_avatar || '',
+        author_role: p.author_role || 'Student',
+        category: p.category || 'Architecture & Security',
+        tags: Array.isArray(p.tags) ? p.tags : ['General'],
+        upvotes: Number(p.upvotes) || 0,
+        replies_count: Number(p.replies_count) || (Array.isArray(p.comments) ? p.comments.length : 0),
+        is_pinned: Boolean(p.is_pinned),
+      }));
     } catch {
       return [];
     }

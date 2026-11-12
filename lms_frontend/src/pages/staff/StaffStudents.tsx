@@ -81,7 +81,7 @@ export const StaffStudents: React.FC = () => {
                         />
                       ) : (
                         <div className="w-9 h-9 rounded-full bg-indigo-50 text-indigo-700 font-bold flex items-center justify-center">
-                          {student.name[0]}
+                          {student.name?.[0] || 'S'}
                         </div>
                       )}
                       <div>
