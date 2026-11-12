@@ -62,18 +62,14 @@ export const Navbar: React.FC = () => {
           
           {/* Logo & Brand */}
           <div className="flex items-center gap-6">
-            <Link to="/" className="flex items-center gap-2.5 group">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-700 to-violet-600 flex items-center justify-center text-white shadow-md shadow-indigo-100 group-hover:scale-105 transition-transform">
-                <GraduationCap className="w-6 h-6" />
-              </div>
-              <div className="flex flex-col">
-                <span className="font-extrabold text-xl tracking-tight text-slate-900 group-hover:text-indigo-600 transition-colors">
-                  Zenler<span className="text-indigo-600">LMS</span>
-                </span>
-                <span className="text-[10px] uppercase tracking-wider font-semibold text-slate-400 -mt-1">
-                  Enterprise Learning
-                </span>
-              </div>
+            <Link to="/" className="flex items-center group py-1">
+              <img 
+                src="/logo_of_MKE.webp" 
+                alt="Money Krishna Education" 
+                width={750}
+                height={126}
+                className="h-9 sm:h-10 w-auto max-w-[200px] sm:max-w-[240px] object-contain transition-all duration-200 group-hover:opacity-95" 
+              />
             </Link>
 
             {/* Desktop Navigation links */}
