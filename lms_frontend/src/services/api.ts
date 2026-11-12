@@ -226,7 +226,12 @@ export const api = {
   async getEnrollments(): Promise<Enrollment[]> {
     try {
       const res = await apiClient.get('/enrollments/enrollments/');
-      return safeArray<Enrollment>(res.data);
+      const list = safeArray<Enrollment>(res.data);
+      return list.map((item: any) => ({
+        ...item,
+        progress_percentage: Number(item.progress_percentage) || 0,
+        course: typeof item.course === 'object' && item.course !== null ? item.course : (item.course_details || null)
+      }));
     } catch {
       return [];
     }

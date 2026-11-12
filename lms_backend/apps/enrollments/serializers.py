@@ -1,17 +1,40 @@
 from rest_framework import serializers
-from .models import *
+from .models import Enrollment
+from apps.courses.serializers import CourseSerializer
+from apps.courses.models import Course
 
-import inspect
-import sys
-from . import models
 
-# Dynamically export ModelSerializers for all models in the app
-__all__ = []
+class EnrollmentSerializer(serializers.ModelSerializer):
+    course = CourseSerializer(read_only=True)
+    course_id = serializers.PrimaryKeyRelatedField(
+        queryset=Course.objects.all(), 
+        source='course', 
+        write_only=True, 
+        required=False
+    )
+    student_name = serializers.SerializerMethodField()
+    student_email = serializers.EmailField(source='student.email', read_only=True)
 
-for name, obj in inspect.getmembers(models, inspect.isclass):
-    if issubclass(obj, models.models.Model) and not obj._meta.abstract:
-        serializer_name = f"{name}Serializer"
-        meta_cls = type('Meta', (), {'model': obj, 'fields': '__all__'})
-        ser_cls = type(serializer_name, (serializers.ModelSerializer,), {'Meta': meta_cls})
-        setattr(sys.modules[__name__], serializer_name, ser_cls)
-        __all__.append(serializer_name)
+    class Meta:
+        model = Enrollment
+        fields = '__all__'
+
+    def get_student_name(self, obj):
+        if obj.student:
+            name = f"{obj.student.first_name} {obj.student.last_name}".strip()
+            return name or obj.student.username or obj.student.email
+        return 'Student'
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        try:
+            data['progress_percentage'] = float(data.get('progress_percentage') or 0.0)
+        except (ValueError, TypeError):
+            data['progress_percentage'] = 0.0
+
+        if instance.course and not isinstance(data.get('course'), dict):
+            data['course'] = CourseSerializer(instance.course).data
+        return data
+
+
+__all__ = ['EnrollmentSerializer']

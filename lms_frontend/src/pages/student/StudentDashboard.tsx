@@ -134,7 +134,7 @@ export const StudentDashboard: React.FC = () => {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {enrollments.map((enr) => (
+            {enrollments.filter(enr => Boolean(enr.course)).map((enr) => (
               <CourseCard
                 key={enr.id}
                 course={enr.course}

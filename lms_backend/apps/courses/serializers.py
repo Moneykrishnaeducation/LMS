@@ -1,17 +1,81 @@
 from rest_framework import serializers
-from .models import *
+from .models import Course, CourseCategory
+from apps.lessons.models import CourseSection, CourseLesson
 
-import inspect
-import sys
-from . import models
 
-# Dynamically export ModelSerializers for all models in the app
-__all__ = []
+class CourseCategorySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CourseCategory
+        fields = '__all__'
 
-for name, obj in inspect.getmembers(models, inspect.isclass):
-    if issubclass(obj, models.models.Model) and not obj._meta.abstract:
-        serializer_name = f"{name}Serializer"
-        meta_cls = type('Meta', (), {'model': obj, 'fields': '__all__'})
-        ser_cls = type(serializer_name, (serializers.ModelSerializer,), {'Meta': meta_cls})
-        setattr(sys.modules[__name__], serializer_name, ser_cls)
-        __all__.append(serializer_name)
+
+class SimpleLessonSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CourseLesson
+        fields = [
+            'id', 'title', 'lesson_type', 'duration_seconds', 
+            'sort_order', 'is_preview', 'video_url', 'content', 'attachment_url'
+        ]
+
+
+class SimpleSectionSerializer(serializers.ModelSerializer):
+    lessons = SimpleLessonSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = CourseSection
+        fields = ['id', 'title', 'description', 'sort_order', 'lessons']
+
+
+class CourseSerializer(serializers.ModelSerializer):
+    category_name = serializers.CharField(source='category.name', read_only=True)
+    category = CourseCategorySerializer(read_only=True)
+    category_id = serializers.PrimaryKeyRelatedField(
+        queryset=CourseCategory.objects.all(), 
+        source='category', 
+        write_only=True, 
+        required=False, 
+        allow_null=True
+    )
+    instructor_name = serializers.SerializerMethodField()
+    instructor_avatar = serializers.SerializerMethodField()
+    instructor_title = serializers.SerializerMethodField()
+    rating = serializers.SerializerMethodField()
+    reviews_count = serializers.SerializerMethodField()
+    students_count = serializers.SerializerMethodField()
+    sections = SimpleSectionSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Course
+        fields = '__all__'
+
+    def get_instructor_name(self, obj):
+        if obj.instructor:
+            full_name = f"{obj.instructor.first_name} {obj.instructor.last_name}".strip()
+            return full_name or obj.instructor.username or obj.instructor.email
+        return 'Zenler Lead Instructor'
+
+    def get_instructor_avatar(self, obj):
+        if obj.instructor and getattr(obj.instructor, 'avatar', None):
+            return obj.instructor.avatar
+        return 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'
+
+    def get_instructor_title(self, obj):
+        if obj.instructor and getattr(obj.instructor, 'headline', None):
+            return obj.instructor.headline
+        return 'Principal Software Architect'
+
+    def get_rating(self, obj):
+        return 4.9
+
+    def get_reviews_count(self, obj):
+        if hasattr(obj, 'reviews'):
+            return obj.reviews.count()
+        return 48
+
+    def get_students_count(self, obj):
+        if hasattr(obj, 'enrollments'):
+            return obj.enrollments.count()
+        return 124
+
+
+__all__ = ['CourseCategorySerializer', 'CourseSerializer']
