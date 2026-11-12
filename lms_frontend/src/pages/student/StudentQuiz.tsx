@@ -51,17 +51,18 @@ export const StudentQuiz: React.FC = () => {
   const handleSubmit = () => {
     if (!selectedQuiz) return;
     let earned = 0;
-    selectedQuiz.questions.forEach((q) => {
+    const questions = selectedQuiz.questions || [];
+    questions.forEach((q) => {
       const chosenId = selectedAnswers[q.id];
-      const correctOption = q.options.find(o => o.is_correct);
+      const correctOption = (q.options || []).find(o => o.is_correct);
       if (chosenId && correctOption && chosenId === correctOption.id) {
         earned += q.marks;
       }
     });
 
-    const percent = Math.round((earned / selectedQuiz.total_marks) * 100);
+    const percent = Math.round((earned / (selectedQuiz.total_marks || 100)) * 100);
     setScore(earned);
-    setPassed(percent >= selectedQuiz.pass_percentage);
+    setPassed(percent >= (selectedQuiz.pass_percentage || 50));
     setSubmitted(true);
   };
 
@@ -123,7 +124,7 @@ export const StudentQuiz: React.FC = () => {
 
         {/* Questions */}
         <div className="space-y-6">
-          {selectedQuiz.questions.map((question, qIdx) => {
+          {(selectedQuiz.questions || []).map((question, qIdx) => {
             const chosenOptionId = selectedAnswers[question.id];
 
             return (
@@ -183,7 +184,7 @@ export const StudentQuiz: React.FC = () => {
         {!submitted && (
           <div className="flex items-center justify-between bg-white p-4 rounded-2xl border border-slate-200">
             <span className="text-xs text-slate-500">
-              Answered {answeredCount} of {selectedQuiz.questions.length} questions
+              Answered {answeredCount} of {(selectedQuiz.questions || []).length} questions
             </span>
             <button
               onClick={handleSubmit}
@@ -230,10 +231,10 @@ export const StudentQuiz: React.FC = () => {
               <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
                 <span className="flex items-center gap-1">
                   <Clock className="w-3.5 h-3.5" />
-                  {quiz.duration_minutes} Mins
+                  {quiz.duration_minutes || 30} Mins
                 </span>
-                <span>{quiz.questions.length} Questions</span>
-                <span className="font-bold text-emerald-600">Pass: {quiz.pass_percentage}%</span>
+                <span>{(quiz.questions || []).length} Questions</span>
+                <span className="font-bold text-emerald-600">Pass: {quiz.pass_percentage || 50}%</span>
               </div>
             </div>
 

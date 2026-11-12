@@ -273,7 +273,14 @@ export const api = {
   async getQuizzes(): Promise<Quiz[]> {
     try {
       const res = await apiClient.get('/quizzes/quizzes/');
-      return safeArray<Quiz>(res.data);
+      const raw = safeArray<any>(res.data);
+      return raw.map((q: any) => ({
+        ...q,
+        total_marks: Number(q.total_marks) || 100,
+        pass_percentage: Number(q.pass_percentage) || 50,
+        duration_minutes: Number(q.duration_minutes) || 30,
+        questions: Array.isArray(q.questions) ? q.questions : [],
+      }));
     } catch {
       return [];
     }
@@ -282,7 +289,14 @@ export const api = {
   async getQuiz(id: number): Promise<Quiz | null> {
     try {
       const res = await apiClient.get(`/quizzes/quizzes/${id}/`);
-      return res.data;
+      if (!res.data) return null;
+      return {
+        ...res.data,
+        total_marks: Number(res.data.total_marks) || 100,
+        pass_percentage: Number(res.data.pass_percentage) || 50,
+        duration_minutes: Number(res.data.duration_minutes) || 30,
+        questions: Array.isArray(res.data.questions) ? res.data.questions : [],
+      };
     } catch {
       return null;
     }

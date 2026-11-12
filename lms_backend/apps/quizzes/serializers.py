@@ -1,17 +1,63 @@
 from rest_framework import serializers
-from .models import *
+from .models import Quiz, QuizQuestion, QuizOption, QuizAttempt, QuizAnswer
 
-import inspect
-import sys
-from . import models
 
-# Dynamically export ModelSerializers for all models in the app
-__all__ = []
+class QuizOptionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = QuizOption
+        fields = ['id', 'question', 'option_text', 'is_correct']
 
-for name, obj in inspect.getmembers(models, inspect.isclass):
-    if issubclass(obj, models.models.Model) and not obj._meta.abstract:
-        serializer_name = f"{name}Serializer"
-        meta_cls = type('Meta', (), {'model': obj, 'fields': '__all__'})
-        ser_cls = type(serializer_name, (serializers.ModelSerializer,), {'Meta': meta_cls})
-        setattr(sys.modules[__name__], serializer_name, ser_cls)
-        __all__.append(serializer_name)
+
+class QuizQuestionSerializer(serializers.ModelSerializer):
+    options = QuizOptionSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = QuizQuestion
+        fields = [
+            'id', 'quiz', 'question_text', 'question_type', 
+            'marks', 'explanation', 'sort_order', 'options'
+        ]
+
+
+class QuizSerializer(serializers.ModelSerializer):
+    course_title = serializers.CharField(source='course.title', read_only=True)
+    questions = QuizQuestionSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Quiz
+        fields = '__all__'
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        try:
+            data['total_marks'] = float(data.get('total_marks') or 100.0)
+        except (ValueError, TypeError):
+            data['total_marks'] = 100.0
+        try:
+            data['pass_percentage'] = float(data.get('pass_percentage') or 50.0)
+        except (ValueError, TypeError):
+            data['pass_percentage'] = 50.0
+        if 'questions' not in data or data['questions'] is None:
+            data['questions'] = []
+        return data
+
+
+class QuizAttemptSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = QuizAttempt
+        fields = '__all__'
+
+
+class QuizAnswerSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = QuizAnswer
+        fields = '__all__'
+
+
+__all__ = [
+    'QuizOptionSerializer',
+    'QuizQuestionSerializer',
+    'QuizSerializer',
+    'QuizAttemptSerializer',
+    'QuizAnswerSerializer',
+]

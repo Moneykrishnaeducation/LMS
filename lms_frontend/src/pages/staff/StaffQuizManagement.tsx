@@ -116,7 +116,7 @@ export const StaffQuizManagement: React.FC = () => {
                   <Clock className="w-3.5 h-3.5" />
                   {quiz.duration_minutes} Mins
                 </span>
-                <span className="font-medium">{quiz.questions.length} Questions</span>
+                <span className="font-medium">{(quiz.questions || []).length} Questions</span>
                 <span className="font-bold text-emerald-600">Pass: {quiz.pass_percentage}%</span>
               </div>
             </div>

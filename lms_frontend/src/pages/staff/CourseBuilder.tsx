@@ -96,13 +96,14 @@ export const CourseBuilder: React.FC = () => {
   const handleAddLesson = (sectionId: number) => {
     setSections(sections.map(section => {
       if (section.id === sectionId) {
+        const curLessons = section.lessons || [];
         const newLesson: CourseLesson = {
           id: Date.now(),
           section_id: sectionId,
-          title: `Lesson ${section.lessons.length + 1}: New Lesson`,
+          title: `Lesson ${curLessons.length + 1}: New Lesson`,
           lesson_type: 'video',
           duration_seconds: 480,
-          sort_order: section.lessons.length + 1,
+          sort_order: curLessons.length + 1,
           is_preview: false,
           is_downloadable: false,
           is_published: true,
@@ -110,7 +111,7 @@ export const CourseBuilder: React.FC = () => {
         };
         return {
           ...section,
-          lessons: [...section.lessons, newLesson]
+          lessons: [...curLessons, newLesson]
         };
       }
       return section;
@@ -390,7 +391,7 @@ export const CourseBuilder: React.FC = () => {
                     </div>
                   ))}
 
-                  {section.lessons.length === 0 && (
+                  {(!section.lessons || section.lessons.length === 0) && (
                     <p className="text-[11px] text-slate-400 italic p-2">
                       No lessons added to this module yet.
                     </p>

@@ -43,7 +43,8 @@ export const CurriculumAccordion: React.FC<CurriculumAccordionProps> = ({
     <div className="space-y-3">
       {sections.map((section, idx) => {
         const isOpen = openSections[section.id] ?? false;
-        const totalDuration = section.lessons.reduce((acc, l) => acc + l.duration_seconds, 0);
+        const lessons = section.lessons || [];
+        const totalDuration = lessons.reduce((acc, l) => acc + (l.duration_seconds || 0), 0);
 
         return (
           <div key={section.id} className="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs">
@@ -61,7 +62,7 @@ export const CurriculumAccordion: React.FC<CurriculumAccordionProps> = ({
                     {section.title}
                   </h4>
                   <span className="text-[11px] text-slate-500">
-                    {section.lessons.length} lectures • {formatDuration(totalDuration)}
+                    {lessons.length} lectures • {formatDuration(totalDuration)}
                   </span>
                 </div>
               </div>
@@ -76,7 +77,7 @@ export const CurriculumAccordion: React.FC<CurriculumAccordionProps> = ({
             {/* Lessons list */}
             {isOpen && (
               <div className="divide-y divide-slate-100 bg-white">
-                {section.lessons.map((lesson) => {
+                {lessons.map((lesson) => {
                   const isActive = activeLessonId === lesson.id;
                   const canAccess = isEnrolled || lesson.is_preview;
 

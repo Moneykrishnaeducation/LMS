@@ -70,13 +70,14 @@ export const StaffCourseEdit: React.FC = () => {
   const handleAddLesson = (sectionId: number) => {
     setSections(sections.map(section => {
       if (section.id === sectionId) {
+        const curLessons = section.lessons || [];
         const newLesson: CourseLesson = {
           id: Date.now(),
           section_id: sectionId,
-          title: `Lesson ${section.lessons.length + 1}: Architectural Topic`,
+          title: `Lesson ${curLessons.length + 1}: Architectural Topic`,
           lesson_type: 'video',
           duration_seconds: 480,
-          sort_order: section.lessons.length + 1,
+          sort_order: curLessons.length + 1,
           is_preview: false,
           is_downloadable: false,
           is_published: true,
@@ -84,7 +85,7 @@ export const StaffCourseEdit: React.FC = () => {
         };
         return {
           ...section,
-          lessons: [...section.lessons, newLesson]
+          lessons: [...curLessons, newLesson]
         };
       }
       return section;

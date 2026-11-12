@@ -39,17 +39,18 @@ export const QuizView: React.FC = () => {
   const handleSubmit = () => {
     if (!quiz) return;
     let earned = 0;
-    quiz.questions.forEach((q) => {
+    const questions = quiz.questions || [];
+    questions.forEach((q) => {
       const chosenId = selectedAnswers[q.id];
-      const correctOption = q.options.find(o => o.is_correct);
+      const correctOption = (q.options || []).find(o => o.is_correct);
       if (chosenId && correctOption && chosenId === correctOption.id) {
         earned += q.marks;
       }
     });
 
-    const percent = Math.round((earned / quiz.total_marks) * 100);
+    const percent = Math.round((earned / (quiz.total_marks || 100)) * 100);
     setScore(earned);
-    setPassed(percent >= quiz.pass_percentage);
+    setPassed(percent >= (quiz.pass_percentage || 50));
     setSubmitted(true);
   };
 
@@ -97,9 +98,9 @@ export const QuizView: React.FC = () => {
         </div>
 
         <div className="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-100">
-          <span>{quiz.questions.length} Questions</span>
-          <span>Pass Score: {quiz.pass_percentage}%</span>
-          <span>Total Points: {quiz.total_marks}</span>
+          <span>{(quiz.questions || []).length} Questions</span>
+          <span>Pass Score: {quiz.pass_percentage || 50}%</span>
+          <span>Total Points: {quiz.total_marks || 100}</span>
         </div>
       </div>
 
@@ -138,7 +139,7 @@ export const QuizView: React.FC = () => {
 
       {/* Questions List */}
       <div className="space-y-6">
-        {quiz.questions.map((question, qIdx) => {
+        {(quiz.questions || []).map((question, qIdx) => {
           const chosenOptionId = selectedAnswers[question.id];
 
           return (
@@ -213,7 +214,7 @@ export const QuizView: React.FC = () => {
       {!submitted && (
         <div className="flex items-center justify-between bg-white p-4 rounded-2xl border border-slate-200">
           <span className="text-xs text-slate-500">
-            Answered {answeredCount} of {quiz.questions.length} questions
+            Answered {answeredCount} of {(quiz.questions || []).length} questions
           </span>
           <button
             onClick={handleSubmit}

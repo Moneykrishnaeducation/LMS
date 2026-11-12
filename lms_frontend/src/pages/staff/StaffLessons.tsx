@@ -82,13 +82,13 @@ export const StaffLessons: React.FC = () => {
                   </span>
                   <div>
                     <h3 className="text-sm font-bold text-slate-900">{section.title}</h3>
-                    <span className="text-[11px] text-slate-400">{section.lessons.length} Lectures</span>
+                    <span className="text-[11px] text-slate-400">{(section.lessons || []).length} Lectures</span>
                   </div>
                 </div>
               </div>
 
               <div className="space-y-2">
-                {section.lessons.map((lesson) => (
+                {(section.lessons || []).map((lesson) => (
                   <div
                     key={lesson.id}
                     className="p-3.5 bg-slate-50/80 rounded-2xl border border-slate-200 flex items-center justify-between text-xs"
