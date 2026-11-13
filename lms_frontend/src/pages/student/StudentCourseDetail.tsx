@@ -115,7 +115,15 @@ export const StudentCourseDetail: React.FC = () => {
     );
   }
 
-  const firstLessonId = course.sections?.[0]?.lessons?.[0]?.id || 1;
+  let firstLessonId = 1;
+  if (course.sections) {
+    for (const sec of course.sections) {
+      if (sec.lessons && sec.lessons.length > 0) {
+        firstLessonId = sec.lessons[0].id;
+        break;
+      }
+    }
+  }
   const isEnrolled = Boolean(enrollment);
   const progress = Math.round(enrollment?.progress_percentage ?? 0);
 

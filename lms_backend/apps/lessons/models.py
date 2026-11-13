@@ -26,6 +26,7 @@ class CourseLesson(models.Model):
         ('video', 'Video'),
         ('text', 'Text'),
         ('pdf', 'PDF'),
+        ('ppt', 'Presentation (PPT)'),
         ('audio', 'Audio'),
         ('quiz', 'Quiz'),
         ('live', 'Live'),

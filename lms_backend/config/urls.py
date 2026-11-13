@@ -12,6 +12,7 @@ from django.conf.urls.static import static
 from django.views.generic import RedirectView
 from django.http import HttpResponse, FileResponse
 import mimetypes
+from django.views.static import serve
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny
@@ -148,6 +149,7 @@ urlpatterns = [
     path('api/v1/', include((api_v1_patterns, 'v1'), namespace='v1')),
     path('api/', RedirectView.as_view(url='/api/v1/', permanent=False)),
     path('api-root/', APIRootView.as_view(), name='api-root-discovery'),
+    re_path(r'^media/(?P<path>.*)$', serve, {'document_root': settings.MEDIA_ROOT}),
 ]
 
 if settings.DEBUG:

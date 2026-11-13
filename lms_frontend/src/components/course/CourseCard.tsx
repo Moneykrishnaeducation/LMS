@@ -43,6 +43,16 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, isEnrolled, prog
   const discountPriceNum = course.discount_price ? Number(course.discount_price) : null;
   const progressNum = progress !== undefined ? Math.round(Number(progress)) : undefined;
 
+  let firstLessonId = 1;
+  if (course.sections) {
+    for (const sec of course.sections) {
+      if (sec.lessons && sec.lessons.length > 0) {
+        firstLessonId = sec.lessons[0].id;
+        break;
+      }
+    }
+  }
+
   return (
     <div className="group bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col h-full">
       {/* Thumbnail */}
@@ -111,7 +121,7 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, isEnrolled, prog
               ></div>
             </div>
             <Link
-              to={`/learn/${course.id}/lesson/${course.sections?.[0]?.lessons?.[0]?.id || 1}`}
+              to={`/learn/${course.id}/lesson/${firstLessonId}`}
               className="mt-4 w-full flex items-center justify-center gap-2 py-2 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition-colors"
             >
               <span>Continue Learning</span>

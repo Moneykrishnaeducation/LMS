@@ -52,7 +52,7 @@ export interface CourseLesson {
   section_id: number;
   title: string;
   description?: string;
-  lesson_type: 'video' | 'text' | 'pdf' | 'audio' | 'quiz' | 'live';
+  lesson_type: 'video' | 'text' | 'pdf' | 'ppt' | 'audio' | 'quiz' | 'live';
   video_url?: string;
   content?: string;
   attachment_url?: string;

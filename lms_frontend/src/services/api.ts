@@ -2,6 +2,8 @@ import axios from 'axios';
 import { 
   User, 
   Course, 
+  CourseSection,
+  CourseLesson,
   CourseCategory, 
   Enrollment, 
   Quiz, 
@@ -219,12 +221,12 @@ export const api = {
         ...c,
         price: Number(c.price) || 0,
         discount_price: c.discount_price ? Number(c.discount_price) : undefined,
-        rating: Number(c.rating) || 5.0,
+        rating: Number(c.rating) || 0,
         reviews_count: Number(c.reviews_count) || 0,
         students_count: Number(c.students_count) || 0,
         sections: Array.isArray(c.sections) ? c.sections : [],
         category: typeof c.category === 'object' && c.category !== null ? c.category : undefined,
-        instructor_name: c.instructor_name || 'Dr. Sarah Jenkins',
+        instructor_name: c.instructor_name || 'Instructor',
       }));
     } catch {
       return [];
@@ -240,12 +242,12 @@ export const api = {
         ...c,
         price: Number(c.price) || 0,
         discount_price: c.discount_price ? Number(c.discount_price) : undefined,
-        rating: Number(c.rating) || 5.0,
+        rating: Number(c.rating) || 0,
         reviews_count: Number(c.reviews_count) || 0,
         students_count: Number(c.students_count) || 0,
         sections: Array.isArray(c.sections) ? c.sections : [],
         category: typeof c.category === 'object' && c.category !== null ? c.category : undefined,
-        instructor_name: c.instructor_name || 'Zenler Lead Instructor',
+        instructor_name: c.instructor_name || 'Instructor',
       };
     } catch {
       return null;
@@ -265,6 +267,111 @@ export const api = {
   async deleteCourse(id: number): Promise<boolean> {
     try {
       await apiClient.delete(`/courses/courses/${id}/`);
+      return true;
+    } catch {
+      return false;
+    }
+  },
+
+  // Media & File Uploads (Video, PPT, PDF, Documents)
+  async uploadFile(file: File, folder?: string): Promise<{
+    success: boolean;
+    url: string;
+    full_url: string;
+    filename: string;
+    size: number;
+    file_type: 'video' | 'pdf' | 'ppt' | 'image' | 'file';
+  }> {
+    const formData = new FormData();
+    formData.append('file', file);
+    if (folder) {
+      formData.append('folder', folder);
+    }
+    const res = await apiClient.post('/lessons/upload/', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+    return res.data;
+  },
+
+  // Course Sections & Lessons
+  async getSections(courseId?: number): Promise<CourseSection[]> {
+    try {
+      const params = courseId ? { course: courseId } : {};
+      const res = await apiClient.get('/lessons/sections/', { params });
+      return safeArray<CourseSection>(res.data);
+    } catch {
+      return [];
+    }
+  },
+
+  async createSection(data: Partial<CourseSection>): Promise<CourseSection | null> {
+    try {
+      const res = await apiClient.post('/lessons/sections/', data);
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
+  async updateSection(id: number, data: Partial<CourseSection>): Promise<CourseSection | null> {
+    try {
+      const res = await apiClient.patch(`/lessons/sections/${id}/`, data);
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
+  async deleteSection(id: number): Promise<boolean> {
+    try {
+      await apiClient.delete(`/lessons/sections/${id}/`);
+      return true;
+    } catch {
+      return false;
+    }
+  },
+
+  async getLessons(params?: { section?: number; course?: number }): Promise<CourseLesson[]> {
+    try {
+      const res = await apiClient.get('/lessons/lessons/', { params });
+      return safeArray<CourseLesson>(res.data);
+    } catch {
+      return [];
+    }
+  },
+
+  async getLessonById(id: number | string): Promise<CourseLesson | null> {
+    try {
+      const res = await apiClient.get(`/lessons/lessons/${id}/`);
+      return res.data || null;
+    } catch {
+      return null;
+    }
+  },
+
+  async createLesson(data: Partial<CourseLesson>): Promise<CourseLesson | null> {
+    try {
+      const res = await apiClient.post('/lessons/lessons/', data);
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
+  async updateLesson(id: number, data: Partial<CourseLesson>): Promise<CourseLesson | null> {
+    try {
+      const res = await apiClient.patch(`/lessons/lessons/${id}/`, data);
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
+  async deleteLesson(id: number): Promise<boolean> {
+    try {
+      await apiClient.delete(`/lessons/lessons/${id}/`);
       return true;
     } catch {
       return false;

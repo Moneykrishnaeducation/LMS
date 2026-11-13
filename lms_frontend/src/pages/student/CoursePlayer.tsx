@@ -4,19 +4,32 @@ import {
   ArrowLeft, 
   CheckCircle2, 
   ChevronRight, 
-  ChevronLeft, 
   Download, 
-  MessageSquare, 
   FileText, 
   Award, 
-  HelpCircle,
-  Play,
-  Menu,
-  X
+  HelpCircle, 
+  Play, 
+  Menu, 
+  X, 
+  Presentation,
+  ExternalLink,
+  Paperclip
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { Course, CourseLesson, Enrollment } from '../../types';
-import { CurriculumAccordion } from '../../components/course/CurriculumAccordion';
+
+function getEmbedUrl(url?: string): { isEmbed: boolean; src: string } {
+  if (!url) return { isEmbed: false, src: '' };
+  const ytMatch = url.match(/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i);
+  if (ytMatch && ytMatch[1]) {
+    return { isEmbed: true, src: `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1` };
+  }
+  const vimeoMatch = url.match(/vimeo\.com\/(?:channels\/(?:\w+\/)?|groups\/([^\/]*)\/videos\/|album\/(\d+)\/video\/|)(\d+)(?:$|\/|\?)/i);
+  if (vimeoMatch && vimeoMatch[3]) {
+    return { isEmbed: true, src: `https://player.vimeo.com/video/${vimeoMatch[3]}?autoplay=1` };
+  }
+  return { isEmbed: false, src: url };
+}
 
 export const CoursePlayer: React.FC = () => {
   const { courseId, lessonId } = useParams<{ courseId: string; lessonId: string }>();
@@ -36,9 +49,14 @@ export const CoursePlayer: React.FC = () => {
         const c = await api.getCourseById(courseId);
         setCourse(c);
 
-        const enrollments = await api.getEnrollments();
-        const enr = enrollments.find(e => e.course_id === Number(courseId));
-        setEnrollment(enr || null);
+        const enrCheck = await api.checkEnrollment(courseId);
+        if (enrCheck.is_enrolled && enrCheck.enrollment) {
+          setEnrollment(enrCheck.enrollment);
+        } else {
+          const enrollments = await api.getEnrollments();
+          const enr = enrollments.find(e => e.course_id === Number(courseId) || e.course?.id === Number(courseId));
+          setEnrollment(enr || null);
+        }
 
         // find lesson
         let foundLesson: CourseLesson | null = null;
@@ -104,14 +122,30 @@ export const CoursePlayer: React.FC = () => {
 
   if (loading || !course) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-900 text-white">
-        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-indigo-500"></div>
+      <div className="min-h-screen flex items-center justify-center bg-slate-950 text-white">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-500"></div>
       </div>
     );
   }
 
   const isCurrentCompleted = currentLesson ? completedLessons.has(currentLesson.id) : false;
-  const progressPercent = enrollment ? enrollment.progress_percentage : 25;
+  const progressPercent = enrollment ? Math.round(Number(enrollment.progress_percentage) || 0) : 0;
+  const videoData = getEmbedUrl(currentLesson?.video_url);
+
+  // Check media formats (Video, PDF, PPT)
+  const isPdf = currentLesson?.lesson_type === 'pdf' || 
+    Boolean(currentLesson?.attachment_url?.toLowerCase().endsWith('.pdf')) ||
+    Boolean(currentLesson?.video_url?.toLowerCase().endsWith('.pdf'));
+
+  const isPpt = currentLesson?.lesson_type === 'ppt' ||
+    Boolean(currentLesson?.attachment_url?.toLowerCase().match(/\.(ppt|pptx|pps|odp)$/)) ||
+    Boolean(currentLesson?.video_url?.toLowerCase().match(/\.(ppt|pptx|pps|odp)$/));
+
+  const pdfUrl = currentLesson?.attachment_url?.toLowerCase().endsWith('.pdf')
+    ? currentLesson.attachment_url
+    : (currentLesson?.video_url?.toLowerCase().endsWith('.pdf') ? currentLesson.video_url : currentLesson?.attachment_url);
+
+  const pptUrl = currentLesson?.attachment_url || currentLesson?.video_url || '';
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans">
@@ -119,11 +153,11 @@ export const CoursePlayer: React.FC = () => {
       <header className="h-14 bg-slate-900 border-b border-slate-800 px-4 flex items-center justify-between z-30 shrink-0">
         <div className="flex items-center gap-4">
           <Link
-            to="/student/dashboard"
+            to="/student/my-courses"
             className="flex items-center gap-2 text-xs font-semibold text-slate-400 hover:text-white transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span className="hidden sm:inline">Exit to Dashboard</span>
+            <span className="hidden sm:inline">My Courses</span>
           </Link>
           <div className="h-4 w-px bg-slate-700 hidden sm:block"></div>
           <h1 className="text-xs sm:text-sm font-bold text-white truncate max-w-xs sm:max-w-md">
@@ -132,10 +166,9 @@ export const CoursePlayer: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-4">
-          {/* Progress widget */}
           <div className="hidden md:flex items-center gap-3">
-            <span className="text-[11px] text-slate-400 font-medium">Your Progress:</span>
-            <div className="w-32 h-2 bg-slate-800 rounded-full overflow-hidden">
+            <span className="text-[11px] text-slate-400 font-medium">Progress:</span>
+            <div className="w-28 h-2 bg-slate-800 rounded-full overflow-hidden">
               <div
                 className="h-full bg-gradient-to-r from-emerald-500 to-indigo-500 rounded-full transition-all duration-300"
                 style={{ width: `${progressPercent}%` }}
@@ -154,25 +187,23 @@ export const CoursePlayer: React.FC = () => {
             </Link>
           )}
 
-          {/* Toggle Curriculum Drawer */}
           <button
             onClick={() => setSidebarOpen(!sidebarOpen)}
             className="p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 transition-colors"
-            title="Toggle Curriculum Sidebar"
+            title="Toggle Syllabus Drawer"
           >
             {sidebarOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
           </button>
         </div>
       </header>
 
-      {/* Main Classroom Workspace */}
+      {/* Main Workspace */}
       <div className="flex-1 flex overflow-hidden">
         
-        {/* Left: Video / Lesson Content Area */}
+        {/* Lesson Media & Content */}
         <div className="flex-1 flex flex-col overflow-y-auto bg-slate-900">
           
-          {/* Video or Lesson Display */}
-          <div className="w-full bg-black flex items-center justify-center aspect-video max-h-[65vh] relative">
+          <div className="w-full bg-black flex items-center justify-center aspect-video max-h-[65vh] relative overflow-hidden">
             {currentLesson?.lesson_type === 'quiz' ? (
               <div className="text-center p-8 space-y-4">
                 <div className="w-16 h-16 rounded-full bg-indigo-600/30 text-indigo-400 flex items-center justify-center mx-auto">
@@ -183,13 +214,93 @@ export const CoursePlayer: React.FC = () => {
                   Test your mastery of the concepts covered in this module. Instant scoring and detailed explanations.
                 </p>
                 <Link
-                  to="/student/quiz/1"
+                  to="/student/quiz"
                   className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-lg"
                 >
                   <span>Start Knowledge Assessment</span>
                   <ChevronRight className="w-4 h-4" />
                 </Link>
               </div>
+            ) : isPdf && pdfUrl ? (
+              <div className="w-full h-full flex flex-col bg-slate-900">
+                <div className="flex items-center justify-between px-4 py-2.5 bg-slate-800/90 border-b border-slate-700 text-xs shrink-0">
+                  <div className="flex items-center gap-2 text-rose-400 font-bold truncate">
+                    <FileText className="w-4 h-4 shrink-0" />
+                    <span className="truncate">PDF Document: {currentLesson?.title}</span>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <a
+                      href={pdfUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-3 py-1 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-lg font-semibold flex items-center gap-1.5 transition-colors"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      <span>Open Fullscreen</span>
+                    </a>
+                    <a
+                      href={pdfUrl}
+                      download
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-3 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg font-bold flex items-center gap-1.5 transition-colors shadow-sm"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Download PDF</span>
+                    </a>
+                  </div>
+                </div>
+                <iframe
+                  src={pdfUrl}
+                  className="w-full flex-1 border-0 bg-slate-800"
+                  title={currentLesson?.title || 'PDF Document'}
+                />
+              </div>
+            ) : isPpt && pptUrl ? (
+              <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-b from-slate-900 to-slate-950 p-8 text-center space-y-4">
+                <div className="w-20 h-20 rounded-3xl bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center justify-center mx-auto shadow-2xl">
+                  <Presentation className="w-10 h-10" />
+                </div>
+                <div className="max-w-md space-y-2">
+                  <span className="px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] font-bold uppercase tracking-wider">
+                    PowerPoint Presentation (.pptx)
+                  </span>
+                  <h3 className="text-xl font-bold text-white">{currentLesson?.title}</h3>
+                  <p className="text-xs text-slate-400">
+                    Review and download the comprehensive lecture slide deck prepared for this module.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                  <a
+                    href={pptUrl}
+                    download
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-lg flex items-center gap-2 transition-all cursor-pointer"
+                  >
+                    <Download className="w-4 h-4" />
+                    <span>Download Slide Deck (.pptx)</span>
+                  </a>
+                  <a
+                    href={`https://docs.google.com/viewer?url=${encodeURIComponent(pptUrl.startsWith('http') ? pptUrl : window.location.origin + pptUrl)}&embedded=true`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold flex items-center gap-2 transition-all border border-slate-700"
+                  >
+                    <ExternalLink className="w-4 h-4" />
+                    <span>View Online Slides</span>
+                  </a>
+                </div>
+              </div>
+            ) : videoData.isEmbed ? (
+              <iframe
+                key={videoData.src}
+                src={videoData.src}
+                title={currentLesson?.title || 'Lecture Video'}
+                className="w-full h-full border-0"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+              />
             ) : currentLesson?.video_url ? (
               <video
                 key={currentLesson.video_url}
@@ -212,33 +323,41 @@ export const CoursePlayer: React.FC = () => {
             )}
           </div>
 
-          {/* Player Action Strip */}
+          {/* Action strip */}
           <div className="p-4 sm:p-6 bg-slate-900 border-b border-slate-800 flex flex-wrap items-center justify-between gap-4">
             <div>
+              <div className="flex items-center gap-2 mb-1">
+                {currentLesson?.is_preview && (
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold">
+                    Free Preview
+                  </span>
+                )}
+                <span className="text-[11px] text-indigo-400 font-semibold uppercase tracking-wider">
+                  {isPpt ? 'PowerPoint Presentation' : isPdf ? 'PDF Reading Document' : (currentLesson?.lesson_type || 'Video')} Lecture
+                </span>
+              </div>
               <h2 className="text-lg font-bold text-white">
                 {currentLesson?.title || 'Lesson Overview'}
               </h2>
               <p className="text-xs text-slate-400 mt-0.5">
-                Duration: {currentLesson ? Math.round(currentLesson.duration_seconds / 60) : 10} minutes
+                Lecture duration: {currentLesson ? Math.round(currentLesson.duration_seconds / 60) : 10} minutes
               </p>
             </div>
 
-            <div className="flex items-center gap-3">
-              <button
-                onClick={handleMarkComplete}
-                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-                  isCurrentCompleted
-                    ? 'bg-emerald-600/20 text-emerald-300 border border-emerald-500/30'
-                    : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-md'
-                }`}
-              >
-                <CheckCircle2 className="w-4 h-4" />
-                <span>{isCurrentCompleted ? 'Completed' : 'Mark as Complete & Next'}</span>
-              </button>
-            </div>
+            <button
+              onClick={handleMarkComplete}
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+                isCurrentCompleted
+                  ? 'bg-emerald-600/20 text-emerald-300 border border-emerald-500/30'
+                  : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-md'
+              }`}
+            >
+              <CheckCircle2 className="w-4 h-4" />
+              <span>{isCurrentCompleted ? 'Completed' : 'Mark as Complete & Next'}</span>
+            </button>
           </div>
 
-          {/* Lesson Details Tabs */}
+          {/* Tabs */}
           <div className="p-4 sm:p-6 space-y-4">
             <div className="flex items-center gap-6 border-b border-slate-800 text-xs font-semibold">
               <button
@@ -275,60 +394,97 @@ export const CoursePlayer: React.FC = () => {
 
             {activeTab === 'overview' && (
               <div className="text-xs text-slate-300 space-y-3 leading-relaxed max-w-3xl">
-                <p>
-                  {currentLesson?.description || course.description}
-                </p>
-                <div className="p-4 rounded-xl bg-slate-800/60 border border-slate-700/60">
-                  <h4 className="font-bold text-white mb-1">Key Takeaway</h4>
-                  <p className="text-slate-400 text-[11px]">
-                    Always preserve authorization headers and inspect token expiry timestamps to trigger silent background refreshes without breaking active user workflows.
-                  </p>
-                </div>
+                <p>{currentLesson?.description || course.description}</p>
+                {currentLesson?.content && (
+                  <div className="p-4 rounded-xl bg-slate-800/60 border border-slate-700/60 whitespace-pre-line text-slate-300">
+                    {currentLesson.content}
+                  </div>
+                )}
               </div>
             )}
 
             {activeTab === 'notes' && (
               <div className="space-y-3 max-w-md">
-                <div className="p-3 rounded-xl bg-slate-800/80 border border-slate-700 flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <FileText className="w-4 h-4 text-indigo-400" />
-                    <div>
-                      <p className="text-xs font-bold text-white">Starter Code Repository.zip</p>
-                      <p className="text-[10px] text-slate-400">14.2 MB • Source files & config</p>
+                {currentLesson?.attachment_url && (
+                  <div className="p-3 rounded-xl bg-slate-800/80 border border-slate-700 flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      {isPpt ? (
+                        <Presentation className="w-4 h-4 text-amber-400 shrink-0" />
+                      ) : isPdf ? (
+                        <FileText className="w-4 h-4 text-rose-400 shrink-0" />
+                      ) : (
+                        <Paperclip className="w-4 h-4 text-indigo-400 shrink-0" />
+                      )}
+                      <div>
+                        <p className="text-xs font-bold text-white truncate max-w-[200px]">
+                          {currentLesson.attachment_url.split('/').pop() || 'Lesson Resource'}
+                        </p>
+                        <p className="text-[10px] text-slate-400">
+                          {isPpt ? 'PowerPoint Presentation Deck (.pptx)' : isPdf ? 'PDF Reference Document' : 'Supplementary Asset'}
+                        </p>
+                      </div>
                     </div>
+                    <a
+                      href={currentLesson.attachment_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      download
+                      className="p-2 text-slate-400 hover:text-white"
+                      title="Download Resource"
+                    >
+                      <Download className="w-4 h-4" />
+                    </a>
                   </div>
-                  <button className="p-2 text-slate-400 hover:text-white">
-                    <Download className="w-4 h-4" />
-                  </button>
-                </div>
+                )}
+                {currentLesson?.video_url && !currentLesson.video_url.includes('youtube') && !currentLesson.video_url.includes('vimeo') && (
+                  <div className="p-3 rounded-xl bg-slate-800/80 border border-slate-700 flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <Play className="w-4 h-4 text-indigo-400 shrink-0" />
+                      <div>
+                        <p className="text-xs font-bold text-white truncate max-w-[200px]">
+                          {currentLesson.video_url.split('/').pop() || 'Lecture Video'}
+                        </p>
+                        <p className="text-[10px] text-slate-400">Video File (.mp4)</p>
+                      </div>
+                    </div>
+                    <a
+                      href={currentLesson.video_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      download
+                      className="p-2 text-slate-400 hover:text-white"
+                      title="Download Video"
+                    >
+                      <Download className="w-4 h-4" />
+                    </a>
+                  </div>
+                )}
+                {!currentLesson?.attachment_url && (!currentLesson?.video_url || currentLesson.video_url.includes('youtube') || currentLesson.video_url.includes('vimeo')) && (
+                  <p className="text-xs text-slate-500 italic">No supplementary files attached to this lecture.</p>
+                )}
               </div>
             )}
 
             {activeTab === 'discussion' && (
               <div className="space-y-4 max-w-2xl">
-                <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-xs shrink-0">
-                    A
-                  </div>
-                  <div className="flex-1 bg-slate-800/80 p-3.5 rounded-2xl border border-slate-700 space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-white">Alex Morgan</span>
-                      <span className="text-[10px] text-slate-400">2 hours ago</span>
-                    </div>
-                    <p className="text-xs text-slate-300">
-                      Does the Django backend use Redis for caching sessions and JWT blacklist tokens?
-                    </p>
-                    <div className="mt-2 pl-3 border-l-2 border-indigo-500 text-[11px] text-slate-400">
-                      <span className="font-bold text-indigo-300">Dr. Sarah Jenkins (Instructor):</span> Yes! In production, Redis handles both blacklist caches and real-time channel layers.
-                    </div>
-                  </div>
+                <div className="p-4 rounded-2xl bg-slate-800/60 border border-slate-700 space-y-2">
+                  <h4 className="text-xs font-bold text-white">Have a question about this lecture?</h4>
+                  <p className="text-[11px] text-slate-400">
+                    Connect with the course instructor and your peers in the community forum.
+                  </p>
+                  <Link
+                    to="/student/community"
+                    className="inline-block text-xs font-bold text-indigo-400 hover:underline pt-1"
+                  >
+                    Open Course Community Discussion &rarr;
+                  </Link>
                 </div>
               </div>
             )}
           </div>
         </div>
 
-        {/* Right: Curriculum Drawer */}
+        {/* Right Syllabus Drawer */}
         {sidebarOpen && (
           <aside className="w-80 bg-slate-900 border-l border-slate-800 flex flex-col shrink-0 overflow-y-auto">
             <div className="p-4 border-b border-slate-800">
@@ -347,6 +503,8 @@ export const CoursePlayer: React.FC = () => {
                     {section.lessons.map((lesson) => {
                       const isActive = currentLesson?.id === lesson.id;
                       const isDone = completedLessons.has(lesson.id);
+                      const isLesPdf = lesson.lesson_type === 'pdf' || lesson.attachment_url?.toLowerCase().endsWith('.pdf');
+                      const isLesPpt = lesson.lesson_type === 'ppt' || lesson.attachment_url?.toLowerCase().match(/\.(ppt|pptx)$/);
 
                       return (
                         <button
@@ -361,6 +519,12 @@ export const CoursePlayer: React.FC = () => {
                           <div className="flex items-center gap-2.5 truncate pr-2">
                             {isDone ? (
                               <CheckCircle2 className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-emerald-500'}`} />
+                            ) : isLesPdf ? (
+                              <FileText className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-white' : 'text-rose-400'}`} />
+                            ) : isLesPpt ? (
+                              <Presentation className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-white' : 'text-amber-400'}`} />
+                            ) : lesson.lesson_type === 'quiz' ? (
+                              <HelpCircle className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-white' : 'text-purple-400'}`} />
                             ) : (
                               <Play className="w-3.5 h-3.5 shrink-0 opacity-70" />
                             )}

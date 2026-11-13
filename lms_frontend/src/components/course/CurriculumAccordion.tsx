@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronUp, PlayCircle, FileText, CheckCircle2, Lock, HelpCircle } from 'lucide-react';
+import { ChevronDown, ChevronUp, PlayCircle, FileText, CheckCircle2, Lock, HelpCircle, Presentation } from 'lucide-react';
 import { CourseSection, CourseLesson } from '../../types';
 
 interface CurriculumAccordionProps {
@@ -32,6 +32,10 @@ export const CurriculumAccordion: React.FC<CurriculumAccordionProps> = ({
     switch (type) {
       case 'video':
         return <PlayCircle className="w-4 h-4 text-indigo-600 shrink-0" />;
+      case 'pdf':
+        return <FileText className="w-4 h-4 text-rose-500 shrink-0" />;
+      case 'ppt':
+        return <Presentation className="w-4 h-4 text-amber-500 shrink-0" />;
       case 'quiz':
         return <HelpCircle className="w-4 h-4 text-amber-600 shrink-0" />;
       default:

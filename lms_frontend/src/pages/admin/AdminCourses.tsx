@@ -244,6 +244,15 @@ export const AdminCourses: React.FC = () => {
 
                     <td className="px-6 py-4 text-right space-x-2">
                       <Link
+                        to={`/staff/course-edit/${course.id}`}
+                        className="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold inline-flex items-center gap-1 transition-colors"
+                        title="Edit Curriculum & Videos"
+                      >
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>Curriculum</span>
+                      </Link>
+
+                      <Link
                         to={`/courses/${course.id}`}
                         className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold inline-flex items-center gap-1 transition-colors"
                         title="Preview Course"

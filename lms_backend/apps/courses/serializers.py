@@ -1,7 +1,11 @@
 from rest_framework import serializers
-from django.db import models
+from django.db import models, transaction
+from django.utils.text import slugify
+from django.contrib.auth import get_user_model
 from .models import Course, CourseCategory
 from apps.lessons.models import CourseSection, CourseLesson
+
+User = get_user_model()
 
 
 class CourseCategorySerializer(serializers.ModelSerializer):
@@ -11,20 +15,25 @@ class CourseCategorySerializer(serializers.ModelSerializer):
 
 
 class SimpleLessonSerializer(serializers.ModelSerializer):
+    id = serializers.IntegerField(required=False, allow_null=True)
+
     class Meta:
         model = CourseLesson
         fields = [
-            'id', 'title', 'lesson_type', 'duration_seconds', 
-            'sort_order', 'is_preview', 'video_url', 'content', 'attachment_url'
+            'id', 'title', 'description', 'lesson_type', 'duration_seconds', 
+            'sort_order', 'is_preview', 'is_downloadable', 'is_published', 
+            'video_url', 'content', 'attachment_url', 'created_at', 'updated_at'
         ]
+        read_only_fields = ['created_at', 'updated_at']
 
 
 class SimpleSectionSerializer(serializers.ModelSerializer):
-    lessons = SimpleLessonSerializer(many=True, read_only=True)
+    id = serializers.IntegerField(required=False, allow_null=True)
+    lessons = SimpleLessonSerializer(many=True, required=False)
 
     class Meta:
         model = CourseSection
-        fields = ['id', 'title', 'description', 'sort_order', 'lessons']
+        fields = ['id', 'title', 'description', 'sort_order', 'is_published', 'lessons']
 
 
 class CourseSerializer(serializers.ModelSerializer):
@@ -43,17 +52,21 @@ class CourseSerializer(serializers.ModelSerializer):
     rating = serializers.SerializerMethodField()
     reviews_count = serializers.SerializerMethodField()
     students_count = serializers.SerializerMethodField()
-    sections = SimpleSectionSerializer(many=True, read_only=True)
+    sections = SimpleSectionSerializer(many=True, required=False)
 
     class Meta:
         model = Course
         fields = '__all__'
+        extra_kwargs = {
+            'instructor': {'required': False},
+            'slug': {'required': False},
+        }
 
     def get_instructor_name(self, obj):
         if obj.instructor:
             full_name = f"{obj.instructor.first_name} {obj.instructor.last_name}".strip()
             return full_name or obj.instructor.username or obj.instructor.email
-        return None
+        return 'Course Instructor'
 
     def get_instructor_avatar(self, obj):
         if obj.instructor:
@@ -84,5 +97,153 @@ class CourseSerializer(serializers.ModelSerializer):
             return obj.enrollments.count()
         return 0
 
+    def _sync_sections_and_lessons(self, course, sections_data):
+        if sections_data is None:
+            return
 
-__all__ = ['CourseCategorySerializer', 'CourseSerializer']
+        existing_sections = {s.id: s for s in course.sections.all()}
+        retained_section_ids = set()
+        total_duration_sec = 0
+
+        for s_idx, sec_dict in enumerate(sections_data):
+            sec_id = sec_dict.get('id')
+            sec_title = sec_dict.get('title') or f"Module {s_idx + 1}"
+            sec_desc = sec_dict.get('description', '')
+            sec_order = sec_dict.get('sort_order', s_idx + 1)
+            sec_pub = bool(sec_dict.get('is_published', True))
+            lessons_dict_list = sec_dict.get('lessons', [])
+
+            # Check if this section already exists in DB for this course
+            section = None
+            if sec_id and isinstance(sec_id, int) and sec_id in existing_sections:
+                section = existing_sections[sec_id]
+                section.title = sec_title
+                section.description = sec_desc
+                section.sort_order = sec_order
+                section.is_published = sec_pub
+                section.save()
+            else:
+                section = CourseSection.objects.create(
+                    course=course,
+                    title=sec_title,
+                    description=sec_desc,
+                    sort_order=sec_order,
+                    is_published=sec_pub
+                )
+            retained_section_ids.add(section.id)
+
+            existing_lessons = {l.id: l for l in section.lessons.all()}
+            retained_lesson_ids = set()
+
+            for l_idx, les_dict in enumerate(lessons_dict_list):
+                les_id = les_dict.get('id')
+                les_title = les_dict.get('title') or f"Lesson {l_idx + 1}"
+                les_desc = les_dict.get('description', '') or None
+                les_type = les_dict.get('lesson_type', 'video')
+                les_video = les_dict.get('video_url', '') or None
+                les_content = les_dict.get('content', '') or None
+                les_attach = les_dict.get('attachment_url', '') or None
+                les_duration = int(les_dict.get('duration_seconds') or 0)
+                les_order = les_dict.get('sort_order', l_idx + 1)
+                les_preview = bool(les_dict.get('is_preview', False))
+                les_downloadable = bool(les_dict.get('is_downloadable', False))
+                les_pub = bool(les_dict.get('is_published', True))
+
+                total_duration_sec += les_duration
+
+                if les_id and isinstance(les_id, int) and les_id in existing_lessons:
+                    lesson = existing_lessons[les_id]
+                    lesson.title = les_title
+                    lesson.description = les_desc
+                    lesson.lesson_type = les_type
+                    lesson.video_url = les_video
+                    lesson.content = les_content
+                    lesson.attachment_url = les_attach
+                    lesson.duration_seconds = les_duration
+                    lesson.sort_order = les_order
+                    lesson.is_preview = les_preview
+                    lesson.is_downloadable = les_downloadable
+                    lesson.is_published = les_pub
+                    lesson.save()
+                else:
+                    lesson = CourseLesson.objects.create(
+                        section=section,
+                        title=les_title,
+                        description=les_desc,
+                        lesson_type=les_type,
+                        video_url=les_video,
+                        content=les_content,
+                        attachment_url=les_attach,
+                        duration_seconds=les_duration,
+                        sort_order=les_order,
+                        is_preview=les_preview,
+                        is_downloadable=les_downloadable,
+                        is_published=les_pub
+                    )
+                retained_lesson_ids.add(lesson.id)
+
+            # Delete lessons that were removed
+            for l_id, l_obj in existing_lessons.items():
+                if l_id not in retained_lesson_ids:
+                    l_obj.delete()
+
+        # Delete sections that were removed
+        for s_id, s_obj in existing_sections.items():
+            if s_id not in retained_section_ids:
+                s_obj.delete()
+
+        # Update course duration_minutes if lessons have durations
+        if total_duration_sec > 0:
+            course.duration_minutes = max(1, round(total_duration_sec / 60))
+            course.save(update_fields=['duration_minutes'])
+
+    @transaction.atomic
+    def update(self, instance, validated_data):
+        sections_data = validated_data.pop('sections', None)
+        if sections_data is None and 'sections' in self.initial_data:
+            sections_data = self.initial_data.get('sections')
+
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+        instance.save()
+
+        if sections_data is not None:
+            self._sync_sections_and_lessons(instance, sections_data)
+
+        return instance
+
+    @transaction.atomic
+    def create(self, validated_data):
+        sections_data = validated_data.pop('sections', None)
+        if sections_data is None and 'sections' in self.initial_data:
+            sections_data = self.initial_data.get('sections')
+
+        # Ensure slug exists
+        if not validated_data.get('slug'):
+            base_slug = slugify(validated_data.get('title', 'course'))
+            slug = base_slug
+            counter = 1
+            while Course.objects.filter(slug=slug).exists():
+                slug = f"{base_slug}-{counter}"
+                counter += 1
+            validated_data['slug'] = slug
+
+        # Ensure instructor is set
+        if 'instructor' not in validated_data:
+            request = self.context.get('request')
+            if request and hasattr(request, 'user') and request.user.is_authenticated:
+                validated_data['instructor'] = request.user
+            else:
+                default_instructor = User.objects.filter(is_staff=True).first() or User.objects.first()
+                if default_instructor:
+                    validated_data['instructor'] = default_instructor
+
+        instance = Course.objects.create(**validated_data)
+
+        if sections_data is not None:
+            self._sync_sections_and_lessons(instance, sections_data)
+
+        return instance
+
+
+__all__ = ['CourseCategorySerializer', 'SimpleLessonSerializer', 'SimpleSectionSerializer', 'CourseSerializer']

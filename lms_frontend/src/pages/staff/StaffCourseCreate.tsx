@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { Course, CourseSection, CourseLesson, CourseLevel } from '../../types';
+import { LessonMediaUploader } from '../../components/course/LessonMediaUploader';
 
 export const StaffCourseCreate: React.FC = () => {
   const navigate = useNavigate();
@@ -111,6 +112,18 @@ export const StaffCourseCreate: React.FC = () => {
         return {
           ...section,
           lessons: section.lessons.map(l => l.id === lessonId ? { ...l, title: newTitle } : l)
+        };
+      }
+      return section;
+    }));
+  };
+
+  const handleUpdateLesson = (sectionId: number, lessonId: number, updates: Partial<CourseLesson>) => {
+    setSections(sections.map(section => {
+      if (section.id === sectionId) {
+        return {
+          ...section,
+          lessons: section.lessons.map(l => l.id === lessonId ? { ...l, ...updates } : l)
         };
       }
       return section;
@@ -327,35 +340,20 @@ export const StaffCourseCreate: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="space-y-2">
+                <div className="space-y-3">
                   {section.lessons.map((lesson) => (
-                    <div
+                    <LessonMediaUploader
                       key={lesson.id}
-                      className="p-3 bg-slate-50/70 rounded-2xl border border-slate-200/80 flex items-center justify-between gap-3 text-xs"
-                    >
-                      <div className="flex items-center gap-3 flex-1">
-                        <Video className="w-4 h-4 text-indigo-600 shrink-0" />
-                        <input
-                          type="text"
-                          value={lesson.title}
-                          onChange={(e) => handleUpdateLessonTitle(section.id, lesson.id, e.target.value)}
-                          className="bg-transparent font-medium text-slate-800 outline-none w-full"
-                        />
-                      </div>
-
-                      <div className="flex items-center gap-3 shrink-0">
-                        <span className="text-[10px] text-slate-400">
-                          {Math.round(lesson.duration_seconds / 60)} mins
-                        </span>
-                        <button
-                          onClick={() => handleRemoveLesson(section.id, lesson.id)}
-                          className="text-slate-400 hover:text-rose-600"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
+                      lesson={lesson}
+                      onUpdate={(updates) => handleUpdateLesson(section.id, lesson.id, updates)}
+                      onDelete={() => handleRemoveLesson(section.id, lesson.id)}
+                    />
                   ))}
+                  {(!section.lessons || section.lessons.length === 0) && (
+                    <p className="text-[11px] text-slate-400 italic p-3 text-center bg-slate-50 rounded-xl">
+                      No lectures added to this module yet. Click "Add Lesson" above to add videos, PDFs, or PPTs.
+                    </p>
+                  )}
                 </div>
               </div>
             ))}

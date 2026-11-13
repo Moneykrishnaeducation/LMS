@@ -9,18 +9,25 @@ import {
   Layout, 
   Settings, 
   Layers,
-  CheckCircle2
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  FileText,
+  HelpCircle,
+  Link as LinkIcon
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { Course, CourseSection, CourseLesson, CourseLevel } from '../../types';
+import { LessonMediaUploader } from '../../components/course/LessonMediaUploader';
 
 export const StaffCourseEdit: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  const [activeTab, setActiveTab] = useState<'details' | 'curriculum' | 'pricing'>('details');
+  const [activeTab, setActiveTab] = useState<'details' | 'curriculum' | 'pricing'>('curriculum');
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [saveSuccess, setSaveSuccess] = useState(false);
 
   // Form State
   const [title, setTitle] = useState('');
@@ -31,6 +38,7 @@ export const StaffCourseEdit: React.FC = () => {
   const [price, setPrice] = useState<number>(49.99);
   const [discountPrice, setDiscountPrice] = useState<number | undefined>(29.99);
   const [sections, setSections] = useState<CourseSection[]>([]);
+  const [expandedLessons, setExpandedLessons] = useState<Record<number, boolean>>({});
 
   useEffect(() => {
     if (!id) return;
@@ -39,10 +47,10 @@ export const StaffCourseEdit: React.FC = () => {
       if (course) {
         setTitle(course.title);
         setSubtitle(course.subtitle || '');
-        setDescription(course.description);
-        setThumbnail(course.thumbnail);
-        setLevel(course.course_level);
-        setPrice(course.price);
+        setDescription(course.description || '');
+        setThumbnail(course.thumbnail || '');
+        setLevel(course.course_level || 'beginner');
+        setPrice(course.price || 0);
         setDiscountPrice(course.discount_price);
         setSections(course.sections || []);
       }
@@ -50,6 +58,13 @@ export const StaffCourseEdit: React.FC = () => {
     };
     load();
   }, [id]);
+
+  const toggleLessonExpand = (lessonId: number) => {
+    setExpandedLessons(prev => ({
+      ...prev,
+      [lessonId]: !prev[lessonId]
+    }));
+  };
 
   const handleAddSection = () => {
     const newSection: CourseSection = {
@@ -71,18 +86,21 @@ export const StaffCourseEdit: React.FC = () => {
     setSections(sections.map(section => {
       if (section.id === sectionId) {
         const curLessons = section.lessons || [];
+        const newLessonId = Date.now();
         const newLesson: CourseLesson = {
-          id: Date.now(),
+          id: newLessonId,
           section_id: sectionId,
           title: `Lesson ${curLessons.length + 1}: Architectural Topic`,
           lesson_type: 'video',
-          duration_seconds: 480,
+          duration_seconds: 600,
           sort_order: curLessons.length + 1,
           is_preview: false,
           is_downloadable: false,
           is_published: true,
           video_url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'
         };
+        // Auto expand new lesson
+        setExpandedLessons(prev => ({ ...prev, [newLessonId]: true }));
         return {
           ...section,
           lessons: [...curLessons, newLesson]
@@ -104,11 +122,24 @@ export const StaffCourseEdit: React.FC = () => {
     }));
   };
 
+  const handleUpdateLesson = (sectionId: number, lessonId: number, updates: Partial<CourseLesson>) => {
+    setSections(sections.map(section => {
+      if (section.id === sectionId) {
+        return {
+          ...section,
+          lessons: section.lessons.map(l => l.id === lessonId ? { ...l, ...updates } : l)
+        };
+      }
+      return section;
+    }));
+  };
+
   const handleSaveCourse = async () => {
     if (!id) return;
     setSaving(true);
+    setSaveSuccess(false);
     try {
-      await api.updateCourse(Number(id), {
+      const updated = await api.updateCourse(Number(id), {
         title,
         subtitle,
         description,
@@ -118,7 +149,14 @@ export const StaffCourseEdit: React.FC = () => {
         discount_price: discountPrice,
         sections,
       });
-      navigate('/staff/my-courses');
+      if (updated && updated.sections) {
+        setSections(updated.sections);
+      }
+      setSaveSuccess(true);
+      setTimeout(() => setSaveSuccess(false), 4000);
+    } catch (err) {
+      console.error('Failed to update course:', err);
+      alert('Failed to save changes. Please verify required fields.');
     } finally {
       setSaving(false);
     }
@@ -130,6 +168,7 @@ export const StaffCourseEdit: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto pb-12">
+      {/* Top Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div className="flex items-center gap-3">
           <Link
@@ -146,14 +185,22 @@ export const StaffCourseEdit: React.FC = () => {
           </div>
         </div>
 
-        <button
-          onClick={handleSaveCourse}
-          disabled={saving}
-          className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-200 flex items-center gap-2 transition-all disabled:opacity-50"
-        >
-          <Save className="w-4 h-4" />
-          <span>{saving ? 'Updating...' : 'Save Curriculum Changes'}</span>
-        </button>
+        <div className="flex items-center gap-3">
+          {saveSuccess && (
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-200 animate-fadeIn">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+              <span>Saved & Live for Students!</span>
+            </div>
+          )}
+          <button
+            onClick={handleSaveCourse}
+            disabled={saving}
+            className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-200 flex items-center gap-2 transition-all disabled:opacity-50"
+          >
+            <Save className="w-4 h-4" />
+            <span>{saving ? 'Updating...' : 'Save Curriculum Changes'}</span>
+          </button>
+        </div>
       </div>
 
       {/* Tabs */}
@@ -218,13 +265,29 @@ export const StaffCourseEdit: React.FC = () => {
               className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none leading-relaxed"
             />
           </div>
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold text-slate-800">Course Experience Level</label>
+            <select
+              value={level}
+              onChange={(e) => setLevel(e.target.value as CourseLevel)}
+              className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none"
+            >
+              <option value="beginner">Beginner</option>
+              <option value="intermediate">Intermediate</option>
+              <option value="advanced">Advanced</option>
+              <option value="all_levels">All Levels</option>
+            </select>
+          </div>
         </div>
       )}
 
       {activeTab === 'curriculum' && (
         <div className="space-y-6">
           <div className="flex items-center justify-between">
-            <p className="text-xs text-slate-500 font-medium">Add and arrange your lessons and modules.</p>
+            <p className="text-xs text-slate-500 font-medium">
+              Add and arrange your lessons, video URLs, and modules. All changes update instantly on the student learning player.
+            </p>
             <button
               onClick={handleAddSection}
               className="px-3.5 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-bold hover:bg-indigo-100 flex items-center gap-1.5"
@@ -249,42 +312,43 @@ export const StaffCourseEdit: React.FC = () => {
                         const val = e.target.value;
                         setSections(sections.map(s => s.id === section.id ? { ...s, title: val } : s));
                       }}
-                      className="font-bold text-sm text-slate-900 bg-transparent outline-none w-full"
+                      className="font-bold text-sm text-slate-900 bg-transparent outline-none w-full border-b border-transparent focus:border-indigo-400 px-1"
+                      placeholder="Module Title..."
                     />
                   </div>
 
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => handleAddLesson(section.id)}
-                      className="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold flex items-center gap-1"
+                      className="px-3 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold flex items-center gap-1"
                     >
                       <Plus className="w-3 h-3" />
-                      <span>Add Lesson</span>
+                      <span>Add Lecture</span>
                     </button>
                     <button
                       onClick={() => handleRemoveSection(section.id)}
                       className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50"
+                      title="Delete Module"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
                 </div>
 
-                <div className="space-y-2">
+                <div className="space-y-3">
                   {section.lessons.map((lesson) => (
-                    <div
+                    <LessonMediaUploader
                       key={lesson.id}
-                      className="p-3 bg-slate-50/70 rounded-2xl border border-slate-200/80 flex items-center justify-between gap-3 text-xs"
-                    >
-                      <div className="flex items-center gap-3 flex-1">
-                        <Video className="w-4 h-4 text-indigo-600 shrink-0" />
-                        <span className="font-medium text-slate-800">{lesson.title}</span>
-                      </div>
-                      <span className="text-[10px] text-slate-400">
-                        {Math.round(lesson.duration_seconds / 60)} mins
-                      </span>
-                    </div>
+                      lesson={lesson}
+                      onUpdate={(updates) => handleUpdateLesson(section.id, lesson.id, updates)}
+                      onDelete={() => handleRemoveLesson(section.id, lesson.id)}
+                    />
                   ))}
+                  {(!section.lessons || section.lessons.length === 0) && (
+                    <p className="text-[11px] text-slate-400 italic p-3 text-center bg-slate-50 rounded-xl">
+                      No lectures added to this module yet. Click "Add Lecture" above to upload videos, PDFs, or PPTs.
+                    </p>
+                  )}
                 </div>
               </div>
             ))}
@@ -315,6 +379,21 @@ export const StaffCourseEdit: React.FC = () => {
                 className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none font-bold"
               />
             </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold text-slate-800">Thumbnail Cover Image URL</label>
+            <input
+              type="text"
+              value={thumbnail}
+              onChange={(e) => setThumbnail(e.target.value)}
+              className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none font-mono text-[11px]"
+            />
+            {thumbnail && (
+              <div className="mt-2 w-48 aspect-video rounded-xl overflow-hidden border border-slate-200 shadow-xs">
+                <img src={thumbnail} alt="Preview" className="w-full h-full object-cover" />
+              </div>
+            )}
           </div>
         </div>
       )}
