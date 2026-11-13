@@ -8,108 +8,246 @@ import {
   ArrowRight, 
   CheckCircle2, 
   Sparkles,
-  PlayCircle
+  PlayCircle,
+  TrendingUp,
+  GraduationCap,
+  Calendar,
+  ExternalLink
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
-import { Enrollment, LiveClass, Certificate } from '../../types';
+import { StudentDashboardData } from '../../types';
 import { CourseCard } from '../../components/course/CourseCard';
 
 export const StudentDashboard: React.FC = () => {
   const { user } = useAuth();
-  const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
-  const [liveClasses, setLiveClasses] = useState<LiveClass[]>([]);
-  const [certificates, setCertificates] = useState<Certificate[]>([]);
+  const [data, setData] = useState<StudentDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const load = async () => {
+    let isMounted = true;
+    const fetchDashboard = async () => {
       try {
-        const [enrList, lcList, certList] = await Promise.all([
-          api.getEnrollments(),
-          api.getLiveClasses(),
-          api.getCertificates(),
-        ]);
-        setEnrollments(enrList);
-        setLiveClasses(lcList.filter(l => l.is_registered));
-        setCertificates(certList);
+        setLoading(true);
+        setError(null);
+        const dashboardData = await api.getStudentDashboard();
+        if (isMounted) {
+          setData(dashboardData);
+        }
+      } catch (err: any) {
+        if (isMounted) {
+          setError(err?.message || 'Failed to load student dashboard telemetry.');
+        }
       } finally {
-        setLoading(false);
+        if (isMounted) {
+          setLoading(false);
+        }
       }
     };
-    load();
+
+    fetchDashboard();
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
-  const completedCount = enrollments.filter(e => e.progress_percentage >= 100).length;
-  const inProgressCount = enrollments.length - completedCount;
+  const stats = data?.stats || {
+    total_enrolled: 0,
+    in_progress: 0,
+    completed: 0,
+    certificates_count: 0,
+    live_classes_count: 0,
+    average_progress: 0,
+    completed_lessons_count: 0,
+    study_hours: 0,
+  };
+
+  const enrollments = data?.enrollments || [];
+  const liveClasses = data?.upcoming_live_classes || [];
+  const certificates = data?.certificates || [];
+  const recentCourse = data?.recent_course;
+
+  // Resolve dynamic display name
+  const studentFirstName = user?.first_name || data?.user?.first_name;
+  const studentLastName = user?.last_name || data?.user?.last_name;
+  const displayName = studentFirstName
+    ? `${studentFirstName} ${studentLastName || ''}`.trim()
+    : user?.username || data?.user?.username || 'Student';
 
   return (
     <div className="space-y-8">
-      {/* Welcome Banner */}
+      {/* Dynamic Welcome Hero Banner */}
       <div className="relative overflow-hidden bg-gradient-to-r from-indigo-700 via-indigo-600 to-violet-600 rounded-3xl p-6 sm:p-8 text-white shadow-lg">
-        <div className="max-w-2xl space-y-3 relative z-10">
+        <div className="max-w-3xl space-y-3 relative z-10">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 text-white text-xs font-semibold backdrop-blur">
             <Sparkles className="w-3.5 h-3.5" />
             <span>Student Learning Center</span>
           </div>
+
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
-            Welcome back, {user?.first_name || 'Student'}!
+            Welcome back, {displayName}!
           </h1>
+
           <p className="text-xs sm:text-sm text-indigo-100 leading-relaxed font-normal">
-            You are enrolled in {enrollments.length} program{enrollments.length !== 1 ? 's' : ''}. Keep going to unlock your verifiable certifications!
+            {stats.total_enrolled > 0
+              ? `You are enrolled in ${stats.total_enrolled} program${stats.total_enrolled !== 1 ? 's' : ''} with an average completion rate of ${stats.average_progress}%. Keep going to unlock your verifiable credentials!`
+              : 'Welcome to your personalized academy dashboard. Explore our catalog of expert-led courses to begin your learning journey!'}
           </p>
-          <div className="pt-2">
+
+          <div className="pt-2 flex flex-wrap items-center gap-3">
+            {recentCourse?.course && (
+              <Link
+                to={`/learn/${recentCourse.course.id}/lesson/${recentCourse.last_lesson_id || recentCourse.course.sections?.[0]?.lessons?.[0]?.id || 1}`}
+                className="inline-flex items-center gap-2 px-4 py-2.5 bg-white text-indigo-700 rounded-xl text-xs font-bold hover:bg-indigo-50 shadow-sm transition-all"
+              >
+                <PlayCircle className="w-4 h-4 text-indigo-600" />
+                <span>Resume: {recentCourse.course.title}</span>
+              </Link>
+            )}
+
             <Link
               to="/courses"
-              className="inline-flex items-center gap-2 px-4 py-2 bg-white text-indigo-700 rounded-xl text-xs font-bold hover:bg-indigo-50 shadow-sm transition-all"
+              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
+                recentCourse?.course
+                  ? 'bg-indigo-800/60 hover:bg-indigo-800 text-white border border-indigo-400/30'
+                  : 'bg-white text-indigo-700 hover:bg-indigo-50 shadow-sm'
+              }`}
             >
-              <span>Explore More Courses</span>
+              <span>Explore Catalog</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
         </div>
+
+        {/* Ambient background decoration */}
+        <div className="absolute -right-12 -bottom-12 w-64 h-64 rounded-full bg-white/5 blur-2xl pointer-events-none" />
       </div>
 
       {/* KPI Stats Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs transition-all hover:shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-slate-500">In Progress</span>
-            <BookOpen className="w-4 h-4 text-indigo-600" />
+            <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+              <BookOpen className="w-4 h-4" />
+            </div>
           </div>
-          <p className="text-2xl font-black text-slate-900 mt-2">{inProgressCount}</p>
+          <p className="text-2xl font-black text-slate-900 mt-2">{stats.in_progress}</p>
           <span className="text-[11px] text-slate-400">Active coursework</span>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs transition-all hover:shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-slate-500">Completed</span>
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+            <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <CheckCircle2 className="w-4 h-4" />
+            </div>
           </div>
-          <p className="text-2xl font-black text-slate-900 mt-2">{completedCount}</p>
+          <p className="text-2xl font-black text-slate-900 mt-2">{stats.completed}</p>
           <span className="text-[11px] text-slate-400">100% finished</span>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs transition-all hover:shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-slate-500">Certificates</span>
-            <Award className="w-4 h-4 text-amber-500" />
+            <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+              <Award className="w-4 h-4" />
+            </div>
           </div>
-          <p className="text-2xl font-black text-slate-900 mt-2">{certificates.length}</p>
+          <p className="text-2xl font-black text-slate-900 mt-2">{stats.certificates_count}</p>
           <span className="text-[11px] text-slate-400">Verified credentials</span>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs transition-all hover:shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-slate-500">Live Sessions</span>
-            <Video className="w-4 h-4 text-purple-600" />
+            <div className="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center">
+              <Video className="w-4 h-4" />
+            </div>
           </div>
-          <p className="text-2xl font-black text-slate-900 mt-2">{liveClasses.length}</p>
+          <p className="text-2xl font-black text-slate-900 mt-2">{stats.live_classes_count}</p>
           <span className="text-[11px] text-slate-400">Registered workshops</span>
         </div>
       </div>
 
-      {/* Enrolled Courses section */}
+      {/* Secondary Dynamic Telemetry Bar */}
+      {(stats.average_progress > 0 || stats.completed_lessons_count > 0 || stats.study_hours > 0) && (
+        <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 flex flex-wrap items-center justify-between gap-4 text-xs">
+          <div className="flex items-center gap-2">
+            <TrendingUp className="w-4 h-4 text-indigo-600 shrink-0" />
+            <span className="text-slate-600">Average Completion Rate:</span>
+            <strong className="text-slate-900 font-bold">{stats.average_progress}%</strong>
+          </div>
+          <div className="flex items-center gap-2">
+            <GraduationCap className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span className="text-slate-600">Lectures Finished:</span>
+            <strong className="text-slate-900 font-bold">{stats.completed_lessons_count}</strong>
+          </div>
+          <div className="flex items-center gap-2">
+            <Clock className="w-4 h-4 text-purple-600 shrink-0" />
+            <span className="text-slate-600">Classroom Time:</span>
+            <strong className="text-slate-900 font-bold">{stats.study_hours} hrs</strong>
+          </div>
+          <Link
+            to="/student/my-progress"
+            className="text-xs font-bold text-indigo-600 hover:text-indigo-800 ml-auto flex items-center gap-1"
+          >
+            <span>View Detailed Analytics</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+      )}
+
+      {/* Continue Learning Jump-Back-In Card */}
+      {recentCourse?.course && (
+        <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-7 shadow-2xs space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-indigo-600 font-bold text-xs">
+              <PlayCircle className="w-4 h-4" />
+              <span>JUMP BACK IN</span>
+            </div>
+            <span className="text-xs text-slate-400">
+              Last progress: {Math.round(recentCourse.progress_percentage)}%
+            </span>
+          </div>
+
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+            <div className="space-y-1.5 max-w-xl">
+              <h3 className="text-lg sm:text-xl font-bold text-slate-900">
+                {recentCourse.course.title}
+              </h3>
+              <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
+                {recentCourse.course.subtitle || recentCourse.course.description || 'Continue your lessons and complete your curriculum assessments.'}
+              </p>
+            </div>
+
+            <Link
+              to={`/learn/${recentCourse.course.id}/lesson/${recentCourse.last_lesson_id || recentCourse.course.sections?.[0]?.lessons?.[0]?.id || 1}`}
+              className="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-100 flex items-center gap-2 shrink-0 transition-all"
+            >
+              <PlayCircle className="w-4 h-4" />
+              <span>Continue Learning</span>
+            </Link>
+          </div>
+
+          {/* Progress Bar */}
+          <div className="space-y-1.5 pt-2">
+            <div className="flex items-center justify-between text-xs text-slate-500 font-medium">
+              <span>Course Progress</span>
+              <span className="font-bold text-indigo-600">{Math.round(recentCourse.progress_percentage)}%</span>
+            </div>
+            <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-gradient-to-r from-indigo-500 to-indigo-600 rounded-full transition-all duration-500"
+                style={{ width: `${Math.min(100, Math.max(0, recentCourse.progress_percentage))}%` }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Enrolled Courses Section */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
@@ -123,55 +261,137 @@ export const StudentDashboard: React.FC = () => {
 
         {loading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[1, 2].map(i => <div key={i} className="h-64 bg-slate-200 rounded-2xl animate-pulse"></div>)}
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-64 bg-slate-100 rounded-2xl animate-pulse" />
+            ))}
           </div>
         ) : enrollments.length === 0 ? (
           <div className="bg-white rounded-2xl p-8 border border-slate-200 text-center space-y-3">
             <p className="text-xs text-slate-500">You haven't enrolled in any courses yet.</p>
-            <Link to="/courses" className="inline-block px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold">
+            <Link
+              to="/courses"
+              className="inline-block px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold hover:bg-indigo-700 transition-colors"
+            >
               Browse Courses
             </Link>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {enrollments.filter(enr => Boolean(enr.course)).map((enr) => (
-              <CourseCard
-                key={enr.id}
-                course={enr.course}
-                isEnrolled={true}
-                progress={enr.progress_percentage}
-              />
-            ))}
+            {enrollments
+              .filter((enr) => Boolean(enr.course))
+              .map((enr) => (
+                <CourseCard
+                  key={enr.id}
+                  course={enr.course}
+                  isEnrolled={true}
+                  progress={enr.progress_percentage}
+                />
+              ))}
           </div>
         )}
       </div>
 
       {/* Upcoming Live Sessions Registered */}
-      {liveClasses.length > 0 && (
-        <div className="space-y-4">
-          <h2 className="text-lg font-bold text-slate-900">Registered Live Workshops</h2>
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-lg font-bold text-slate-900">Registered Live Workshops</h2>
+            <p className="text-xs text-slate-500">Direct access to upcoming instructor sessions</p>
+          </div>
+          <Link
+            to="/student/live-classes"
+            className="text-xs font-bold text-indigo-600 hover:text-indigo-800"
+          >
+            All Live Classes
+          </Link>
+        </div>
+
+        {liveClasses.length === 0 ? (
+          <div className="bg-white rounded-2xl p-6 border border-slate-200 text-center space-y-2">
+            <p className="text-xs text-slate-500">You have no upcoming registered live workshops.</p>
+            <Link
+              to="/student/live-classes"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 hover:text-indigo-800"
+            >
+              <span>Explore live class schedule</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {liveClasses.map((lc) => (
-              <div key={lc.id} className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs flex items-start justify-between gap-4">
+              <div
+                key={lc.id}
+                className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs flex items-start justify-between gap-4"
+              >
                 <div className="space-y-1">
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 uppercase">
                     {lc.meeting_provider}
                   </span>
                   <h4 className="font-bold text-slate-900 text-sm mt-1">{lc.title}</h4>
                   <p className="text-xs text-slate-500">{lc.course_title}</p>
-                  <p className="text-[11px] text-slate-400 mt-2">
-                    Scheduled: {new Date(lc.scheduled_start).toLocaleString()}
+                  <p className="text-[11px] text-slate-400 mt-2 flex items-center gap-1">
+                    <Calendar className="w-3 h-3" />
+                    <span>Scheduled: {new Date(lc.scheduled_start).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</span>
                   </p>
                 </div>
                 <a
                   href={lc.meeting_url}
                   target="_blank"
                   rel="noreferrer"
-                  className="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 shadow-sm shrink-0 flex items-center gap-1.5"
+                  className="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 shadow-sm shrink-0 flex items-center gap-1.5 transition-colors"
                 >
                   <Video className="w-3.5 h-3.5" />
                   <span>Join Call</span>
                 </a>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Earned Certificates Preview (if available) */}
+      {certificates.length > 0 && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">Earned Credentials</h2>
+              <p className="text-xs text-slate-500">Your verifiable graduation certifications</p>
+            </div>
+            <Link
+              to="/student/certificates"
+              className="text-xs font-bold text-indigo-600 hover:text-indigo-800"
+            >
+              View All Certificates ({certificates.length})
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {certificates.map((cert) => (
+              <div
+                key={cert.id}
+                className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs flex flex-col justify-between space-y-4"
+              >
+                <div className="space-y-2">
+                  <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+                    <Award className="w-4 h-4" />
+                  </div>
+                  <h4 className="font-bold text-slate-900 text-sm">{cert.course_title}</h4>
+                  <p className="text-[11px] text-slate-400">
+                    Serial: <span className="font-mono text-slate-600">{cert.certificate_number}</span>
+                  </p>
+                  <p className="text-[11px] text-slate-400">
+                    Issued: {cert.issue_date ? new Date(cert.issue_date).toLocaleDateString() : 'Issued'}
+                  </p>
+                </div>
+
+                <Link
+                  to="/student/certificates"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 hover:text-indigo-800"
+                >
+                  <span>View & Download</span>
+                  <ExternalLink className="w-3 h-3" />
+                </Link>
               </div>
             ))}
           </div>

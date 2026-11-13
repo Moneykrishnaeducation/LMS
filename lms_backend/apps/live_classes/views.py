@@ -1,28 +1,57 @@
 from rest_framework import viewsets, permissions
-from .models import *
-from .serializers import *
+from rest_framework.decorators import action
+from rest_framework.response import Response
+from .models import LiveClass, LiveClassParticipant
+from .serializers import LiveClassSerializer, LiveClassParticipantSerializer
 
-import inspect
-import sys
-from . import models
 
-# Dynamically export ModelViewSets for all models in the app
-__all__ = []
+class LiveClassViewSet(viewsets.ModelViewSet):
+    queryset = LiveClass.objects.all().select_related('course', 'instructor').prefetch_related('participants')
+    serializer_class = LiveClassSerializer
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
 
-for name, obj in inspect.getmembers(models, inspect.isclass):
-    if issubclass(obj, models.models.Model) and not obj._meta.abstract:
-        viewset_name = f"{name}ViewSet"
-        serializer_name = f"{name}Serializer"
-        ser_cls = getattr(sys.modules['apps.live_classes.serializers'], serializer_name, None)
-        
-        viewset_cls = type(
-            viewset_name,
-            (viewsets.ModelViewSet,),
-            {
-                'queryset': obj.objects.all(),
-                'serializer_class': ser_cls,
-                'permission_classes': [permissions.IsAuthenticatedOrReadOnly],
-            }
-        )
-        setattr(sys.modules[__name__], viewset_name, viewset_cls)
-        __all__.append(viewset_name)
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        context['request'] = self.request
+        return context
+
+    @action(detail=True, methods=['post'], permission_classes=[permissions.IsAuthenticated])
+    def register(self, request, pk=None):
+        live_class = self.get_object()
+        participant = LiveClassParticipant.objects.filter(
+            live_class=live_class,
+            student=request.user
+        ).first()
+
+        if participant:
+            if participant.status == 'registered':
+                participant.status = 'cancelled'
+            else:
+                participant.status = 'registered'
+            participant.save()
+        else:
+            participant = LiveClassParticipant.objects.create(
+                live_class=live_class,
+                student=request.user,
+                status='registered'
+            )
+
+        serializer = self.get_serializer(live_class)
+        return Response(serializer.data)
+
+
+class LiveClassParticipantViewSet(viewsets.ModelViewSet):
+    queryset = LiveClassParticipant.objects.all().select_related('live_class', 'student')
+    serializer_class = LiveClassParticipantSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        user = self.request.user
+        if not user.is_authenticated:
+            return LiveClassParticipant.objects.none()
+        if user.is_staff or getattr(user, 'role', '') in ['admin', 'staff', 'instructor']:
+            return LiveClassParticipant.objects.all().select_related('live_class', 'student')
+        return LiveClassParticipant.objects.filter(student=user).select_related('live_class', 'student')
+
+
+__all__ = ['LiveClassViewSet', 'LiveClassParticipantViewSet']

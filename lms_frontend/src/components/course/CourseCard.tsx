@@ -28,12 +28,12 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, isEnrolled, prog
   const duration = Number(course.duration_minutes) || 0;
   const hours = Math.max(1, Math.round(duration / 60));
 
-  const ratingNum = Number(course.rating) || 4.9;
+  const ratingNum = Number(course.rating) || 0;
   const reviewsCount = Number(course.reviews_count) || 0;
   const studentsCount = Number(course.students_count) || 0;
 
-  const thumbnail = course.thumbnail || 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800';
-  const instructorName = course.instructor_name || 'Zenler Lead Instructor';
+  const thumbnail = course.thumbnail || '/placeholder-course.svg';
+  const instructorName = course.instructor_name || 'Instructor';
 
   const categoryName = typeof course.category === 'object' && course.category !== null
     ? (course.category as any).name
@@ -93,7 +93,7 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, isEnrolled, prog
 
           {/* Short subtitle / description */}
           <p className="text-xs text-slate-500 line-clamp-2 mb-4 leading-relaxed">
-            {course.subtitle || course.description || 'Master software engineering and system architecture.'}
+            {course.subtitle || course.description || ''}
           </p>
         </div>
 

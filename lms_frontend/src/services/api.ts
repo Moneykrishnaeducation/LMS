@@ -24,7 +24,9 @@ import {
   AuditLogEntry,
   MembershipTier,
   ChatMessage,
-  ChatConversation
+  ChatConversation,
+  StudentDashboardData,
+  StudentDashboardStats
 } from '../types';
 
 const API_BASE = '/api/v1';
@@ -44,6 +46,37 @@ apiClient.interceptors.request.use((config) => {
   }
   return config;
 });
+
+apiClient.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const originalRequest = error.config;
+    if (error.response?.status === 401 && !originalRequest._retry) {
+      originalRequest._retry = true;
+      const refreshToken = localStorage.getItem('zenler_refresh_token');
+      if (refreshToken) {
+        try {
+          const res = await axios.post('/api/v1/auth/refresh/', { refresh: refreshToken });
+          const newAccess = res.data.access;
+          if (newAccess) {
+            localStorage.setItem('zenler_access_token', newAccess);
+            if (originalRequest.headers) {
+              originalRequest.headers.Authorization = `Bearer ${newAccess}`;
+            }
+            return apiClient(originalRequest);
+          }
+        } catch {
+          // Token refresh expired or invalid - clear stale session
+          localStorage.removeItem('zenler_access_token');
+          localStorage.removeItem('zenler_refresh_token');
+          localStorage.removeItem('zenler_user');
+          localStorage.removeItem('zenler_role');
+        }
+      }
+    }
+    return Promise.reject(error);
+  }
+);
 
 function safeArray<T>(data: any): T[] {
   if (Array.isArray(data)) {
@@ -197,7 +230,19 @@ export const api = {
   async getCourseById(id: number | string): Promise<Course | null> {
     try {
       const res = await apiClient.get(`/courses/courses/${id}/`);
-      return res.data;
+      const c = res.data;
+      if (!c) return null;
+      return {
+        ...c,
+        price: Number(c.price) || 0,
+        discount_price: c.discount_price ? Number(c.discount_price) : undefined,
+        rating: Number(c.rating) || 5.0,
+        reviews_count: Number(c.reviews_count) || 0,
+        students_count: Number(c.students_count) || 0,
+        sections: Array.isArray(c.sections) ? c.sections : [],
+        category: typeof c.category === 'object' && c.category !== null ? c.category : undefined,
+        instructor_name: c.instructor_name || 'Zenler Lead Instructor',
+      };
     } catch {
       return null;
     }
@@ -222,10 +267,92 @@ export const api = {
     }
   },
 
-  // Enrollments
-  async getEnrollments(): Promise<Enrollment[]> {
+  // Student Dashboard
+  async getStudentDashboard(): Promise<StudentDashboardData> {
     try {
-      const res = await apiClient.get('/enrollments/enrollments/');
+      const res = await apiClient.get('/students/dashboard/');
+      const data = res.data;
+      return {
+        user: data.user || null,
+        stats: {
+          total_enrolled: Number(data.stats?.total_enrolled) || 0,
+          in_progress: Number(data.stats?.in_progress) || 0,
+          completed: Number(data.stats?.completed) || 0,
+          certificates_count: Number(data.stats?.certificates_count) || 0,
+          live_classes_count: Number(data.stats?.live_classes_count) || 0,
+          average_progress: Number(data.stats?.average_progress) || 0,
+          completed_lessons_count: Number(data.stats?.completed_lessons_count) || 0,
+          study_hours: Number(data.stats?.study_hours) || 0,
+        },
+        recent_course: data.recent_course
+          ? {
+              ...data.recent_course,
+              progress_percentage: Number(data.recent_course.progress_percentage) || 0,
+              course:
+                typeof data.recent_course.course === 'object' && data.recent_course.course !== null
+                  ? data.recent_course.course
+                  : data.recent_course.course_details || null,
+            }
+          : null,
+        enrollments: safeArray<Enrollment>(data.enrollments).map((item: any) => ({
+          ...item,
+          progress_percentage: Number(item.progress_percentage) || 0,
+          course:
+            typeof item.course === 'object' && item.course !== null
+              ? item.course
+              : item.course_details || null,
+        })),
+        upcoming_live_classes: safeArray<LiveClass>(data.upcoming_live_classes),
+        certificates: safeArray<Certificate>(data.certificates),
+      };
+    } catch {
+      // Graceful fallback to individual endpoints
+      const [enrList, lcList, certList] = await Promise.all([
+        api.getEnrollments(),
+        api.getLiveClasses(),
+        api.getCertificates(),
+      ]);
+      const registeredLc = lcList.filter((l) => l.is_registered);
+      const completed = enrList.filter((e) => e.progress_percentage >= 100).length;
+      const inProg = enrList.length - completed;
+      const avgProg =
+        enrList.length > 0
+          ? Math.round(
+              enrList.reduce((acc, e) => acc + (Number(e.progress_percentage) || 0), 0) /
+                enrList.length
+            )
+          : 0;
+
+      return {
+        user: null,
+        stats: {
+          total_enrolled: enrList.length,
+          in_progress: inProg,
+          completed,
+          certificates_count: certList.length,
+          live_classes_count: registeredLc.length,
+          average_progress: avgProg,
+          completed_lessons_count: 0,
+          study_hours: 0,
+        },
+        recent_course: enrList.find((e) => e.progress_percentage < 100) || enrList[0] || null,
+        enrollments: enrList,
+        upcoming_live_classes: registeredLc,
+        certificates: certList,
+      };
+    }
+  },
+
+  // Enrollments
+  async getEnrollments(params?: { 
+    tab?: 'all' | 'in_progress' | 'completed' | string;
+    course?: number | string; 
+    course_id?: number | string; 
+    status?: string;
+    search?: string;
+  }): Promise<Enrollment[]> {
+    try {
+      const res = await apiClient.get('/enrollments/enrollments/', { params });
       const list = safeArray<Enrollment>(res.data);
       return list.map((item: any) => ({
         ...item,
@@ -234,6 +361,41 @@ export const api = {
       }));
     } catch {
       return [];
+    }
+  },
+
+  async getEnrollmentTabSummary(): Promise<{ all: number; in_progress: number; completed: number }> {
+    try {
+      const res = await apiClient.get('/enrollments/enrollments/tab-summary/');
+      return {
+        all: Number(res.data?.all) || 0,
+        in_progress: Number(res.data?.in_progress) || 0,
+        completed: Number(res.data?.completed) || 0,
+      };
+    } catch {
+      return { all: 0, in_progress: 0, completed: 0 };
+    }
+  },
+
+  async checkEnrollment(courseId: number | string): Promise<{ is_enrolled: boolean; enrollment: Enrollment | null }> {
+    try {
+      const res = await apiClient.get('/enrollments/enrollments/check/', { params: { course_id: courseId } });
+      const data = res.data;
+      if (data && data.is_enrolled && data.enrollment) {
+        return {
+          is_enrolled: true,
+          enrollment: {
+            ...data.enrollment,
+            progress_percentage: Number(data.enrollment.progress_percentage) || 0,
+            course: typeof data.enrollment.course === 'object' && data.enrollment.course !== null
+              ? data.enrollment.course
+              : data.enrollment.course_details || null
+          }
+        };
+      }
+      return { is_enrolled: false, enrollment: null };
+    } catch {
+      return { is_enrolled: false, enrollment: null };
     }
   },
 

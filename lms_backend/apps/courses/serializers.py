@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from django.db import models
 from .models import Course, CourseCategory
 from apps.lessons.models import CourseSection, CourseLesson
 
@@ -52,30 +53,36 @@ class CourseSerializer(serializers.ModelSerializer):
         if obj.instructor:
             full_name = f"{obj.instructor.first_name} {obj.instructor.last_name}".strip()
             return full_name or obj.instructor.username or obj.instructor.email
-        return 'Zenler Lead Instructor'
+        return None
 
     def get_instructor_avatar(self, obj):
-        if obj.instructor and getattr(obj.instructor, 'avatar', None):
-            return obj.instructor.avatar
-        return 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'
+        if obj.instructor:
+            return getattr(obj.instructor, 'profile_image', None) or None
+        return None
 
     def get_instructor_title(self, obj):
-        if obj.instructor and getattr(obj.instructor, 'headline', None):
-            return obj.instructor.headline
-        return 'Principal Software Architect'
+        if obj.instructor:
+            profile = getattr(obj.instructor, 'instructor_profile', None)
+            if profile and profile.specialization:
+                return profile.specialization
+        return None
 
     def get_rating(self, obj):
-        return 4.9
+        if hasattr(obj, 'reviews'):
+            avg = obj.reviews.filter(is_approved=True).aggregate(models.Avg('rating'))['rating__avg']
+            if avg is not None:
+                return round(float(avg), 1)
+        return 0.0
 
     def get_reviews_count(self, obj):
         if hasattr(obj, 'reviews'):
-            return obj.reviews.count()
-        return 48
+            return obj.reviews.filter(is_approved=True).count()
+        return 0
 
     def get_students_count(self, obj):
         if hasattr(obj, 'enrollments'):
             return obj.enrollments.count()
-        return 124
+        return 0
 
 
 __all__ = ['CourseCategorySerializer', 'CourseSerializer']

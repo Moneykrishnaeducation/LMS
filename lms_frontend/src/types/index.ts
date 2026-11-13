@@ -250,6 +250,33 @@ export interface PlatformStats {
   pendingApprovals: number;
 }
 
+export interface StudentDashboardStats {
+  total_enrolled: number;
+  in_progress: number;
+  completed: number;
+  certificates_count: number;
+  live_classes_count: number;
+  average_progress: number;
+  completed_lessons_count: number;
+  study_hours: number;
+}
+
+export interface StudentDashboardData {
+  user: {
+    id: number;
+    email: string;
+    first_name: string;
+    last_name: string;
+    username: string;
+    role: string;
+  } | null;
+  stats: StudentDashboardStats;
+  recent_course: Enrollment | null;
+  enrollments: Enrollment[];
+  upcoming_live_classes: LiveClass[];
+  certificates: Certificate[];
+}
+
 // Student Community & Discussions
 export interface CommunityPost {
   id: number;

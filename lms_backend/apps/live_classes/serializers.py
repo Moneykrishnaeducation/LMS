@@ -1,17 +1,50 @@
 from rest_framework import serializers
-from .models import *
+from .models import LiveClass, LiveClassParticipant
 
-import inspect
-import sys
-from . import models
 
-# Dynamically export ModelSerializers for all models in the app
-__all__ = []
+class LiveClassParticipantSerializer(serializers.ModelSerializer):
+    student_name = serializers.SerializerMethodField()
+    student_email = serializers.EmailField(source='student.email', read_only=True)
 
-for name, obj in inspect.getmembers(models, inspect.isclass):
-    if issubclass(obj, models.models.Model) and not obj._meta.abstract:
-        serializer_name = f"{name}Serializer"
-        meta_cls = type('Meta', (), {'model': obj, 'fields': '__all__'})
-        ser_cls = type(serializer_name, (serializers.ModelSerializer,), {'Meta': meta_cls})
-        setattr(sys.modules[__name__], serializer_name, ser_cls)
-        __all__.append(serializer_name)
+    class Meta:
+        model = LiveClassParticipant
+        fields = '__all__'
+
+    def get_student_name(self, obj):
+        if obj.student:
+            name = f"{obj.student.first_name} {obj.student.last_name}".strip()
+            return name or obj.student.username or obj.student.email
+        return 'Student'
+
+
+class LiveClassSerializer(serializers.ModelSerializer):
+    course_id = serializers.IntegerField(source='course.id', read_only=True)
+    course_title = serializers.CharField(source='course.title', read_only=True)
+    instructor_id = serializers.IntegerField(source='instructor.id', read_only=True)
+    instructor_name = serializers.SerializerMethodField()
+    participants_count = serializers.SerializerMethodField()
+    is_registered = serializers.SerializerMethodField()
+
+    class Meta:
+        model = LiveClass
+        fields = '__all__'
+
+    def get_instructor_name(self, obj):
+        if obj.instructor:
+            name = f"{obj.instructor.first_name} {obj.instructor.last_name}".strip()
+            return name or obj.instructor.username or obj.instructor.email
+        return 'Course Instructor'
+
+    def get_participants_count(self, obj):
+        if hasattr(obj, 'participants'):
+            return obj.participants.filter(status='registered').count()
+        return 0
+
+    def get_is_registered(self, obj):
+        request = self.context.get('request')
+        if request and request.user and request.user.is_authenticated:
+            return obj.participants.filter(student=request.user, status='registered').exists()
+        return False
+
+
+__all__ = ['LiveClassSerializer', 'LiveClassParticipantSerializer']

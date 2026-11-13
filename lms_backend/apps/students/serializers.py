@@ -1,17 +1,28 @@
 from rest_framework import serializers
-from .models import *
+from .models import StudentProfile, StudentNote
 
-import inspect
-import sys
-from . import models
 
-# Dynamically export ModelSerializers for all models in the app
-__all__ = []
+class StudentProfileSerializer(serializers.ModelSerializer):
+    user_email = serializers.EmailField(source='user.email', read_only=True)
+    user_name = serializers.SerializerMethodField()
 
-for name, obj in inspect.getmembers(models, inspect.isclass):
-    if issubclass(obj, models.models.Model) and not obj._meta.abstract:
-        serializer_name = f"{name}Serializer"
-        meta_cls = type('Meta', (), {'model': obj, 'fields': '__all__'})
-        ser_cls = type(serializer_name, (serializers.ModelSerializer,), {'Meta': meta_cls})
-        setattr(sys.modules[__name__], serializer_name, ser_cls)
-        __all__.append(serializer_name)
+    class Meta:
+        model = StudentProfile
+        fields = '__all__'
+
+    def get_user_name(self, obj):
+        if obj.user:
+            name = f"{obj.user.first_name} {obj.user.last_name}".strip()
+            return name or obj.user.username or obj.user.email
+        return 'Student'
+
+
+class StudentNoteSerializer(serializers.ModelSerializer):
+    staff_email = serializers.EmailField(source='staff.email', read_only=True)
+
+    class Meta:
+        model = StudentNote
+        fields = '__all__'
+
+
+__all__ = ['StudentProfileSerializer', 'StudentNoteSerializer']
