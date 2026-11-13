@@ -1,3 +1,5 @@
+from datetime import timedelta
+from django.utils import timezone
 from rest_framework import viewsets, permissions
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -12,6 +14,7 @@ from apps.live_classes.serializers import LiveClassSerializer
 from apps.certificates.models import Certificate
 from apps.certificates.serializers import CertificateSerializer
 from apps.learning_progress.models import LessonProgress
+from apps.lessons.models import CourseLesson
 
 
 class StudentProfileViewSet(viewsets.ModelViewSet):
@@ -34,6 +37,67 @@ class StudentNoteViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated]
 
 
+def _compute_student_telemetry(user):
+    days_names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+    today = timezone.now().date()
+    start_of_week = today - timedelta(days=today.weekday())
+
+    # Weekly Activity (Monday through Sunday)
+    weekly_activity = []
+    weekly_total_seconds = 0
+    daily_seconds_list = []
+    for i in range(7):
+        d = start_of_week + timedelta(days=i)
+        sec = LessonProgress.objects.filter(
+            student=user,
+            updated_at__date=d
+        ).aggregate(Sum('watched_seconds'))['watched_seconds__sum'] or 0
+        daily_seconds_list.append(sec)
+        weekly_total_seconds += sec
+
+    max_sec = max(daily_seconds_list) if max(daily_seconds_list) > 0 else 1
+    for i in range(7):
+        d = start_of_week + timedelta(days=i)
+        sec = daily_seconds_list[i]
+        day_name = days_names[d.weekday()]
+        day_hours = round(sec / 3600, 1)
+        pct = round((sec / max_sec) * 100) if max_sec > 1 else 0
+        height_str = f"{pct}%" if sec > 0 else "4%"
+        weekly_activity.append({
+            'day': day_name,
+            'date': d.isoformat(),
+            'hours': day_hours,
+            'height': height_str
+        })
+
+    weekly_study_hours = round(weekly_total_seconds / 3600, 1)
+
+    # Streak Days
+    streak_days = 0
+    curr = today
+    while True:
+        active = LessonProgress.objects.filter(student=user, updated_at__date=curr).exists()
+        if active:
+            streak_days += 1
+            curr -= timedelta(days=1)
+        elif curr == today:
+            curr -= timedelta(days=1)
+            active_yest = LessonProgress.objects.filter(student=user, updated_at__date=curr).exists()
+            if active_yest:
+                streak_days += 1
+                curr -= timedelta(days=1)
+            else:
+                break
+        else:
+            break
+
+    return {
+        'weekly_activity': weekly_activity,
+        'weekly_study_hours': weekly_study_hours,
+        'streak_days': streak_days
+    }
+
+
 class StudentDashboardView(APIView):
     """
     Dedicated Student Dashboard API endpoint.
@@ -44,7 +108,15 @@ class StudentDashboardView(APIView):
 
     def get(self, request):
         user = request.user
+        days_names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+        today = timezone.now().date()
+        start_of_week = today - timedelta(days=today.weekday())
+
         if not user.is_authenticated:
+            empty_week = [
+                {'day': days_names[(start_of_week + timedelta(days=i)).weekday()], 'hours': 0, 'height': '4%'}
+                for i in range(7)
+            ]
             return Response({
                 'user': None,
                 'stats': {
@@ -56,7 +128,10 @@ class StudentDashboardView(APIView):
                     'average_progress': 0,
                     'completed_lessons_count': 0,
                     'study_hours': 0,
+                    'streak_days': 0,
+                    'weekly_study_hours': 0,
                 },
+                'weekly_activity': empty_week,
                 'recent_course': None,
                 'enrollments': [],
                 'upcoming_live_classes': [],
@@ -99,7 +174,10 @@ class StudentDashboardView(APIView):
         total_seconds = LessonProgress.objects.filter(student=user).aggregate(Sum('watched_seconds'))['watched_seconds__sum'] or 0
         study_hours = round(total_seconds / 3600, 1)
 
-        # 5. Recent active course to continue learning
+        # 5. Weekly telemetry and streak
+        telemetry = _compute_student_telemetry(user)
+
+        # 6. Recent active course to continue learning
         recent_course = None
         in_progress_list = [e for e in enrollments_data if (float(e.get('progress_percentage') or 0)) < 100]
         if in_progress_list:
@@ -125,7 +203,10 @@ class StudentDashboardView(APIView):
                 'average_progress': avg_progress,
                 'completed_lessons_count': completed_lessons,
                 'study_hours': study_hours,
+                'streak_days': telemetry['streak_days'],
+                'weekly_study_hours': telemetry['weekly_study_hours'],
             },
+            'weekly_activity': telemetry['weekly_activity'],
             'recent_course': recent_course,
             'enrollments': enrollments_data,
             'upcoming_live_classes': live_classes_data,
@@ -133,4 +214,104 @@ class StudentDashboardView(APIView):
         })
 
 
-__all__ = ['StudentProfileViewSet', 'StudentNoteViewSet', 'StudentDashboardView']
+class StudentProgressView(APIView):
+    """
+    Dedicated endpoint for student progress and learning telemetry.
+    GET /api/v1/students/progress/
+    Returns streak, weekly study breakdown, overall completion metrics, and course-by-course status.
+    """
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+        user = request.user
+        days_names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+        today = timezone.now().date()
+        start_of_week = today - timedelta(days=today.weekday())
+
+        if not user.is_authenticated:
+            empty_week = [
+                {'day': days_names[(start_of_week + timedelta(days=i)).weekday()], 'hours': 0, 'height': '4%'}
+                for i in range(7)
+            ]
+            return Response({
+                'stats': {
+                    'total_enrolled': 0,
+                    'in_progress': 0,
+                    'completed': 0,
+                    'average_progress': 0,
+                    'completed_lessons_count': 0,
+                    'study_hours': 0,
+                    'streak_days': 0,
+                    'weekly_study_hours': 0,
+                },
+                'weekly_activity': empty_week,
+                'course_progress': []
+            })
+
+        enrollments = Enrollment.objects.filter(student=user).select_related(
+            'course', 'course__category', 'course__instructor'
+        ).order_by('-enrolled_at')
+
+        course_progress_list = []
+        for enr in enrollments:
+            course = enr.course
+            if not course:
+                continue
+            total_lessons = CourseLesson.objects.filter(section__course=course).count()
+            completed_lessons = LessonProgress.objects.filter(
+                student=user,
+                lesson__section__course=course,
+                is_completed=True
+            ).count()
+            first_lesson = CourseLesson.objects.filter(section__course=course).order_by('section__sort_order', 'sort_order').first()
+            last_progress = LessonProgress.objects.filter(
+                student=user,
+                lesson__section__course=course
+            ).order_by('-last_accessed_at').first()
+            has_cert = Certificate.objects.filter(student=user, course=course).exists()
+
+            course_progress_list.append({
+                'enrollment_id': enr.id,
+                'course_id': course.id,
+                'course_title': course.title,
+                'course_slug': course.slug,
+                'course_thumbnail': course.thumbnail or '',
+                'category_name': course.category.name if course.category else 'General',
+                'enrolled_at': enr.enrolled_at,
+                'progress_percentage': float(enr.progress_percentage or 0),
+                'status': enr.status,
+                'total_lessons': total_lessons,
+                'completed_lessons': completed_lessons,
+                'first_lesson_id': first_lesson.id if first_lesson else None,
+                'last_accessed_at': last_progress.last_accessed_at.isoformat() if last_progress and last_progress.last_accessed_at else None,
+                'has_certificate': has_cert,
+            })
+
+        total_enrolled = len(course_progress_list)
+        completed_count = sum(1 for c in course_progress_list if c['progress_percentage'] >= 100 or c['status'] == 'completed')
+        in_progress_count = total_enrolled - completed_count
+        avg_progress = round(sum(c['progress_percentage'] for c in course_progress_list) / total_enrolled, 1) if total_enrolled > 0 else 0
+
+        completed_lessons_count = LessonProgress.objects.filter(student=user, is_completed=True).count()
+        total_seconds = LessonProgress.objects.filter(student=user).aggregate(Sum('watched_seconds'))['watched_seconds__sum'] or 0
+        study_hours = round(total_seconds / 3600, 1)
+
+        telemetry = _compute_student_telemetry(user)
+
+        return Response({
+            'stats': {
+                'total_enrolled': total_enrolled,
+                'in_progress': in_progress_count,
+                'completed': completed_count,
+                'average_progress': avg_progress,
+                'completed_lessons_count': completed_lessons_count,
+                'study_hours': study_hours,
+                'streak_days': telemetry['streak_days'],
+                'weekly_study_hours': telemetry['weekly_study_hours'],
+            },
+            'weekly_activity': telemetry['weekly_activity'],
+            'course_progress': course_progress_list
+        })
+
+
+__all__ = ['StudentProfileViewSet', 'StudentNoteViewSet', 'StudentDashboardView', 'StudentProgressView']

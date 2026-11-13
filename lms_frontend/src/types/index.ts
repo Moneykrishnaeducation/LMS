@@ -250,6 +250,45 @@ export interface PlatformStats {
   pendingApprovals: number;
 }
 
+export interface WeeklyActivityDay {
+  day: string;
+  date?: string;
+  hours: number;
+  height: string;
+}
+
+export interface StudentCourseProgressItem {
+  enrollment_id: number;
+  course_id: number;
+  course_title: string;
+  course_slug: string;
+  course_thumbnail: string;
+  category_name: string;
+  enrolled_at: string;
+  progress_percentage: number;
+  status: string;
+  total_lessons: number;
+  completed_lessons: number;
+  first_lesson_id: number | null;
+  last_accessed_at: string | null;
+  has_certificate: boolean;
+}
+
+export interface StudentProgressData {
+  stats: {
+    total_enrolled: number;
+    in_progress: number;
+    completed: number;
+    average_progress: number;
+    completed_lessons_count: number;
+    study_hours: number;
+    streak_days: number;
+    weekly_study_hours: number;
+  };
+  weekly_activity: WeeklyActivityDay[];
+  course_progress: StudentCourseProgressItem[];
+}
+
 export interface StudentDashboardStats {
   total_enrolled: number;
   in_progress: number;
@@ -259,6 +298,8 @@ export interface StudentDashboardStats {
   average_progress: number;
   completed_lessons_count: number;
   study_hours: number;
+  streak_days?: number;
+  weekly_study_hours?: number;
 }
 
 export interface StudentDashboardData {
@@ -271,6 +312,7 @@ export interface StudentDashboardData {
     role: string;
   } | null;
   stats: StudentDashboardStats;
+  weekly_activity?: WeeklyActivityDay[];
   recent_course: Enrollment | null;
   enrollments: Enrollment[];
   upcoming_live_classes: LiveClass[];

@@ -26,7 +26,10 @@ import {
   ChatMessage,
   ChatConversation,
   StudentDashboardData,
-  StudentDashboardStats
+  StudentDashboardStats,
+  WeeklyActivityDay,
+  StudentCourseProgressItem,
+  StudentProgressData
 } from '../types';
 
 const API_BASE = '/api/v1';
@@ -283,7 +286,10 @@ export const api = {
           average_progress: Number(data.stats?.average_progress) || 0,
           completed_lessons_count: Number(data.stats?.completed_lessons_count) || 0,
           study_hours: Number(data.stats?.study_hours) || 0,
+          streak_days: Number(data.stats?.streak_days) || 0,
+          weekly_study_hours: Number(data.stats?.weekly_study_hours) || 0,
         },
+        weekly_activity: safeArray<WeeklyActivityDay>(data.weekly_activity),
         recent_course: data.recent_course
           ? {
               ...data.recent_course,
@@ -339,6 +345,76 @@ export const api = {
         enrollments: enrList,
         upcoming_live_classes: registeredLc,
         certificates: certList,
+      };
+    }
+  },
+
+  // Student Progress Telemetry
+  async getStudentProgress(): Promise<StudentProgressData> {
+    try {
+      const res = await apiClient.get('/students/progress/');
+      const data = res.data;
+      return {
+        stats: {
+          total_enrolled: Number(data.stats?.total_enrolled) || 0,
+          in_progress: Number(data.stats?.in_progress) || 0,
+          completed: Number(data.stats?.completed) || 0,
+          average_progress: Number(data.stats?.average_progress) || 0,
+          completed_lessons_count: Number(data.stats?.completed_lessons_count) || 0,
+          study_hours: Number(data.stats?.study_hours) || 0,
+          streak_days: Number(data.stats?.streak_days) || 0,
+          weekly_study_hours: Number(data.stats?.weekly_study_hours) || 0,
+        },
+        weekly_activity: safeArray<WeeklyActivityDay>(data.weekly_activity),
+        course_progress: safeArray<StudentCourseProgressItem>(data.course_progress).map((item: any) => ({
+          ...item,
+          progress_percentage: Number(item.progress_percentage) || 0,
+          total_lessons: Number(item.total_lessons) || 0,
+          completed_lessons: Number(item.completed_lessons) || 0,
+        })),
+      };
+    } catch {
+      // Fallback using getEnrollments
+      const enrList = await api.getEnrollments();
+      const completed = enrList.filter((e) => e.progress_percentage >= 100).length;
+      const inProg = enrList.length - completed;
+      const avgProg =
+        enrList.length > 0
+          ? Math.round(
+              enrList.reduce((acc, e) => acc + (Number(e.progress_percentage) || 0), 0) /
+                enrList.length
+            )
+          : 0;
+
+      const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      return {
+        stats: {
+          total_enrolled: enrList.length,
+          in_progress: inProg,
+          completed,
+          average_progress: avgProg,
+          completed_lessons_count: 0,
+          study_hours: 0,
+          streak_days: 0,
+          weekly_study_hours: 0,
+        },
+        weekly_activity: days.map((d) => ({ day: d, hours: 0, height: '4%' })),
+        course_progress: enrList.map((e) => ({
+          enrollment_id: e.id,
+          course_id: e.course?.id || e.course_id,
+          course_title: e.course?.title || 'Course',
+          course_slug: e.course?.slug || '',
+          course_thumbnail: e.course?.thumbnail || '',
+          category_name: (e.course as any)?.category_name || (typeof e.course?.category === 'object' ? (e.course?.category as any)?.name : '') || 'General',
+          enrolled_at: e.enrolled_at,
+          progress_percentage: Number(e.progress_percentage) || 0,
+          status: e.status || 'active',
+          total_lessons: 0,
+          completed_lessons: 0,
+          first_lesson_id: null,
+          last_accessed_at: null,
+          has_certificate: e.progress_percentage >= 100,
+        })),
       };
     }
   },
