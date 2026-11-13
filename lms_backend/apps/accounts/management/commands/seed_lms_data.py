@@ -356,34 +356,6 @@ class Command(BaseCommand):
                 defaults={'is_correct': False, 'sort_order': 2}
             )
 
-            # Assignments
-            assign, _ = Assignment.objects.get_or_create(
-                course=course,
-                title=f'Capstone Project: {course.title[:40]}',
-                defaults={
-                    'lesson': lesson2,
-                    'instructor': instructor_user,
-                    'description': 'Deliver a production-ready implementation adhering to standard enterprise guidelines.',
-                    'total_marks': 100.0,
-                    'passing_marks': 75.0,
-                    'due_date': timezone.now() + timedelta(days=14),
-                    'status': 'published'
-                }
-            )
-            AssignmentSubmission.objects.get_or_create(
-                assignment=assign,
-                student=student_user,
-                defaults={
-                    'submission_text': 'Completed implementation with test coverage at 94%. GitHub repository linked.',
-                    'submitted_file': 'https://storage.zenler.io/deliverables/capstone-student-v1.zip',
-                    'marks_obtained': 95.0,
-                    'feedback': 'Outstanding architecture! Clean separation of concerns and robust error handling.',
-                    'status': 'graded',
-                    'graded_by': instructor_user,
-                    'graded_at': timezone.now()
-                }
-            )
-
             # Live Classes
             LiveClass.objects.get_or_create(
                 course=course,

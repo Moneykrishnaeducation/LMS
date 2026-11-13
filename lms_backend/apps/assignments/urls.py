@@ -16,5 +16,9 @@ for name, obj in inspect.getmembers(models, inspect.isclass):
             router.register(endpoint, viewset)
 
 urlpatterns = [
+    # Direct explicit routes for assignment tab-summary
+    path('assignments/tab-summary/', views.AssignmentViewSet.as_view({'get': 'tab_summary'}), name='assignment-tab-summary-explicit'),
+    path('assignments/tab_summary/', views.AssignmentViewSet.as_view({'get': 'tab_summary'}), name='assignment-tab-summary-underscore'),
+    path('tab-summary/', views.AssignmentViewSet.as_view({'get': 'tab_summary'}), name='assignment-tab-summary-direct'),
     path('', include(router.urls)),
 ]

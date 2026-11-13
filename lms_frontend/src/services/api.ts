@@ -29,7 +29,8 @@ import {
   StudentDashboardStats,
   WeeklyActivityDay,
   StudentCourseProgressItem,
-  StudentProgressData
+  StudentProgressData,
+  AssignmentTabSummary
 } from '../types';
 
 const API_BASE = '/api/v1';
@@ -606,12 +607,45 @@ export const api = {
     }
   },
 
-  async getStudentAssignments(): Promise<Assignment[]> {
+  async getStudentAssignments(params?: {
+    tab?: 'all' | 'pending' | 'submitted' | 'graded' | string;
+    course?: number | string;
+    search?: string;
+  }): Promise<Assignment[]> {
     try {
-      const res = await apiClient.get('/assignments/assignments/');
-      return safeArray<Assignment>(res.data);
+      const res = await apiClient.get('/assignments/assignments/', { params });
+      const list = safeArray<Assignment>(res.data);
+      return list.map((item: any) => ({
+        ...item,
+        total_points: Number(item.total_points || item.total_marks) || 100,
+        grade: item.grade !== null && item.grade !== undefined ? Number(item.grade) : undefined,
+        submission_status: item.submission_status || (item.grade !== undefined ? 'graded' : 'pending'),
+      }));
     } catch {
       return [];
+    }
+  },
+
+  async getAssignmentTabSummary(): Promise<AssignmentTabSummary> {
+    try {
+      const res = await apiClient.get('/assignments/assignments/tab-summary/');
+      return {
+        all: Number(res.data?.all) || 0,
+        pending: Number(res.data?.pending) || 0,
+        submitted: Number(res.data?.submitted) || 0,
+        graded: Number(res.data?.graded) || 0,
+      };
+    } catch {
+      return { all: 0, pending: 0, submitted: 0, graded: 0 };
+    }
+  },
+
+  async submitAssignment(id: number, data: { repo_url: string; notes?: string }): Promise<Assignment | null> {
+    try {
+      const res = await apiClient.post(`/assignments/assignments/${id}/submit/`, data);
+      return res.data?.assignment || res.data || null;
+    } catch {
+      return null;
     }
   },
 

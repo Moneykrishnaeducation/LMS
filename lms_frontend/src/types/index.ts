@@ -213,6 +213,17 @@ export interface Assignment {
   submission_status?: 'pending' | 'submitted' | 'graded';
   grade?: number;
   feedback?: string;
+  submission_id?: number;
+  submitted_file?: string;
+  submission_text?: string;
+  submitted_at?: string;
+}
+
+export interface AssignmentTabSummary {
+  all: number;
+  pending: number;
+  submitted: number;
+  graded: number;
 }
 
 export interface Coupon {
