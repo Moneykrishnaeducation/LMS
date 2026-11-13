@@ -26,12 +26,12 @@ export const AdminReviews: React.FC = () => {
       .then((data) => {
         const mapped = data.map((r: any) => ({
           id: r.id,
-          course_id: r.course?.id || r.course_id || 1,
-          course_title: r.course?.title || r.course_title || 'Mastering Full-Stack LMS Architecture',
-          student_name: r.student?.email || r.student_name || 'Emma Learner',
-          student_avatar: r.student_avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-          rating: Number(r.rating) || 5,
-          comment: r.review_text || r.comment || 'Exceptional content and enterprise-grade delivery!',
+          course_id: r.course?.id || r.course_id || null,
+          course_title: r.course?.title || r.course_title || 'Untitled Course',
+          student_name: r.student_name || (r.student?.first_name ? `${r.student.first_name} ${r.student.last_name || ''}`.trim() : (r.student?.email || 'Anonymous')),
+          student_avatar: r.student_avatar || null,
+          rating: Number(r.rating) || 0,
+          comment: r.review_text || r.comment || '',
           created_at: r.created_at || new Date().toISOString(),
           response: r.response
         }));

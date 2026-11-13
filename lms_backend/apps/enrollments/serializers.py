@@ -12,12 +12,20 @@ class EnrollmentSerializer(serializers.ModelSerializer):
         write_only=True, 
         required=False
     )
+    student = serializers.PrimaryKeyRelatedField(read_only=True)
     student_name = serializers.SerializerMethodField()
     student_email = serializers.EmailField(source='student.email', read_only=True)
 
     class Meta:
         model = Enrollment
         fields = '__all__'
+        read_only_fields = ['student', 'enrolled_at']
+
+    def to_internal_value(self, data):
+        data = data.copy() if hasattr(data, 'copy') else dict(data)
+        if 'course' in data and not isinstance(data.get('course'), dict) and 'course_id' not in data:
+            data['course_id'] = data.pop('course')
+        return super().to_internal_value(data)
 
     def get_student_name(self, obj):
         if obj.student:

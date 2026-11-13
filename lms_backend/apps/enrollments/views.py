@@ -2,7 +2,6 @@ from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from django.db.models import Q
-from django.contrib.auth import get_user_model
 from .models import Enrollment
 from .serializers import EnrollmentSerializer
 
@@ -12,20 +11,9 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
     serializer_class = EnrollmentSerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
 
-    def _resolve_user(self):
-        user = self.request.user
-        if user and user.is_authenticated:
-            return user
-        # Fallback to the demo student account so testing and unauthenticated views work immediately
-        User = get_user_model()
-        demo_user = User.objects.filter(email='student@lmsplatform.com').first()
-        if not demo_user:
-            demo_user = User.objects.filter(enrollments__isnull=False).first()
-        return demo_user
-
     def get_queryset(self):
-        user = self._resolve_user()
-        if not user:
+        user = self.request.user
+        if not user or not user.is_authenticated:
             return Enrollment.objects.none()
 
         if user.is_staff or getattr(user, 'role', '') in ['admin', 'staff', 'instructor']:
@@ -66,8 +54,7 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
         return qs.order_by('-enrolled_at')
 
     def perform_create(self, serializer):
-        user = self._resolve_user()
-        serializer.save(student=user)
+        serializer.save(student=self.request.user)
 
     @action(detail=False, methods=['get'], url_path='tab-summary', permission_classes=[permissions.AllowAny])
     def tab_summary(self, request):
@@ -75,8 +62,8 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
         Returns real count metrics for all tabs (all, in_progress, completed).
         GET /api/v1/enrollments/enrollments/tab-summary/
         """
-        user = self._resolve_user()
-        if not user:
+        user = request.user
+        if not user or not user.is_authenticated:
             return Response({'all': 0, 'in_progress': 0, 'completed': 0})
 
         if user.is_staff or getattr(user, 'role', '') in ['admin', 'staff', 'instructor']:
@@ -107,12 +94,12 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
         Check if user is enrolled in a given course.
         GET /api/v1/enrollments/enrollments/check/?course_id=1
         """
-        user = self._resolve_user()
+        user = request.user
         course_id = request.query_params.get('course_id') or request.query_params.get('course')
         if not course_id:
             return Response({'error': 'course_id parameter is required'}, status=status.HTTP_400_BAD_REQUEST)
 
-        if not user:
+        if not user or not user.is_authenticated:
             return Response({'is_enrolled': False, 'enrollment': None})
 
         enrollment = Enrollment.objects.filter(student=user, course_id=course_id).select_related(

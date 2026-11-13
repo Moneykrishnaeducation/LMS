@@ -23,13 +23,13 @@ export const AdminCertificates: React.FC = () => {
       .then((data) => {
         const mapped = data.map((c: any) => ({
           id: c.id,
-          certificate_number: c.certificate_number || `ZEN-${c.id}`,
-          student_name: c.student?.email || c.student_name || 'Emma Learner',
-          course_title: c.course?.title || c.course_title || 'Mastering Full-Stack LMS Architecture',
-          instructor_name: c.instructor_name || 'Dr. Sarah Jenkins',
+          certificate_number: c.certificate_number || `CERT-${c.id}`,
+          student_name: c.student_name || (c.student?.first_name ? `${c.student.first_name} ${c.student.last_name || ''}`.trim() : (c.student?.email || 'N/A')),
+          course_title: c.course?.title || c.course_title || 'Untitled Course',
+          instructor_name: c.instructor_name || c.course?.instructor_name || 'N/A',
           issue_date: c.issued_at || c.issue_date || new Date().toISOString(),
-          verification_url: c.certificate_url || c.verification_url || 'https://zenler.io/verify',
-          grade_percentage: Number(c.grade_percentage) || 98.0
+          verification_url: c.certificate_url || c.verification_url || '',
+          grade_percentage: Number(c.grade_percentage) || 0
         }));
         setCertificates(mapped);
       })

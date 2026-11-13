@@ -26,12 +26,12 @@ export const AdminTransactions: React.FC = () => {
         const mapped = data.map((o: any) => ({
           id: o.id,
           order_number: o.order_number || `ORD-${o.id}`,
-          student_name: o.user?.first_name ? `${o.user.first_name} ${o.user.last_name}` : (o.user?.email || 'Emma Learner'),
-          student_email: o.user?.email || 'student@lmsplatform.com',
-          course_title: (o.items && o.items[0]?.item_name) || o.course_title || 'Mastering Full-Stack LMS Architecture',
-          amount: Number(o.total_amount) || Number(o.amount) || 149.0,
+          student_name: o.user?.first_name ? `${o.user.first_name} ${o.user.last_name || ''}`.trim() : (o.user?.email || 'N/A'),
+          student_email: o.user?.email || 'N/A',
+          course_title: (o.items && o.items[0]?.item_name) || o.course_title || 'General Order',
+          amount: Number(o.total_amount) || Number(o.amount) || 0,
           status: (o.status === 'completed' ? 'succeeded' : o.status || 'succeeded') as 'succeeded' | 'pending' | 'failed' | 'refunded',
-          payment_method: o.payment_method || 'Credit Card (Stripe)',
+          payment_method: o.payment_method || 'Payment Gateway',
           created_at: o.created_at || new Date().toISOString()
         }));
         setOrders(mapped);

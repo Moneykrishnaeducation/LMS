@@ -29,14 +29,14 @@ export const AdminSubscriptions: React.FC = () => {
       .then((data) => {
         const mapped = data.map((s: any) => ({
           id: s.id,
-          user_email: s.user?.email || 'student@lmsplatform.com',
-          user_name: s.user?.first_name ? `${s.user.first_name} ${s.user.last_name}` : (s.user?.email || 'Student Subscriber'),
-          plan_name: s.membership_plan?.name || s.plan_name || 'Starter Monthly Access',
-          price: Number(s.membership_plan?.price) || Number(s.price) || 29.0,
+          user_email: s.user?.email || 'N/A',
+          user_name: s.user?.first_name ? `${s.user.first_name} ${s.user.last_name || ''}`.trim() : (s.user?.email || 'Student Subscriber'),
+          plan_name: s.membership_plan?.name || s.plan_name || 'Membership Plan',
+          price: Number(s.membership_plan?.price) || Number(s.price) || 0,
           billing_period: (s.membership_plan?.billing_interval === 'year' ? 'yearly' : 'monthly') as 'monthly' | 'yearly',
           status: (s.status || 'active') as 'active' | 'cancelled' | 'trial',
-          renewal_date: s.next_billing_date ? new Date(s.next_billing_date).toLocaleDateString() : '2026-03-01',
-          card_last4: s.card_last4 || '4242',
+          renewal_date: s.next_billing_date ? new Date(s.next_billing_date).toLocaleDateString() : 'N/A',
+          card_last4: s.card_last4 || '',
           features: ['All courses access', 'Community forums']
         }));
         setSubscriptions(mapped);

@@ -411,15 +411,6 @@ class Command(BaseCommand):
                 }
             )
 
-            # Enroll student in primary course
-            Enrollment.objects.get_or_create(
-                course=course,
-                student=student_user,
-                defaults={
-                    'status': 'active'
-                }
-            )
-
         # 9. Certificates
         cert_template, _ = CertificateTemplate.objects.get_or_create(
             name='Standard Enterprise Certificate Template',
@@ -427,17 +418,6 @@ class Command(BaseCommand):
                 'template_file': 'templates/cert_default.html',
                 'design_config': {'font': 'Inter', 'accent': '#4F46E5'},
                 'is_active': True
-            }
-        )
-        Certificate.objects.get_or_create(
-            student=student_user,
-            course=course_objs[0],
-            defaults={
-                'template': cert_template,
-                'certificate_number': 'ZEN-2026-94812B',
-                'certificate_url': 'https://zenler.io/verify/ZEN-2026-94812B',
-                'issued_at': timezone.now() - timedelta(days=3),
-                'verification_code': '94812B-VERIFIED-AUTH'
             }
         )
 
