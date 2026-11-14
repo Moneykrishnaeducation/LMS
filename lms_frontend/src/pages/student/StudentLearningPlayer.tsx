@@ -21,7 +21,14 @@ import {
   Sparkles,
   RotateCcw,
   ShieldCheck,
-  ArrowRight
+  ArrowRight,
+  BookOpen,
+  Clock,
+  Check,
+  Maximize2,
+  Volume2,
+  Layers,
+  MessageSquare
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { Course, CourseLesson, Enrollment } from '../../types';
@@ -93,10 +100,10 @@ export const StudentLearningPlayer: React.FC = () => {
   // - First lesson of course is ALWAYS open/unlocked
   // - Preview lessons are open
   // - Already completed lessons are open
-  // - If immediately previous lesson is completed, this lesson is UNLOCKED ("open")!
+  // - If immediately previous lesson is completed, this lesson is UNLOCKED
   const isLessonUnlocked = (lessonId: number) => {
     const idx = allLessons.findIndex(l => l.id === lessonId);
-    if (idx <= 0) return true; // First lesson is always unlocked
+    if (idx <= 0) return true;
     const lesson = allLessons[idx];
     if (lesson.is_preview) return true;
     if (completedLessons.has(lessonId)) return true;
@@ -121,7 +128,7 @@ export const StudentLearningPlayer: React.FC = () => {
         let matchedLesson: CourseLesson | null = null;
         const initialCompleted = new Set<number>();
 
-        // Fetch completed lesson IDs from backend progress endpoint
+        // 1. Fetch completed lesson IDs from backend progress endpoint
         try {
           const progressData = await api.getLessonProgress();
           progressData.forEach((p: any) => {
@@ -133,7 +140,7 @@ export const StudentLearningPlayer: React.FC = () => {
           console.warn('Failed to load server progress:', e);
         }
 
-        // If targetCourseId is given, fetch fresh course directly
+        // 2. Load Course by targetCourseId or discover from lesson
         if (targetCourseId) {
           matchedCourse = await api.getCourseById(targetCourseId);
           const enrCheck = await api.checkEnrollment(targetCourseId);
@@ -145,7 +152,6 @@ export const StudentLearningPlayer: React.FC = () => {
             if (foundEnr) {
               setEnrollment(foundEnr);
             } else {
-              // Automatically enroll logged-in student if free or accessed directly
               try {
                 const autoEnr = await api.enroll(Number(targetCourseId));
                 setEnrollment(autoEnr);
@@ -155,7 +161,6 @@ export const StudentLearningPlayer: React.FC = () => {
             }
           }
         } else {
-          // If no courseId in URL, fetch enrollments and courses
           const [courses, enrollments] = await Promise.all([
             api.getCourses(),
             api.getEnrollments(),
@@ -184,13 +189,13 @@ export const StudentLearningPlayer: React.FC = () => {
           }
         }
 
-        // If matchedCourse was loaded, fetch detailed course object if needed
+        // Fetch deep detailed course if sections missing
         if (matchedCourse && (!matchedCourse.sections || matchedCourse.sections.length === 0)) {
           const detailed = await api.getCourseById(matchedCourse.id);
           if (detailed) matchedCourse = detailed;
         }
 
-        // Merge local storage completed cache
+        // Merge local storage completed cache for this course
         if (matchedCourse) {
           try {
             const cached = localStorage.getItem(`course_progress_${matchedCourse.id}`);
@@ -201,9 +206,8 @@ export const StudentLearningPlayer: React.FC = () => {
           } catch (e) {}
         }
 
-        // Find current target lesson in matchedCourse
+        // Set section open map and locate target lesson
         if (matchedCourse && matchedCourse.sections) {
-          // Initialize all sections as open by default
           const sectionsOpenMap: Record<number, boolean> = {};
           matchedCourse.sections.forEach(s => {
             sectionsOpenMap[s.id] = true;
@@ -216,7 +220,6 @@ export const StudentLearningPlayer: React.FC = () => {
           });
           setOpenSections(sectionsOpenMap);
 
-          // If no lesson specified or not found, select first lesson of first section
           if (!matchedLesson && matchedCourse.sections.length > 0 && matchedCourse.sections[0].lessons.length > 0) {
             matchedLesson = matchedCourse.sections[0].lessons[0];
           }
@@ -230,9 +233,12 @@ export const StudentLearningPlayer: React.FC = () => {
       } catch (err) {
         console.error('Failed to load learning player:', err);
       } finally {
-        if (isMounted) setLoading(false);
+        if (isMounted) {
+          setLoading(false);
+        }
       }
     };
+
     load();
 
     return () => {
@@ -243,26 +249,30 @@ export const StudentLearningPlayer: React.FC = () => {
     };
   }, [targetLessonId, targetCourseId, isLoggedIn]);
 
-  // Handle lesson selection with locking enforcement
+  // Clean-up countdown timer on unmount
+  useEffect(() => {
+    return () => {
+      if (countdownTimerRef.current) {
+        clearInterval(countdownTimerRef.current);
+      }
+    };
+  }, []);
+
   const handleLessonSelect = (lesson: CourseLesson) => {
+    if (!isLessonUnlocked(lesson.id)) {
+      setLockedToast(`"${lesson.title}" is locked. Complete the previous lecture to advance!`);
+      setTimeout(() => setLockedToast(null), 3500);
+      return;
+    }
+
     if (countdownTimerRef.current) {
       clearInterval(countdownTimerRef.current);
       countdownTimerRef.current = null;
     }
     setAutoAdvanceCountdown(null);
 
-    // If locked, reject selection and display toast
-    if (!isLessonUnlocked(lesson.id)) {
-      const idx = allLessons.findIndex(l => l.id === lesson.id);
-      const prev = idx > 0 ? allLessons[idx - 1] : null;
-      setLockedToast(`🔒 Video is locked! Please complete "${prev?.title || 'the previous lecture'}" first to unlock this video.`);
-      setTimeout(() => setLockedToast(null), 4000);
-      return;
-    }
-
     setCurrentLesson(lesson);
 
-    // Automatically expand lesson's section in the sidebar
     if (lesson.section_id) {
       setOpenSections(prev => ({ ...prev, [lesson.section_id]: true }));
     }
@@ -311,16 +321,18 @@ export const StudentLearningPlayer: React.FC = () => {
     // Navigate to next video if available
     if (shouldAdvance && nextLesson) {
       handleLessonSelect(nextLesson);
-    } else if (!nextLesson && nextCompleted.size === allLessons.length) {
-      setShowCompletionModal(true);
+    } else if (!nextLesson) {
+      const courseDoneCount = allLessons.filter(l => nextCompleted.has(l.id)).length;
+      if (courseDoneCount >= allLessons.length) {
+        setShowCompletionModal(true);
+      }
     }
   };
 
-  // Video Ended Handler (Auto-Completion & Auto-Advance)
+  // Video Ended Handler
   const handleVideoEnded = () => {
     if (!currentLesson) return;
 
-    // Immediately mark current video as complete
     const nextCompleted = new Set(completedLessons);
     nextCompleted.add(currentLesson.id);
     setCompletedLessons(nextCompleted);
@@ -333,7 +345,6 @@ export const StudentLearningPlayer: React.FC = () => {
 
     api.toggleLessonComplete(enrollment?.id || null, currentLesson.id).catch(() => {});
 
-    // If there is a next video and auto-play is enabled, start countdown
     if (nextLesson && autoPlayNext) {
       let counter = 3;
       setAutoAdvanceCountdown(counter);
@@ -351,8 +362,11 @@ export const StudentLearningPlayer: React.FC = () => {
           setAutoAdvanceCountdown(counter);
         }
       }, 1000);
-    } else if (!nextLesson && nextCompleted.size === allLessons.length) {
-      setShowCompletionModal(true);
+    } else if (!nextLesson) {
+      const courseDoneCount = allLessons.filter(l => nextCompleted.has(l.id)).length;
+      if (courseDoneCount >= allLessons.length) {
+        setShowCompletionModal(true);
+      }
     }
   };
 
@@ -364,6 +378,7 @@ export const StudentLearningPlayer: React.FC = () => {
 
   const isStaffOrAdmin = user?.role === 'admin' || user?.role === 'instructor' || user?.role === 'staff' || !!user?.is_superuser || !!user?.is_staff;
 
+  // Login Gate
   if (!isLoggedIn) {
     const returnUrl = location.pathname + location.search;
     return (
@@ -406,17 +421,19 @@ export const StudentLearningPlayer: React.FC = () => {
     );
   }
 
+  // Loading State
   if (loading || !course) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-950 text-white">
         <div className="text-center space-y-3">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-500 mx-auto"></div>
-          <p className="text-xs text-slate-400">Loading updated course curriculum & media...</p>
+          <div className="animate-spin rounded-full h-9 w-9 border-b-2 border-indigo-500 mx-auto"></div>
+          <p className="text-xs text-slate-400 font-medium">Preparing your video classroom environment...</p>
         </div>
       </div>
     );
   }
 
+  // Enrollment Required Gate
   if (!enrollment && !isStaffOrAdmin && course) {
     return (
       <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-4 font-sans">
@@ -445,9 +462,14 @@ export const StudentLearningPlayer: React.FC = () => {
   }
 
   const isCurrentCompleted = currentLesson ? completedLessons.has(currentLesson.id) : false;
-  const progressPercent = allLessons.length > 0 
-    ? Math.round((completedLessons.size / allLessons.length) * 100)
-    : (enrollment ? Math.round(Number(enrollment.progress_percentage) || 0) : 0);
+
+  // ACCURATE COURSE PROGRESS CALCULATION (Fixes the 200% bug from screenshot)
+  const courseCompletedLessons = allLessons.filter(l => completedLessons.has(l.id));
+  const completedCount = courseCompletedLessons.length;
+  const totalCount = allLessons.length;
+  const progressPercent = totalCount > 0 
+    ? Math.min(100, Math.round((completedCount / totalCount) * 100))
+    : (enrollment ? Math.min(100, Math.round(Number(enrollment.progress_percentage) || 0)) : 0);
 
   const videoData = getEmbedUrl(currentLesson?.video_url);
 
@@ -467,81 +489,123 @@ export const StudentLearningPlayer: React.FC = () => {
   const pptUrl = currentLesson?.attachment_url || currentLesson?.video_url || '';
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans">
-      {/* Top Classroom Bar */}
-      <header className="h-14 bg-slate-900 border-b border-slate-800 px-4 flex items-center justify-between z-30 shrink-0">
-        <div className="flex items-center gap-4">
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans select-none">
+      
+      {/* ============================================================== */}
+      {/* 1. TOP CLASSROOM NAVIGATION BAR                                */}
+      {/* ============================================================== */}
+      <header className="h-16 bg-slate-900/95 backdrop-blur-md border-b border-slate-800/80 px-4 sm:px-6 flex items-center justify-between z-30 shrink-0">
+        
+        {/* Left: Return & Course Title */}
+        <div className="flex items-center gap-3 sm:gap-4 min-w-0">
           <Link
             to="/student/my-courses"
-            className="flex items-center gap-2 text-xs font-semibold text-slate-400 hover:text-white transition-colors"
+            className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-800/70 hover:bg-slate-800 text-xs font-bold text-slate-300 hover:text-white transition-all border border-slate-700/60 shrink-0 cursor-pointer"
+            title="Return to My Courses"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-4 h-4 text-slate-400 group-hover:text-white" />
             <span className="hidden sm:inline">My Courses</span>
           </Link>
-          <div className="h-4 w-px bg-slate-700 hidden sm:block"></div>
-          <h1 className="text-xs sm:text-sm font-bold text-white truncate max-w-xs sm:max-w-md">
-            {course.title}
-          </h1>
+
+          <div className="h-4 w-px bg-slate-800 hidden sm:block shrink-0" />
+
+          <div className="flex items-center gap-2 truncate">
+            <h1 className="text-xs sm:text-sm font-bold text-white truncate max-w-[200px] sm:max-w-xs md:max-w-md">
+              {course.title}
+            </h1>
+            {course.category?.name && (
+              <span className="hidden md:inline-block px-2 py-0.5 rounded-md bg-slate-800 text-indigo-300 text-[10px] font-bold border border-indigo-500/20">
+                {course.category.name}
+              </span>
+            )}
+          </div>
         </div>
 
-        <div className="flex items-center gap-4">
-          <div className="hidden md:flex items-center gap-3">
-            <span className="text-[11px] text-slate-400 font-medium">Progress:</span>
-            <div className="w-28 h-2 bg-slate-800 rounded-full overflow-hidden">
+        {/* Right: Progress Meter, Certificate & Drawer Toggle */}
+        <div className="flex items-center gap-2.5 sm:gap-4 shrink-0">
+          
+          {/* Progress Pill Bar */}
+          <div className="hidden sm:flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-slate-800/60 border border-slate-700/60 text-xs">
+            <span className="text-[11px] text-slate-400 font-semibold">Progress</span>
+            <div className="w-24 sm:w-28 h-2 bg-slate-700/80 rounded-full overflow-hidden">
               <div
-                className="h-full bg-gradient-to-r from-emerald-500 to-indigo-500 rounded-full transition-all duration-300"
+                className="h-full bg-gradient-to-r from-emerald-500 to-indigo-500 rounded-full transition-all duration-500"
                 style={{ width: `${progressPercent}%` }}
-              ></div>
+              />
             </div>
-            <span className="text-xs font-bold text-white">{progressPercent}%</span>
+            <span className="text-xs font-black text-emerald-400">{progressPercent}%</span>
           </div>
 
-          {progressPercent >= 100 && (
+          {/* Certificate Claim Button */}
+          {progressPercent >= 100 ? (
             <Link
               to="/student/certificates"
-              className="flex items-center gap-1.5 px-3 py-1 bg-amber-500/20 text-amber-300 border border-amber-500/40 rounded-lg text-xs font-bold animate-pulse"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 bg-gradient-to-r from-amber-400 via-amber-500 to-yellow-500 text-slate-950 rounded-xl text-xs font-black shadow-lg shadow-amber-500/20 hover:brightness-110 transition-all cursor-pointer"
             >
-              <Award className="w-3.5 h-3.5" />
+              <Award className="w-4 h-4" />
               <span>Claim Certificate</span>
             </Link>
+          ) : (
+            <div className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800/40 border border-slate-800 text-slate-500 text-xs font-semibold">
+              <Award className="w-3.5 h-3.5 text-slate-500" />
+              <span>Certificate at 100%</span>
+            </div>
           )}
 
+          {/* Syllabus Drawer Toggle Button */}
           <button
             onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 transition-colors"
-            title="Toggle Syllabus Drawer"
+            className={`p-2 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 text-xs font-bold ${
+              sidebarOpen
+                ? 'bg-indigo-600/20 text-indigo-300 border border-indigo-500/30'
+                : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700'
+            }`}
+            title="Toggle Course Syllabus Drawer"
           >
             {sidebarOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            <span className="hidden xl:inline">{sidebarOpen ? 'Hide Syllabus' : 'Curriculum'}</span>
           </button>
         </div>
       </header>
 
-      {/* Main Workspace */}
-      <div className="flex-1 flex overflow-hidden">
+      {/* ============================================================== */}
+      {/* 2. MAIN CLASSROOM WORKSPACE                                    */}
+      {/* ============================================================== */}
+      <div className="flex-1 flex overflow-hidden relative">
         
-        {/* Lesson Media & Content */}
-        <div className="flex-1 flex flex-col overflow-y-auto bg-slate-900">
+        {/* Left Column: Video Theater & Lecture Workspace */}
+        <div className="flex-1 flex flex-col overflow-y-auto bg-slate-950">
           
-          <div className="w-full bg-black flex items-center justify-center aspect-video max-h-[65vh] relative overflow-hidden">
+          {/* Cinema Theater Stage */}
+          <div className="w-full bg-black flex items-center justify-center aspect-video max-h-[56vh] relative overflow-hidden border-b border-slate-800 shadow-2xl">
+            
+            {/* Ambient Background Glow behind Video */}
+            <div className="absolute inset-0 bg-radial-gradient from-indigo-900/10 via-transparent to-black pointer-events-none" />
+
             {currentLesson?.lesson_type === 'quiz' ? (
-              <div className="text-center p-8 space-y-4">
-                <div className="w-16 h-16 rounded-full bg-indigo-600/30 text-indigo-400 flex items-center justify-center mx-auto">
+              <div className="text-center p-8 space-y-4 max-w-lg mx-auto z-10">
+                <div className="w-16 h-16 rounded-2xl bg-indigo-600/30 text-indigo-400 border border-indigo-500/30 flex items-center justify-center mx-auto shadow-xl">
                   <HelpCircle className="w-8 h-8" />
                 </div>
-                <h3 className="text-xl font-bold text-white">{currentLesson.title}</h3>
-                <p className="text-xs text-slate-400 max-w-md mx-auto">
-                  Test your mastery of the concepts covered in this module. Instant scoring and detailed explanations.
-                </p>
+                <div className="space-y-1">
+                  <span className="px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 text-[10px] font-bold uppercase tracking-wider">
+                    Knowledge Assessment
+                  </span>
+                  <h3 className="text-xl font-bold text-white">{currentLesson.title}</h3>
+                  <p className="text-xs text-slate-400 leading-relaxed">
+                    Test your understanding of the concepts covered in this module. Instant evaluation and certificates.
+                  </p>
+                </div>
                 <Link
                   to="/student/quiz"
-                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-lg"
+                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-lg shadow-indigo-600/30 transition-all cursor-pointer"
                 >
                   <span>Start Knowledge Assessment</span>
                   <ChevronRight className="w-4 h-4" />
                 </Link>
               </div>
             ) : isPdf && pdfUrl ? (
-              <div className="w-full h-full flex flex-col bg-slate-900">
+              <div className="w-full h-full flex flex-col bg-slate-900 z-10">
                 <div className="flex items-center justify-between px-4 py-2.5 bg-slate-800/90 border-b border-slate-700 text-xs shrink-0">
                   <div className="flex items-center gap-2 text-rose-400 font-bold truncate">
                     <FileText className="w-4 h-4 shrink-0" />
@@ -576,7 +640,7 @@ export const StudentLearningPlayer: React.FC = () => {
                 />
               </div>
             ) : isPpt && pptUrl ? (
-              <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-b from-slate-900 to-slate-950 p-8 text-center space-y-4">
+              <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-b from-slate-900 to-slate-950 p-8 text-center space-y-4 z-10">
                 <div className="w-20 h-20 rounded-3xl bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center justify-center mx-auto shadow-2xl">
                   <Presentation className="w-10 h-10" />
                 </div>
@@ -616,7 +680,7 @@ export const StudentLearningPlayer: React.FC = () => {
                 key={videoData.src}
                 src={videoData.src}
                 title={currentLesson?.title || 'Lecture Video'}
-                className="w-full h-full border-0"
+                className="w-full h-full border-0 z-10"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                 allowFullScreen
               />
@@ -629,14 +693,14 @@ export const StudentLearningPlayer: React.FC = () => {
                 onContextMenu={(e) => e.preventDefault()}
                 autoPlay
                 onEnded={handleVideoEnded}
-                className="w-full h-full object-contain select-none"
+                className="w-full h-full object-contain select-none z-10"
                 poster={course.thumbnail}
               >
                 <source src={currentLesson.video_url} type="video/mp4" />
                 Your browser does not support HTML5 video.
               </video>
             ) : (
-              <div className="p-8 text-center space-y-3">
+              <div className="p-8 text-center space-y-3 z-10">
                 <FileText className="w-12 h-12 text-slate-500 mx-auto" />
                 <h3 className="text-lg font-bold text-white">{currentLesson?.title}</h3>
                 <p className="text-xs text-slate-400 max-w-lg mx-auto">
@@ -647,7 +711,7 @@ export const StudentLearningPlayer: React.FC = () => {
 
             {/* Countdown Overlay when Video Ends */}
             {autoAdvanceCountdown !== null && nextLesson && (
-              <div className="absolute inset-0 bg-slate-950/85 backdrop-blur-xs flex flex-col items-center justify-center p-6 text-center z-20 animate-fadeIn">
+              <div className="absolute inset-0 bg-slate-950/90 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center z-20 animate-fadeIn">
                 <div className="w-14 h-14 rounded-full border-4 border-indigo-500 border-t-transparent animate-spin mb-3"></div>
                 <div className="flex items-center gap-2 text-emerald-400 text-xs font-bold uppercase tracking-wider mb-1">
                   <CheckCircle2 className="w-4 h-4" />
@@ -657,7 +721,7 @@ export const StudentLearningPlayer: React.FC = () => {
                   Next: {nextLesson.title}
                 </h4>
                 <p className="text-xs text-slate-300 mt-1 mb-5">
-                  Opening next video automatically in <span className="font-bold text-indigo-400 text-sm px-1.5 py-0.5 rounded-md bg-indigo-500/20">{autoAdvanceCountdown}s</span>
+                  Opening next video automatically in <span className="font-bold text-indigo-400 text-sm px-2 py-0.5 rounded-md bg-indigo-500/20">{autoAdvanceCountdown}s</span>
                 </p>
                 <div className="flex items-center gap-3">
                   <button
@@ -685,16 +749,18 @@ export const StudentLearningPlayer: React.FC = () => {
             )}
           </div>
 
-          {/* Action strip */}
+          {/* Action Control Strip */}
           <div className="p-4 sm:p-6 bg-slate-900 border-b border-slate-800 flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2 mb-1">
+            
+            {/* Title & Status Badges */}
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
                 {currentLesson?.is_preview && (
                   <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold">
                     Free Preview
                   </span>
                 )}
-                <span className="text-[11px] text-indigo-400 font-semibold uppercase tracking-wider">
+                <span className="text-[11px] text-indigo-400 font-bold uppercase tracking-wider">
                   {isPpt ? 'PowerPoint Presentation' : isPdf ? 'PDF Reading Document' : (currentLesson?.lesson_type || 'Video')} Lecture
                 </span>
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 text-[10px] font-bold">
@@ -708,22 +774,25 @@ export const StudentLearningPlayer: React.FC = () => {
                   </span>
                 )}
               </div>
-              <h2 className="text-lg font-bold text-white">
+              
+              <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
                 {currentLesson?.title || 'Lesson Overview'}
               </h2>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Lecture duration: {currentLesson ? Math.round(currentLesson.duration_seconds / 60) : 10} minutes
+              
+              <p className="text-xs text-slate-400 flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5 text-slate-500" />
+                <span>Lecture duration: {currentLesson ? Math.round(currentLesson.duration_seconds / 60) : 10} minutes</span>
               </p>
             </div>
 
             {/* Navigation and Completion Controls */}
             <div className="flex flex-wrap items-center gap-2.5">
-              {/* Autoplay Toggle */}
+              {/* Autoplay Switch Toggle */}
               <button
                 onClick={toggleAutoPlay}
-                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all border ${
+                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all border cursor-pointer ${
                   autoPlayNext
-                    ? 'bg-indigo-600/20 text-indigo-300 border-indigo-500/40'
+                    ? 'bg-indigo-600/20 text-indigo-300 border-indigo-500/40 shadow-xs'
                     : 'bg-slate-800 text-slate-400 border-slate-700 hover:text-white'
                 }`}
                 title="Automatically advance to the next video when this one completes"
@@ -736,7 +805,7 @@ export const StudentLearningPlayer: React.FC = () => {
               {prevLesson && (
                 <button
                   onClick={() => handleLessonSelect(prevLesson)}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition-all border border-slate-700 shadow-sm"
+                  className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition-all border border-slate-700 shadow-sm cursor-pointer"
                   title={`Previous Lecture: ${prevLesson.title}`}
                 >
                   <ChevronLeft className="w-4 h-4" />
@@ -747,10 +816,10 @@ export const StudentLearningPlayer: React.FC = () => {
               {/* Complete & Next Button */}
               <button
                 onClick={() => handleMarkComplete(true)}
-                className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition-all shadow-md ${
+                className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition-all shadow-md cursor-pointer ${
                   isCurrentCompleted
-                    ? 'bg-indigo-600 hover:bg-indigo-700 text-white'
-                    : 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                    ? 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-indigo-600/30'
+                    : 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-600/30'
                 }`}
               >
                 <CheckCircle2 className="w-4 h-4" />
@@ -764,12 +833,12 @@ export const StudentLearningPlayer: React.FC = () => {
             </div>
           </div>
 
-          {/* Tabs */}
-          <div className="p-4 sm:p-6 space-y-4">
+          {/* Interactive Classroom Tabs */}
+          <div className="p-4 sm:p-6 space-y-4 max-w-4xl">
             <div className="flex items-center gap-6 border-b border-slate-800 text-xs font-semibold">
               <button
                 onClick={() => setActiveTab('overview')}
-                className={`pb-3 transition-colors ${
+                className={`pb-3 transition-colors cursor-pointer ${
                   activeTab === 'overview'
                     ? 'text-indigo-400 border-b-2 border-indigo-500 font-bold'
                     : 'text-slate-400 hover:text-white'
@@ -779,7 +848,7 @@ export const StudentLearningPlayer: React.FC = () => {
               </button>
               <button
                 onClick={() => setActiveTab('notes')}
-                className={`pb-3 transition-colors ${
+                className={`pb-3 transition-colors cursor-pointer ${
                   activeTab === 'notes'
                     ? 'text-indigo-400 border-b-2 border-indigo-500 font-bold'
                     : 'text-slate-400 hover:text-white'
@@ -789,7 +858,7 @@ export const StudentLearningPlayer: React.FC = () => {
               </button>
               <button
                 onClick={() => setActiveTab('discussion')}
-                className={`pb-3 transition-colors ${
+                className={`pb-3 transition-colors cursor-pointer ${
                   activeTab === 'discussion'
                     ? 'text-indigo-400 border-b-2 border-indigo-500 font-bold'
                     : 'text-slate-400 hover:text-white'
@@ -800,10 +869,10 @@ export const StudentLearningPlayer: React.FC = () => {
             </div>
 
             {activeTab === 'overview' && (
-              <div className="text-xs text-slate-300 space-y-3 leading-relaxed max-w-3xl">
+              <div className="text-xs text-slate-300 space-y-3 leading-relaxed">
                 <p>{currentLesson?.description || course.description}</p>
                 {currentLesson?.content && (
-                  <div className="p-4 rounded-xl bg-slate-800/60 border border-slate-700/60 whitespace-pre-line text-slate-300">
+                  <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 whitespace-pre-line text-slate-300">
                     {currentLesson.content}
                   </div>
                 )}
@@ -813,17 +882,17 @@ export const StudentLearningPlayer: React.FC = () => {
             {activeTab === 'notes' && (
               <div className="space-y-3 max-w-md">
                 {currentLesson?.attachment_url && (
-                  <div className="p-3 rounded-xl bg-slate-800/80 border border-slate-700 flex items-center justify-between">
+                  <div className="p-3.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-between">
                     <div className="flex items-center gap-3">
                       {isPpt ? (
-                        <Presentation className="w-4 h-4 text-amber-400 shrink-0" />
+                        <Presentation className="w-5 h-5 text-amber-400 shrink-0" />
                       ) : isPdf ? (
-                        <FileText className="w-4 h-4 text-rose-400 shrink-0" />
+                        <FileText className="w-5 h-5 text-rose-400 shrink-0" />
                       ) : (
-                        <Paperclip className="w-4 h-4 text-indigo-400 shrink-0" />
+                        <Paperclip className="w-5 h-5 text-indigo-400 shrink-0" />
                       )}
                       <div>
-                        <p className="text-xs font-bold text-white truncate max-w-[200px]">
+                        <p className="text-xs font-bold text-white truncate max-w-[220px]">
                           {currentLesson.attachment_url.split('/').pop() || 'Lesson Resource'}
                         </p>
                         <p className="text-[10px] text-slate-400">
@@ -836,16 +905,16 @@ export const StudentLearningPlayer: React.FC = () => {
                       target="_blank"
                       rel="noopener noreferrer"
                       download
-                      className="p-2 text-slate-400 hover:text-white"
+                      className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors"
                       title="Download Resource"
                     >
                       <Download className="w-4 h-4" />
                     </a>
                   </div>
                 )}
-                {/* Protected Video Notice (View Only - No Download) */}
-                <div className="p-3.5 rounded-xl bg-slate-800/50 border border-slate-700/60 flex items-center gap-3">
-                  <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shrink-0">
+
+                <div className="p-3.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center gap-3">
+                  <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shrink-0">
                     <ShieldCheck className="w-4 h-4" />
                   </div>
                   <div>
@@ -862,8 +931,11 @@ export const StudentLearningPlayer: React.FC = () => {
 
             {activeTab === 'discussion' && (
               <div className="space-y-4 max-w-2xl">
-                <div className="p-4 rounded-2xl bg-slate-800/60 border border-slate-700 space-y-2">
-                  <h4 className="text-xs font-bold text-white">Have a question about this lecture?</h4>
+                <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
+                  <h4 className="text-xs font-bold text-white flex items-center gap-1.5">
+                    <MessageSquare className="w-4 h-4 text-indigo-400" />
+                    <span>Have a question about this lecture?</span>
+                  </h4>
                   <p className="text-[11px] text-slate-400">
                     Connect with the course instructor and your peers in the community forum.
                   </p>
@@ -879,39 +951,52 @@ export const StudentLearningPlayer: React.FC = () => {
           </div>
         </div>
 
-        {/* Right Syllabus Drawer */}
+        {/* ============================================================== */}
+        {/* 3. RIGHT CURRICULUM DRAWER / SIDEBAR                           */}
+        {/* ============================================================== */}
         {sidebarOpen && (
-          <aside className="w-80 bg-slate-900 border-l border-slate-800 flex flex-col shrink-0 overflow-y-auto">
-            <div className="p-4 border-b border-slate-800 flex items-center justify-between">
-              <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
+          <aside className="w-84 sm:w-88 lg:w-96 xl:w-[400px] bg-slate-900/95 border-l border-slate-800/80 flex flex-col shrink-0 overflow-y-auto z-20">
+            
+            {/* Header with Accurate Course Progress */}
+            <div className="p-4 sm:p-5 border-b border-slate-800 space-y-2">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-black uppercase tracking-wider text-slate-200">
                   Course Curriculum
                 </h3>
-                <span className="text-[10px] text-slate-400 font-medium">
-                  {completedLessons.size} of {allLessons.length} Completed ({progressPercent}%)
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                  {completedCount} / {totalCount} Done
                 </span>
               </div>
-              <div className="w-16 h-1.5 bg-slate-800 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-emerald-500 rounded-full transition-all duration-300"
-                  style={{ width: `${progressPercent}%` }}
-                />
+
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-[11px] text-slate-400">
+                  <span>{completedCount} of {totalCount} Completed</span>
+                  <span className="font-black text-emerald-400">{progressPercent}%</span>
+                </div>
+                <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-gradient-to-r from-emerald-500 to-indigo-500 rounded-full transition-all duration-300"
+                    style={{ width: `${progressPercent}%` }}
+                  />
+                </div>
               </div>
             </div>
 
-            <div className="p-2 space-y-2.5">
+            {/* Sections Accordion List */}
+            <div className="p-3 space-y-3">
               {course.sections?.map((section, sIdx) => {
                 const isSectionOpen = openSections[section.id] ?? true;
                 const secLessons = section.lessons || [];
-                const completedCount = secLessons.filter(l => completedLessons.has(l.id)).length;
-                const isSecComplete = secLessons.length > 0 && completedCount === secLessons.length;
+                const secCompletedCount = secLessons.filter(l => completedLessons.has(l.id)).length;
+                const isSecComplete = secLessons.length > 0 && secCompletedCount === secLessons.length;
 
                 return (
-                  <div key={section.id} className="border border-slate-800/80 rounded-xl overflow-hidden bg-slate-900/60">
-                    {/* Section Accordion Header */}
+                  <div key={section.id} className="border border-slate-800 rounded-2xl overflow-hidden bg-slate-950/40">
+                    
+                    {/* Section Accordion Trigger */}
                     <button
                       onClick={() => setOpenSections(prev => ({ ...prev, [section.id]: !isSectionOpen }))}
-                      className="w-full flex items-center justify-between p-3 bg-slate-800/40 hover:bg-slate-800/70 transition-colors text-left"
+                      className="w-full flex items-center justify-between p-3.5 bg-slate-800/40 hover:bg-slate-800/70 transition-colors text-left cursor-pointer"
                     >
                       <div className="pr-2 min-w-0">
                         <div className="flex items-center gap-1.5 mb-0.5">
@@ -928,7 +1013,7 @@ export const StudentLearningPlayer: React.FC = () => {
                           {section.title}
                         </h4>
                         <span className="text-[10px] text-slate-400">
-                          {secLessons.length} lectures • {completedCount}/{secLessons.length} done
+                          {secLessons.length} lectures • {secCompletedCount}/{secLessons.length} done
                         </span>
                       </div>
                       <div className="text-slate-400 shrink-0">
@@ -936,9 +1021,9 @@ export const StudentLearningPlayer: React.FC = () => {
                       </div>
                     </button>
 
-                    {/* Lessons list in section */}
+                    {/* Section Lessons List */}
                     {isSectionOpen && (
-                      <div className="p-1 space-y-1 bg-slate-950/40">
+                      <div className="p-1.5 space-y-1 bg-slate-950/60">
                         {secLessons.map((lesson) => {
                           const isActive = currentLesson?.id === lesson.id;
                           const isDone = completedLessons.has(lesson.id);
@@ -950,19 +1035,19 @@ export const StudentLearningPlayer: React.FC = () => {
                             <button
                               key={lesson.id}
                               onClick={() => handleLessonSelect(lesson)}
-                              className={`w-full flex items-center justify-between p-2.5 rounded-lg text-xs text-left transition-all ${
+                              className={`w-full flex items-center justify-between p-3 rounded-xl text-xs text-left transition-all cursor-pointer ${
                                 isActive
-                                  ? 'bg-indigo-600 text-white font-bold shadow-md'
+                                  ? 'bg-indigo-600 text-white font-bold shadow-lg shadow-indigo-600/30 ring-1 ring-indigo-400/50'
                                   : isDone
                                   ? 'text-slate-300 hover:bg-slate-800/60'
                                   : isUnlocked
                                   ? 'text-slate-300 hover:bg-slate-800 hover:text-white'
-                                  : 'text-slate-500 bg-slate-900/30 hover:bg-slate-800/30 cursor-not-allowed opacity-75'
+                                  : 'text-slate-500 bg-slate-900/40 hover:bg-slate-800/40 cursor-not-allowed opacity-75'
                               }`}
                             >
                               <div className="flex items-center gap-2.5 truncate pr-2 min-w-0">
                                 {isDone ? (
-                                  <CheckCircle2 className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-emerald-500'}`} />
+                                  <CheckCircle2 className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-emerald-400'}`} />
                                 ) : !isUnlocked ? (
                                   <Lock className="w-3.5 h-3.5 shrink-0 text-slate-500" />
                                 ) : isLesPdf ? (
@@ -980,12 +1065,12 @@ export const StudentLearningPlayer: React.FC = () => {
 
                               <div className="flex items-center gap-1.5 shrink-0">
                                 {lesson.is_preview && (
-                                  <span className="text-[9px] px-1 py-0.2 rounded-sm bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/30">
+                                  <span className="text-[9px] px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/30">
                                     Preview
                                   </span>
                                 )}
                                 {!isUnlocked && (
-                                  <span className="text-[9px] px-1 py-0.2 rounded-sm bg-slate-800 text-slate-400 font-bold flex items-center gap-0.5">
+                                  <span className="text-[9px] px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-400 font-bold flex items-center gap-0.5">
                                     <Lock className="w-2.5 h-2.5" />
                                     <span>Locked</span>
                                   </span>
@@ -1020,7 +1105,7 @@ export const StudentLearningPlayer: React.FC = () => {
 
       {/* Course Completion Modal */}
       {showCompletionModal && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
           <div className="bg-slate-900 border border-emerald-500/40 rounded-3xl p-6 sm:p-8 max-w-md w-full text-center space-y-4 shadow-2xl">
             <div className="w-16 h-16 rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center mx-auto shadow-lg">
               <Award className="w-8 h-8" />

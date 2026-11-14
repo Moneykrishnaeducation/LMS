@@ -76,7 +76,7 @@ export const StudentDashboard: React.FC = () => {
     : user?.username || data?.user?.username || 'Student';
 
   return (
-    <div className="space-y-8">
+    <div className="w-full space-y-8 font-sans">
       {/* Dynamic Welcome Hero Banner */}
       <div className="relative overflow-hidden bg-gradient-to-r from-indigo-700 via-indigo-600 to-violet-600 rounded-3xl p-6 sm:p-8 text-white shadow-lg">
         <div className="max-w-3xl space-y-3 relative z-10">

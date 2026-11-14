@@ -20,7 +20,11 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { RoleType } from '../../types';
 
-export const Navbar: React.FC = () => {
+export interface NavbarProps {
+  fluid?: boolean;
+}
+
+export const Navbar: React.FC<NavbarProps> = ({ fluid = false }) => {
   const { user, role, switchRole, logout, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -57,7 +61,7 @@ export const Navbar: React.FC = () => {
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-slate-200 bg-white/95 backdrop-blur shadow-xs">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className={fluid ? "w-full px-4 sm:px-6 lg:px-8" : "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"}>
         <div className="flex items-center justify-between h-16 gap-4">
           
           {/* Logo & Brand */}

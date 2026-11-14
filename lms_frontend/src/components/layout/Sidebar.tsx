@@ -110,17 +110,23 @@ export const Sidebar: React.FC = () => {
   const links = getLinks();
 
   return (
-    <aside className="w-64 bg-white border-r border-slate-200 hidden md:flex flex-col shrink-0 sticky top-16 h-[calc(100vh-4rem)] z-30 select-none">
-      <div className="p-4 border-b border-slate-100 shrink-0">
+    <aside className="w-64 bg-white border-r border-slate-200/90 hidden md:flex flex-col shrink-0 fixed top-16 left-0 bottom-0 z-30 select-none shadow-xs">
+      <div className="h-14 px-4 border-b border-slate-100 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-2">
-          <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></div>
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+          <span className="relative flex h-2 w-2">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+          </span>
+          <span className="text-[11px] font-black uppercase tracking-wider text-slate-500">
             {role.toUpperCase()} PANEL
           </span>
         </div>
+        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200/70">
+          Live
+        </span>
       </div>
 
-      <nav className="p-3 space-y-0.5 flex-1 overflow-y-auto overscroll-contain">
+      <nav className="p-3 space-y-1 flex-1 overflow-y-auto overscroll-contain">
         {links.map((link) => {
           const Icon = link.icon;
           return (
@@ -128,27 +134,39 @@ export const Sidebar: React.FC = () => {
               key={link.to}
               to={link.to}
               className={({ isActive }) =>
-                `flex items-center gap-3 px-3 py-2 text-xs font-semibold rounded-xl transition-all ${
+                `group flex items-center gap-3 px-3.5 py-2.5 text-xs font-semibold rounded-xl transition-all ${
                   isActive
-                    ? 'bg-indigo-600 text-white shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
+                    ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/30 font-bold'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'
                 }`
               }
             >
-              <Icon className="w-4 h-4 shrink-0" />
-              <span>{link.label}</span>
+              {({ isActive }) => (
+                <>
+                  <Icon className={`w-4 h-4 shrink-0 transition-transform group-hover:scale-105 ${
+                    isActive ? 'text-white' : 'text-slate-400 group-hover:text-slate-700'
+                  }`} />
+                  <span className="truncate">{link.label}</span>
+                  {isActive && (
+                    <span className="ml-auto w-1.5 h-1.5 rounded-full bg-white shrink-0" />
+                  )}
+                </>
+              )}
             </NavLink>
           );
         })}
       </nav>
 
       {/* Panel status badge */}
-      <div className="p-3 m-3 rounded-xl bg-slate-50 border border-slate-200/80 shrink-0 mt-auto">
+      <div className="p-3 m-3 rounded-2xl bg-gradient-to-br from-slate-50 to-indigo-50/40 border border-slate-200/80 shrink-0 mt-auto">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-bold text-slate-800">Zenler {role.toUpperCase()} API</span>
-          <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span className="text-[11px] font-black text-slate-800">Zenler {role.toUpperCase()} API</span>
+          <span className="flex items-center gap-1 text-[10px] font-bold text-emerald-600">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+            Connected
+          </span>
         </div>
-        <p className="text-[10px] text-slate-400 mt-0.5 leading-relaxed">
+        <p className="text-[10px] text-slate-500 mt-1 leading-relaxed">
           {role === 'admin' 
             ? '25 active admin routes connected.' 
             : role === 'staff' || role === 'instructor' 

@@ -187,7 +187,7 @@ export const StudentCourseDetail: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="space-y-6 animate-pulse max-w-7xl mx-auto pb-16">
+      <div className="space-y-6 animate-pulse w-full max-w-[1600px] mx-auto pb-16">
         <div className="h-6 bg-slate-200 rounded-lg w-48" />
         <div className="h-72 bg-slate-200 rounded-3xl" />
         <div className="grid grid-cols-4 gap-4">
@@ -224,7 +224,7 @@ export const StudentCourseDetail: React.FC = () => {
   }
 
   return (
-    <div className="space-y-8 max-w-7xl mx-auto pb-20 font-sans">
+    <div className="w-full max-w-[1600px] mx-auto space-y-8 pb-20 font-sans">
       
       {/* 1. Sleek Navigation & Breadcrumb Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-2">

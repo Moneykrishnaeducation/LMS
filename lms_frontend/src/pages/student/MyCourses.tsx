@@ -1,13 +1,33 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, Search, ArrowRight, Clock, CheckCircle2, PlayCircle } from 'lucide-react';
+import { 
+  BookOpen, 
+  Search, 
+  ArrowRight, 
+  Clock, 
+  CheckCircle2, 
+  PlayCircle,
+  Sparkles,
+  Award,
+  TrendingUp,
+  LayoutGrid,
+  List,
+  Filter,
+  GraduationCap,
+  ChevronRight,
+  RotateCcw,
+  SlidersHorizontal,
+  Flame,
+  Check
+} from 'lucide-react';
 import { api } from '../../services/api';
 import { Enrollment } from '../../types';
-import { CourseCard } from '../../components/course/CourseCard';
 
 export const MyCourses: React.FC = () => {
   const [filter, setFilter] = useState<'all' | 'in_progress' | 'completed'>('all');
   const [search, setSearch] = useState('');
+  const [sortBy, setSortBy] = useState<'recent' | 'progress' | 'title'>('recent');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
   const [tabCounts, setTabCounts] = useState<{ all: number; in_progress: number; completed: number }>({
     all: 0,
@@ -50,153 +70,509 @@ export const MyCourses: React.FC = () => {
     };
   }, [filter, search]);
 
-  const validEnrollments = enrollments.filter((e) => Boolean(e && e.course));
+  const validEnrollments = useMemo(() => {
+    return enrollments.filter((e) => Boolean(e && e.course));
+  }, [enrollments]);
+
+  // Sort enrollments according to user preference
+  const sortedEnrollments = useMemo(() => {
+    const list = [...validEnrollments];
+    if (sortBy === 'progress') {
+      return list.sort((a, b) => (Number(b.progress_percentage) || 0) - (Number(a.progress_percentage) || 0));
+    }
+    if (sortBy === 'title') {
+      return list.sort((a, b) => (a.course?.title || '').localeCompare(b.course?.title || ''));
+    }
+    // Default 'recent'
+    return list.sort((a, b) => new Date(b.enrolled_at || 0).getTime() - new Date(a.enrolled_at || 0).getTime());
+  }, [validEnrollments, sortBy]);
+
+  // Telemetry Calculations
+  const averageProgress = useMemo(() => {
+    if (validEnrollments.length === 0) return 0;
+    const sum = validEnrollments.reduce((acc, e) => acc + (Number(e.progress_percentage) || 0), 0);
+    return Math.round(sum / validEnrollments.length);
+  }, [validEnrollments]);
+
+  // Identify most recent in-progress course to feature as "Quick Resume"
+  const quickResumeCourse = useMemo(() => {
+    const inProgressList = validEnrollments.filter(e => {
+      const p = Number(e.progress_percentage) || 0;
+      return p > 0 && p < 100;
+    });
+    return inProgressList.length > 0 ? inProgressList[0] : (validEnrollments.length > 0 ? validEnrollments[0] : null);
+  }, [validEnrollments]);
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
-        <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold mb-2">
-            <BookOpen className="w-3.5 h-3.5" />
-            <span>Enrolled Programs</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-            My Courses & Bootcamp Library
-          </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Real-time curriculum progress across active, ongoing, and completed certifications.
-          </p>
-        </div>
+    <div className="w-full max-w-[1600px] mx-auto space-y-8 pb-16 font-sans">
+      
+      {/* ============================================================== */}
+      {/* 1. EXECUTIVE LEARNING COMMAND BANNER                           */}
+      {/* ============================================================== */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 border border-slate-800/80 shadow-2xl p-6 sm:p-10 text-white">
+        {/* Ambient atmospheric lighting */}
+        <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-10 -left-10 w-80 h-80 bg-violet-600/10 rounded-full blur-3xl pointer-events-none" />
 
-        <Link
-          to="/courses"
-          className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-200 flex items-center gap-2 self-start sm:self-auto transition-all"
-        >
-          <span>Explore More Courses</span>
-          <ArrowRight className="w-4 h-4" />
-        </Link>
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+          <div className="space-y-4 max-w-2xl">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-xs font-semibold backdrop-blur-md">
+              <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
+              <span>Learner Command Center</span>
+            </div>
+
+            <div>
+              <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-white leading-tight">
+                My Enrolled Programs & Library
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">
+                Track your syllabus milestones, continue active video bootcamps, and claim accredited certificates of mastery.
+              </p>
+            </div>
+
+            {/* Quick Resume CTA Banner */}
+            {quickResumeCourse?.course && (
+              <div className="pt-2 flex flex-wrap items-center gap-3">
+                <Link
+                  to={`/learn/${quickResumeCourse.course.id}/lesson/${quickResumeCourse.last_lesson_id || quickResumeCourse.course.sections?.[0]?.lessons?.[0]?.id || 1}`}
+                  className="inline-flex items-center gap-2.5 px-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-lg shadow-indigo-600/30 transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+                >
+                  <PlayCircle className="w-4 h-4 fill-white text-indigo-600" />
+                  <span>Resume: {quickResumeCourse.course.title}</span>
+                  <ChevronRight className="w-4 h-4" />
+                </Link>
+                <Link
+                  to="/student/my-progress"
+                  className="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-slate-800/80 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700/80 text-xs font-bold transition-all cursor-pointer"
+                >
+                  <TrendingUp className="w-4 h-4 text-emerald-400" />
+                  <span>View Telemetry</span>
+                </Link>
+              </div>
+            )}
+          </div>
+
+          {/* Quick Metrics Pillar */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-3 shrink-0">
+            <div className="bg-slate-800/60 backdrop-blur-md border border-slate-700/60 p-4 rounded-2xl">
+              <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">Total Programs</span>
+              <p className="text-2xl font-black text-white mt-1">{tabCounts.all}</p>
+              <span className="text-[10px] text-indigo-300 font-medium">Enrolled tracks</span>
+            </div>
+
+            <div className="bg-slate-800/60 backdrop-blur-md border border-slate-700/60 p-4 rounded-2xl">
+              <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">In Progress</span>
+              <p className="text-2xl font-black text-amber-400 mt-1">{tabCounts.in_progress}</p>
+              <span className="text-[10px] text-slate-400 font-medium">Active bootcamps</span>
+            </div>
+
+            <div className="bg-slate-800/60 backdrop-blur-md border border-slate-700/60 p-4 rounded-2xl">
+              <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">Completed</span>
+              <p className="text-2xl font-black text-emerald-400 mt-1">{tabCounts.completed}</p>
+              <span className="text-[10px] text-slate-400 font-medium">100% finished</span>
+            </div>
+
+            <div className="bg-slate-800/60 backdrop-blur-md border border-slate-700/60 p-4 rounded-2xl">
+              <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">Avg. Progress</span>
+              <p className="text-2xl font-black text-purple-400 mt-1">{averageProgress}%</p>
+              <span className="text-[10px] text-slate-400 font-medium">Curriculum pace</span>
+            </div>
+          </div>
+        </div>
       </div>
 
-      {/* Filter Tabs and Search Bar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
-        {/* Active-tab buttons */}
-        <div className="flex items-center gap-2 w-full sm:w-auto overflow-x-auto">
+      {/* ============================================================== */}
+      {/* 2. FILTER, SEARCH & VIEW TOOLBAR                               */}
+      {/* ============================================================== */}
+      <div className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/90 shadow-2xs flex flex-col md:flex-row items-center justify-between gap-4">
+        
+        {/* Segmented Filter Tab Pills */}
+        <div className="flex items-center gap-1.5 p-1 bg-slate-100/90 rounded-2xl w-full sm:w-auto overflow-x-auto">
           <button
             onClick={() => setFilter('all')}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
               filter === 'all'
-                ? 'bg-indigo-600 text-white shadow-xs'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                ? 'bg-white text-indigo-700 shadow-sm'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
             }`}
           >
             <span>All Courses</span>
-            <span
-              className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                filter === 'all' ? 'bg-indigo-500 text-white' : 'bg-slate-200 text-slate-700'
-              }`}
-            >
+            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+              filter === 'all' ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-200 text-slate-600'
+            }`}>
               {tabCounts.all}
             </span>
           </button>
 
           <button
             onClick={() => setFilter('in_progress')}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
               filter === 'in_progress'
-                ? 'bg-indigo-600 text-white shadow-xs'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                ? 'bg-white text-amber-700 shadow-sm'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
             }`}
           >
             <span>In Progress</span>
-            <span
-              className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                filter === 'in_progress' ? 'bg-indigo-500 text-white' : 'bg-slate-200 text-slate-700'
-              }`}
-            >
+            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+              filter === 'in_progress' ? 'bg-amber-50 text-amber-700' : 'bg-slate-200 text-slate-600'
+            }`}>
               {tabCounts.in_progress}
             </span>
           </button>
 
           <button
             onClick={() => setFilter('completed')}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
               filter === 'completed'
-                ? 'bg-indigo-600 text-white shadow-xs'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                ? 'bg-white text-emerald-700 shadow-sm'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
             }`}
           >
             <span>Completed</span>
-            <span
-              className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                filter === 'completed' ? 'bg-indigo-500 text-white' : 'bg-slate-200 text-slate-700'
-              }`}
-            >
+            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+              filter === 'completed' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-200 text-slate-600'
+            }`}>
               {tabCounts.completed}
             </span>
           </button>
         </div>
 
-        {/* Search input with live API query */}
-        <div className="w-full sm:w-72 relative">
-          <input
-            type="text"
-            placeholder="Search your courses..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none transition-colors"
-          />
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
+        {/* Search, Sort and Layout View Switcher */}
+        <div className="flex flex-wrap items-center gap-3 w-full md:w-auto justify-end">
+          
+          {/* Live Search Input */}
+          <div className="relative flex-1 sm:w-64">
+            <input
+              type="text"
+              placeholder="Search your courses..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition-all font-medium text-slate-800"
+            />
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
+            {search && (
+              <button
+                onClick={() => setSearch('')}
+                className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600 text-xs font-bold p-0.5 cursor-pointer"
+              >
+                ✕
+              </button>
+            )}
+          </div>
+
+          {/* Sort Dropdown */}
+          <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs">
+            <SlidersHorizontal className="w-3.5 h-3.5 text-slate-400" />
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as any)}
+              className="bg-transparent font-bold text-slate-700 outline-none cursor-pointer"
+            >
+              <option value="recent">Recently Enrolled</option>
+              <option value="progress">Highest Progress</option>
+              <option value="title">Course Title (A-Z)</option>
+            </select>
+          </div>
+
+          {/* Grid vs List View Toggle */}
+          <div className="flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200">
+            <button
+              onClick={() => setViewMode('grid')}
+              className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                viewMode === 'grid' ? 'bg-white text-indigo-600 shadow-2xs font-bold' : 'text-slate-500 hover:text-slate-800'
+              }`}
+              title="Grid View"
+            >
+              <LayoutGrid className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => setViewMode('list')}
+              className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                viewMode === 'list' ? 'bg-white text-indigo-600 shadow-2xs font-bold' : 'text-slate-500 hover:text-slate-800'
+              }`}
+              title="List View"
+            >
+              <List className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Courses Grid */}
+      {/* ============================================================== */}
+      {/* 3. COURSES CONTENT AREA                                        */}
+      {/* ============================================================== */}
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-72 bg-slate-100 rounded-2xl animate-pulse" />
+            <div key={i} className="h-80 bg-white border border-slate-200 rounded-3xl p-6 animate-pulse space-y-4">
+              <div className="h-40 bg-slate-200 rounded-2xl" />
+              <div className="h-4 bg-slate-200 rounded w-3/4" />
+              <div className="h-3 bg-slate-200 rounded w-1/2" />
+              <div className="h-8 bg-slate-200 rounded-xl mt-4" />
+            </div>
           ))}
         </div>
-      ) : validEnrollments.length === 0 ? (
-        <div className="bg-white rounded-3xl p-12 text-center border border-slate-200 space-y-3">
-          <BookOpen className="w-10 h-10 text-slate-400 mx-auto" />
-          <h3 className="text-base font-bold text-slate-800">
-            {search
-              ? `No courses matching "${search}"`
-              : filter === 'completed'
-              ? 'No completed courses yet'
-              : filter === 'in_progress'
-              ? 'No active courses in progress'
-              : 'No courses found'}
-          </h3>
-          <p className="text-xs text-slate-500 max-w-sm mx-auto">
-            {search
-              ? 'Try adjusting your search terms or switch to another tab.'
-              : filter === 'completed'
-              ? 'Complete 100% of your lessons and assignments to earn accredited credentials.'
-              : filter === 'in_progress'
-              ? 'Resume a course or explore our catalog to start learning.'
-              : 'You have not enrolled in any programs yet. Browse our catalog to get started!'}
-          </p>
+      ) : sortedEnrollments.length === 0 ? (
+        <div className="bg-white rounded-3xl p-12 text-center border border-slate-200 shadow-2xs space-y-4">
+          <div className="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
+            <BookOpen className="w-8 h-8" />
+          </div>
+          <div className="space-y-1">
+            <h3 className="text-lg font-bold text-slate-800">
+              {search
+                ? `No courses matching "${search}"`
+                : filter === 'completed'
+                ? 'No completed courses yet'
+                : filter === 'in_progress'
+                ? 'No active courses in progress'
+                : 'No course enrollments found'}
+            </h3>
+            <p className="text-xs text-slate-500 max-w-md mx-auto">
+              {search
+                ? 'Try searching with different keywords or clear your current filter.'
+                : filter === 'completed'
+                ? 'Complete all lectures and quizzes in your enrolled courses to earn verifiable certificates.'
+                : filter === 'in_progress'
+                ? 'Start learning from your enrolled catalog or browse new courses to begin.'
+                : 'You have not enrolled in any bootcamps yet. Explore our course catalog to kickstart your journey!'}
+            </p>
+          </div>
           <div className="pt-2">
             <Link
               to="/courses"
-              className="inline-block px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold hover:bg-indigo-700 transition-colors"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-200 transition-all cursor-pointer"
             >
-              Browse Catalog
+              <span>Explore Course Catalog</span>
+              <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
         </div>
-      ) : (
+      ) : viewMode === 'grid' ? (
+        /* GRID VIEW */
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {validEnrollments.map((enr) => (
-            <CourseCard
-              key={enr.id}
-              course={enr.course}
-              isEnrolled={true}
-              progress={enr.progress_percentage}
-            />
-          ))}
+          {sortedEnrollments.map((enr) => {
+            const course = enr.course!;
+            const progress = Math.min(100, Math.round(Number(enr.progress_percentage) || 0));
+            const isCompleted = progress >= 100 || enr.status === 'completed';
+            const firstLessonId = enr.last_lesson_id || course.sections?.[0]?.lessons?.[0]?.id || 1;
+            const totalLectures = course.sections?.reduce((sum, s) => sum + (s.lessons?.length || 0), 0) || 0;
+
+            return (
+              <div
+                key={enr.id}
+                className="group bg-white rounded-3xl border border-slate-200/90 shadow-2xs hover:shadow-xl hover:border-indigo-300 transition-all duration-300 flex flex-col justify-between overflow-hidden"
+              >
+                <div>
+                  {/* Course Thumbnail Container */}
+                  <div className="relative aspect-video w-full overflow-hidden bg-slate-900">
+                    {course.thumbnail ? (
+                      <img
+                        src={course.thumbnail}
+                        alt={course.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-gradient-to-br from-indigo-700 via-indigo-900 to-purple-900 flex items-center justify-center text-white">
+                        <BookOpen className="w-12 h-12 opacity-40 group-hover:scale-110 transition-transform" />
+                      </div>
+                    )}
+
+                    {/* Gradient Overlay */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent opacity-90" />
+
+                    {/* Category Badge */}
+                    <div className="absolute top-3 left-3">
+                      <span className="px-2.5 py-1 rounded-full bg-slate-900/80 backdrop-blur-md text-white text-[10px] font-bold tracking-wider uppercase border border-white/10">
+                        {course.category?.name || 'Program'}
+                      </span>
+                    </div>
+
+                    {/* Status Pill Badge */}
+                    <div className="absolute top-3 right-3">
+                      {isCompleted ? (
+                        <span className="px-2.5 py-1 rounded-full bg-emerald-500/90 backdrop-blur-md text-white text-[10px] font-bold flex items-center gap-1 shadow-sm">
+                          <CheckCircle2 className="w-3 h-3" />
+                          <span>100% Completed</span>
+                        </span>
+                      ) : progress > 0 ? (
+                        <span className="px-2.5 py-1 rounded-full bg-amber-500/90 backdrop-blur-md text-white text-[10px] font-bold flex items-center gap-1 shadow-sm">
+                          <Clock className="w-3 h-3" />
+                          <span>{progress}% Finished</span>
+                        </span>
+                      ) : (
+                        <span className="px-2.5 py-1 rounded-full bg-indigo-500/90 backdrop-blur-md text-white text-[10px] font-bold shadow-sm">
+                          Not Started
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Bottom Thumbnail Overlay info */}
+                    <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-white text-xs font-semibold">
+                      <span className="text-[11px] text-slate-200 drop-shadow">
+                        {course.instructor_name || 'Staff Instructor'}
+                      </span>
+                      {totalLectures > 0 && (
+                        <span className="text-[10px] text-slate-300 bg-black/40 px-2 py-0.5 rounded-md backdrop-blur-xs">
+                          {totalLectures} Lectures
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Body Info */}
+                  <div className="p-5 sm:p-6 space-y-4">
+                    <h3 className="text-base font-bold text-slate-900 group-hover:text-indigo-600 transition-colors line-clamp-2 leading-snug">
+                      {course.title}
+                    </h3>
+
+                    {/* Progress Bar & Counter */}
+                    <div className="space-y-1.5 pt-1">
+                      <div className="flex items-center justify-between text-xs font-bold">
+                        <span className="text-slate-500 font-medium">Curriculum Progress</span>
+                        <span className={isCompleted ? 'text-emerald-600' : 'text-indigo-600'}>
+                          {progress}%
+                        </span>
+                      </div>
+                      <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-all duration-500 ${
+                            isCompleted
+                              ? 'bg-gradient-to-r from-emerald-500 to-teal-400'
+                              : 'bg-gradient-to-r from-indigo-600 to-violet-500'
+                          }`}
+                          style={{ width: `${progress}%` }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Card Footer Actions */}
+                <div className="p-5 sm:p-6 pt-0 border-t border-slate-100/80 mt-2 flex items-center justify-between gap-3">
+                  {isCompleted ? (
+                    <>
+                      <Link
+                        to="/student/certificates"
+                        className="flex-1 py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        <Award className="w-4 h-4 text-amber-600" />
+                        <span>Certificate</span>
+                      </Link>
+                      <Link
+                        to={`/learn/${course.id}/lesson/${firstLessonId}`}
+                        className="flex-1 py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>Review</span>
+                      </Link>
+                    </>
+                  ) : (
+                    <Link
+                      to={`/learn/${course.id}/lesson/${firstLessonId}`}
+                      className="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-200 flex items-center justify-center gap-2 transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
+                    >
+                      <PlayCircle className="w-4 h-4" />
+                      <span>{progress > 0 ? 'Resume Course' : 'Start Learning'}</span>
+                    </Link>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        /* LIST VIEW */
+        <div className="space-y-4">
+          {sortedEnrollments.map((enr) => {
+            const course = enr.course!;
+            const progress = Math.min(100, Math.round(Number(enr.progress_percentage) || 0));
+            const isCompleted = progress >= 100 || enr.status === 'completed';
+            const firstLessonId = enr.last_lesson_id || course.sections?.[0]?.lessons?.[0]?.id || 1;
+            const totalLectures = course.sections?.reduce((sum, s) => sum + (s.lessons?.length || 0), 0) || 0;
+
+            return (
+              <div
+                key={enr.id}
+                className="group bg-white rounded-3xl border border-slate-200/90 shadow-2xs hover:shadow-lg hover:border-indigo-300 transition-all p-5 sm:p-6 flex flex-col md:flex-row items-center justify-between gap-6"
+              >
+                <div className="flex items-center gap-5 w-full md:w-auto">
+                  {/* Thumbnail */}
+                  <div className="w-24 h-16 sm:w-32 sm:h-20 rounded-2xl overflow-hidden bg-slate-900 shrink-0 relative">
+                    {course.thumbnail ? (
+                      <img src={course.thumbnail} alt={course.title} className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full bg-gradient-to-br from-indigo-700 to-purple-900 flex items-center justify-center text-white">
+                        <BookOpen className="w-6 h-6 opacity-40" />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Title & Category */}
+                  <div className="space-y-1 min-w-0">
+                    <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[10px] font-bold uppercase tracking-wider">
+                      {course.category?.name || 'Curriculum'}
+                    </span>
+                    <h3 className="text-base font-bold text-slate-900 group-hover:text-indigo-600 transition-colors line-clamp-1">
+                      {course.title}
+                    </h3>
+                    <p className="text-xs text-slate-400">
+                      Taught by {course.instructor_name || 'Staff Instructor'} • {totalLectures} lectures
+                    </p>
+                  </div>
+                </div>
+
+                {/* Progress Meter */}
+                <div className="w-full md:w-56 space-y-1.5 shrink-0">
+                  <div className="flex items-center justify-between text-xs font-bold">
+                    <span className="text-slate-500 font-medium">Progress</span>
+                    <span className={isCompleted ? 'text-emerald-600' : 'text-indigo-600'}>
+                      {progress}%
+                    </span>
+                  </div>
+                  <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all duration-500 ${
+                        isCompleted
+                          ? 'bg-gradient-to-r from-emerald-500 to-teal-400'
+                          : 'bg-gradient-to-r from-indigo-600 to-violet-500'
+                      }`}
+                      style={{ width: `${progress}%` }}
+                    />
+                  </div>
+                </div>
+
+                {/* Action CTA */}
+                <div className="w-full md:w-auto flex items-center gap-2 justify-end shrink-0">
+                  {isCompleted ? (
+                    <>
+                      <Link
+                        to="/student/certificates"
+                        className="py-2.5 px-4 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        <Award className="w-4 h-4 text-amber-600" />
+                        <span>Certificate</span>
+                      </Link>
+                      <Link
+                        to={`/learn/${course.id}/lesson/${firstLessonId}`}
+                        className="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>Review</span>
+                      </Link>
+                    </>
+                  ) : (
+                    <Link
+                      to={`/learn/${course.id}/lesson/${firstLessonId}`}
+                      className="w-full md:w-auto py-2.5 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-200 flex items-center justify-center gap-2 transition-all cursor-pointer"
+                    >
+                      <PlayCircle className="w-4 h-4" />
+                      <span>{progress > 0 ? 'Resume Course' : 'Start Learning'}</span>
+                    </Link>
+                  )}
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
     </div>

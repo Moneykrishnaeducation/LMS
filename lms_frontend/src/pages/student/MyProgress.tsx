@@ -120,7 +120,7 @@ export const MyProgress: React.FC = () => {
   }, [stats.weekly_study_hours]);
 
   return (
-    <div className="space-y-8 max-w-7xl mx-auto pb-20 font-sans">
+    <div className="w-full max-w-[1600px] mx-auto space-y-8 pb-20 font-sans">
       
       {/* 1. Modern Enterprise Hero Banner */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-6 sm:p-8 lg:p-10 border border-slate-800 shadow-xl">
