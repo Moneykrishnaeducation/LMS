@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { GraduationCap, Lock, Mail, User, ArrowRight } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { RoleType } from '../../types';
 
 export const Register: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { register } = useAuth();
+  const redirect = searchParams.get('redirect');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [username, setUsername] = useState('');
@@ -30,6 +32,12 @@ export const Register: React.FC = () => {
         password,
         role,
       });
+
+      // If redirect query param is present, navigate to the target route
+      if (redirect && redirect.startsWith('/')) {
+        navigate(redirect);
+        return;
+      }
 
       if (role === 'admin') {
         navigate('/admin/dashboard');
@@ -208,7 +216,10 @@ export const Register: React.FC = () => {
 
           <p className="text-center text-xs text-slate-500 pt-2 border-t border-slate-100">
             Already have an account?{' '}
-            <Link to="/login" className="font-bold text-indigo-600 hover:underline">
+            <Link
+              to={redirect ? `/login?redirect=${encodeURIComponent(redirect)}` : '/login'}
+              className="font-bold text-indigo-600 hover:underline"
+            >
               Sign In
             </Link>
           </p>

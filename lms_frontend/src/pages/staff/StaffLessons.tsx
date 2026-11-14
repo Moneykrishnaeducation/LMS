@@ -67,7 +67,7 @@ export const StaffLessons: React.FC = () => {
     const newSection: CourseSection = {
       id: Date.now(),
       course_id: currentCourse.id,
-      title: `Module ${curSections.length + 1}: New Topic`,
+      title: `Module ${curSections.length + 1}`,
       sort_order: curSections.length + 1,
       is_published: true,
       lessons: []
@@ -95,14 +95,14 @@ export const StaffLessons: React.FC = () => {
         const newLesson: CourseLesson = {
           id: newLessonId,
           section_id: sectionId,
-          title: `Lesson ${curLessons.length + 1}: New Lecture`,
+          title: `Lesson ${curLessons.length + 1}`,
           lesson_type: 'video',
           duration_seconds: 600,
           sort_order: curLessons.length + 1,
           is_preview: false,
           is_downloadable: false,
           is_published: true,
-          video_url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'
+          video_url: ''
         };
         return {
           ...section,

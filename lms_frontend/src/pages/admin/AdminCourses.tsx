@@ -13,7 +13,10 @@ import {
   CheckCircle, 
   XCircle,
   Filter,
-  DollarSign
+  DollarSign,
+  Plus,
+  Video,
+  UploadCloud
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { Course } from '../../types';
@@ -66,10 +69,11 @@ export const AdminCourses: React.FC = () => {
         </div>
 
         <Link
-          to="/staff/course-create"
+          to="/admin/course-create"
           className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-200 flex items-center gap-2 self-start sm:self-auto cursor-pointer"
         >
-          <span>Author Global Course</span>
+          <Plus className="w-4 h-4" />
+          <span>Create Course & Upload Videos</span>
         </Link>
       </div>
 
@@ -244,12 +248,12 @@ export const AdminCourses: React.FC = () => {
 
                     <td className="px-6 py-4 text-right space-x-2">
                       <Link
-                        to={`/staff/course-edit/${course.id}`}
+                        to={`/admin/course-edit/${course.id}`}
                         className="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold inline-flex items-center gap-1 transition-colors"
-                        title="Edit Curriculum & Videos"
+                        title="Upload Videos & Manage Curriculum"
                       >
-                        <Sparkles className="w-3.5 h-3.5" />
-                        <span>Curriculum</span>
+                        <Video className="w-3.5 h-3.5" />
+                        <span>Upload Videos</span>
                       </Link>
 
                       <Link

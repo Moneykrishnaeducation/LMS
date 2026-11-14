@@ -1,9 +1,12 @@
-import React, { useEffect, useState } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import React, { useEffect, useState, useRef, useMemo } from 'react';
+import { useParams, useNavigate, Link, useLocation } from 'react-router-dom';
 import { 
   ArrowLeft, 
   CheckCircle2, 
   ChevronRight, 
+  ChevronLeft,
+  ChevronDown,
+  ChevronUp,
   Download, 
   FileText, 
   Award, 
@@ -11,14 +14,18 @@ import {
   Play, 
   Menu, 
   X, 
-  Volume2, 
-  Maximize2,
   Presentation,
   ExternalLink,
-  Paperclip
+  Paperclip,
+  Lock,
+  Sparkles,
+  RotateCcw,
+  ShieldCheck,
+  ArrowRight
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { Course, CourseLesson, Enrollment } from '../../types';
+import { useAuth } from '../../context/AuthContext';
 
 function getEmbedUrl(url?: string): { isEmbed: boolean; src: string } {
   if (!url) return { isEmbed: false, src: '' };
@@ -36,6 +43,9 @@ function getEmbedUrl(url?: string): { isEmbed: boolean; src: string } {
 export const StudentLearningPlayer: React.FC = () => {
   const { lesson_id, courseId, lessonId } = useParams<{ lesson_id?: string; courseId?: string; lessonId?: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
+  const { user } = useAuth();
+  const isLoggedIn = !!user || !!localStorage.getItem('zenler_access_token');
 
   const [course, setCourse] = useState<Course | null>(null);
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
@@ -44,11 +54,65 @@ export const StudentLearningPlayer: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'overview' | 'notes' | 'discussion'>('overview');
   const [loading, setLoading] = useState(true);
   const [completedLessons, setCompletedLessons] = useState<Set<number>>(new Set());
+  const [openSections, setOpenSections] = useState<Record<number, boolean>>({});
+  const [autoPlayNext, setAutoPlayNext] = useState<boolean>(() => {
+    return localStorage.getItem('zenler_autoplay_next') !== 'false';
+  });
+  const [autoAdvanceCountdown, setAutoAdvanceCountdown] = useState<number | null>(null);
+  const [lockedToast, setLockedToast] = useState<string | null>(null);
+  const [showCompletionModal, setShowCompletionModal] = useState(false);
+
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const countdownTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const targetLessonId = lesson_id || lessonId;
   const targetCourseId = courseId;
 
+  // Flattened array of all lessons in sequence
+  const allLessons = useMemo(() => {
+    if (!course?.sections) return [];
+    const list: (CourseLesson & { sectionTitle: string; sectionId: number; sectionIndex: number })[] = [];
+    course.sections.forEach((s, sIdx) => {
+      (s.lessons || []).forEach(l => {
+        list.push({
+          ...l,
+          sectionTitle: s.title,
+          sectionId: s.id,
+          sectionIndex: sIdx
+        });
+      });
+    });
+    return list;
+  }, [course]);
+
+  const currentIndex = allLessons.findIndex(l => l.id === currentLesson?.id);
+  const prevLesson = currentIndex > 0 ? allLessons[currentIndex - 1] : null;
+  const nextLesson = currentIndex >= 0 && currentIndex < allLessons.length - 1 ? allLessons[currentIndex + 1] : null;
+
+  // Sequential Unlocking Rule:
+  // - First lesson of course is ALWAYS open/unlocked
+  // - Preview lessons are open
+  // - Already completed lessons are open
+  // - If immediately previous lesson is completed, this lesson is UNLOCKED ("open")!
+  const isLessonUnlocked = (lessonId: number) => {
+    const idx = allLessons.findIndex(l => l.id === lessonId);
+    if (idx <= 0) return true; // First lesson is always unlocked
+    const lesson = allLessons[idx];
+    if (lesson.is_preview) return true;
+    if (completedLessons.has(lessonId)) return true;
+
+    const prev = allLessons[idx - 1];
+    if (prev && completedLessons.has(prev.id)) return true;
+
+    return false;
+  };
+
   useEffect(() => {
+    if (!isLoggedIn) {
+      setLoading(false);
+      return;
+    }
+
     let isMounted = true;
     const load = async () => {
       try {
@@ -56,6 +120,18 @@ export const StudentLearningPlayer: React.FC = () => {
         let matchedCourse: Course | null = null;
         let matchedLesson: CourseLesson | null = null;
         const initialCompleted = new Set<number>();
+
+        // Fetch completed lesson IDs from backend progress endpoint
+        try {
+          const progressData = await api.getLessonProgress();
+          progressData.forEach((p: any) => {
+            if (p.is_completed && p.lesson) {
+              initialCompleted.add(p.lesson);
+            }
+          });
+        } catch (e) {
+          console.warn('Failed to load server progress:', e);
+        }
 
         // If targetCourseId is given, fetch fresh course directly
         if (targetCourseId) {
@@ -66,7 +142,17 @@ export const StudentLearningPlayer: React.FC = () => {
           } else {
             const allEnr = await api.getEnrollments();
             const foundEnr = allEnr.find(e => e.course_id === Number(targetCourseId) || e.course?.id === Number(targetCourseId));
-            setEnrollment(foundEnr || null);
+            if (foundEnr) {
+              setEnrollment(foundEnr);
+            } else {
+              // Automatically enroll logged-in student if free or accessed directly
+              try {
+                const autoEnr = await api.enroll(Number(targetCourseId));
+                setEnrollment(autoEnr);
+              } catch {
+                setEnrollment(null);
+              }
+            }
           }
         } else {
           // If no courseId in URL, fetch enrollments and courses
@@ -79,7 +165,6 @@ export const StudentLearningPlayer: React.FC = () => {
             if (c.sections) {
               for (const s of c.sections) {
                 for (const l of s.lessons) {
-                  if (l.is_completed) initialCompleted.add(l.id);
                   if (targetLessonId && l.id === Number(targetLessonId)) {
                     matchedLesson = l;
                     matchedCourse = c;
@@ -99,16 +184,37 @@ export const StudentLearningPlayer: React.FC = () => {
           }
         }
 
-        // Find lesson in matchedCourse
+        // If matchedCourse was loaded, fetch detailed course object if needed
+        if (matchedCourse && (!matchedCourse.sections || matchedCourse.sections.length === 0)) {
+          const detailed = await api.getCourseById(matchedCourse.id);
+          if (detailed) matchedCourse = detailed;
+        }
+
+        // Merge local storage completed cache
+        if (matchedCourse) {
+          try {
+            const cached = localStorage.getItem(`course_progress_${matchedCourse.id}`);
+            if (cached) {
+              const ids: number[] = JSON.parse(cached);
+              ids.forEach(id => initialCompleted.add(id));
+            }
+          } catch (e) {}
+        }
+
+        // Find current target lesson in matchedCourse
         if (matchedCourse && matchedCourse.sections) {
-          for (const s of matchedCourse.sections) {
+          // Initialize all sections as open by default
+          const sectionsOpenMap: Record<number, boolean> = {};
+          matchedCourse.sections.forEach(s => {
+            sectionsOpenMap[s.id] = true;
             for (const l of s.lessons) {
               if (l.is_completed) initialCompleted.add(l.id);
               if (targetLessonId && l.id === Number(targetLessonId)) {
                 matchedLesson = l;
               }
             }
-          }
+          });
+          setOpenSections(sectionsOpenMap);
 
           // If no lesson specified or not found, select first lesson of first section
           if (!matchedLesson && matchedCourse.sections.length > 0 && matchedCourse.sections[0].lessons.length > 0) {
@@ -131,11 +237,36 @@ export const StudentLearningPlayer: React.FC = () => {
 
     return () => {
       isMounted = false;
+      if (countdownTimerRef.current) {
+        clearInterval(countdownTimerRef.current);
+      }
     };
-  }, [targetLessonId, targetCourseId]);
+  }, [targetLessonId, targetCourseId, isLoggedIn]);
 
+  // Handle lesson selection with locking enforcement
   const handleLessonSelect = (lesson: CourseLesson) => {
+    if (countdownTimerRef.current) {
+      clearInterval(countdownTimerRef.current);
+      countdownTimerRef.current = null;
+    }
+    setAutoAdvanceCountdown(null);
+
+    // If locked, reject selection and display toast
+    if (!isLessonUnlocked(lesson.id)) {
+      const idx = allLessons.findIndex(l => l.id === lesson.id);
+      const prev = idx > 0 ? allLessons[idx - 1] : null;
+      setLockedToast(`🔒 Video is locked! Please complete "${prev?.title || 'the previous lecture'}" first to unlock this video.`);
+      setTimeout(() => setLockedToast(null), 4000);
+      return;
+    }
+
     setCurrentLesson(lesson);
+
+    // Automatically expand lesson's section in the sidebar
+    if (lesson.section_id) {
+      setOpenSections(prev => ({ ...prev, [lesson.section_id]: true }));
+    }
+
     if (course) {
       navigate(`/learn/${course.id}/lesson/${lesson.id}`);
     } else {
@@ -143,35 +274,137 @@ export const StudentLearningPlayer: React.FC = () => {
     }
   };
 
-  const handleMarkComplete = async () => {
-    if (!currentLesson || !enrollment) return;
+  // Mark current video as complete and advance to next
+  const handleMarkComplete = async (shouldAdvance = true) => {
+    if (!currentLesson) return;
+
+    if (countdownTimerRef.current) {
+      clearInterval(countdownTimerRef.current);
+      countdownTimerRef.current = null;
+    }
+    setAutoAdvanceCountdown(null);
+
     const nextCompleted = new Set(completedLessons);
     nextCompleted.add(currentLesson.id);
     setCompletedLessons(nextCompleted);
 
-    await api.toggleLessonComplete(enrollment.id, currentLesson.id);
+    // Persist to localStorage
+    if (course) {
+      try {
+        localStorage.setItem(`course_progress_${course.id}`, JSON.stringify(Array.from(nextCompleted)));
+      } catch (e) {}
+    }
 
-    // Navigate to next lesson if available
-    if (course?.sections) {
-      let foundCurrent = false;
-      let nextLesson: CourseLesson | null = null;
-      for (const s of course.sections) {
-        for (const l of s.lessons) {
-          if (foundCurrent) {
-            nextLesson = l;
-            break;
-          }
-          if (l.id === currentLesson.id) {
-            foundCurrent = true;
-          }
-        }
-        if (nextLesson) break;
+    // Call backend API
+    try {
+      const res = await api.toggleLessonComplete(enrollment?.id || null, currentLesson.id);
+      if (enrollment && res?.newProgress !== undefined) {
+        setEnrollment({
+          ...enrollment,
+          progress_percentage: res.newProgress
+        });
       }
-      if (nextLesson) {
-        handleLessonSelect(nextLesson);
-      }
+    } catch (err) {
+      console.warn('Backend progress sync failed, cached locally:', err);
+    }
+
+    // Navigate to next video if available
+    if (shouldAdvance && nextLesson) {
+      handleLessonSelect(nextLesson);
+    } else if (!nextLesson && nextCompleted.size === allLessons.length) {
+      setShowCompletionModal(true);
     }
   };
+
+  // Video Ended Handler (Auto-Completion & Auto-Advance)
+  const handleVideoEnded = () => {
+    if (!currentLesson) return;
+
+    // Immediately mark current video as complete
+    const nextCompleted = new Set(completedLessons);
+    nextCompleted.add(currentLesson.id);
+    setCompletedLessons(nextCompleted);
+
+    if (course) {
+      try {
+        localStorage.setItem(`course_progress_${course.id}`, JSON.stringify(Array.from(nextCompleted)));
+      } catch (e) {}
+    }
+
+    api.toggleLessonComplete(enrollment?.id || null, currentLesson.id).catch(() => {});
+
+    // If there is a next video and auto-play is enabled, start countdown
+    if (nextLesson && autoPlayNext) {
+      let counter = 3;
+      setAutoAdvanceCountdown(counter);
+      if (countdownTimerRef.current) clearInterval(countdownTimerRef.current);
+      countdownTimerRef.current = setInterval(() => {
+        counter -= 1;
+        if (counter <= 0) {
+          if (countdownTimerRef.current) {
+            clearInterval(countdownTimerRef.current);
+            countdownTimerRef.current = null;
+          }
+          setAutoAdvanceCountdown(null);
+          handleLessonSelect(nextLesson);
+        } else {
+          setAutoAdvanceCountdown(counter);
+        }
+      }, 1000);
+    } else if (!nextLesson && nextCompleted.size === allLessons.length) {
+      setShowCompletionModal(true);
+    }
+  };
+
+  const toggleAutoPlay = () => {
+    const nextVal = !autoPlayNext;
+    setAutoPlayNext(nextVal);
+    localStorage.setItem('zenler_autoplay_next', String(nextVal));
+  };
+
+  const isStaffOrAdmin = user?.role === 'admin' || user?.role === 'instructor' || user?.role === 'staff' || !!user?.is_superuser || !!user?.is_staff;
+
+  if (!isLoggedIn) {
+    const returnUrl = location.pathname + location.search;
+    return (
+      <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-4 font-sans">
+        <div className="max-w-md w-full bg-slate-900 border border-slate-800 rounded-3xl p-8 text-center space-y-6 shadow-2xl">
+          <div className="w-16 h-16 rounded-2xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center mx-auto">
+            <Lock className="w-8 h-8" />
+          </div>
+          <div className="space-y-2">
+            <h2 className="text-2xl font-black tracking-tight text-white">Student Login Required</h2>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              Course lessons and video classrooms are restricted to registered students. Please sign in or create an account to unlock video playback.
+            </p>
+          </div>
+          <div className="space-y-3 pt-2">
+            <Link
+              to={`/login?redirect=${encodeURIComponent(returnUrl)}`}
+              className="w-full py-3.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/30 transition-all cursor-pointer"
+            >
+              <span>Sign In (Login)</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+            <Link
+              to={`/register?redirect=${encodeURIComponent(returnUrl)}`}
+              className="w-full py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
+            >
+              <span>Create Account (Register)</span>
+            </Link>
+          </div>
+          <div className="pt-2">
+            <Link
+              to={targetCourseId ? `/courses/${targetCourseId}` : '/courses'}
+              className="text-xs text-slate-500 hover:text-slate-300 transition-colors"
+            >
+              &larr; Return to Course Overview
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (loading || !course) {
     return (
@@ -184,8 +417,38 @@ export const StudentLearningPlayer: React.FC = () => {
     );
   }
 
+  if (!enrollment && !isStaffOrAdmin && course) {
+    return (
+      <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-4 font-sans">
+        <div className="max-w-md w-full bg-slate-900 border border-slate-800 rounded-3xl p-8 text-center space-y-6 shadow-2xl">
+          <div className="w-16 h-16 rounded-2xl bg-amber-500/10 text-amber-400 border border-amber-500/20 flex items-center justify-center mx-auto">
+            <Lock className="w-8 h-8" />
+          </div>
+          <div className="space-y-2">
+            <h2 className="text-2xl font-black tracking-tight text-white">Enrollment Required</h2>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              You are signed in, but you need to enroll in <strong className="text-white">{course.title}</strong> before accessing its video lessons.
+            </p>
+          </div>
+          <div className="space-y-3 pt-2">
+            <Link
+              to={`/courses/${course.id}`}
+              className="w-full py-3.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/30 transition-all cursor-pointer"
+            >
+              <span>Go to Course Enrollment Page</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const isCurrentCompleted = currentLesson ? completedLessons.has(currentLesson.id) : false;
-  const progressPercent = enrollment ? Math.round(Number(enrollment.progress_percentage) || 0) : 0;
+  const progressPercent = allLessons.length > 0 
+    ? Math.round((completedLessons.size / allLessons.length) * 100)
+    : (enrollment ? Math.round(Number(enrollment.progress_percentage) || 0) : 0);
+
   const videoData = getEmbedUrl(currentLesson?.video_url);
 
   // Check media formats (Video, PDF, PPT)
@@ -236,7 +499,7 @@ export const StudentLearningPlayer: React.FC = () => {
           {progressPercent >= 100 && (
             <Link
               to="/student/certificates"
-              className="flex items-center gap-1.5 px-3 py-1 bg-amber-500/20 text-amber-300 border border-amber-500/40 rounded-lg text-xs font-bold"
+              className="flex items-center gap-1.5 px-3 py-1 bg-amber-500/20 text-amber-300 border border-amber-500/40 rounded-lg text-xs font-bold animate-pulse"
             >
               <Award className="w-3.5 h-3.5" />
               <span>Claim Certificate</span>
@@ -359,10 +622,14 @@ export const StudentLearningPlayer: React.FC = () => {
               />
             ) : currentLesson?.video_url ? (
               <video
+                ref={videoRef}
                 key={currentLesson.video_url}
                 controls
+                controlsList="nodownload"
+                onContextMenu={(e) => e.preventDefault()}
                 autoPlay
-                className="w-full h-full object-contain"
+                onEnded={handleVideoEnded}
+                className="w-full h-full object-contain select-none"
                 poster={course.thumbnail}
               >
                 <source src={currentLesson.video_url} type="video/mp4" />
@@ -375,6 +642,45 @@ export const StudentLearningPlayer: React.FC = () => {
                 <p className="text-xs text-slate-400 max-w-lg mx-auto">
                   {currentLesson?.content || currentLesson?.description || 'Text lecture material available below.'}
                 </p>
+              </div>
+            )}
+
+            {/* Countdown Overlay when Video Ends */}
+            {autoAdvanceCountdown !== null && nextLesson && (
+              <div className="absolute inset-0 bg-slate-950/85 backdrop-blur-xs flex flex-col items-center justify-center p-6 text-center z-20 animate-fadeIn">
+                <div className="w-14 h-14 rounded-full border-4 border-indigo-500 border-t-transparent animate-spin mb-3"></div>
+                <div className="flex items-center gap-2 text-emerald-400 text-xs font-bold uppercase tracking-wider mb-1">
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>Lecture Completed!</span>
+                </div>
+                <h4 className="text-lg sm:text-xl font-black text-white max-w-md">
+                  Next: {nextLesson.title}
+                </h4>
+                <p className="text-xs text-slate-300 mt-1 mb-5">
+                  Opening next video automatically in <span className="font-bold text-indigo-400 text-sm px-1.5 py-0.5 rounded-md bg-indigo-500/20">{autoAdvanceCountdown}s</span>
+                </p>
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={() => {
+                      if (countdownTimerRef.current) clearInterval(countdownTimerRef.current);
+                      setAutoAdvanceCountdown(null);
+                      handleLessonSelect(nextLesson);
+                    }}
+                    className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-lg flex items-center gap-2 transition-all cursor-pointer"
+                  >
+                    <Play className="w-3.5 h-3.5 fill-white" />
+                    <span>Watch Next Now</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      if (countdownTimerRef.current) clearInterval(countdownTimerRef.current);
+                      setAutoAdvanceCountdown(null);
+                    }}
+                    className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition-all border border-slate-700 cursor-pointer"
+                  >
+                    Cancel Auto-Play
+                  </button>
+                </div>
               </div>
             )}
           </div>
@@ -391,6 +697,16 @@ export const StudentLearningPlayer: React.FC = () => {
                 <span className="text-[11px] text-indigo-400 font-semibold uppercase tracking-wider">
                   {isPpt ? 'PowerPoint Presentation' : isPdf ? 'PDF Reading Document' : (currentLesson?.lesson_type || 'Video')} Lecture
                 </span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 text-[10px] font-bold">
+                  <ShieldCheck className="w-3 h-3 text-emerald-400" />
+                  <span>View Only (Protected)</span>
+                </span>
+                {isCurrentCompleted && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold">
+                    <CheckCircle2 className="w-3 h-3" />
+                    <span>Completed</span>
+                  </span>
+                )}
               </div>
               <h2 className="text-lg font-bold text-white">
                 {currentLesson?.title || 'Lesson Overview'}
@@ -400,17 +716,52 @@ export const StudentLearningPlayer: React.FC = () => {
               </p>
             </div>
 
-            <button
-              onClick={handleMarkComplete}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-                isCurrentCompleted
-                  ? 'bg-emerald-600/20 text-emerald-300 border border-emerald-500/30'
-                  : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-md'
-              }`}
-            >
-              <CheckCircle2 className="w-4 h-4" />
-              <span>{isCurrentCompleted ? 'Completed' : 'Mark as Complete & Next'}</span>
-            </button>
+            {/* Navigation and Completion Controls */}
+            <div className="flex flex-wrap items-center gap-2.5">
+              {/* Autoplay Toggle */}
+              <button
+                onClick={toggleAutoPlay}
+                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all border ${
+                  autoPlayNext
+                    ? 'bg-indigo-600/20 text-indigo-300 border-indigo-500/40'
+                    : 'bg-slate-800 text-slate-400 border-slate-700 hover:text-white'
+                }`}
+                title="Automatically advance to the next video when this one completes"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Autoplay Next: {autoPlayNext ? 'ON' : 'OFF'}</span>
+              </button>
+
+              {/* Previous Lecture Button */}
+              {prevLesson && (
+                <button
+                  onClick={() => handleLessonSelect(prevLesson)}
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition-all border border-slate-700 shadow-sm"
+                  title={`Previous Lecture: ${prevLesson.title}`}
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                  <span className="hidden sm:inline">Previous</span>
+                </button>
+              )}
+
+              {/* Complete & Next Button */}
+              <button
+                onClick={() => handleMarkComplete(true)}
+                className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition-all shadow-md ${
+                  isCurrentCompleted
+                    ? 'bg-indigo-600 hover:bg-indigo-700 text-white'
+                    : 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                }`}
+              >
+                <CheckCircle2 className="w-4 h-4" />
+                <span>
+                  {isCurrentCompleted 
+                    ? (nextLesson ? 'Next Lecture' : 'Completed') 
+                    : (nextLesson ? 'Mark as Complete & Next' : 'Complete Course')}
+                </span>
+                {nextLesson && <ChevronRight className="w-4 h-4" />}
+              </button>
+            </div>
           </div>
 
           {/* Tabs */}
@@ -492,30 +843,18 @@ export const StudentLearningPlayer: React.FC = () => {
                     </a>
                   </div>
                 )}
-                {currentLesson?.video_url && !currentLesson.video_url.includes('youtube') && !currentLesson.video_url.includes('vimeo') && (
-                  <div className="p-3 rounded-xl bg-slate-800/80 border border-slate-700 flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <Play className="w-4 h-4 text-indigo-400 shrink-0" />
-                      <div>
-                        <p className="text-xs font-bold text-white truncate max-w-[200px]">
-                          {currentLesson.video_url.split('/').pop() || 'Lecture Video'}
-                        </p>
-                        <p className="text-[10px] text-slate-400">Video File (.mp4)</p>
-                      </div>
-                    </div>
-                    <a
-                      href={currentLesson.video_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      download
-                      className="p-2 text-slate-400 hover:text-white"
-                      title="Download Video"
-                    >
-                      <Download className="w-4 h-4" />
-                    </a>
+                {/* Protected Video Notice (View Only - No Download) */}
+                <div className="p-3.5 rounded-xl bg-slate-800/50 border border-slate-700/60 flex items-center gap-3">
+                  <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shrink-0">
+                    <ShieldCheck className="w-4 h-4" />
                   </div>
-                )}
-                {!currentLesson?.attachment_url && (!currentLesson?.video_url || currentLesson.video_url.includes('youtube') || currentLesson.video_url.includes('vimeo')) && (
+                  <div>
+                    <p className="text-xs font-bold text-white">Lecture Video is Protected</p>
+                    <p className="text-[10px] text-slate-400">View-only streaming in player. Direct video downloads are disabled.</p>
+                  </div>
+                </div>
+
+                {!currentLesson?.attachment_url && (
                   <p className="text-xs text-slate-500 italic">No supplementary files attached to this lecture.</p>
                 )}
               </div>
@@ -543,62 +882,173 @@ export const StudentLearningPlayer: React.FC = () => {
         {/* Right Syllabus Drawer */}
         {sidebarOpen && (
           <aside className="w-80 bg-slate-900 border-l border-slate-800 flex flex-col shrink-0 overflow-y-auto">
-            <div className="p-4 border-b border-slate-800">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                Course Curriculum
-              </h3>
+            <div className="p-4 border-b border-slate-800 flex items-center justify-between">
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
+                  Course Curriculum
+                </h3>
+                <span className="text-[10px] text-slate-400 font-medium">
+                  {completedLessons.size} of {allLessons.length} Completed ({progressPercent}%)
+                </span>
+              </div>
+              <div className="w-16 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-emerald-500 rounded-full transition-all duration-300"
+                  style={{ width: `${progressPercent}%` }}
+                />
+              </div>
             </div>
 
-            <div className="p-3 divide-y divide-slate-800">
-              {course.sections?.map((section, sIdx) => (
-                <div key={section.id} className="py-2.5">
-                  <h4 className="text-xs font-bold text-slate-300 mb-2 px-2">
-                    Section {sIdx + 1}: {section.title}
-                  </h4>
-                  <div className="space-y-1">
-                    {section.lessons.map((lesson) => {
-                      const isActive = currentLesson?.id === lesson.id;
-                      const isDone = completedLessons.has(lesson.id);
-                      const isLesPdf = lesson.lesson_type === 'pdf' || lesson.attachment_url?.toLowerCase().endsWith('.pdf');
-                      const isLesPpt = lesson.lesson_type === 'ppt' || lesson.attachment_url?.toLowerCase().match(/\.(ppt|pptx)$/);
+            <div className="p-2 space-y-2.5">
+              {course.sections?.map((section, sIdx) => {
+                const isSectionOpen = openSections[section.id] ?? true;
+                const secLessons = section.lessons || [];
+                const completedCount = secLessons.filter(l => completedLessons.has(l.id)).length;
+                const isSecComplete = secLessons.length > 0 && completedCount === secLessons.length;
 
-                      return (
-                        <button
-                          key={lesson.id}
-                          onClick={() => handleLessonSelect(lesson)}
-                          className={`w-full flex items-center justify-between p-2.5 rounded-xl text-xs text-left transition-colors ${
-                            isActive
-                              ? 'bg-indigo-600 text-white font-bold'
-                              : 'text-slate-400 hover:bg-slate-800 hover:text-white'
-                          }`}
-                        >
-                          <div className="flex items-center gap-2.5 truncate pr-2">
-                            {isDone ? (
-                              <CheckCircle2 className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-emerald-500'}`} />
-                            ) : isLesPdf ? (
-                              <FileText className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-white' : 'text-rose-400'}`} />
-                            ) : isLesPpt ? (
-                              <Presentation className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-white' : 'text-amber-400'}`} />
-                            ) : lesson.lesson_type === 'quiz' ? (
-                              <HelpCircle className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-white' : 'text-purple-400'}`} />
-                            ) : (
-                              <Play className="w-3.5 h-3.5 shrink-0 opacity-70" />
-                            )}
-                            <span className="truncate">{lesson.title}</span>
-                          </div>
-                          <span className="text-[10px] opacity-70 shrink-0">
-                            {Math.round(lesson.duration_seconds / 60)}m
+                return (
+                  <div key={section.id} className="border border-slate-800/80 rounded-xl overflow-hidden bg-slate-900/60">
+                    {/* Section Accordion Header */}
+                    <button
+                      onClick={() => setOpenSections(prev => ({ ...prev, [section.id]: !isSectionOpen }))}
+                      className="w-full flex items-center justify-between p-3 bg-slate-800/40 hover:bg-slate-800/70 transition-colors text-left"
+                    >
+                      <div className="pr-2 min-w-0">
+                        <div className="flex items-center gap-1.5 mb-0.5">
+                          <span className="text-[10px] uppercase font-bold text-indigo-400 tracking-wider">
+                            Section {sIdx + 1}
                           </span>
-                        </button>
-                      );
-                    })}
+                          {isSecComplete && (
+                            <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">
+                              Completed
+                            </span>
+                          )}
+                        </div>
+                        <h4 className="text-xs font-bold text-slate-200 truncate">
+                          {section.title}
+                        </h4>
+                        <span className="text-[10px] text-slate-400">
+                          {secLessons.length} lectures • {completedCount}/{secLessons.length} done
+                        </span>
+                      </div>
+                      <div className="text-slate-400 shrink-0">
+                        {isSectionOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                      </div>
+                    </button>
+
+                    {/* Lessons list in section */}
+                    {isSectionOpen && (
+                      <div className="p-1 space-y-1 bg-slate-950/40">
+                        {secLessons.map((lesson) => {
+                          const isActive = currentLesson?.id === lesson.id;
+                          const isDone = completedLessons.has(lesson.id);
+                          const isUnlocked = isLessonUnlocked(lesson.id);
+                          const isLesPdf = lesson.lesson_type === 'pdf' || lesson.attachment_url?.toLowerCase().endsWith('.pdf');
+                          const isLesPpt = lesson.lesson_type === 'ppt' || lesson.attachment_url?.toLowerCase().match(/\.(ppt|pptx)$/);
+
+                          return (
+                            <button
+                              key={lesson.id}
+                              onClick={() => handleLessonSelect(lesson)}
+                              className={`w-full flex items-center justify-between p-2.5 rounded-lg text-xs text-left transition-all ${
+                                isActive
+                                  ? 'bg-indigo-600 text-white font-bold shadow-md'
+                                  : isDone
+                                  ? 'text-slate-300 hover:bg-slate-800/60'
+                                  : isUnlocked
+                                  ? 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                                  : 'text-slate-500 bg-slate-900/30 hover:bg-slate-800/30 cursor-not-allowed opacity-75'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2.5 truncate pr-2 min-w-0">
+                                {isDone ? (
+                                  <CheckCircle2 className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-emerald-500'}`} />
+                                ) : !isUnlocked ? (
+                                  <Lock className="w-3.5 h-3.5 shrink-0 text-slate-500" />
+                                ) : isLesPdf ? (
+                                  <FileText className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-white' : 'text-rose-400'}`} />
+                                ) : isLesPpt ? (
+                                  <Presentation className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-white' : 'text-amber-400'}`} />
+                                ) : lesson.lesson_type === 'quiz' ? (
+                                  <HelpCircle className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-white' : 'text-purple-400'}`} />
+                                ) : (
+                                  <Play className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-white fill-white' : 'opacity-70'}`} />
+                                )}
+
+                                <span className="truncate">{lesson.title}</span>
+                              </div>
+
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                {lesson.is_preview && (
+                                  <span className="text-[9px] px-1 py-0.2 rounded-sm bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/30">
+                                    Preview
+                                  </span>
+                                )}
+                                {!isUnlocked && (
+                                  <span className="text-[9px] px-1 py-0.2 rounded-sm bg-slate-800 text-slate-400 font-bold flex items-center gap-0.5">
+                                    <Lock className="w-2.5 h-2.5" />
+                                    <span>Locked</span>
+                                  </span>
+                                )}
+                                <span className="text-[10px] opacity-70">
+                                  {Math.round(lesson.duration_seconds / 60)}m
+                                </span>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </aside>
         )}
       </div>
+
+      {/* Floating Locked Lesson Alert */}
+      {lockedToast && (
+        <div className="fixed bottom-6 right-6 z-50 bg-slate-900 border border-amber-500/50 text-amber-300 px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-xs font-semibold max-w-md animate-bounce">
+          <Lock className="w-4 h-4 text-amber-400 shrink-0" />
+          <span className="flex-1">{lockedToast}</span>
+          <button onClick={() => setLockedToast(null)} className="p-1 hover:text-white cursor-pointer">
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* Course Completion Modal */}
+      {showCompletionModal && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-emerald-500/40 rounded-3xl p-6 sm:p-8 max-w-md w-full text-center space-y-4 shadow-2xl">
+            <div className="w-16 h-16 rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center mx-auto shadow-lg">
+              <Award className="w-8 h-8" />
+            </div>
+            <div className="space-y-1">
+              <h3 className="text-xl font-black text-white">Course Completed! 🎉</h3>
+              <p className="text-xs text-slate-400">
+                Congratulations! You have completed all modules and lectures for <strong className="text-white">{course.title}</strong>.
+              </p>
+            </div>
+            <div className="pt-2 flex flex-col gap-2">
+              <Link
+                to="/student/certificates"
+                className="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-indigo-600 hover:from-emerald-600 hover:to-indigo-700 text-white text-xs font-bold shadow-lg flex items-center justify-center gap-2 transition-all cursor-pointer"
+              >
+                <Award className="w-4 h-4" />
+                <span>Claim Your Certificate</span>
+              </Link>
+              <button
+                onClick={() => setShowCompletionModal(false)}
+                className="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition-all border border-slate-700 cursor-pointer"
+              >
+                Back to Classroom
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

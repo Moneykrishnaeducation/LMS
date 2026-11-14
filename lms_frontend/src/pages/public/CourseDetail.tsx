@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { 
   Star, 
   Clock, 
@@ -12,7 +12,9 @@ import {
   ArrowRight, 
   Share2, 
   BookOpen,
-  Calendar
+  Calendar,
+  Lock,
+  X
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { Course, Enrollment } from '../../types';
@@ -22,11 +24,15 @@ import { useAuth } from '../../context/AuthContext';
 export const CourseDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { user } = useAuth();
   const [course, setCourse] = useState<Course | null>(null);
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
   const [loading, setLoading] = useState(true);
   const [enrolling, setEnrolling] = useState(false);
+  const [showAuthModal, setShowAuthModal] = useState(false);
+
+  const isLoggedIn = !!user || !!localStorage.getItem('zenler_access_token');
 
   useEffect(() => {
     const load = async () => {
@@ -35,30 +41,49 @@ export const CourseDetail: React.FC = () => {
         const found = await api.getCourseById(id);
         setCourse(found);
 
-        const enrollments = await api.getEnrollments();
-        const myEnr = enrollments.find(e => e.course_id === Number(id) || e.course.slug === id);
-        if (myEnr) {
-          setEnrollment(myEnr);
+        if (isLoggedIn) {
+          const enrollments = await api.getEnrollments();
+          const myEnr = enrollments.find(e => e.course_id === Number(id) || e.course?.id === Number(id) || e.course?.slug === id);
+          if (myEnr) {
+            setEnrollment(myEnr);
+          }
         }
       } finally {
         setLoading(false);
       }
     };
     load();
-  }, [id]);
+  }, [id, isLoggedIn]);
 
   const handleEnroll = async () => {
     if (!course) return;
+
+    // If user is not logged in, prompt to Login or Register!
+    if (!isLoggedIn) {
+      setShowAuthModal(true);
+      return;
+    }
+
     setEnrolling(true);
     try {
       const newEnr = await api.enroll(course.id);
       setEnrollment(newEnr);
       const firstLessonId = course.sections?.[0]?.lessons?.[0]?.id || 1;
       navigate(`/learn/${course.id}/lesson/${firstLessonId}`);
+    } catch (err) {
+      console.error('Enrollment error:', err);
+      alert('Enrollment failed. Please try again.');
     } finally {
       setEnrolling(false);
     }
   };
+
+  // If redirected back from Login/Register with autoEnroll query parameter
+  useEffect(() => {
+    if (searchParams.get('autoEnroll') === 'true' && isLoggedIn && course && !enrollment && !enrolling) {
+      handleEnroll();
+    }
+  }, [isLoggedIn, course, enrollment, searchParams]);
 
   if (loading) {
     return (
@@ -148,8 +173,19 @@ export const CourseDetail: React.FC = () => {
             {/* Right Column: Floating Pricing & Enroll Card */}
             <div className="lg:col-span-1">
               <div className="bg-white text-slate-900 rounded-3xl p-6 border border-slate-200 shadow-2xl space-y-6">
-                {/* Thumbnail / Video Preview */}
-                <div className="relative aspect-video rounded-2xl overflow-hidden bg-slate-900 group">
+                
+                {/* Thumbnail / Video Preview - Clickable only with login */}
+                <div 
+                  onClick={() => {
+                    if (!isLoggedIn) {
+                      setShowAuthModal(true);
+                      return;
+                    }
+                    navigate(`/learn/${course.id}/lesson/${firstLessonId}`);
+                  }}
+                  className="relative aspect-video rounded-2xl overflow-hidden bg-slate-900 group cursor-pointer"
+                  title={isLoggedIn ? 'Preview Course Videos' : 'Sign In to Watch Course Video'}
+                >
                   <img
                     src={course.thumbnail}
                     alt={course.title}
@@ -157,17 +193,22 @@ export const CourseDetail: React.FC = () => {
                   />
                   <div className="absolute inset-0 flex items-center justify-center">
                     <div className="w-12 h-12 rounded-full bg-white/90 text-indigo-600 flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
-                      <Play className="w-5 h-5 fill-indigo-600 ml-0.5" />
+                      {isLoggedIn ? (
+                        <Play className="w-5 h-5 fill-indigo-600 ml-0.5" />
+                      ) : (
+                        <Lock className="w-5 h-5 text-indigo-600" />
+                      )}
                     </div>
                   </div>
-                  <span className="absolute bottom-2 right-2 text-[10px] font-semibold bg-black/70 text-white px-2 py-0.5 rounded-md">
-                    Preview Course
+                  <span className="absolute bottom-2 right-2 text-[10px] font-semibold bg-black/70 text-white px-2 py-0.5 rounded-md flex items-center gap-1">
+                    {!isLoggedIn && <Lock className="w-2.5 h-2.5" />}
+                    <span>Preview Course</span>
                   </span>
                 </div>
 
-                {/* Price */}
+                {/* Price Display */}
                 <div>
-                  {course.discount_price ? (
+                  {course.discount_price && course.price > 0 && course.price > course.discount_price ? (
                     <div className="flex items-baseline gap-3">
                       <span className="text-3xl font-black text-slate-900">
                         ${course.discount_price}
@@ -181,7 +222,7 @@ export const CourseDetail: React.FC = () => {
                     </div>
                   ) : (
                     <span className="text-3xl font-black text-slate-900">
-                      ${course.price}
+                      {course.discount_price ? `$${course.discount_price}` : (course.price > 0 ? `$${course.price}` : 'Free')}
                     </span>
                   )}
                 </div>
@@ -199,7 +240,7 @@ export const CourseDetail: React.FC = () => {
                   <button
                     onClick={handleEnroll}
                     disabled={enrolling}
-                    className="w-full py-3.5 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-indigo-200 transition-all hover:-translate-y-0.5 disabled:opacity-50"
+                    className="w-full py-3.5 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-indigo-200 transition-all hover:-translate-y-0.5 disabled:opacity-50 cursor-pointer"
                   >
                     {enrolling ? 'Enrolling...' : 'Enroll Now — Instant Access'}
                   </button>
@@ -269,6 +310,10 @@ export const CourseDetail: React.FC = () => {
                   sections={course.sections}
                   isEnrolled={!!enrollment}
                   onSelectLesson={(lesson) => {
+                    if (!isLoggedIn) {
+                      setShowAuthModal(true);
+                      return;
+                    }
                     navigate(`/learn/${course.id}/lesson/${lesson.id}`);
                   }}
                 />
@@ -312,6 +357,54 @@ export const CourseDetail: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Auth Gate Modal when user is not logged in */}
+      {showAuthModal && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-fadeIn">
+          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-slate-200 text-center space-y-5 animate-scaleUp relative">
+            <button
+              onClick={() => setShowAuthModal(false)}
+              className="absolute top-4 right-4 p-1.5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <div className="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto border border-indigo-100 shadow-sm">
+              <Lock className="w-8 h-8" />
+            </div>
+            
+            <div className="space-y-1.5">
+              <h3 className="text-xl font-black text-slate-900">
+                Sign In to Access This Course
+              </h3>
+              <p className="text-xs text-slate-500 leading-relaxed max-w-sm mx-auto">
+                Please log in or create a student account to enroll in <strong className="text-slate-800">{course.title}</strong> and unlock the course videos.
+              </p>
+            </div>
+
+            <div className="space-y-2.5 pt-2">
+              <Link
+                to={`/login?redirect=${encodeURIComponent(`/courses/${course.id}?autoEnroll=true`)}`}
+                className="w-full py-3.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-md shadow-indigo-200 transition-all cursor-pointer"
+              >
+                <span>Sign In (Login)</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+              
+              <Link
+                to={`/register?redirect=${encodeURIComponent(`/courses/${course.id}?autoEnroll=true`)}`}
+                className="w-full py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
+              >
+                <span>Create New Account (Register)</span>
+              </Link>
+            </div>
+
+            <p className="text-[11px] text-slate-400 pt-1">
+              After signing in or registering, you'll be automatically enrolled into the course.
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { GraduationCap, Lock, Mail, ArrowRight, Sparkles } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 export const Login: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { login } = useAuth();
+  const redirect = searchParams.get('redirect');
   const [email, setEmail] = useState('admin@lmsplatform.com');
   const [password, setPassword] = useState('AdminPassword123!');
   const [loading, setLoading] = useState(false);
@@ -17,6 +19,13 @@ export const Login: React.FC = () => {
     setError('');
     try {
       const loggedUser = await login(email, password);
+
+      // If redirect query param is present, navigate to the target route
+      if (redirect && redirect.startsWith('/')) {
+        navigate(redirect);
+        return;
+      }
+
       const role = loggedUser?.role || (email.includes('admin') ? 'admin' : email.includes('instructor') ? 'instructor' : 'student');
       if (role === 'admin') {
         navigate('/admin/dashboard');
@@ -148,7 +157,10 @@ export const Login: React.FC = () => {
 
           <p className="text-center text-xs text-slate-500 pt-2 border-t border-slate-100">
             Don't have an account yet?{' '}
-            <Link to="/register" className="font-bold text-indigo-600 hover:underline">
+            <Link
+              to={redirect ? `/register?redirect=${encodeURIComponent(redirect)}` : '/register'}
+              className="font-bold text-indigo-600 hover:underline"
+            >
               Create Account
             </Link>
           </p>

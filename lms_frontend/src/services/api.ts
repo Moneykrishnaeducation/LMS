@@ -588,7 +588,16 @@ export const api = {
     return res.data;
   },
 
-  async toggleLessonComplete(enrollmentId: number, lessonId: number): Promise<{ completed: boolean; newProgress: number }> {
+  async getLessonProgress(): Promise<Array<{ id: number; lesson: number; is_completed: boolean }>> {
+    try {
+      const res = await apiClient.get('/learning-progress/progress/');
+      return safeArray(res.data);
+    } catch {
+      return [];
+    }
+  },
+
+  async toggleLessonComplete(enrollmentId?: number | null, lessonId?: number): Promise<{ completed: boolean; newProgress: number }> {
     try {
       const res = await apiClient.post(`/learning-progress/progress/toggle/`, { enrollment_id: enrollmentId, lesson_id: lessonId });
       return res.data;
