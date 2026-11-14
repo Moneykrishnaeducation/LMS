@@ -46,7 +46,9 @@ export const StaffReviews: React.FC = () => {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs flex items-center gap-4">
           <div className="w-14 h-14 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center font-black text-2xl">
-            4.9
+            {reviews.length > 0 
+              ? (reviews.reduce((acc, r) => acc + (Number(r.rating) || 0), 0) / reviews.length).toFixed(1)
+              : '0.0'}
           </div>
           <div>
             <div className="flex items-center gap-1 text-amber-400">
@@ -54,21 +56,29 @@ export const StaffReviews: React.FC = () => {
                 <Star key={i} className="w-4 h-4 fill-amber-400 text-amber-400" />
               ))}
             </div>
-            <p className="text-xs font-bold text-slate-800 mt-1">Average Instructor Rating</p>
-            <span className="text-[11px] text-slate-400">Based on 1,200+ evaluations</span>
+            <p className="text-xs font-bold text-slate-800 mt-1">Average Course Rating</p>
+            <span className="text-[11px] text-slate-400">Based on {reviews.length} verified review{reviews.length !== 1 ? 's' : ''}</span>
           </div>
         </div>
 
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs">
           <span className="text-xs font-medium text-slate-500">5-Star Reviews</span>
-          <p className="text-2xl font-black text-slate-900 mt-2">94.8%</p>
-          <span className="text-[11px] text-emerald-600 font-semibold">Exemplary course clarity</span>
+          <p className="text-2xl font-black text-slate-900 mt-2">
+            {reviews.length > 0 
+              ? `${Math.round((reviews.filter(r => Number(r.rating) >= 5).length / reviews.length) * 100)}%`
+              : '0%'}
+          </p>
+          <span className="text-[11px] text-emerald-600 font-semibold">Exemplary satisfaction</span>
         </div>
 
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs">
           <span className="text-xs font-medium text-slate-500">Response Rate</span>
-          <p className="text-2xl font-black text-slate-900 mt-2">98.2%</p>
-          <span className="text-[11px] text-slate-400">Instructor answers within 24h</span>
+          <p className="text-2xl font-black text-slate-900 mt-2">
+            {reviews.length > 0 
+              ? `${Math.round((reviews.filter(r => Boolean(r.response)).length / reviews.length) * 100)}%`
+              : '0%'}
+          </p>
+          <span className="text-[11px] text-slate-400">Replied to by teaching staff</span>
         </div>
       </div>
 
@@ -76,6 +86,10 @@ export const StaffReviews: React.FC = () => {
       <div className="space-y-4">
         {loading ? (
           <div className="h-48 bg-slate-200 rounded-3xl animate-pulse"></div>
+        ) : reviews.length === 0 ? (
+          <div className="p-12 text-center bg-white rounded-3xl border border-slate-200 text-xs text-slate-500">
+            No student ratings or reviews received yet.
+          </div>
         ) : (
           reviews.map((rev) => (
             <div key={rev.id} className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-7 shadow-2xs space-y-4">

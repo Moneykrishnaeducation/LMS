@@ -42,6 +42,14 @@ export const StudentLiveClasses: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {[1, 2].map(i => <div key={i} className="h-64 bg-slate-200 rounded-3xl animate-pulse"></div>)}
         </div>
+      ) : classes.length === 0 ? (
+        <div className="bg-white rounded-3xl p-12 text-center border border-slate-200 space-y-3">
+          <Video className="w-10 h-10 text-slate-300 mx-auto" />
+          <h3 className="text-base font-bold text-slate-800">No Scheduled Live Classes</h3>
+          <p className="text-xs text-slate-500 max-w-sm mx-auto">
+            Upcoming interactive webinars and live Q&A workshops will be announced here.
+          </p>
+        </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {classes.map((item) => (
@@ -55,7 +63,7 @@ export const StudentLiveClasses: React.FC = () => {
                     {item.meeting_provider}
                   </span>
                   <span className="text-xs text-slate-400 font-medium">
-                    {item.participants_count} registered learners
+                    {item.participants_count || 0} registered learners
                   </span>
                 </div>
 
@@ -75,7 +83,7 @@ export const StudentLiveClasses: React.FC = () => {
                   </div>
                   <div className="flex items-center gap-2">
                     <Users className="w-4 h-4 text-slate-400" />
-                    <span>Hosted by <strong className="text-slate-800">{item.instructor_name}</strong></span>
+                    <span>Hosted by <strong className="text-slate-800">{item.instructor_name || 'Staff Instructor'}</strong></span>
                   </div>
                 </div>
               </div>

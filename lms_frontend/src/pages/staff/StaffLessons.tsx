@@ -21,7 +21,7 @@ import { LessonMediaUploader } from '../../components/course/LessonMediaUploader
 
 export const StaffLessons: React.FC = () => {
   const [courses, setCourses] = useState<Course[]>([]);
-  const [selectedCourseId, setSelectedCourseId] = useState<number>(1);
+  const [selectedCourseId, setSelectedCourseId] = useState<number | null>(null);
   const [currentCourse, setCurrentCourse] = useState<Course | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -97,7 +97,7 @@ export const StaffLessons: React.FC = () => {
           section_id: sectionId,
           title: `Lesson ${curLessons.length + 1}`,
           lesson_type: 'video',
-          duration_seconds: 600,
+          duration_seconds: 0,
           sort_order: curLessons.length + 1,
           is_preview: false,
           is_downloadable: false,
@@ -186,7 +186,7 @@ export const StaffLessons: React.FC = () => {
           <div className="flex items-center gap-2">
             <span className="text-xs text-slate-500 font-medium">Program:</span>
             <select
-              value={selectedCourseId}
+              value={selectedCourseId ?? ''}
               onChange={(e) => handleSelectCourse(Number(e.target.value))}
               className="text-xs font-bold text-slate-800 bg-white border border-slate-200 rounded-xl px-3 py-2 outline-none shadow-2xs max-w-xs truncate"
             >

@@ -43,9 +43,13 @@ export const StudentPayments: React.FC = () => {
         </div>
 
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-xs text-slate-500 font-medium">Default Payment Method</span>
-          <p className="text-base font-bold text-slate-900 mt-2">Visa ending in 4242</p>
-          <span className="text-[11px] text-emerald-600 font-semibold">Expires 08/2028</span>
+          <span className="text-xs text-slate-500 font-medium">Payment Gateway</span>
+          <p className="text-base font-bold text-slate-900 mt-2">
+            {payments.length > 0 ? (payments[0].payment_method || 'Online Payment') : 'Direct Checkout'}
+          </p>
+          <span className="text-[11px] text-emerald-600 font-semibold">
+            {payments.length > 0 ? 'Secure 256-bit SSL' : 'Verified Gateway'}
+          </span>
         </div>
 
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
@@ -75,7 +79,16 @@ export const StudentPayments: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-              {payments.map((p) => (
+              {loading ? (
+                <tr>
+                  <td colSpan={7} className="px-6 py-8 text-center text-slate-400">Loading payment receipts...</td>
+                </tr>
+              ) : payments.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="px-6 py-8 text-center text-slate-400">No payment receipts found.</td>
+                </tr>
+              ) : (
+                payments.map((p) => (
                 <tr key={p.id} className="hover:bg-slate-50/70 transition-colors">
                   <td className="px-6 py-4 font-mono font-bold text-indigo-600">
                     {p.invoice_number}
@@ -107,8 +120,9 @@ export const StudentPayments: React.FC = () => {
                     </button>
                   </td>
                 </tr>
-              ))}
-            </tbody>
+              ))
+            )}
+          </tbody>
           </table>
         </div>
       </div>

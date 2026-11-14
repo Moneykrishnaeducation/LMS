@@ -215,39 +215,49 @@ export const StudentQuiz: React.FC = () => {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {quizzes.map((quiz) => (
-          <div
-            key={quiz.id}
-            className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-2xs hover:shadow-md transition-all flex flex-col justify-between space-y-6"
-          >
-            <div className="space-y-3">
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 uppercase">
-                {quiz.course_title}
-              </span>
-              <h3 className="text-xl font-bold text-slate-900 leading-snug">{quiz.title}</h3>
-              <p className="text-xs text-slate-500 leading-relaxed">{quiz.description}</p>
-
-              <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                <span className="flex items-center gap-1">
-                  <Clock className="w-3.5 h-3.5" />
-                  {quiz.duration_minutes || 30} Mins
-                </span>
-                <span>{(quiz.questions || []).length} Questions</span>
-                <span className="font-bold text-emerald-600">Pass: {quiz.pass_percentage || 50}%</span>
-              </div>
-            </div>
-
-            <button
-              onClick={() => handleStartQuiz(quiz)}
-              className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-200 flex items-center justify-center gap-2 transition-all"
+      {quizzes.length === 0 ? (
+        <div className="bg-white rounded-3xl p-12 text-center border border-slate-200 space-y-3">
+          <HelpCircle className="w-10 h-10 text-slate-300 mx-auto" />
+          <h3 className="text-base font-bold text-slate-800">No Assessments Available</h3>
+          <p className="text-xs text-slate-500 max-w-sm mx-auto">
+            Quizzes and exams will appear here once published by your course instructors.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {quizzes.map((quiz) => (
+            <div
+              key={quiz.id}
+              className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-2xs hover:shadow-md transition-all flex flex-col justify-between space-y-6"
             >
-              <span>Take Assessment</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
-        ))}
-      </div>
+              <div className="space-y-3">
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 uppercase">
+                  {quiz.course_title}
+                </span>
+                <h3 className="text-xl font-bold text-slate-900 leading-snug">{quiz.title}</h3>
+                <p className="text-xs text-slate-500 leading-relaxed">{quiz.description}</p>
+
+                <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                  <span className="flex items-center gap-1">
+                    <Clock className="w-3.5 h-3.5" />
+                    {quiz.duration_minutes || 0} Mins
+                  </span>
+                  <span>{(quiz.questions || []).length} Questions</span>
+                  <span className="font-bold text-emerald-600">Pass: {quiz.pass_percentage || 0}%</span>
+                </div>
+              </div>
+
+              <button
+                onClick={() => handleStartQuiz(quiz)}
+                className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-200 flex items-center justify-center gap-2 transition-all cursor-pointer"
+              >
+                <span>Take Assessment</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 };

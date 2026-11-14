@@ -18,22 +18,22 @@ export const AdminSettings: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'general' | 'payments' | 'smtp' | 'security'>('general');
 
   const [settings, setSettings] = useState({
-    platform_name: 'Zenler Enterprise Academy',
-    support_email: 'support@zenler.io',
+    platform_name: 'Money Krishna Education',
+    support_email: 'support@moneykrishnaeducation.com',
     default_currency: 'USD',
     platform_timezone: 'UTC',
     maintenance_mode: false,
     
     // Stripe
-    stripe_public_key: 'pk_live_51M0...99xZb',
-    stripe_secret_key: 'sk_live_51M0...secret_masked',
-    stripe_webhook_secret: 'whsec_...9842f',
+    stripe_public_key: '',
+    stripe_secret_key: '',
+    stripe_webhook_secret: '',
 
     // SMTP
-    smtp_host: 'smtp.sendgrid.net',
+    smtp_host: '',
     smtp_port: 587,
-    smtp_user: 'apikey',
-    smtp_pass: 'SG.xxxxxxxxxxxxxxxx',
+    smtp_user: '',
+    smtp_pass: '',
     smtp_tls: true,
 
     // Security

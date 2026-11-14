@@ -39,31 +39,28 @@ export const AdminPayments: React.FC = () => {
 
   const gateways = [
     {
-      name: 'Stripe Global (Credit Cards, Apple Pay, Google Pay)',
-      status: 'operational',
-      environment: 'Live Production',
-      webhook_latency: '42ms',
-      last_event: 'charge.succeeded (2 mins ago)',
-      volume_24h: '$4,890.00',
-      success_rate: '99.4%'
+      name: 'Stripe Global Payments',
+      description: 'Credit Cards, Apple Pay, Google Pay',
+      status: 'Live Gateway',
+      environment: 'Production Gateway',
+      settlement: 'Automated rolling transfer',
+      currency: 'Multi-currency supported'
     },
     {
       name: 'PayPal Commerce Platform',
-      status: 'operational',
-      environment: 'Live Production',
-      webhook_latency: '68ms',
-      last_event: 'payment.capture.completed (14 mins ago)',
-      volume_24h: '$1,240.00',
-      success_rate: '98.8%'
+      description: 'PayPal Express Checkout & Wallets',
+      status: 'Live Gateway',
+      environment: 'Production Gateway',
+      settlement: 'Instant balance ledger',
+      currency: 'Multi-currency supported'
     },
     {
-      name: 'Stripe Connect (Instructor Automated Payouts)',
-      status: 'operational',
-      environment: 'Live Production',
-      webhook_latency: '39ms',
-      last_event: 'transfer.created (1 hour ago)',
-      volume_24h: '$3,150.00',
-      success_rate: '100%'
+      name: 'Stripe Connect Payouts',
+      description: 'Automated revenue split for instructors',
+      status: 'Connected',
+      environment: 'Production Payout Engine',
+      settlement: 'Automated percentage split',
+      currency: 'Local bank transfer'
     }
   ];
 
@@ -150,20 +147,16 @@ export const AdminPayments: React.FC = () => {
 
               <div className="space-y-2 pt-3 border-t border-slate-100 text-xs">
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Webhook Latency:</span>
-                  <span className="font-mono font-bold text-emerald-600">{gw.webhook_latency}</span>
+                  <span className="text-slate-500">Method:</span>
+                  <span className="font-semibold text-slate-800 text-right">{gw.description}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">24h Settled:</span>
-                  <span className="font-bold text-slate-800">{gw.volume_24h}</span>
+                  <span className="text-slate-500">Settlement:</span>
+                  <span className="text-slate-700 font-medium">{gw.settlement}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Authorization Rate:</span>
-                  <span className="font-bold text-slate-800">{gw.success_rate}</span>
-                </div>
-                <div className="flex justify-between text-[11px] pt-1">
-                  <span className="text-slate-400">Latest Event:</span>
-                  <span className="text-slate-600 truncate max-w-[150px] font-mono">{gw.last_event}</span>
+                  <span className="text-slate-500">Currencies:</span>
+                  <span className="text-slate-700 font-medium">{gw.currency}</span>
                 </div>
               </div>
             </div>

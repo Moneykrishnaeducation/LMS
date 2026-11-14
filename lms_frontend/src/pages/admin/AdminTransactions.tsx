@@ -93,7 +93,11 @@ export const AdminTransactions: React.FC = () => {
         </div>
         <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
           <span className="text-xs text-slate-500">Average Order Value</span>
-          <p className="text-2xl font-black text-indigo-600 mt-1">$149.00</p>
+          <p className="text-2xl font-black text-indigo-600 mt-1">
+            ${orders.filter(o => o.status === 'succeeded').length > 0 
+              ? (orders.filter(o => o.status === 'succeeded').reduce((acc, o) => acc + o.amount, 0) / orders.filter(o => o.status === 'succeeded').length).toFixed(2)
+              : '0.00'}
+          </p>
           <span className="text-[11px] text-slate-400 mt-1 block">AOV metric</span>
         </div>
         <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">

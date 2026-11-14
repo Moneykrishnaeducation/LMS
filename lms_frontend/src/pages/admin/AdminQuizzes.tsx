@@ -24,14 +24,14 @@ export const AdminQuizzes: React.FC = () => {
       .then((data) => {
         const mapped = data.map((q: any) => ({
           id: q.id,
-          course_id: q.course?.id || q.course_id || 1,
-          course_title: q.course?.title || q.course_title || 'Enterprise Curriculum',
-          title: q.title,
-          description: q.description || 'Knowledge assessment module',
-          total_marks: Number(q.total_marks) || 100,
-          pass_percentage: Number(q.pass_percentage) || 80,
-          duration_minutes: Number(q.duration_minutes) || 30,
-          attempts_allowed: Number(q.attempts_allowed) || 3,
+          course_id: q.course?.id || q.course_id || null,
+          course_title: q.course?.title || q.course_title || 'General Curriculum',
+          title: q.title || 'Untitled Assessment',
+          description: q.description || '',
+          total_marks: Number(q.total_marks) || 0,
+          pass_percentage: Number(q.pass_percentage) || 0,
+          duration_minutes: Number(q.duration_minutes) || 0,
+          attempts_allowed: Number(q.attempts_allowed) || 1,
           questions: Array.isArray(q.questions) ? q.questions : []
         }));
         setQuizzes(mapped);
@@ -77,14 +77,22 @@ export const AdminQuizzes: React.FC = () => {
           <span className="text-[11px] text-slate-400 mt-1 block">MCQ & True/False</span>
         </div>
         <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-xs text-slate-500">Passing Threshold</span>
-          <p className="text-2xl font-black text-indigo-600 mt-1">70%</p>
+          <span className="text-xs text-slate-500">Average Passing Score</span>
+          <p className="text-2xl font-black text-indigo-600 mt-1">
+            {quizzes.length > 0 
+              ? `${Math.round(quizzes.reduce((sum, q) => sum + (q.pass_percentage || 0), 0) / quizzes.length)}%` 
+              : '0%'}
+          </p>
           <span className="text-[11px] text-slate-400 mt-1 block">Certification criteria</span>
         </div>
         <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-xs text-slate-500">First-Attempt Pass Rate</span>
-          <p className="text-2xl font-black text-emerald-600 mt-1">84.2%</p>
-          <span className="text-[11px] text-emerald-600 font-semibold mt-1 block">High pedagogical quality</span>
+          <span className="text-xs text-slate-500">Avg Questions / Exam</span>
+          <p className="text-2xl font-black text-emerald-600 mt-1">
+            {quizzes.length > 0 
+              ? (quizzes.reduce((acc, q) => acc + (q.questions?.length || 0), 0) / quizzes.length).toFixed(1) 
+              : '0'}
+          </p>
+          <span className="text-[11px] text-emerald-600 font-semibold mt-1 block">Question density</span>
         </div>
       </div>
 
@@ -136,19 +144,19 @@ export const AdminQuizzes: React.FC = () => {
                     </td>
 
                     <td className="px-6 py-4 font-bold text-slate-800">
-                      {quiz.course_title || 'Enterprise Curriculum'}
+                      {quiz.course_title || 'General Curriculum'}
                     </td>
 
                     <td className="px-6 py-4">
                       <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-800 font-bold text-[10px]">
-                        {(quiz.questions || []).length} Items ({quiz.total_marks} Marks)
+                        {(quiz.questions || []).length} Items ({quiz.total_marks || 0} Marks)
                       </span>
                     </td>
 
                     <td className="px-6 py-4 text-slate-600">
                       <span className="flex items-center gap-1 font-semibold">
                         <Clock className="w-3.5 h-3.5 text-slate-400" />
-                        {quiz.duration_minutes} Minutes
+                        {quiz.duration_minutes || 0} Minutes
                       </span>
                     </td>
 

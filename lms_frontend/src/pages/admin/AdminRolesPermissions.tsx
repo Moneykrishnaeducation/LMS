@@ -50,11 +50,11 @@ export const AdminRolesPermissions: React.FC = () => {
         const mapped = data.map((r: any) => ({
           id: r.id,
           role_name: r.name || r.role_name || r.code,
-          description: r.description || 'Enterprise role definition.',
-          users_count: r.users_count || (r.code === 'STUDENT' ? 1200 : r.code === 'INSTRUCTOR' ? 18 : 3),
+          description: r.description || 'System access role definition.',
+          users_count: r.users_count || 0,
           permissions: Array.isArray(r.permissions) 
             ? r.permissions.map((p: any) => typeof p === 'string' ? p : p.code || p.name)
-            : (r.code === 'SUPER_ADMIN' ? ['all_access'] : ['create_course', 'view_users'])
+            : (r.code === 'SUPER_ADMIN' ? ['all_access'] : [])
         }));
         setRoles(mapped);
         if (mapped.length > 0 && !selectedRole) {

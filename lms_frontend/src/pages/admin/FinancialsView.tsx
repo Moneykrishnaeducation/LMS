@@ -23,23 +23,22 @@ export const FinancialsView: React.FC = () => {
     load();
   }, []);
 
-  const handleCreateCoupon = (e: React.FormEvent) => {
+  const handleCreateCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newCode.trim()) return;
 
-    const created: Coupon = {
-      id: Date.now(),
+    await api.createCoupon({
       code: newCode.toUpperCase().trim(),
       discount_type: 'percentage',
       discount_value: discountVal,
-      max_uses: 250,
-      times_used: 0,
+      max_uses: 100,
       valid_from: new Date().toISOString(),
-      valid_until: '2026-12-31T23:59:59Z',
+      valid_until: new Date(Date.now() + 365 * 24 * 3600 * 1000).toISOString(),
       is_active: true,
-    };
+    } as any);
 
-    setCoupons([created, ...coupons]);
+    const cpnList = await api.getCoupons();
+    setCoupons(cpnList);
     setNewCode('');
   };
 

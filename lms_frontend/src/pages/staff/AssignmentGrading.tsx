@@ -6,8 +6,8 @@ import { Assignment } from '../../types';
 export const AssignmentGrading: React.FC = () => {
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [selectedAssignment, setSelectedAssignment] = useState<Assignment | null>(null);
-  const [gradeInput, setGradeInput] = useState('95');
-  const [feedbackInput, setFeedbackInput] = useState('Outstanding architecture! Clean separation of concerns.');
+  const [gradeInput, setGradeInput] = useState('');
+  const [feedbackInput, setFeedbackInput] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
@@ -22,6 +22,13 @@ export const AssignmentGrading: React.FC = () => {
       })
       .finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => {
+    if (selectedAssignment) {
+      setGradeInput(selectedAssignment.grade !== undefined && selectedAssignment.grade !== null ? String(selectedAssignment.grade) : '');
+      setFeedbackInput(selectedAssignment.feedback || '');
+    }
+  }, [selectedAssignment]);
 
   const handleSaveGrade = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -86,7 +93,7 @@ export const AssignmentGrading: React.FC = () => {
                     {(a.submission_status || 'PENDING').toUpperCase()}
                   </span>
                   <span className="text-xs font-bold text-indigo-600">
-                    {a.total_points || (a as any).total_marks || 100} Max Pts
+                    {a.total_points ?? (a as any).total_marks ?? 0} Max Pts
                   </span>
                 </div>
                 <h4 className="font-bold text-slate-900 text-sm mt-1">{a.title}</h4>
@@ -117,7 +124,7 @@ export const AssignmentGrading: React.FC = () => {
                   </span>
                 </div>
                 <p className="text-slate-600 font-mono text-[11px] bg-white p-3 rounded-xl border border-slate-200">
-                  Total Marks: {selectedAssignment.total_points || (selectedAssignment as any).total_marks || 100} | Status: {selectedAssignment.submission_status || (selectedAssignment as any).status || 'Published'}
+                  Total Marks: {selectedAssignment.total_points ?? (selectedAssignment as any).total_marks ?? 0} | Status: {selectedAssignment.submission_status || (selectedAssignment as any).status || 'Published'}
                 </p>
               </div>
 
@@ -125,7 +132,7 @@ export const AssignmentGrading: React.FC = () => {
               <form onSubmit={handleSaveGrade} className="space-y-4">
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-slate-800">
-                    Award Score (Out of {selectedAssignment.total_points || (selectedAssignment as any).total_marks || 100})
+                    Award Score (Out of {selectedAssignment.total_points ?? (selectedAssignment as any).total_marks ?? 100})
                   </label>
                   <input
                     type="number"

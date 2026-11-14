@@ -799,7 +799,7 @@ export const api = {
       const data = res.data?.overview || res.data || {};
       return {
         totalRevenue: Number(data.total_revenue) || 0,
-        monthlyRevenue: Number(data.monthly_revenue) || (Number(data.total_revenue) ? Math.round(Number(data.total_revenue) * 0.3) : 0),
+        monthlyRevenue: Number(data.monthly_revenue) || 0,
         totalStudents: Number(data.total_users || data.total_students) || 0,
         totalInstructors: Number(data.total_instructors) || 0,
         totalCourses: Number(data.total_courses) || 0,

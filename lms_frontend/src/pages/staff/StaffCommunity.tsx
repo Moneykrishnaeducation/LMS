@@ -78,6 +78,10 @@ export const StaffCommunity: React.FC = () => {
       <div className="space-y-6">
         {loading ? (
           <div className="h-48 bg-slate-200 rounded-3xl animate-pulse"></div>
+        ) : filtered.length === 0 ? (
+          <div className="p-12 text-center bg-white rounded-3xl border border-slate-200 text-xs text-slate-500">
+            No discussion topics found matching your search.
+          </div>
         ) : (
           filtered.map((post) => (
             <div

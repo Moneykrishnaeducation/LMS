@@ -36,7 +36,7 @@ export const AdminCMS: React.FC = () => {
           slug: p.slug,
           is_published: p.status === 'published' || p.is_published,
           last_updated: p.updated_at ? new Date(p.updated_at).toLocaleDateString() : new Date().toLocaleDateString(),
-          views: p.views || 140
+          views: p.views || 0
         }));
         setPages(mapped);
       })
@@ -67,7 +67,7 @@ export const AdminCMS: React.FC = () => {
         title: page.title,
         slug: page.slug,
         is_published: page.is_published,
-        content: '# ' + page.title + '\n\nWelcome to the official policy and information page of Zenler Enterprise Academy.'
+        content: (page as any).content || (page as any).page_content?.body || '# ' + page.title
       });
     } else {
       setActivePage(null);

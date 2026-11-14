@@ -23,7 +23,7 @@ export const AdminEmailMarketing: React.FC = () => {
   const [newCampaign, setNewCampaign] = useState({
     name: '',
     subject: '',
-    audience: 'All Active Learners (14,800)',
+    audience: 'All Active Learners',
     content: ''
   });
 
@@ -33,10 +33,10 @@ export const AdminEmailMarketing: React.FC = () => {
         const mapped = data.map((c: any) => ({
           id: c.id,
           name: c.campaign_name || c.name || 'Campaign',
-          subject: c.subject || 'LMS Platform Newsletter',
+          subject: c.subject || 'Platform Announcement',
           audience: c.audience_type || c.audience || 'All Active Learners',
-          sent_count: c.sent_count || (c.recipients ? c.recipients.length : 1240),
-          open_rate: c.open_rate || 42.5,
+          sent_count: Number(c.sent_count) || (c.recipients ? c.recipients.length : 0),
+          open_rate: Number(c.open_rate) || 0,
           status: c.status || 'sent',
           sent_at: c.sent_at || c.created_at || new Date().toISOString()
         }));
@@ -65,7 +65,7 @@ export const AdminEmailMarketing: React.FC = () => {
 
     loadCampaigns();
     setShowNewModal(false);
-    setNewCampaign({ name: '', subject: '', audience: 'All Active Learners (14,800)', content: '' });
+    setNewCampaign({ name: '', subject: '', audience: 'All Active Learners', content: '' });
   };
 
   const filtered = campaigns.filter(c => 
@@ -106,22 +106,28 @@ export const AdminEmailMarketing: React.FC = () => {
           <p className="text-2xl font-black text-slate-900 mt-1">
             {campaigns.reduce((acc, c) => acc + (c.sent_count || 0), 0).toLocaleString()}
           </p>
-          <span className="text-[11px] text-emerald-600 font-semibold mt-1 block">99.8% inbox delivery</span>
+          <span className="text-[11px] text-slate-400 mt-1 block">Total recipients reached</span>
         </div>
         <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
           <span className="text-xs text-slate-500">Average Open Rate</span>
-          <p className="text-2xl font-black text-emerald-600 mt-1">41.4%</p>
-          <span className="text-[11px] text-slate-400 mt-1 block">2x EdTech benchmark</span>
+          <p className="text-2xl font-black text-emerald-600 mt-1">
+            {campaigns.length > 0
+              ? (campaigns.reduce((acc, c) => acc + (c.open_rate || 0), 0) / campaigns.length).toFixed(1)
+              : '0.0'}%
+          </p>
+          <span className="text-[11px] text-slate-400 mt-1 block">Across all campaigns</span>
         </div>
         <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-xs text-slate-500">Click-Through Rate</span>
-          <p className="text-2xl font-black text-indigo-600 mt-1">12.8%</p>
-          <span className="text-[11px] text-slate-400 mt-1 block">CTA course link clicks</span>
+          <span className="text-xs text-slate-500">Active Campaigns</span>
+          <p className="text-2xl font-black text-indigo-600 mt-1">
+            {campaigns.filter(c => c.status === 'sent').length}
+          </p>
+          <span className="text-[11px] text-slate-400 mt-1 block">Successfully delivered</span>
         </div>
         <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-xs text-slate-500">Unsubscribe Rate</span>
-          <p className="text-2xl font-black text-slate-900 mt-1">0.12%</p>
-          <span className="text-[11px] text-emerald-600 font-semibold mt-1 block">Zero spam complaints</span>
+          <span className="text-xs text-slate-500">Total Campaigns</span>
+          <p className="text-2xl font-black text-slate-900 mt-1">{campaigns.length}</p>
+          <span className="text-[11px] text-slate-400 mt-1 block">All drafts and sent</span>
         </div>
       </div>
 

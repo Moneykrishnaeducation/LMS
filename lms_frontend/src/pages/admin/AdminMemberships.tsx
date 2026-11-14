@@ -20,9 +20,9 @@ export const AdminMemberships: React.FC = () => {
   const [showAddModal, setShowAddModal] = useState(false);
   const [newTier, setNewTier] = useState({
     name: '',
-    price: 39.00,
+    price: 0,
     interval: 'monthly' as 'monthly' | 'yearly',
-    features: ['Access to all foundational web development courses', 'Community discussion participation']
+    features: [] as string[]
   });
 
   const loadTiers = () => {
@@ -31,15 +31,11 @@ export const AdminMemberships: React.FC = () => {
         const mapped = data.map((t: any, idx: number) => ({
           id: t.id,
           name: t.name,
-          price: Number(t.price) || 29,
+          price: Number(t.price) || 0,
           interval: (t.billing_interval === 'year' ? 'yearly' : 'monthly') as 'monthly' | 'yearly',
-          active_members: t.active_members || (idx === 0 ? 840 : idx === 1 ? 420 : 110),
-          features: Array.isArray(t.features) ? t.features : [
-            'Full access to curriculum tracks',
-            'Community forum participation',
-            'Certificate of completion'
-          ],
-          is_popular: idx === 1
+          active_members: Number(t.active_members) || 0,
+          features: Array.isArray(t.features) ? t.features : [],
+          is_popular: Boolean(t.is_popular)
         }));
         setTiers(mapped);
       })

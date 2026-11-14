@@ -59,11 +59,11 @@ def _compute_student_telemetry(user):
             if p.watched_seconds and p.watched_seconds > 0:
                 day_sec += p.watched_seconds
             elif p.is_completed:
-                day_sec += (p.lesson.duration_seconds if (p.lesson and p.lesson.duration_seconds > 0) else 1800)
+                day_sec += (p.lesson.duration_seconds if (p.lesson and p.lesson.duration_seconds > 0) else 0)
             elif p.last_position_seconds > 0:
                 day_sec += p.last_position_seconds
             else:
-                day_sec += 600
+                day_sec += 0
 
         daily_seconds_list.append(day_sec)
         weekly_total_seconds += day_sec
@@ -199,7 +199,7 @@ class StudentDashboardView(APIView):
             if p.watched_seconds and p.watched_seconds > 0:
                 total_seconds += p.watched_seconds
             elif p.is_completed:
-                total_seconds += (p.lesson.duration_seconds if (p.lesson and p.lesson.duration_seconds > 0) else 1800)
+                total_seconds += (p.lesson.duration_seconds if (p.lesson and p.lesson.duration_seconds > 0) else 0)
             elif p.last_position_seconds > 0:
                 total_seconds += p.last_position_seconds
         study_hours = round(total_seconds / 3600, 1)
@@ -344,7 +344,7 @@ class StudentProgressView(APIView):
             if p.watched_seconds and p.watched_seconds > 0:
                 total_seconds += p.watched_seconds
             elif p.is_completed:
-                total_seconds += (p.lesson.duration_seconds if (p.lesson and p.lesson.duration_seconds > 0) else 1800)
+                total_seconds += (p.lesson.duration_seconds if (p.lesson and p.lesson.duration_seconds > 0) else 0)
             elif p.last_position_seconds > 0:
                 total_seconds += p.last_position_seconds
         study_hours = round(total_seconds / 3600, 1)

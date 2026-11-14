@@ -64,19 +64,25 @@ export const StudentWishlist: React.FC = () => {
               className="bg-white rounded-3xl border border-slate-200 p-6 shadow-2xs hover:shadow-md transition-all flex flex-col justify-between space-y-4"
             >
               <div className="flex items-start gap-4">
-                <img
-                  src={item.course.thumbnail}
-                  alt={item.course.title}
-                  className="w-24 h-16 rounded-xl object-cover shrink-0"
-                />
+                {item.course.thumbnail ? (
+                  <img
+                    src={item.course.thumbnail}
+                    alt={item.course.title}
+                    className="w-24 h-16 rounded-xl object-cover shrink-0 border border-slate-200"
+                  />
+                ) : (
+                  <div className="w-24 h-16 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white shrink-0">
+                    <BookOpen className="w-6 h-6 opacity-75" />
+                  </div>
+                )}
                 <div className="space-y-1 min-w-0">
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 uppercase">
-                    {item.course.category?.name}
+                    {item.course.category?.name || 'Program'}
                   </span>
                   <h3 className="font-bold text-slate-900 text-sm leading-snug line-clamp-2">
                     {item.course.title}
                   </h3>
-                  <p className="text-xs text-slate-500">Taught by {item.course.instructor_name}</p>
+                  <p className="text-xs text-slate-500">Taught by {item.course.instructor_name || 'Staff Instructor'}</p>
                 </div>
               </div>
 

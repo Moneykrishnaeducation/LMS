@@ -70,7 +70,12 @@ export const StaffStudents: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-                {filtered.map((student) => (
+                {filtered.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="px-6 py-8 text-center text-slate-400">No students found matching criteria.</td>
+                  </tr>
+                ) : (
+                  filtered.map((student) => (
                   <tr key={student.id} className="hover:bg-slate-50/70 transition-colors">
                     <td className="px-6 py-4 flex items-center gap-3">
                       {student.avatar ? (
@@ -125,8 +130,9 @@ export const StaffStudents: React.FC = () => {
                       </Link>
                     </td>
                   </tr>
-                ))}
-              </tbody>
+                ))
+              )}
+            </tbody>
             </table>
           </div>
         )}

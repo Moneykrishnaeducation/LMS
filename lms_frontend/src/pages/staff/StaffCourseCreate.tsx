@@ -68,7 +68,7 @@ export const StaffCourseCreate: React.FC = () => {
           section_id: Date.now(),
           title: 'Lesson 1',
           lesson_type: 'video',
-          duration_seconds: 600,
+          duration_seconds: 0,
           sort_order: 1,
           is_preview: true,
           is_downloadable: false,

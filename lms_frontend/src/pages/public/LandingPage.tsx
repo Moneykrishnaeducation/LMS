@@ -14,7 +14,7 @@ import {
   Layers
 } from 'lucide-react';
 import { api } from '../../services/api';
-import { Course, CourseCategory } from '../../types';
+import { Course, CourseCategory, PlatformStats } from '../../types';
 import { CourseCard } from '../../components/course/CourseCard';
 import { useAuth } from '../../context/AuthContext';
 
@@ -22,17 +22,24 @@ export const LandingPage: React.FC = () => {
   const { switchRole } = useAuth();
   const [featuredCourses, setFeaturedCourses] = useState<Course[]>([]);
   const [categories, setCategories] = useState<CourseCategory[]>([]);
+  const [stats, setStats] = useState<PlatformStats | null>(null);
+  const [allCoursesCount, setAllCoursesCount] = useState<number>(0);
+  const [totalStudentsCount, setTotalStudentsCount] = useState<number>(0);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [cList, catList] = await Promise.all([
+        const [cList, catList, pStats] = await Promise.all([
           api.getCourses(),
           api.getCategories(),
+          api.getPlatformStats(),
         ]);
         setFeaturedCourses(cList.slice(0, 4));
         setCategories(catList);
+        setStats(pStats);
+        setAllCoursesCount(cList.length);
+        setTotalStudentsCount(cList.reduce((sum, c) => sum + (c.students_count || 0), 0));
       } finally {
         setLoading(false);
       }
@@ -113,8 +120,10 @@ export const LandingPage: React.FC = () => {
               <BookOpen className="w-6 h-6" />
             </div>
             <div>
-              <p className="text-2xl font-black text-slate-900">120+</p>
-              <p className="text-xs text-slate-500 font-medium">Production Courses</p>
+              <p className="text-2xl font-black text-slate-900">
+                {stats?.totalCourses || allCoursesCount}
+              </p>
+              <p className="text-xs text-slate-500 font-medium">Curriculum Courses</p>
             </div>
           </div>
           <div className="flex items-center gap-4">
@@ -122,7 +131,9 @@ export const LandingPage: React.FC = () => {
               <Users className="w-6 h-6" />
             </div>
             <div>
-              <p className="text-2xl font-black text-slate-900">14,800+</p>
+              <p className="text-2xl font-black text-slate-900">
+                {(stats?.totalStudents || totalStudentsCount).toLocaleString()}
+              </p>
               <p className="text-xs text-slate-500 font-medium">Active Learners</p>
             </div>
           </div>
@@ -131,8 +142,10 @@ export const LandingPage: React.FC = () => {
               <Award className="w-6 h-6" />
             </div>
             <div>
-              <p className="text-2xl font-black text-slate-900">98.4%</p>
-              <p className="text-xs text-slate-500 font-medium">Certification Rate</p>
+              <p className="text-2xl font-black text-slate-900">
+                {stats?.completionRate ? `${stats.completionRate}%` : '100%'}
+              </p>
+              <p className="text-xs text-slate-500 font-medium">Completion Rate</p>
             </div>
           </div>
           <div className="flex items-center gap-4">
@@ -140,7 +153,9 @@ export const LandingPage: React.FC = () => {
               <ShieldCheck className="w-6 h-6" />
             </div>
             <div>
-              <p className="text-2xl font-black text-slate-900">100%</p>
+              <p className="text-2xl font-black text-slate-900">
+                {stats?.totalInstructors || 1}
+              </p>
               <p className="text-xs text-slate-500 font-medium">Verified Instructors</p>
             </div>
           </div>
@@ -174,7 +189,7 @@ export const LandingPage: React.FC = () => {
                 {cat.name}
               </h3>
               <span className="text-[11px] text-slate-400 font-medium">
-                {cat.course_count || 5} courses
+                {cat.course_count ?? 0} courses
               </span>
             </Link>
           ))}

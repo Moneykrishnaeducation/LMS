@@ -34,6 +34,10 @@ export const StaffDashboard: React.FC = () => {
 
   const totalStudents = courses.reduce((acc, c) => acc + c.students_count, 0);
   const totalRevenue = courses.reduce((acc, c) => acc + (c.students_count * (c.discount_price || c.price)), 0);
+  const totalReviews = courses.reduce((acc, c) => acc + (c.reviews_count || 0), 0);
+  const avgRating = courses.length > 0 && totalReviews > 0
+    ? (courses.reduce((acc, c) => acc + (Number(c.rating || 0) * (c.reviews_count || 1)), 0) / totalReviews).toFixed(1)
+    : (courses.length > 0 ? (courses.reduce((acc, c) => acc + Number(c.rating || 0), 0) / courses.length).toFixed(1) : '0.0');
 
   return (
     <div className="space-y-8">
@@ -82,9 +86,8 @@ export const StaffDashboard: React.FC = () => {
           <p className="text-2xl font-black text-slate-900 mt-2">
             ${totalRevenue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </p>
-          <span className="text-[11px] text-emerald-600 font-semibold flex items-center gap-1 mt-1">
-            <TrendingUp className="w-3.5 h-3.5" />
-            +18.4% this month
+          <span className="text-[11px] text-slate-400 mt-1 block">
+            Aggregated gross revenue across courses
           </span>
         </div>
 
@@ -119,8 +122,8 @@ export const StaffDashboard: React.FC = () => {
               <Star className="w-4 h-4" />
             </div>
           </div>
-          <p className="text-2xl font-black text-slate-900 mt-2">4.9 / 5.0</p>
-          <span className="text-[11px] text-slate-400">1,200+ verified ratings</span>
+          <p className="text-2xl font-black text-slate-900 mt-2">{avgRating} / 5.0</p>
+          <span className="text-[11px] text-slate-400">{totalReviews.toLocaleString()} verified rating{totalReviews !== 1 ? 's' : ''}</span>
         </div>
       </div>
 

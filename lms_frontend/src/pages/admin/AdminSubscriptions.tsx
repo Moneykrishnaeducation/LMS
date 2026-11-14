@@ -37,7 +37,7 @@ export const AdminSubscriptions: React.FC = () => {
           status: (s.status || 'active') as 'active' | 'cancelled' | 'trial',
           renewal_date: s.next_billing_date ? new Date(s.next_billing_date).toLocaleDateString() : 'N/A',
           card_last4: s.card_last4 || '',
-          features: ['All courses access', 'Community forums']
+          features: Array.isArray(s.features) ? s.features : []
         }));
         setSubscriptions(mapped);
       })

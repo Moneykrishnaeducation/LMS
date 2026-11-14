@@ -16,6 +16,7 @@ import { Quiz, Course } from '../../types';
 export const StaffQuizManagement: React.FC = () => {
   const [quizzes, setQuizzes] = useState<Quiz[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
+  const [selectedCourseId, setSelectedCourseId] = useState<number | undefined>(undefined);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -31,6 +32,9 @@ export const StaffQuizManagement: React.FC = () => {
       ]);
       setQuizzes(qList);
       setCourses(cList);
+      if (cList.length > 0) {
+        setSelectedCourseId(cList[0].id);
+      }
       setLoading(false);
     };
     load();
@@ -40,29 +44,19 @@ export const StaffQuizManagement: React.FC = () => {
     e.preventDefault();
     if (!title.trim()) return;
 
+    const matchedCourse = courses.find(c => c.id === selectedCourseId) || courses[0];
+
     const newQuiz: Quiz = {
       id: Date.now(),
-      course_id: courses[0]?.id || 1,
-      course_title: courses[0]?.title || 'Full-Stack React & Django',
-      title,
-      description,
+      course_id: matchedCourse?.id || 0,
+      course_title: matchedCourse?.title || 'General Curriculum',
+      title: title.trim(),
+      description: description.trim(),
       total_marks: 100,
       pass_percentage: passPercentage,
       duration_minutes: durationMinutes,
       attempts_allowed: 3,
-      questions: [
-        {
-          id: Date.now() + 1,
-          quiz_id: Date.now(),
-          question_text: 'Sample question: Explain the purpose of Django ORM migrations.',
-          question_type: 'mcq',
-          marks: 25,
-          options: [
-            { id: 1, option_text: 'Propagate model changes into database schema', is_correct: true },
-            { id: 2, option_text: 'Compile Python bytecode', is_correct: false },
-          ]
-        }
-      ]
+      questions: []
     };
 
     setQuizzes([newQuiz, ...quizzes]);
@@ -146,6 +140,21 @@ export const StaffQuizManagement: React.FC = () => {
             </div>
 
             <form onSubmit={handleCreateQuiz} className="space-y-4 text-xs">
+              {courses.length > 0 && (
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">Associated Course</label>
+                  <select
+                    value={selectedCourseId}
+                    onChange={(e) => setSelectedCourseId(Number(e.target.value))}
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none"
+                  >
+                    {courses.map(c => (
+                      <option key={c.id} value={c.id}>{c.title}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
               <div className="space-y-1">
                 <label className="font-bold text-slate-700">Quiz Title</label>
                 <input

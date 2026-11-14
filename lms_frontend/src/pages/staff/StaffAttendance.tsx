@@ -69,7 +69,12 @@ export const StaffAttendance: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-                {filtered.map((record) => (
+                {filtered.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="px-6 py-8 text-center text-slate-400">No attendance records found.</td>
+                  </tr>
+                ) : (
+                  filtered.map((record) => (
                   <tr key={record.id} className="hover:bg-slate-50/70 transition-colors">
                     <td className="px-6 py-4">
                       <p className="font-bold text-slate-900">{record.student_name}</p>
@@ -96,8 +101,9 @@ export const StaffAttendance: React.FC = () => {
                       </span>
                     </td>
                   </tr>
-                ))}
-              </tbody>
+                ))
+              )}
+            </tbody>
             </table>
           </div>
         )}

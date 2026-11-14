@@ -136,12 +136,12 @@ export const AdminAssignments: React.FC = () => {
                     </td>
 
                     <td className="px-6 py-4 font-mono font-bold text-slate-900">
-                      {item.total_points || 100} pts
+                      {item.total_points ?? 0} pts
                     </td>
 
                     <td className="px-6 py-4">
                       <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-bold text-[10px] border border-emerald-200">
-                        {item.submissions_count || 1} turned in
+                        {item.submissions_count || 0} turned in
                       </span>
                     </td>
 

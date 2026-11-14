@@ -103,12 +103,12 @@ export const CourseBuilder: React.FC = () => {
           section_id: sectionId,
           title: `Lesson ${curLessons.length + 1}: New Lesson`,
           lesson_type: 'video',
-          duration_seconds: 480,
+          duration_seconds: 0,
           sort_order: curLessons.length + 1,
           is_preview: false,
           is_downloadable: false,
           is_published: true,
-          video_url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4'
+          video_url: ''
         };
         return {
           ...section,

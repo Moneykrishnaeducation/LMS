@@ -87,11 +87,17 @@ export const StudentMessages: React.FC = () => {
                   }`}
                 >
                   <div className="relative shrink-0">
-                    <img
-                      src={c.contact_avatar}
-                      alt={c.contact_name}
-                      className="w-10 h-10 rounded-full object-cover"
-                    />
+                    {c.contact_avatar ? (
+                      <img
+                        src={c.contact_avatar}
+                        alt={c.contact_name}
+                        className="w-10 h-10 rounded-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-10 h-10 rounded-full bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center justify-center">
+                        {(c.contact_name || 'U').charAt(0).toUpperCase()}
+                      </div>
+                    )}
                     {c.online && (
                       <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white"></span>
                     )}
@@ -118,11 +124,17 @@ export const StudentMessages: React.FC = () => {
               {/* Thread Header */}
               <div className="p-4 bg-white border-b border-slate-200 flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <img
-                    src={activeConversation.contact_avatar}
-                    alt={activeConversation.contact_name}
-                    className="w-9 h-9 rounded-full object-cover"
-                  />
+                  {activeConversation.contact_avatar ? (
+                    <img
+                      src={activeConversation.contact_avatar}
+                      alt={activeConversation.contact_name}
+                      className="w-9 h-9 rounded-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-9 h-9 rounded-full bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center justify-center">
+                      {(activeConversation.contact_name || 'U').charAt(0).toUpperCase()}
+                    </div>
+                  )}
                   <div>
                     <h3 className="font-bold text-slate-900 text-xs">{activeConversation.contact_name}</h3>
                     <p className="text-[10px] text-emerald-600 font-semibold">Active Now • {activeConversation.contact_role}</p>

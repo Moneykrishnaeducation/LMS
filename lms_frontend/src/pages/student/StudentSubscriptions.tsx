@@ -34,6 +34,14 @@ export const StudentSubscriptions: React.FC = () => {
 
       {loading ? (
         <div className="h-64 bg-slate-200 rounded-3xl animate-pulse"></div>
+      ) : subscriptions.length === 0 ? (
+        <div className="bg-white rounded-3xl p-12 text-center border border-slate-200 space-y-3">
+          <Sparkles className="w-12 h-12 text-slate-300 mx-auto" />
+          <h3 className="text-base font-bold text-slate-800">No Active Subscriptions</h3>
+          <p className="text-xs text-slate-500 max-w-sm mx-auto">
+            You do not currently have an active recurring pass. Individual course purchases remain accessible forever.
+          </p>
+        </div>
       ) : (
         subscriptions.map((sub) => (
           <div
@@ -48,33 +56,35 @@ export const StudentSubscriptions: React.FC = () => {
               <div>
                 <span className="text-xs font-bold text-indigo-600 uppercase tracking-wider">Current Membership</span>
                 <h3 className="text-2xl font-black text-slate-900 mt-1">{sub.plan_name}</h3>
-                <p className="text-xs text-slate-500 mt-0.5">Next automatic billing renewal: <strong>{sub.renewal_date}</strong></p>
+                <p className="text-xs text-slate-500 mt-0.5">Next automatic billing renewal: <strong>{sub.renewal_date || 'N/A'}</strong></p>
               </div>
 
               <div className="text-left sm:text-right">
                 <span className="text-3xl font-black text-slate-900">${sub.price}</span>
-                <span className="text-xs text-slate-400 font-medium">/{sub.billing_period}</span>
+                <span className="text-xs text-slate-400 font-medium">/{sub.billing_period || 'month'}</span>
               </div>
             </div>
 
             {/* Included Features */}
-            <div className="pt-4 border-t border-slate-100 space-y-3">
-              <h4 className="font-bold text-xs text-slate-900 uppercase tracking-wider">Included in your plan:</h4>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {sub.features.map((f, i) => (
-                  <div key={i} className="flex items-center gap-2 text-xs text-slate-700 font-medium">
-                    <Check className="w-4 h-4 text-emerald-600 shrink-0" />
-                    <span>{f}</span>
-                  </div>
-                ))}
+            {sub.features && sub.features.length > 0 && (
+              <div className="pt-4 border-t border-slate-100 space-y-3">
+                <h4 className="font-bold text-xs text-slate-900 uppercase tracking-wider">Included in your plan:</h4>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {sub.features.map((f, i) => (
+                    <div key={i} className="flex items-center gap-2 text-xs text-slate-700 font-medium">
+                      <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+                      <span>{f}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
 
             {/* Payment method used & Cancel */}
             <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-center gap-2.5 text-xs text-slate-600 font-medium">
                 <CreditCard className="w-4 h-4 text-slate-400" />
-                <span>Billed to Visa ending in {sub.card_last4}</span>
+                <span>{sub.card_last4 ? `Billed to card ending in ${sub.card_last4}` : 'Billed via Secure Gateway'}</span>
               </div>
 
               <div className="flex items-center gap-3">

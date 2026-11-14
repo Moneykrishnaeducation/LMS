@@ -25,10 +25,10 @@ export const AdminAuditLogs: React.FC = () => {
       .then((data) => {
         const mapped = data.map((l: any) => ({
           id: l.id,
-          user_email: l.user_email || l.user?.email || 'admin@lmsplatform.com',
+          user_email: l.user_email || l.user?.email || 'System / Automated',
           action: l.action || 'SECURITY_AUDIT',
           module: l.module || 'System',
-          ip_address: l.ip_address || '127.0.0.1',
+          ip_address: l.ip_address || '—',
           timestamp: l.created_at ? new Date(l.created_at).toLocaleString() : new Date().toLocaleString()
         }));
         setLogs(mapped);
@@ -76,8 +76,10 @@ export const AdminAuditLogs: React.FC = () => {
         </div>
         <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
           <span className="text-xs text-slate-500">Administrative Actors</span>
-          <p className="text-2xl font-black text-indigo-600 mt-1">4</p>
-          <span className="text-[11px] text-slate-400 mt-1 block">Verified root accounts</span>
+          <p className="text-2xl font-black text-indigo-600 mt-1">
+            {new Set(logs.map(l => l.user_email)).size}
+          </p>
+          <span className="text-[11px] text-slate-400 mt-1 block">Active recorded accounts</span>
         </div>
         <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
           <span className="text-xs text-slate-500">Anomalous Access Spikes</span>

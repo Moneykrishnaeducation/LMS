@@ -13,11 +13,11 @@ import { useAuth } from '../../context/AuthContext';
 
 export const StudentSettings: React.FC = () => {
   const { user } = useAuth();
-  const [firstName, setFirstName] = useState(user?.first_name || 'Alex');
-  const [lastName, setLastName] = useState(user?.last_name || 'Morgan');
-  const [email, setEmail] = useState(user?.email || 'student@zenler.io');
-  const [phone, setPhone] = useState('+1 (555) 234-5678');
-  const [timezone, setTimezone] = useState('America/Los_Angeles (PST)');
+  const [firstName, setFirstName] = useState(user?.first_name || '');
+  const [lastName, setLastName] = useState(user?.last_name || '');
+  const [email, setEmail] = useState(user?.email || '');
+  const [phone, setPhone] = useState(user?.phone || '');
+  const [timezone, setTimezone] = useState('UTC');
   const [notifyWebinars, setNotifyWebinars] = useState(true);
   const [notifyAssignments, setNotifyAssignments] = useState(true);
   const [notifyMarketing, setNotifyMarketing] = useState(false);

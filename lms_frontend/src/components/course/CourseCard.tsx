@@ -56,13 +56,20 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, isEnrolled, prog
   return (
     <div className="group bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col h-full">
       {/* Thumbnail */}
-      <div className="relative aspect-video w-full overflow-hidden bg-slate-100">
-        <img
-          src={thumbnail}
-          alt={course.title || 'Course'}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-          loading="lazy"
-        />
+      <div className="relative aspect-video w-full overflow-hidden bg-slate-900 flex items-center justify-center">
+        {course.thumbnail ? (
+          <img
+            src={course.thumbnail}
+            alt={course.title || 'Course'}
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            loading="lazy"
+          />
+        ) : (
+          <div className="w-full h-full bg-gradient-to-br from-indigo-950 via-slate-900 to-indigo-900 flex flex-col items-center justify-center p-4 text-center">
+            <BookOpen className="w-8 h-8 text-indigo-400 opacity-60 mb-1" />
+            <span className="text-[11px] font-bold text-slate-300 line-clamp-1">{course.title}</span>
+          </div>
+        )}
         <div className="absolute top-3 left-3 flex items-center gap-2">
           {categoryName && (
             <span className="px-2.5 py-1 text-[11px] font-semibold bg-white/95 backdrop-blur text-slate-800 rounded-full shadow-xs">

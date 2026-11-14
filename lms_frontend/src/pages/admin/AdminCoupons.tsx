@@ -36,11 +36,11 @@ export const AdminCoupons: React.FC = () => {
           id: c.id,
           code: c.code,
           discount_type: c.discount_type || 'percentage',
-          discount_value: Number(c.discount_value) || 20,
-          max_uses: c.usage_limit || c.max_uses || 500,
+          discount_value: Number(c.discount_value) || 0,
+          max_uses: c.usage_limit || c.max_uses || 100,
           times_used: c.times_used || 0,
-          valid_from: c.valid_from ? new Date(c.valid_from).toISOString().split('T')[0] : '2026-01-01',
-          valid_until: c.valid_until ? new Date(c.valid_until).toISOString().split('T')[0] : '2026-12-31',
+          valid_from: c.valid_from ? new Date(c.valid_from).toISOString().split('T')[0] : '',
+          valid_until: c.valid_until ? new Date(c.valid_until).toISOString().split('T')[0] : '',
           is_active: c.is_active !== undefined ? c.is_active : true
         }));
         setCoupons(mapped);
@@ -136,14 +136,20 @@ export const AdminCoupons: React.FC = () => {
           <span className="text-[11px] text-slate-400 mt-1 block">Times successfully claimed</span>
         </div>
         <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-xs text-slate-500">Total Discount Granted</span>
-          <p className="text-2xl font-black text-amber-600 mt-1">$14,820.00</p>
-          <span className="text-[11px] text-slate-400 mt-1 block">Marketing investment</span>
+          <span className="text-xs text-slate-500">Average Discount</span>
+          <p className="text-2xl font-black text-amber-600 mt-1">
+            {coupons.length > 0 
+              ? `${Math.round(coupons.reduce((sum, c) => sum + (c.discount_value || 0), 0) / coupons.length)}%` 
+              : '0%'}
+          </p>
+          <span className="text-[11px] text-slate-400 mt-1 block">Across active promotions</span>
         </div>
         <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-xs text-slate-500">Checkout Conversion Lift</span>
-          <p className="text-2xl font-black text-emerald-600 mt-1">+24.6%</p>
-          <span className="text-[11px] text-emerald-600 font-semibold mt-1 block">Higher cart completion</span>
+          <span className="text-xs text-slate-500">Max Redeem Pool</span>
+          <p className="text-2xl font-black text-emerald-600 mt-1">
+            {coupons.reduce((acc, c) => acc + (c.max_uses || 0), 0).toLocaleString()}
+          </p>
+          <span className="text-[11px] text-emerald-600 font-semibold mt-1 block">Allocated capacity</span>
         </div>
       </div>
 
@@ -200,13 +206,13 @@ export const AdminCoupons: React.FC = () => {
                     {coupon.discount_type === 'percentage' ? `${coupon.discount_value}% OFF` : `$${coupon.discount_value} OFF`}
                   </span>
                   <p className="text-xs text-slate-400 mt-1">
-                    Redeemed {coupon.times_used || 0} of {coupon.max_uses || 500} times ({Math.round(((coupon.times_used || 0) / (coupon.max_uses || 500)) * 100)}%)
+                    Redeemed {coupon.times_used || 0} {coupon.max_uses ? `of ${coupon.max_uses} times (${Math.round(((coupon.times_used || 0) / coupon.max_uses) * 100)}%)` : 'times'}
                   </p>
 
                   <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden mt-2">
                     <div
                       className="bg-emerald-500 h-full rounded-full"
-                      style={{ width: `${Math.min(100, ((coupon.times_used || 0) / (coupon.max_uses || 500)) * 100)}%` }}
+                      style={{ width: `${coupon.max_uses ? Math.min(100, ((coupon.times_used || 0) / coupon.max_uses) * 100) : 100}%` }}
                     />
                   </div>
                 </div>

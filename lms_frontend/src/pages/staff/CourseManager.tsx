@@ -93,22 +93,28 @@ export const CourseManager: React.FC = () => {
                 {filtered.map((course) => (
                   <tr key={course.id} className="hover:bg-slate-50/70 transition-colors">
                     <td className="px-6 py-4 flex items-center gap-3">
-                      <img
-                        src={course.thumbnail}
-                        alt={course.title}
-                        className="w-14 h-9 rounded-lg object-cover shrink-0"
-                      />
+                      {course.thumbnail ? (
+                        <img
+                          src={course.thumbnail}
+                          alt={course.title}
+                          className="w-14 h-9 rounded-lg object-cover shrink-0 border border-slate-200"
+                        />
+                      ) : (
+                        <div className="w-14 h-9 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white shrink-0">
+                          <BookOpen className="w-4 h-4 opacity-75" />
+                        </div>
+                      )}
                       <div className="max-w-xs sm:max-w-sm">
                         <p className="font-bold text-slate-900 truncate">{course.title}</p>
-                        <p className="text-[11px] text-slate-400 truncate">{course.category?.name}</p>
+                        <p className="text-[11px] text-slate-400 truncate">{course.category?.name || 'Curriculum'}</p>
                       </div>
                     </td>
                     <td className="px-6 py-4 capitalize">{course.course_level}</td>
                     <td className="px-6 py-4 font-bold text-slate-900">
-                      {course.students_count.toLocaleString()}
+                      {(course.students_count || 0).toLocaleString()}
                     </td>
                     <td className="px-6 py-4 font-bold">
-                      ${course.discount_price || course.price}
+                      ${course.discount_price ?? course.price ?? 0}
                     </td>
                     <td className="px-6 py-4">
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 uppercase">
