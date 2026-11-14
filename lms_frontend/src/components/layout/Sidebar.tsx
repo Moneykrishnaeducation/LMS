@@ -110,8 +110,8 @@ export const Sidebar: React.FC = () => {
   const links = getLinks();
 
   return (
-    <aside className="w-64 bg-white border-r border-slate-200 hidden md:flex flex-col shrink-0 min-h-[calc(100vh-4rem)]">
-      <div className="p-4 border-b border-slate-100">
+    <aside className="w-64 bg-white border-r border-slate-200 hidden md:flex flex-col shrink-0 sticky top-16 h-[calc(100vh-4rem)] z-30 select-none">
+      <div className="p-4 border-b border-slate-100 shrink-0">
         <div className="flex items-center gap-2">
           <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></div>
           <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
@@ -120,7 +120,7 @@ export const Sidebar: React.FC = () => {
         </div>
       </div>
 
-      <nav className="p-3 space-y-0.5 flex-1 overflow-y-auto max-h-[calc(100vh-10rem)]">
+      <nav className="p-3 space-y-0.5 flex-1 overflow-y-auto overscroll-contain">
         {links.map((link) => {
           const Icon = link.icon;
           return (
@@ -143,7 +143,7 @@ export const Sidebar: React.FC = () => {
       </nav>
 
       {/* Panel status badge */}
-      <div className="p-3 m-3 rounded-xl bg-slate-50 border border-slate-200/80">
+      <div className="p-3 m-3 rounded-xl bg-slate-50 border border-slate-200/80 shrink-0 mt-auto">
         <div className="flex items-center justify-between">
           <span className="text-[11px] font-bold text-slate-800">Zenler {role.toUpperCase()} API</span>
           <span className="w-2 h-2 rounded-full bg-emerald-500"></span>

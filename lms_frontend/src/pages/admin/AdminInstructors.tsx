@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   GraduationCap, 
   Search, 
@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   AlertTriangle
 } from 'lucide-react';
+import { api } from '../../services/api';
 
 interface InstructorRecord {
   id: number;
@@ -30,53 +31,53 @@ interface InstructorRecord {
 }
 
 export const AdminInstructors: React.FC = () => {
-  const [instructors, setInstructors] = useState<InstructorRecord[]>([
-    {
-      id: 2,
-      name: 'Dr. Sarah Jenkins',
-      email: 'instructor@zenler.io',
-      title: 'Principal Software Architect & Google Developer Expert',
-      avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80',
-      courses_count: 5,
-      students_count: 3240,
-      rating: 4.92,
-      revenue_share: 75,
-      total_earned: 42180.00,
-      pending_payout: 3450.00,
-      status: 'verified',
-      joined_at: '2025-10-10'
-    },
-    {
-      id: 5,
-      name: 'Marcus Vance',
-      email: 'marcus.vance@cloudcode.org',
-      title: 'Lead AI Engineer & Vector Database Researcher',
-      avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80',
-      courses_count: 3,
-      students_count: 1890,
-      rating: 4.88,
-      revenue_share: 70,
-      total_earned: 26800.00,
-      pending_payout: 1980.00,
-      status: 'verified',
-      joined_at: '2025-11-20'
-    },
-    {
-      id: 6,
-      name: 'Alexei Volkov',
-      email: 'alexei.volkov@securityhub.io',
-      title: 'Offensive Security Researcher & CISSP Certified Specialist',
-      avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&auto=format&fit=crop&q=80',
-      courses_count: 1,
-      students_count: 420,
-      rating: 4.75,
-      revenue_share: 65,
-      total_earned: 5200.00,
-      pending_payout: 850.00,
-      status: 'pending',
-      joined_at: '2026-01-05'
-    }
-  ]);
+  const [instructors, setInstructors] = useState<InstructorRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const load = async () => {
+      try {
+        const [users, courses] = await Promise.all([
+          api.getUsers(),
+          api.getCourses()
+        ]);
+        const instructorUsers = users.filter(u => u.role === 'instructor' || u.role === 'staff' || u.role === 'admin');
+        const mapped: InstructorRecord[] = instructorUsers.map(u => {
+          const userFullName = `${u.first_name || ''} ${u.last_name || ''}`.trim() || u.username;
+          const userCourses = courses.filter(c => 
+            c.instructor_id === u.id || 
+            c.instructor_name === userFullName || 
+            c.instructor_name === u.username
+          );
+          const studentsTotal = userCourses.reduce((sum, c) => sum + (c.students_count || 0), 0);
+          const ratingSum = userCourses.reduce((sum, c) => sum + (c.rating || 0), 0);
+          const avgRating = userCourses.length > 0 ? Number((ratingSum / userCourses.length).toFixed(1)) : 0;
+
+          return {
+            id: u.id,
+            name: userFullName,
+            email: u.email,
+            title: u.role === 'admin' ? 'Administrator' : 'Instructor',
+            avatar: u.profile_image || '',
+            courses_count: userCourses.length,
+            students_count: studentsTotal,
+            rating: avgRating,
+            revenue_share: 70,
+            total_earned: 0,
+            pending_payout: 0,
+            status: u.is_active ? 'verified' : 'suspended',
+            joined_at: (u.created_at || new Date().toISOString()).split('T')[0]
+          };
+        });
+        setInstructors(mapped);
+      } catch (err) {
+        console.error('Failed to load instructors:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    load();
+  }, []);
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -107,7 +108,7 @@ export const AdminInstructors: React.FC = () => {
       name: newInstructor.name,
       email: newInstructor.email,
       title: newInstructor.title || 'Platform Instructor',
-      avatar: `https://images.unsplash.com/photo-${1530000000000 + instructors.length}?w=150&auto=format&fit=crop&q=80`,
+      avatar: '',
       courses_count: 0,
       students_count: 0,
       rating: 5.0,
@@ -236,11 +237,17 @@ export const AdminInstructors: React.FC = () => {
               {filtered.map((inst) => (
                 <tr key={inst.id} className="hover:bg-slate-50/70 transition-colors">
                   <td className="px-6 py-4 flex items-center gap-3">
-                    <img
-                      src={inst.avatar}
-                      alt={inst.name}
-                      className="w-10 h-10 rounded-full object-cover shrink-0 border border-slate-200"
-                    />
+                    {inst.avatar ? (
+                      <img
+                        src={inst.avatar}
+                        alt={inst.name}
+                        className="w-10 h-10 rounded-full object-cover shrink-0 border border-slate-200"
+                      />
+                    ) : (
+                      <div className="w-10 h-10 rounded-full bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center justify-center shrink-0 border border-indigo-200">
+                        {(inst.name || 'I').charAt(0).toUpperCase()}
+                      </div>
+                    )}
                     <div>
                       <p className="font-bold text-slate-900 leading-tight">{inst.name}</p>
                       <p className="text-[11px] text-slate-500">{inst.title}</p>

@@ -9,8 +9,10 @@ import {
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { ChatConversation, ChatMessage } from '../../types';
+import { useAuth } from '../../context/AuthContext';
 
 export const StaffMessages: React.FC = () => {
+  const { user } = useAuth();
   const [conversations, setConversations] = useState<ChatConversation[]>([]);
   const [activeConversation, setActiveConversation] = useState<ChatConversation | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -19,37 +21,19 @@ export const StaffMessages: React.FC = () => {
 
   useEffect(() => {
     const load = async () => {
-      const convList = await api.getConversations();
-      // Adjust contacts to show students for staff view
-      const studentConvList: ChatConversation[] = [
-        {
-          id: 1,
-          contact_name: 'Alex Morgan',
-          contact_role: 'Student • Full-Stack Mastery',
-          contact_avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-          last_message: 'Thank you Dr. Sarah! Did the token rotation logic meet the security requirements?',
-          unread_count: 1,
-          online: true,
-          updated_at: '5 mins ago'
-        },
-        {
-          id: 2,
-          contact_name: 'Elena Rostova',
-          contact_role: 'Student • AI Engineering',
-          contact_avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80',
-          last_message: 'Could you review my Docker compose configuration when you have a moment?',
-          unread_count: 0,
-          online: false,
-          updated_at: '1 hour ago'
+      try {
+        const convList = await api.getConversations();
+        setConversations(convList);
+        if (convList.length > 0) {
+          setActiveConversation(convList[0]);
+          const msgList = await api.getChatMessages(convList[0].id);
+          setMessages(msgList);
         }
-      ];
-      setConversations(studentConvList);
-      if (studentConvList.length > 0) {
-        setActiveConversation(studentConvList[0]);
-        const msgList = await api.getChatMessages(studentConvList[0].id);
-        setMessages(msgList);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     };
     load();
   }, []);
@@ -64,11 +48,15 @@ export const StaffMessages: React.FC = () => {
     e.preventDefault();
     if (!inputMessage.trim() || !activeConversation) return;
 
+    const senderName = user?.first_name 
+      ? `${user.first_name} ${user.last_name || ''}`.trim() 
+      : (user?.username || 'Instructor');
+
     const newMsg: ChatMessage = {
       id: Date.now(),
       conversation_id: activeConversation.id,
-      sender_id: 2,
-      sender_name: 'Dr. Sarah Jenkins',
+      sender_id: user?.id || 0,
+      sender_name: senderName,
       content: inputMessage.trim(),
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       is_me: true
@@ -104,38 +92,52 @@ export const StaffMessages: React.FC = () => {
           </div>
 
           <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
-            {conversations.map((c) => {
-              const isSelected = activeConversation?.id === c.id;
-              return (
-                <div
-                  key={c.id}
-                  onClick={() => handleSelectConversation(c)}
-                  className={`p-4 cursor-pointer transition-colors flex items-start gap-3 ${
-                    isSelected ? 'bg-indigo-50/70 border-l-4 border-indigo-600' : 'hover:bg-slate-50'
-                  }`}
-                >
-                  <div className="relative shrink-0">
-                    <img
-                      src={c.contact_avatar}
-                      alt={c.contact_name}
-                      className="w-10 h-10 rounded-full object-cover"
-                    />
-                    {c.online && (
-                      <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white"></span>
-                    )}
-                  </div>
-
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between">
-                      <h4 className="font-bold text-xs text-slate-900 truncate">{c.contact_name}</h4>
-                      <span className="text-[10px] text-slate-400">{c.updated_at}</span>
+            {conversations.length === 0 ? (
+              <div className="p-8 text-center text-slate-400 text-xs">
+                <MessageSquare className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+                <p className="font-semibold text-slate-600">No student messages</p>
+                <p className="text-[11px] text-slate-400 mt-0.5">Learner messages and inquiries will appear here.</p>
+              </div>
+            ) : (
+              conversations.map((c) => {
+                const isSelected = activeConversation?.id === c.id;
+                return (
+                  <div
+                    key={c.id}
+                    onClick={() => handleSelectConversation(c)}
+                    className={`p-4 cursor-pointer transition-colors flex items-start gap-3 ${
+                      isSelected ? 'bg-indigo-50/70 border-l-4 border-indigo-600' : 'hover:bg-slate-50'
+                    }`}
+                  >
+                    <div className="relative shrink-0">
+                      {c.contact_avatar ? (
+                        <img
+                          src={c.contact_avatar}
+                          alt={c.contact_name}
+                          className="w-10 h-10 rounded-full object-cover"
+                        />
+                      ) : (
+                        <div className="w-10 h-10 rounded-full bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center justify-center">
+                          {(c.contact_name || 'U').charAt(0).toUpperCase()}
+                        </div>
+                      )}
+                      {c.online && (
+                        <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white"></span>
+                      )}
                     </div>
-                    <span className="text-[10px] font-semibold text-indigo-600">{c.contact_role}</span>
-                    <p className="text-xs text-slate-500 truncate mt-0.5">{c.last_message}</p>
+
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between">
+                        <h4 className="font-bold text-xs text-slate-900 truncate">{c.contact_name}</h4>
+                        <span className="text-[10px] text-slate-400">{c.updated_at}</span>
+                      </div>
+                      <span className="text-[10px] font-semibold text-indigo-600">{c.contact_role}</span>
+                      <p className="text-xs text-slate-500 truncate mt-0.5">{c.last_message}</p>
+                    </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })
+            )}
           </div>
         </div>
 
@@ -146,11 +148,17 @@ export const StaffMessages: React.FC = () => {
               {/* Thread Header */}
               <div className="p-4 bg-white border-b border-slate-200 flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <img
-                    src={activeConversation.contact_avatar}
-                    alt={activeConversation.contact_name}
-                    className="w-9 h-9 rounded-full object-cover"
-                  />
+                  {activeConversation.contact_avatar ? (
+                    <img
+                      src={activeConversation.contact_avatar}
+                      alt={activeConversation.contact_name}
+                      className="w-9 h-9 rounded-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-9 h-9 rounded-full bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center justify-center">
+                      {(activeConversation.contact_name || 'U').charAt(0).toUpperCase()}
+                    </div>
+                  )}
                   <div>
                     <h3 className="font-bold text-slate-900 text-xs">{activeConversation.contact_name}</h3>
                     <p className="text-[10px] text-emerald-600 font-semibold">{activeConversation.contact_role}</p>

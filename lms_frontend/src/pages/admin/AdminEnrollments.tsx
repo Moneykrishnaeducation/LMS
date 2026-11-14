@@ -174,15 +174,21 @@ export const AdminEnrollments: React.FC = () => {
                 filtered.map((enrollment) => (
                   <tr key={enrollment.id} className="hover:bg-slate-50/70 transition-colors">
                     <td className="px-6 py-4 flex items-center gap-3">
-                      <img
-                        src={enrollment.course?.thumbnail || 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&auto=format&fit=crop&q=80'}
-                        alt={enrollment.course?.title || 'Course'}
-                        className="w-12 h-8 rounded-lg object-cover shrink-0 border border-slate-200"
-                      />
+                      {enrollment.course?.thumbnail ? (
+                        <img
+                          src={enrollment.course.thumbnail}
+                          alt={enrollment.course?.title || 'Course'}
+                          className="w-12 h-8 rounded-lg object-cover shrink-0 border border-slate-200"
+                        />
+                      ) : (
+                        <div className="w-12 h-8 rounded-lg bg-indigo-950 flex items-center justify-center shrink-0 border border-slate-200 text-indigo-400">
+                          <BookOpen className="w-4 h-4" />
+                        </div>
+                      )}
                       <div>
                         <p className="font-bold text-slate-900 line-clamp-1">{enrollment.course?.title || 'Enrolled Course'}</p>
                         <p className="text-[11px] text-slate-400 font-normal">
-                          Instructor: {enrollment.course?.instructor_name || 'Dr. Sarah Jenkins'}
+                          Instructor: {enrollment.course?.instructor_name || 'Instructor'}
                         </p>
                       </div>
                     </td>

@@ -23,12 +23,12 @@ export const AdminLiveClasses: React.FC = () => {
   const [showScheduleModal, setShowScheduleModal] = useState(false);
   const [newClass, setNewClass] = useState({
     title: '',
-    course_title: 'Full-Stack React & Django REST Enterprise Mastery',
-    instructor_name: 'Dr. Sarah Jenkins',
+    course_title: '',
+    instructor_name: '',
     meeting_provider: 'builtin' as LiveClass['meeting_provider'],
-    meeting_url: 'https://meet.zenler.io/room/session-admin',
-    scheduled_start: '2026-02-28T18:00',
-    scheduled_end: '2026-02-28T19:30'
+    meeting_url: '',
+    scheduled_start: '',
+    scheduled_end: ''
   });
 
   const loadClasses = () => {
@@ -36,18 +36,18 @@ export const AdminLiveClasses: React.FC = () => {
       .then((data) => {
         const mapped = data.map((c: any) => ({
           id: c.id,
-          course_id: c.course?.id || c.course_id || 1,
-          course_title: c.course?.title || c.course_title || 'Mastering Full-Stack LMS Architecture',
-          instructor_id: c.instructor?.id || c.instructor_id || 2,
-          instructor_name: c.instructor?.email || c.instructor_name || 'Dr. Sarah Jenkins',
+          course_id: c.course?.id || c.course_id || null,
+          course_title: c.course?.title || c.course_title || 'Untitled Course',
+          instructor_id: c.instructor?.id || c.instructor_id || null,
+          instructor_name: c.instructor?.email || c.instructor_name || 'Instructor',
           title: c.title,
-          description: c.description || 'Live interactive masterclass session',
-          meeting_provider: c.meeting_provider || 'zoom',
-          meeting_url: c.meeting_url || 'https://zoom.us/j/98765432101',
+          description: c.description || '',
+          meeting_provider: c.meeting_provider || 'builtin',
+          meeting_url: c.meeting_url || '',
           scheduled_start: c.scheduled_start || new Date().toISOString(),
           scheduled_end: c.scheduled_end || new Date().toISOString(),
           status: c.status || 'scheduled',
-          participants_count: c.participants_count || (c.participants ? c.participants.length : 12)
+          participants_count: c.participants_count || (c.participants ? c.participants.length : 0)
         }));
         setClasses(mapped);
       })

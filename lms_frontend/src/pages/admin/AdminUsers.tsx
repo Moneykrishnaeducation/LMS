@@ -61,7 +61,7 @@ export const AdminUsers: React.FC = () => {
       is_verified: true,
       is_staff: newUser.role === 'staff' || newUser.role === 'admin',
       is_superuser: newUser.role === 'admin',
-      profile_image: `https://images.unsplash.com/photo-${1530000000000 + Math.floor(Math.random() * 100000)}?w=150&auto=format&fit=crop&q=80`,
+      profile_image: undefined,
       created_at: new Date().toISOString()
     };
 
@@ -194,11 +194,17 @@ export const AdminUsers: React.FC = () => {
                 {filteredUsers.map((user) => (
                   <tr key={user.id} className="hover:bg-slate-50/70 transition-colors">
                     <td className="px-6 py-4 flex items-center gap-3">
-                      <img
-                        src={user.profile_image || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'}
-                        alt={user.first_name}
-                        className="w-9 h-9 rounded-full object-cover shrink-0 border border-slate-200"
-                      />
+                      {user.profile_image ? (
+                        <img
+                          src={user.profile_image}
+                          alt={user.first_name || user.username}
+                          className="w-9 h-9 rounded-full object-cover shrink-0 border border-slate-200"
+                        />
+                      ) : (
+                        <div className="w-9 h-9 rounded-full bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center justify-center shrink-0 border border-indigo-200">
+                          {(user.first_name || user.username || 'U').charAt(0).toUpperCase()}
+                        </div>
+                      )}
                       <div>
                         <p className="font-bold text-slate-900 leading-tight">
                           {user.first_name} {user.last_name}

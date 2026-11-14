@@ -15,12 +15,12 @@ import { useAuth } from '../../context/AuthContext';
 
 export const StaffProfile: React.FC = () => {
   const { user } = useAuth();
-  const [firstName, setFirstName] = useState(user?.first_name || 'Dr. Sarah');
-  const [lastName, setLastName] = useState(user?.last_name || 'Jenkins');
-  const [headline, setHeadline] = useState('Principal Software Architect & Google Developer Expert');
-  const [bio, setBio] = useState('Principal software architect specializing in distributed Django web architectures, microservices, and React 19 web applications. Over 10 years of experience training corporate software engineering teams worldwide.');
-  const [website, setWebsite] = useState('https://sarahjenkins.dev');
-  const [github, setGithub] = useState('https://github.com/dr-sarah');
+  const [firstName, setFirstName] = useState(user?.first_name || '');
+  const [lastName, setLastName] = useState(user?.last_name || '');
+  const [headline, setHeadline] = useState((user as any)?.headline || '');
+  const [bio, setBio] = useState((user as any)?.bio || '');
+  const [website, setWebsite] = useState((user as any)?.website || '');
+  const [github, setGithub] = useState((user as any)?.github || '');
   const [savedSuccess, setSavedSuccess] = useState(false);
 
   const handleSave = (e: React.FormEvent) => {
@@ -37,21 +37,27 @@ export const StaffProfile: React.FC = () => {
         <div className="px-6 sm:px-8 pb-6 sm:pb-8 pt-0 relative">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 -mt-14 mb-4">
             <div className="flex items-end gap-4">
-              <img
-                src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80"
-                alt="Instructor"
-                className="w-24 h-24 rounded-2xl object-cover ring-4 ring-white shadow-md bg-white"
-              />
+              {user?.profile_image ? (
+                <img
+                  src={user.profile_image}
+                  alt="Instructor"
+                  className="w-24 h-24 rounded-2xl object-cover ring-4 ring-white shadow-md bg-white"
+                />
+              ) : (
+                <div className="w-24 h-24 rounded-2xl bg-indigo-600 text-white font-black text-3xl flex items-center justify-center ring-4 ring-white shadow-md">
+                  {((firstName || user?.username || 'I').charAt(0)).toUpperCase()}
+                </div>
+              )}
               <div className="mb-1">
                 <div className="flex items-center gap-2">
                   <h1 className="text-xl sm:text-2xl font-black text-slate-900">
-                    {firstName} {lastName}
+                    {firstName || user?.username} {lastName}
                   </h1>
                   <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold uppercase">
-                    Lead Instructor
+                    Instructor
                   </span>
                 </div>
-                <p className="text-xs text-indigo-600 font-semibold">{headline}</p>
+                {headline && <p className="text-xs text-indigo-600 font-semibold">{headline}</p>}
               </div>
             </div>
           </div>

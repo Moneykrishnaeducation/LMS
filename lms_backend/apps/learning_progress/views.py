@@ -33,14 +33,17 @@ class LessonProgressViewSet(viewsets.ModelViewSet):
         if not lesson:
             return Response({'error': 'Lesson not found'}, status=404)
 
+        duration = lesson.duration_seconds if (lesson.duration_seconds and lesson.duration_seconds > 0) else 1800
         progress, created = LessonProgress.objects.get_or_create(
             student=request.user,
             lesson=lesson,
-            defaults={'is_completed': True, 'completed_at': timezone.now()}
+            defaults={'is_completed': True, 'completed_at': timezone.now(), 'watched_seconds': duration}
         )
         if not created:
             progress.is_completed = not progress.is_completed
             progress.completed_at = timezone.now() if progress.is_completed else None
+            if progress.is_completed and (not progress.watched_seconds or progress.watched_seconds == 0):
+                progress.watched_seconds = duration
             progress.save()
 
         # Recalculate enrollment progress if enrollment_id provided or inferred

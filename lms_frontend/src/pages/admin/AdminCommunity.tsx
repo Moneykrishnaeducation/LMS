@@ -26,8 +26,8 @@ export const AdminCommunity: React.FC = () => {
       .then((data) => {
         const mapped = data.map((p: any) => ({
           id: p.id,
-          author_name: p.user?.email || p.author_name || 'Dr. Sarah Jenkins',
-          author_avatar: p.author_avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+          author_name: p.user?.email || p.author_name || 'Member',
+          author_avatar: p.author_avatar || '',
           author_role: p.author_role || 'Staff / Faculty',
           title: p.title,
           content: p.content,
@@ -161,11 +161,17 @@ export const AdminCommunity: React.FC = () => {
             >
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <img
-                    src={post.author_avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'}
-                    alt={post.author_name}
-                    className="w-10 h-10 rounded-full object-cover shrink-0 border border-slate-200"
-                  />
+                  {post.author_avatar ? (
+                    <img
+                      src={post.author_avatar}
+                      alt={post.author_name}
+                      className="w-10 h-10 rounded-full object-cover shrink-0 border border-slate-200"
+                    />
+                  ) : (
+                    <div className="w-10 h-10 rounded-full bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center justify-center shrink-0 border border-indigo-200">
+                      {(post.author_name || 'M').charAt(0).toUpperCase()}
+                    </div>
+                  )}
                   <div>
                     <div className="flex items-center gap-2">
                       <p className="font-bold text-slate-900">{post.author_name}</p>

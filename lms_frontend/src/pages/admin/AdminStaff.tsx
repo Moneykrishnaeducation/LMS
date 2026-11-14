@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   ShieldAlert, 
   Users, 
@@ -13,6 +13,7 @@ import {
   Activity,
   Layers
 } from 'lucide-react';
+import { api } from '../../services/api';
 
 interface StaffMember {
   id: number;
@@ -28,56 +29,35 @@ interface StaffMember {
 }
 
 export const AdminStaff: React.FC = () => {
-  const [staffList, setStaffList] = useState<StaffMember[]>([
-    {
-      id: 1,
-      name: 'Samantha Grey',
-      email: 'samantha.grey@zenler.io',
-      department: 'Student Support',
-      role_title: 'Senior Student Success Specialist',
-      avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&auto=format&fit=crop&q=80',
-      status: 'active',
-      assigned_tickets: 42,
-      shift_hours: '08:00 - 16:00 UTC',
-      joined_date: '2025-06-12'
-    },
-    {
-      id: 2,
-      name: 'Liam Sterling',
-      email: 'liam.sterling@zenler.io',
-      department: 'Curriculum QA',
-      role_title: 'Technical Curriculum Reviewer',
-      avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=150&auto=format&fit=crop&q=80',
-      status: 'active',
-      assigned_tickets: 18,
-      shift_hours: '10:00 - 18:00 UTC',
-      joined_date: '2025-08-01'
-    },
-    {
-      id: 3,
-      name: 'Priya Sharma',
-      email: 'priya.sharma@zenler.io',
-      department: 'Community Moderation',
-      role_title: 'Global Community Lead Moderator',
-      avatar: 'https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?w=150&auto=format&fit=crop&q=80',
-      status: 'on_break',
-      assigned_tickets: 9,
-      shift_hours: '14:00 - 22:00 UTC',
-      joined_date: '2025-09-15'
-    },
-    {
-      id: 4,
-      name: 'Ethan Ross',
-      email: 'ethan.ross@zenler.io',
-      department: 'Billing & Accounts',
-      role_title: 'Financial Dispute & Refund Specialist',
-      avatar: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=150&auto=format&fit=crop&q=80',
-      status: 'offline',
-      assigned_tickets: 5,
-      shift_hours: '00:00 - 08:00 UTC',
-      joined_date: '2025-11-04'
-    }
-  ]);
+  const [staffList, setStaffList] = useState<StaffMember[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const load = async () => {
+      try {
+        const users = await api.getUsers();
+        const staffUsers = users.filter(u => u.role === 'staff' || u.role === 'admin');
+        const mapped: StaffMember[] = staffUsers.map(u => ({
+          id: u.id,
+          name: `${u.first_name || ''} ${u.last_name || ''}`.trim() || u.username,
+          email: u.email,
+          department: u.role === 'admin' ? 'Platform Ops' : 'Student Support',
+          role_title: u.role === 'admin' ? 'Platform Administrator' : 'Staff Specialist',
+          avatar: u.profile_image || '',
+          status: u.is_active ? 'active' : 'offline',
+          assigned_tickets: 0,
+          shift_hours: '09:00 - 17:00 UTC',
+          joined_date: (u.created_at || new Date().toISOString()).split('T')[0]
+        }));
+        setStaffList(mapped);
+      } catch (err) {
+        console.error('Failed to load staff list:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    load();
+  }, []);
 
   const [search, setSearch] = useState('');
   const [deptFilter, setDeptFilter] = useState('all');
@@ -100,7 +80,7 @@ export const AdminStaff: React.FC = () => {
       email: newStaff.email,
       department: newStaff.department,
       role_title: newStaff.role_title || `${newStaff.department} Agent`,
-      avatar: `https://images.unsplash.com/photo-${1534528741775 + staffList.length}?w=150&auto=format&fit=crop&q=80`,
+      avatar: '',
       status: 'active',
       assigned_tickets: 0,
       shift_hours: newStaff.shift_hours,
@@ -227,11 +207,17 @@ export const AdminStaff: React.FC = () => {
               {filteredStaff.map((staff) => (
                 <tr key={staff.id} className="hover:bg-slate-50/70 transition-colors">
                   <td className="px-6 py-4 flex items-center gap-3">
-                    <img
-                      src={staff.avatar}
-                      alt={staff.name}
-                      className="w-9 h-9 rounded-full object-cover shrink-0 border border-slate-200"
-                    />
+                    {staff.avatar ? (
+                      <img
+                        src={staff.avatar}
+                        alt={staff.name}
+                        className="w-9 h-9 rounded-full object-cover shrink-0 border border-slate-200"
+                      />
+                    ) : (
+                      <div className="w-9 h-9 rounded-full bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center justify-center shrink-0 border border-indigo-200">
+                        {(staff.name || 'S').charAt(0).toUpperCase()}
+                      </div>
+                    )}
                     <div>
                       <p className="font-bold text-slate-900 leading-tight">{staff.name}</p>
                       <p className="text-[11px] text-slate-400 font-normal mt-0.5">{staff.email}</p>

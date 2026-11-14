@@ -29,29 +29,29 @@ export const CourseBuilder: React.FC = () => {
   const [title, setTitle] = useState('');
   const [subtitle, setSubtitle] = useState('');
   const [description, setDescription] = useState('');
-  const [thumbnail, setThumbnail] = useState('https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&auto=format&fit=crop&q=80');
+  const [thumbnail, setThumbnail] = useState('');
   const [level, setLevel] = useState<CourseLevel>('beginner');
-  const [price, setPrice] = useState<number>(49.99);
-  const [discountPrice, setDiscountPrice] = useState<number | undefined>(29.99);
+  const [price, setPrice] = useState<number>(0);
+  const [discountPrice, setDiscountPrice] = useState<number | undefined>(undefined);
   const [sections, setSections] = useState<CourseSection[]>([
     {
       id: Date.now(),
       course_id: 0,
-      title: 'Module 1: Introduction & Fundamentals',
+      title: 'Module 1',
       sort_order: 1,
       is_published: true,
       lessons: [
         {
           id: Date.now() + 1,
           section_id: Date.now(),
-          title: 'Course Overview & Setup',
+          title: 'Lesson 1',
           lesson_type: 'video',
-          duration_seconds: 600,
+          duration_seconds: 0,
           sort_order: 1,
           is_preview: true,
           is_downloadable: false,
           is_published: true,
-          video_url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'
+          video_url: ''
         }
       ]
     }

@@ -2,15 +2,17 @@ import React, { useState, useEffect } from 'react';
 import { Video, Calendar, Clock, Plus, Users, CheckCircle, ExternalLink } from 'lucide-react';
 import { api } from '../../services/api';
 import { LiveClass, Course } from '../../types';
+import { useAuth } from '../../context/AuthContext';
 
 export const LiveClassScheduler: React.FC = () => {
+  const { user } = useAuth();
   const [classes, setClasses] = useState<LiveClass[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
   const [title, setTitle] = useState('');
-  const [courseId, setCourseId] = useState<number>(1);
+  const [courseId, setCourseId] = useState<number>(0);
   const [provider, setProvider] = useState<'zoom' | 'google_meet' | 'teams'>('zoom');
-  const [meetingUrl, setMeetingUrl] = useState('https://zoom.us/j/987654321');
-  const [dateTime, setDateTime] = useState('2026-11-20T17:00');
+  const [meetingUrl, setMeetingUrl] = useState('');
+  const [dateTime, setDateTime] = useState('');
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
 
@@ -22,6 +24,9 @@ export const LiveClassScheduler: React.FC = () => {
       ]);
       setClasses(lcList);
       setCourses(cList);
+      if (cList.length > 0) {
+        setCourseId(cList[0].id);
+      }
       setLoading(false);
     };
     load();
@@ -34,18 +39,24 @@ export const LiveClassScheduler: React.FC = () => {
 
     const matchedCourse = courses.find(c => c.id === Number(courseId)) || courses[0];
 
+    const instructorName = user?.first_name 
+      ? `${user.first_name} ${user.last_name || ''}`.trim() 
+      : (user?.username || 'Instructor');
+
     const newClass: LiveClass = {
       id: Date.now(),
-      course_id: matchedCourse.id,
-      course_title: matchedCourse.title,
-      instructor_id: 2,
-      instructor_name: 'Dr. Sarah Jenkins',
+      course_id: matchedCourse?.id || 0,
+      course_title: matchedCourse?.title || 'Course',
+      instructor_id: user?.id || 0,
+      instructor_name: instructorName,
       title,
       description: 'Interactive live session with open QA and architecture review.',
       meeting_provider: provider,
       meeting_url: meetingUrl,
-      scheduled_start: new Date(dateTime).toISOString(),
-      scheduled_end: new Date(new Date(dateTime).getTime() + 90 * 60000).toISOString(),
+      scheduled_start: dateTime ? new Date(dateTime).toISOString() : new Date().toISOString(),
+      scheduled_end: dateTime 
+        ? new Date(new Date(dateTime).getTime() + 90 * 60000).toISOString() 
+        : new Date(Date.now() + 90 * 60000).toISOString(),
       status: 'scheduled',
       participants_count: 0,
       is_registered: true,
