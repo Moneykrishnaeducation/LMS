@@ -326,33 +326,69 @@ class Command(BaseCommand):
             # Quizzes
             quiz, _ = Quiz.objects.get_or_create(
                 course=course,
-                title=f'Assessment: {course.title[:45]}',
+                title=f'Assessment: {course.title}',
                 defaults={
                     'lesson': lesson1,
-                    'description': 'Evaluate your core architectural mastery and concepts.',
+                    'description': f'Comprehensive assessment evaluating {course.title} principles and core skills.',
                     'total_marks': 100.0,
                     'pass_percentage': 80.0,
                     'duration_minutes': 30
                 }
             )
+            # Course-specific questions map
+            course_quiz_templates = {
+                'Applied Generative AI': (
+                    'What is the primary objective of Retrieval-Augmented Generation (RAG) in LLM applications?',
+                    'To ground generative responses in verified external domain knowledge and reduce hallucinations',
+                    'To train base foundation models completely from scratch',
+                    'RAG retrieves relevant domain documents from an external vector index to augment prompt context.'
+                ),
+                'Modern Cloud Architecture': (
+                    'What is the core distinction between a Docker image and a Docker container?',
+                    'An image is an immutable build template, while a container is a running, stateful instance of that image',
+                    'A container is compiled C++ source code, while an image is hardware RAM',
+                    'A Docker image is a read-only layered blueprint, whereas a container executes isolated processes.'
+                ),
+                'Enterprise UI/UX': (
+                    'What is the primary purpose of Design Tokens in modern enterprise design systems?',
+                    'To serve as platform-agnostic single sources of truth for visual attributes like color, typography, and spacing',
+                    'To replace JavaScript frameworks with pure CSS stylesheets',
+                    'Design tokens store visual attributes as raw values that compile across web, iOS, and Android platforms.'
+                ),
+            }
+
+            matched_template = None
+            for key, val in course_quiz_templates.items():
+                if key.lower() in course.title.lower():
+                    matched_template = val
+                    break
+
+            if matched_template:
+                q_text, correct_opt, wrong_opt, expl = matched_template
+            else:
+                q_text = 'What is the primary architectural benefit of separating API endpoints into modular Django apps?'
+                correct_opt = 'High domain cohesion and loose cross-app coupling'
+                wrong_opt = 'Eliminates the requirement for database migrations entirely'
+                expl = 'Modularity decouples business domains, eases microservice migration, and promotes maintainability.'
+
             q1, _ = QuizQuestion.objects.get_or_create(
                 quiz=quiz,
-                question_text='What is the primary architectural benefit of separating API endpoints into modular Django apps?',
+                question_text=q_text,
                 defaults={
                     'question_type': 'single_choice',
-                    'marks': 50.0,
-                    'explanation': 'Modularity decouples business domains, eases microservice migration, and promotes maintainability.',
+                    'marks': 100.0,
+                    'explanation': expl,
                     'sort_order': 1
                 }
             )
             QuizOption.objects.get_or_create(
                 question=q1,
-                option_text='High domain cohesion and loose cross-app coupling',
+                option_text=correct_opt,
                 defaults={'is_correct': True, 'sort_order': 1}
             )
             QuizOption.objects.get_or_create(
                 question=q1,
-                option_text='Zero requirement for relational foreign keys',
+                option_text=wrong_opt,
                 defaults={'is_correct': False, 'sort_order': 2}
             )
 

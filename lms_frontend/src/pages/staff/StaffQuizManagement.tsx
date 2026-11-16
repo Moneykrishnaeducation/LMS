@@ -274,15 +274,15 @@ export const StaffQuizManagement: React.FC = () => {
   // Question editing helpers
   const handleAddManualQuestion = () => {
     const newQ: ParsedQuestion = {
-      question_text: 'New Question: What is...',
+      question_text: '',
       question_type: 'mcq',
-      marks: 1,
+      marks: 25,
       explanation: '',
       options: [
-        { char: 'A', option_text: 'Option A statement', is_correct: true },
-        { char: 'B', option_text: 'Option B statement', is_correct: false },
-        { char: 'C', option_text: 'Option C statement', is_correct: false },
-        { char: 'D', option_text: 'Option D statement', is_correct: false },
+        { char: 'A', option_text: '', is_correct: true },
+        { char: 'B', option_text: '', is_correct: false },
+        { char: 'C', option_text: '', is_correct: false },
+        { char: 'D', option_text: '', is_correct: false },
       ]
     };
     setParsedQuestions([...parsedQuestions, newQ]);
