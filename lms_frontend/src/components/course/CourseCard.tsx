@@ -16,7 +16,7 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, isEnrolled, prog
 
   const levelColors: Record<string, string> = {
     beginner: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    intermediate: 'bg-blue-50 text-blue-700 border-blue-200',
+    intermediate: 'bg-teal-50 text-teal-700 border-teal-200',
     advanced: 'bg-purple-50 text-purple-700 border-purple-200',
     all_levels: 'bg-slate-100 text-slate-700 border-slate-200',
   };
@@ -65,8 +65,8 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, isEnrolled, prog
             loading="lazy"
           />
         ) : (
-          <div className="w-full h-full bg-gradient-to-br from-indigo-950 via-slate-900 to-indigo-900 flex flex-col items-center justify-center p-4 text-center">
-            <BookOpen className="w-8 h-8 text-indigo-400 opacity-60 mb-1" />
+          <div className="w-full h-full bg-gradient-to-br from-emerald-950 via-slate-900 to-emerald-900 flex flex-col items-center justify-center p-4 text-center">
+            <BookOpen className="w-8 h-8 text-emerald-400 opacity-60 mb-1" />
             <span className="text-[11px] font-bold text-slate-300 line-clamp-1">{course.title}</span>
           </div>
         )}
@@ -103,7 +103,7 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, isEnrolled, prog
 
           {/* Title */}
           <Link to={`/courses/${course.id}`}>
-            <h3 className="font-bold text-slate-900 text-base leading-snug line-clamp-2 group-hover:text-indigo-600 transition-colors mb-2">
+            <h3 className="font-bold text-slate-900 text-base leading-snug line-clamp-2 group-hover:text-emerald-600 transition-colors mb-2">
               {course.title}
             </h3>
           </Link>
@@ -119,17 +119,17 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, isEnrolled, prog
           <div className="mt-2 pt-3 border-t border-slate-100">
             <div className="flex items-center justify-between text-xs mb-1.5 font-medium">
               <span className="text-slate-600">Course Progress</span>
-              <span className="text-indigo-600 font-bold">{progressNum}%</span>
+              <span className="text-emerald-600 font-bold">{progressNum}%</span>
             </div>
             <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
               <div
-                className="h-full bg-gradient-to-r from-indigo-500 to-indigo-600 rounded-full transition-all duration-500"
+                className="h-full bg-gradient-to-r from-emerald-500 to-emerald-600 rounded-full transition-all duration-500"
                 style={{ width: `${progressNum}%` }}
               ></div>
             </div>
             <Link
               to={`/learn/${course.id}/lesson/${firstLessonId}`}
-              className="mt-4 w-full flex items-center justify-center gap-2 py-2 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition-colors"
+              className="mt-4 w-full flex items-center justify-center gap-2 py-2 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition-colors"
             >
               <span>Continue Learning</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -175,7 +175,7 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, isEnrolled, prog
 
               <Link
                 to={`/courses/${course.id}`}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-indigo-600 transition-colors shadow-xs"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-emerald-600 transition-colors shadow-xs"
               >
                 <span>Details</span>
                 <ArrowRight className="w-3.5 h-3.5" />
