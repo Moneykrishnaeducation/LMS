@@ -46,7 +46,7 @@ export const StudentSettings: React.FC = () => {
         {/* Personal Details */}
         <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-2xs space-y-5">
           <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
-            <User className="w-4 h-4 text-indigo-600" />
+            <User className="w-4 h-4 text-emerald-600" />
             <h3 className="font-bold text-slate-900 text-sm">Personal Information</h3>
           </div>
 
@@ -58,7 +58,7 @@ export const StudentSettings: React.FC = () => {
                 value={firstName}
                 onChange={(e) => setFirstName(e.target.value)}
                 required
-                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none"
+                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none"
               />
             </div>
             <div className="space-y-1">
@@ -68,7 +68,7 @@ export const StudentSettings: React.FC = () => {
                 value={lastName}
                 onChange={(e) => setLastName(e.target.value)}
                 required
-                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none"
+                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none"
               />
             </div>
             <div className="space-y-1">
@@ -78,7 +78,7 @@ export const StudentSettings: React.FC = () => {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none"
+                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none"
               />
             </div>
             <div className="space-y-1">
@@ -87,7 +87,7 @@ export const StudentSettings: React.FC = () => {
                 type="text"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none"
+                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none"
               />
             </div>
             <div className="space-y-1 sm:col-span-2">
@@ -95,7 +95,7 @@ export const StudentSettings: React.FC = () => {
               <select
                 value={timezone}
                 onChange={(e) => setTimezone(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none"
+                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none"
               >
                 <option value="America/Los_Angeles (PST)">America/Los Angeles (PST)</option>
                 <option value="America/New_York (EST)">America/New York (EST)</option>
@@ -109,7 +109,7 @@ export const StudentSettings: React.FC = () => {
         {/* Notifications Preferences */}
         <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-2xs space-y-4">
           <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
-            <Bell className="w-4 h-4 text-indigo-600" />
+            <Bell className="w-4 h-4 text-emerald-600" />
             <h3 className="font-bold text-slate-900 text-sm">Notification Preferences</h3>
           </div>
 
@@ -123,7 +123,7 @@ export const StudentSettings: React.FC = () => {
                 type="checkbox"
                 checked={notifyWebinars}
                 onChange={(e) => setNotifyWebinars(e.target.checked)}
-                className="w-4 h-4 text-indigo-600 rounded"
+                className="w-4 h-4 accent-emerald-600 text-emerald-600 rounded"
               />
             </label>
 
@@ -136,7 +136,7 @@ export const StudentSettings: React.FC = () => {
                 type="checkbox"
                 checked={notifyAssignments}
                 onChange={(e) => setNotifyAssignments(e.target.checked)}
-                className="w-4 h-4 text-indigo-600 rounded"
+                className="w-4 h-4 accent-emerald-600 text-emerald-600 rounded"
               />
             </label>
 
@@ -149,7 +149,7 @@ export const StudentSettings: React.FC = () => {
                 type="checkbox"
                 checked={notifyMarketing}
                 onChange={(e) => setNotifyMarketing(e.target.checked)}
-                className="w-4 h-4 text-indigo-600 rounded"
+                className="w-4 h-4 accent-emerald-600 text-emerald-600 rounded"
               />
             </label>
           </div>
@@ -165,7 +165,7 @@ export const StudentSettings: React.FC = () => {
           )}
           <button
             type="submit"
-            className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-200 flex items-center gap-2 transition-all"
+            className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-200 flex items-center gap-2 transition-all"
           >
             <Save className="w-4 h-4" />
             <span>Save Preferences</span>

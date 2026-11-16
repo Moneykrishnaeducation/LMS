@@ -65,7 +65,7 @@ export const CertificatesView: React.FC = () => {
 
                 {/* Student Name */}
                 <div className="py-2 border-b-2 border-slate-200 max-w-md mx-auto">
-                  <span className="text-2xl sm:text-3xl font-bold text-indigo-900 font-serif">
+                  <span className="text-2xl sm:text-3xl font-bold text-emerald-900 font-serif">
                     {cert.student_name}
                   </span>
                 </div>

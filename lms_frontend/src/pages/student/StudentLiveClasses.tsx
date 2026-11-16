@@ -26,7 +26,7 @@ export const StudentLiveClasses: React.FC = () => {
   return (
     <div className="space-y-8">
       <div className="pb-6 border-b border-slate-200">
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-50 text-purple-700 text-xs font-semibold mb-2">
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold mb-2">
           <Video className="w-3.5 h-3.5" />
           <span>Interactive Webinars</span>
         </div>
@@ -59,7 +59,7 @@ export const StudentLiveClasses: React.FC = () => {
             >
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <span className="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-indigo-50 text-indigo-700 uppercase tracking-wider">
+                  <span className="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 uppercase tracking-wider">
                     {item.meeting_provider}
                   </span>
                   <span className="text-xs text-slate-400 font-medium">
@@ -94,7 +94,7 @@ export const StudentLiveClasses: React.FC = () => {
                   className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
                     item.is_registered
                       ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                      : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm'
+                      : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm'
                   }`}
                 >
                   {item.is_registered ? '✓ Registered' : 'Register for Session'}

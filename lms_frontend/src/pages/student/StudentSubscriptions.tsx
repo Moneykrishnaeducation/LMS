@@ -20,7 +20,7 @@ export const StudentSubscriptions: React.FC = () => {
     <div className="space-y-8 max-w-4xl">
       {/* Header */}
       <div className="pb-6 border-b border-slate-200">
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold mb-2">
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold mb-2">
           <Sparkles className="w-3.5 h-3.5" />
           <span>Membership & Pass</span>
         </div>
@@ -46,15 +46,15 @@ export const StudentSubscriptions: React.FC = () => {
         subscriptions.map((sub) => (
           <div
             key={sub.id}
-            className="bg-white rounded-3xl border-2 border-indigo-200 p-6 sm:p-8 shadow-xl space-y-6 relative overflow-hidden"
+            className="bg-white rounded-3xl border-2 border-emerald-200 p-6 sm:p-8 shadow-xl space-y-6 relative overflow-hidden"
           >
-            <div className="absolute top-0 right-0 bg-gradient-to-l from-indigo-600 to-violet-600 text-white px-6 py-1 rounded-bl-2xl text-[10px] font-bold uppercase tracking-wider">
+            <div className="absolute top-0 right-0 bg-gradient-to-l from-emerald-600 to-teal-700 text-white px-6 py-1 rounded-bl-2xl text-[10px] font-bold uppercase tracking-wider">
               {sub.status}
             </div>
 
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
               <div>
-                <span className="text-xs font-bold text-indigo-600 uppercase tracking-wider">Current Membership</span>
+                <span className="text-xs font-bold text-emerald-600 uppercase tracking-wider">Current Membership</span>
                 <h3 className="text-2xl font-black text-slate-900 mt-1">{sub.plan_name}</h3>
                 <p className="text-xs text-slate-500 mt-0.5">Next automatic billing renewal: <strong>{sub.renewal_date || 'N/A'}</strong></p>
               </div>
@@ -96,7 +96,7 @@ export const StudentSubscriptions: React.FC = () => {
                 </button>
                 <button
                   onClick={() => alert('Plan is up to date!')}
-                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-colors"
+                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-colors"
                 >
                   Change Plan Tier
                 </button>

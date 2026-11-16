@@ -63,7 +63,7 @@ export const QuizView: React.FC = () => {
   if (loading || !quiz) {
     return (
       <div className="max-w-3xl mx-auto py-16 text-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600 mx-auto"></div>
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-600 mx-auto"></div>
       </div>
     );
   }
@@ -83,14 +83,14 @@ export const QuizView: React.FC = () => {
           <span>Back to Dashboard</span>
         </Link>
         <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
-          <Clock className="w-4 h-4 text-indigo-600" />
+          <Clock className="w-4 h-4 text-emerald-600" />
           <span>{quiz.duration_minutes} Mins Time Limit</span>
         </div>
       </div>
 
       <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-2xs space-y-4">
         <div>
-          <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-md">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-md">
             Assessment Module
           </span>
           <h1 className="text-2xl font-black text-slate-900 mt-2">{quiz.title}</h1>
@@ -148,7 +148,7 @@ export const QuizView: React.FC = () => {
               className="bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs space-y-4"
             >
               <div className="flex items-start justify-between gap-4">
-                <span className="w-6 h-6 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold flex items-center justify-center shrink-0">
+                <span className="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-bold flex items-center justify-center shrink-0">
                   {qIdx + 1}
                 </span>
                 <p className="font-bold text-slate-900 text-sm flex-1 leading-snug">
@@ -172,7 +172,7 @@ export const QuizView: React.FC = () => {
                       optStyle = 'border-rose-400 bg-rose-50/60 text-rose-900';
                     }
                   } else if (isSelected) {
-                    optStyle = 'border-indigo-600 bg-indigo-50/50 text-indigo-900 font-semibold';
+                    optStyle = 'border-emerald-600 bg-emerald-50/50 text-emerald-950 font-semibold';
                   }
 
                   return (
@@ -183,7 +183,7 @@ export const QuizView: React.FC = () => {
                     >
                       <div className="flex items-center gap-3">
                         <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${
-                          isSelected ? 'border-indigo-600 bg-indigo-600' : 'border-slate-300'
+                          isSelected ? 'border-emerald-600 bg-emerald-600' : 'border-slate-300'
                         }`}>
                           {isSelected && <div className="w-1.5 h-1.5 rounded-full bg-white"></div>}
                         </div>
@@ -219,7 +219,7 @@ export const QuizView: React.FC = () => {
           <button
             onClick={handleSubmit}
             disabled={answeredCount === 0}
-            className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-200 disabled:opacity-50 transition-all"
+            className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-200 disabled:opacity-50 transition-all"
           >
             Submit Assessment
           </button>

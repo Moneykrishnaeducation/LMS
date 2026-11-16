@@ -51,7 +51,7 @@ export const StudentWishlist: React.FC = () => {
           </p>
           <Link
             to="/courses"
-            className="inline-block px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-200 mt-2"
+            className="inline-block px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-200 mt-2"
           >
             Explore Catalog
           </Link>
@@ -71,12 +71,12 @@ export const StudentWishlist: React.FC = () => {
                     className="w-24 h-16 rounded-xl object-cover shrink-0 border border-slate-200"
                   />
                 ) : (
-                  <div className="w-24 h-16 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white shrink-0">
+                  <div className="w-24 h-16 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 flex items-center justify-center text-white shrink-0">
                     <BookOpen className="w-6 h-6 opacity-75" />
                   </div>
                 )}
                 <div className="space-y-1 min-w-0">
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 uppercase">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 uppercase border border-emerald-200">
                     {item.course.category?.name || 'Program'}
                   </span>
                   <h3 className="font-bold text-slate-900 text-sm leading-snug line-clamp-2">
@@ -108,7 +108,7 @@ export const StudentWishlist: React.FC = () => {
                   </button>
                   <Link
                     to={`/courses/${item.course.id}`}
-                    className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 transition-colors"
+                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 transition-colors"
                   >
                     <span>Enroll Now</span>
                     <ArrowRight className="w-3.5 h-3.5" />

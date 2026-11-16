@@ -57,7 +57,7 @@ export const StudentProfile: React.FC = () => {
     <div className="space-y-8 max-w-4xl pb-12">
       {/* Profile Header Card */}
       <div className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-2xs">
-        <div className="h-32 bg-gradient-to-r from-indigo-600 via-indigo-700 to-violet-700"></div>
+        <div className="h-32 bg-gradient-to-r from-emerald-800 via-emerald-700 to-teal-800"></div>
         <div className="px-6 sm:px-8 pb-6 sm:pb-8 pt-0 relative">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 -mt-14 mb-4">
             <div className="flex items-end gap-4">
@@ -68,7 +68,7 @@ export const StudentProfile: React.FC = () => {
                   className="w-24 h-24 rounded-2xl object-cover ring-4 ring-white shadow-md bg-white"
                 />
               ) : (
-                <div className="w-24 h-24 rounded-2xl bg-indigo-100 text-indigo-700 font-black text-2xl flex items-center justify-center ring-4 ring-white shadow-md">
+                <div className="w-24 h-24 rounded-2xl bg-emerald-100 text-emerald-800 font-black text-2xl flex items-center justify-center ring-4 ring-white shadow-md">
                   {(user?.first_name?.[0] || user?.username?.[0] || 'S').toUpperCase()}
                 </div>
               )}
@@ -118,7 +118,7 @@ export const StudentProfile: React.FC = () => {
             {website && (
               <div className="flex items-center gap-1.5">
                 <Globe className="w-3.5 h-3.5 text-slate-400" />
-                <a href={website} target="_blank" rel="noreferrer" className="text-indigo-600 hover:underline">
+                <a href={website} target="_blank" rel="noreferrer" className="text-emerald-600 hover:underline">
                   {website}
                 </a>
               </div>
@@ -159,7 +159,7 @@ export const StudentProfile: React.FC = () => {
               <div className="space-y-0.5">
                 <h4 className="font-bold text-slate-900 text-xs">{cert.course_title}</h4>
                 <p className="text-[11px] text-slate-500">Issued on {cert.issue_date}</p>
-                <p className="text-[10px] font-mono text-indigo-600 font-bold">{cert.certificate_number}</p>
+                <p className="text-[10px] font-mono text-emerald-700 font-bold">{cert.certificate_number}</p>
               </div>
             </div>
           ))}

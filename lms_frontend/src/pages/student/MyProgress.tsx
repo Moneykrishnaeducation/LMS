@@ -123,15 +123,15 @@ export const MyProgress: React.FC = () => {
     <div className="w-full max-w-[1600px] mx-auto space-y-8 pb-20 font-sans">
       
       {/* 1. Modern Enterprise Hero Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-6 sm:p-8 lg:p-10 border border-slate-800 shadow-xl">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-900 text-white p-6 sm:p-8 lg:p-10 border border-slate-800 shadow-xl">
         {/* Ambient Glows */}
-        <div className="absolute -top-24 -right-24 w-96 h-96 bg-indigo-500/15 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-24 -left-24 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -top-24 -right-24 w-96 h-96 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-24 -left-24 w-80 h-80 bg-teal-500/10 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
           <div className="space-y-3 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 text-xs font-semibold backdrop-blur-md">
-              <Zap className="w-3.5 h-3.5 text-indigo-400 fill-indigo-400" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs font-semibold backdrop-blur-md">
+              <Zap className="w-3.5 h-3.5 text-emerald-400 fill-emerald-400" />
               <span>Real-Time Learning Telemetry & Milestone Tracking</span>
             </div>
             
@@ -152,13 +152,13 @@ export const MyProgress: React.FC = () => {
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-slate-200 bg-white/10 hover:bg-white/15 border border-white/10 transition-all backdrop-blur shadow-sm disabled:opacity-50 cursor-pointer active:scale-95"
               title="Synchronize real-time learning telemetry"
             >
-              <RefreshCw className={`w-3.5 h-3.5 text-indigo-300 ${refreshing ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 text-emerald-300 ${refreshing ? 'animate-spin' : ''}`} />
               <span>{refreshing ? 'Syncing...' : 'Sync Telemetry'}</span>
             </button>
 
             <Link
               to="/student/my-courses"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-500 transition-all shadow-lg shadow-indigo-600/30 active:scale-95"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 transition-all shadow-lg shadow-emerald-600/30 active:scale-95"
             >
               <BookOpen className="w-3.5 h-3.5" />
               <span>Browse My Courses</span>
@@ -178,7 +178,7 @@ export const MyProgress: React.FC = () => {
             <span>{stats.streak_days > 0 ? `${stats.streak_days}-Day Streak Active` : '0-Day Streak'}</span>
           </div>
           <div className="flex items-center gap-2.5 bg-white/5 px-3.5 py-2 rounded-xl border border-white/5">
-            <CheckCircle2 className="w-3.5 h-3.5 text-indigo-400" />
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
             <span>{stats.completed_lessons_count} Lectures Passed</span>
           </div>
           <div className="flex items-center gap-2.5 bg-white/5 px-3.5 py-2 rounded-xl border border-white/5">
@@ -229,7 +229,7 @@ export const MyProgress: React.FC = () => {
         <div className="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/90 shadow-2xs hover:shadow-md hover:border-slate-300 transition-all group relative overflow-hidden">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Study Time</span>
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-50 to-indigo-100/70 border border-indigo-200/60 text-indigo-600 flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-50 to-emerald-100/70 border border-emerald-200/60 text-emerald-600 flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
               <Clock className="w-5 h-5" />
             </div>
           </div>
@@ -279,7 +279,7 @@ export const MyProgress: React.FC = () => {
         <div className="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/90 shadow-2xs hover:shadow-md hover:border-slate-300 transition-all group relative overflow-hidden">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Graduated Courses</span>
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-purple-50 to-purple-100/70 border border-purple-200/60 text-purple-600 flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-teal-50 to-teal-100/70 border border-teal-200/60 text-teal-600 flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
               <GraduationCap className="w-5 h-5" />
             </div>
           </div>
@@ -310,7 +310,7 @@ export const MyProgress: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-100">
           <div>
             <div className="flex items-center gap-2">
-              <BarChart3 className="w-5 h-5 text-indigo-600" />
+              <BarChart3 className="w-5 h-5 text-emerald-600" />
               <h3 className="text-lg font-black text-slate-900 tracking-tight">
                 Weekly Study Telemetry
               </h3>
@@ -322,8 +322,8 @@ export const MyProgress: React.FC = () => {
 
           {/* Quick Telemetry Pills */}
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="px-3 py-1.5 rounded-xl bg-indigo-50 border border-indigo-100/80 text-indigo-800 text-xs font-bold flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5 text-indigo-600" />
+            <div className="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-100/80 text-emerald-800 text-xs font-bold flex items-center gap-1.5">
+              <Clock className="w-3.5 h-3.5 text-emerald-600" />
               <span>{stats.weekly_study_hours} hrs this week</span>
             </div>
 
@@ -365,7 +365,7 @@ export const MyProgress: React.FC = () => {
                   {isHovered && (
                     <div className="absolute -top-10 z-30 bg-slate-900 text-white text-[11px] font-semibold py-1 px-2.5 rounded-xl shadow-xl whitespace-nowrap animate-in fade-in zoom-in-95 pointer-events-none">
                       <span>{day.day} {formattedDate}: </span>
-                      <strong className="text-indigo-300 font-bold">
+                      <strong className="text-emerald-300 font-bold">
                         {hasActivity ? `${day.hours}h (${Math.round(day.hours * 60)}m)` : 'No sessions'}
                       </strong>
                     </div>
@@ -374,7 +374,7 @@ export const MyProgress: React.FC = () => {
                   {/* Value badge above bar */}
                   <div className={`text-[10px] font-bold px-1.5 py-0.5 rounded transition-all ${
                     hasActivity 
-                      ? 'text-indigo-800 bg-indigo-50 border border-indigo-100 font-black shadow-2xs' 
+                      ? 'text-emerald-800 bg-emerald-50 border border-emerald-100 font-black shadow-2xs' 
                       : 'text-slate-400 group-hover:text-slate-600'
                   }`}>
                     {hasActivity ? `${day.hours}h` : '0h'}
@@ -385,20 +385,20 @@ export const MyProgress: React.FC = () => {
                     <div
                       className={`w-full transition-all duration-500 rounded-t-xl ${
                         hasActivity
-                          ? 'bg-gradient-to-t from-indigo-600 via-indigo-500 to-indigo-400 group-hover:from-indigo-500 group-hover:to-indigo-300 shadow-sm'
+                          ? 'bg-gradient-to-t from-emerald-600 via-emerald-500 to-emerald-400 group-hover:from-emerald-500 group-hover:to-emerald-300 shadow-sm'
                           : 'bg-slate-200/80'
-                      } ${isToday ? 'ring-2 ring-indigo-400/50' : ''}`}
+                      } ${isToday ? 'ring-2 ring-emerald-400/50' : ''}`}
                       style={{ height: day.height }}
                     />
                   </div>
 
                   {/* Day Label with Today badge */}
                   <div className="text-center mt-1">
-                    <span className={`text-xs block ${isToday ? 'font-black text-indigo-700' : 'font-semibold text-slate-700'}`}>
+                    <span className={`text-xs block ${isToday ? 'font-black text-emerald-700' : 'font-semibold text-slate-700'}`}>
                       {day.day}
                     </span>
                     {isToday ? (
-                      <span className="inline-block text-[9px] font-black uppercase tracking-wider text-indigo-700 bg-indigo-100 px-1.5 py-0.2 rounded-full mt-0.5">
+                      <span className="inline-block text-[9px] font-black uppercase tracking-wider text-emerald-700 bg-emerald-100 px-1.5 py-0.2 rounded-full mt-0.5">
                         Today
                       </span>
                     ) : (
@@ -416,7 +416,7 @@ export const MyProgress: React.FC = () => {
           <div className="mt-4 pt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
             <div className="flex items-center gap-5">
               <span className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-indigo-600 shadow-2xs" />
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 shadow-2xs" />
                 <span className="font-semibold text-slate-800">Tracked Study Sessions</span>
               </span>
               <span className="flex items-center gap-2">
@@ -441,7 +441,7 @@ export const MyProgress: React.FC = () => {
         <div className="p-6 sm:p-7 border-b border-slate-100 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <Layers className="w-5 h-5 text-indigo-600" />
+              <Layers className="w-5 h-5 text-emerald-600" />
               <h3 className="text-lg font-black text-slate-900 tracking-tight">
                 Course Completion Status
               </h3>
@@ -462,7 +462,7 @@ export const MyProgress: React.FC = () => {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Filter by course or category..."
-                className="w-full pl-9 pr-8 py-2 bg-slate-50 border border-slate-200/90 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/10 transition-all"
+                className="w-full pl-9 pr-8 py-2 bg-slate-50 border border-slate-200/90 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/10 transition-all"
               />
               {searchQuery && (
                 <button
@@ -480,7 +480,7 @@ export const MyProgress: React.FC = () => {
                 onClick={() => setStatusFilter('all')}
                 className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer ${
                   statusFilter === 'all'
-                    ? 'bg-white text-indigo-700 shadow-2xs font-bold'
+                    ? 'bg-white text-emerald-700 shadow-2xs font-bold'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -490,7 +490,7 @@ export const MyProgress: React.FC = () => {
                 onClick={() => setStatusFilter('in_progress')}
                 className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer ${
                   statusFilter === 'in_progress'
-                    ? 'bg-white text-indigo-700 shadow-2xs font-bold'
+                    ? 'bg-white text-emerald-700 shadow-2xs font-bold'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -531,7 +531,7 @@ export const MyProgress: React.FC = () => {
         ) : allCourses.length === 0 ? (
           /* Empty: No active courses */
           <div className="py-16 px-6 text-center">
-            <div className="w-16 h-16 bg-indigo-50 text-indigo-600 rounded-3xl flex items-center justify-center mx-auto mb-4 border border-indigo-100 shadow-sm">
+            <div className="w-16 h-16 bg-emerald-50 text-emerald-600 rounded-3xl flex items-center justify-center mx-auto mb-4 border border-emerald-100 shadow-sm">
               <BookOpen className="w-8 h-8" />
             </div>
             <h4 className="text-lg font-black text-slate-900 tracking-tight">No active course enrollments</h4>
@@ -540,7 +540,7 @@ export const MyProgress: React.FC = () => {
             </p>
             <Link
               to="/courses"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-500 transition-all shadow-md shadow-indigo-600/30"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-500 transition-all shadow-md shadow-emerald-600/30"
             >
               <span>Explore Course Catalog</span>
               <ArrowRight className="w-4 h-4" />
@@ -561,7 +561,7 @@ export const MyProgress: React.FC = () => {
                 setStatusFilter('all');
                 setSearchQuery('');
               }}
-              className="px-4 py-2 text-xs font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 rounded-xl transition-colors cursor-pointer"
+              className="px-4 py-2 text-xs font-bold text-emerald-600 bg-emerald-50 hover:bg-emerald-100 rounded-xl transition-colors cursor-pointer"
             >
               Clear Search & Filters
             </button>
@@ -605,7 +605,7 @@ export const MyProgress: React.FC = () => {
                   return (
                     <tr 
                       key={course.enrollment_id}
-                      className="hover:bg-indigo-50/30 transition-colors group"
+                      className="hover:bg-emerald-50/30 transition-colors group"
                     >
                       {/* Column 1: Course Info */}
                       <td className="py-4 pl-6 pr-4 align-middle">
@@ -614,22 +614,22 @@ export const MyProgress: React.FC = () => {
                             <img
                               src={course.course_thumbnail}
                               alt={course.course_title}
-                              className="w-16 h-12 rounded-xl object-cover shrink-0 border border-slate-200/80 shadow-2xs group-hover:border-indigo-300 transition-colors"
+                              className="w-16 h-12 rounded-xl object-cover shrink-0 border border-slate-200/80 shadow-2xs group-hover:border-emerald-300 transition-colors"
                             />
                           ) : (
-                            <div className="w-16 h-12 rounded-xl bg-indigo-50 border border-indigo-100/80 flex items-center justify-center shrink-0 text-indigo-600">
+                            <div className="w-16 h-12 rounded-xl bg-emerald-50 border border-emerald-100/80 flex items-center justify-center shrink-0 text-emerald-600">
                               <BookOpen className="w-5 h-5" />
                             </div>
                           )}
                           <div className="min-w-0">
                             <div className="flex items-center gap-2 mb-1">
-                              <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full border border-indigo-100/80">
+                              <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-100/80">
                                 {course.category_name}
                               </span>
                             </div>
                             <Link 
                               to={`/student/course/${course.course_id}`}
-                              className="font-bold text-slate-900 text-xs hover:text-indigo-600 transition-colors line-clamp-1 block"
+                              className="font-bold text-slate-900 text-xs hover:text-emerald-600 transition-colors line-clamp-1 block"
                               title={course.course_title}
                             >
                               {course.course_title}
@@ -646,7 +646,7 @@ export const MyProgress: React.FC = () => {
                       <td className="py-4 px-4 text-center align-middle whitespace-nowrap">
                         <div className="inline-flex flex-col items-center">
                           <div className="text-xs font-bold text-slate-800">
-                            <span className={course.completed_lessons > 0 ? 'text-indigo-700 font-black' : 'text-slate-600'}>
+                            <span className={course.completed_lessons > 0 ? 'text-emerald-700 font-black' : 'text-slate-600'}>
                               {course.completed_lessons}
                             </span>
                             <span className="text-slate-400 font-normal"> / {course.total_lessons}</span>
@@ -660,7 +660,7 @@ export const MyProgress: React.FC = () => {
                         <div className="w-48 sm:w-56 space-y-1.5">
                           <div className="flex items-center justify-between text-xs font-bold">
                             <span className="text-slate-500 font-medium">Progress</span>
-                            <span className={isCompleted ? 'text-emerald-700 font-black' : 'text-indigo-600 font-black'}>
+                            <span className={isCompleted ? 'text-emerald-700 font-black' : 'text-teal-600 font-black'}>
                               {course.progress_percentage}%
                             </span>
                           </div>
@@ -669,7 +669,7 @@ export const MyProgress: React.FC = () => {
                               className={`h-full rounded-full transition-all duration-500 ${
                                 isCompleted 
                                   ? 'bg-gradient-to-r from-emerald-500 to-emerald-600' 
-                                  : 'bg-gradient-to-r from-indigo-500 via-indigo-600 to-indigo-700'
+                                  : 'bg-gradient-to-r from-teal-500 via-emerald-600 to-teal-700'
                               }`}
                               style={{ width: `${Math.min(100, Math.max(0, course.progress_percentage))}%` }}
                             />
@@ -685,8 +685,8 @@ export const MyProgress: React.FC = () => {
                             <span>Completed</span>
                           </span>
                         ) : course.progress_percentage > 0 ? (
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 shadow-2xs">
-                            <Clock className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-2xs">
+                            <Clock className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                             <span>In Progress</span>
                           </span>
                         ) : (
@@ -723,7 +723,7 @@ export const MyProgress: React.FC = () => {
                         <div className="inline-flex items-center gap-2 justify-end">
                           <Link
                             to={continueUrl}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition-all shadow-sm shadow-indigo-600/20 active:scale-95 cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-all shadow-sm shadow-emerald-600/20 active:scale-95 cursor-pointer"
                           >
                             <Play className="w-3 h-3 fill-white" />
                             <span>{isCompleted ? 'Review' : 'Continue'}</span>
@@ -757,8 +757,8 @@ export const MyProgress: React.FC = () => {
                 <span>Green indicates completed & certified</span>
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-indigo-500" />
-                <span>Indigo indicates active coursework</span>
+                <span className="w-2 h-2 rounded-full bg-teal-500" />
+                <span>Teal indicates active coursework</span>
               </span>
             </div>
           </div>

@@ -90,7 +90,7 @@ export const StudentPayments: React.FC = () => {
               ) : (
                 payments.map((p) => (
                 <tr key={p.id} className="hover:bg-slate-50/70 transition-colors">
-                  <td className="px-6 py-4 font-mono font-bold text-indigo-600">
+                  <td className="px-6 py-4 font-mono font-bold text-emerald-600">
                     {p.invoice_number}
                   </td>
                   <td className="px-6 py-4 font-bold text-slate-900 max-w-xs truncate">

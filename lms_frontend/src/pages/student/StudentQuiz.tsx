@@ -85,13 +85,13 @@ export const StudentQuiz: React.FC = () => {
             ← Back to Quiz Directory
           </button>
           <div className="flex items-center gap-1.5 text-xs text-slate-500 font-semibold">
-            <Clock className="w-4 h-4 text-indigo-600" />
+            <Clock className="w-4 h-4 text-emerald-600" />
             <span>{selectedQuiz.duration_minutes} Minutes Allowed</span>
           </div>
         </div>
 
         <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-2xs space-y-3">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-md">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-md">
             {selectedQuiz.course_title}
           </span>
           <h1 className="text-2xl font-black text-slate-900">{selectedQuiz.title}</h1>
@@ -130,7 +130,7 @@ export const StudentQuiz: React.FC = () => {
             return (
               <div key={question.id} className="bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs space-y-4">
                 <div className="flex items-start justify-between gap-4">
-                  <span className="w-6 h-6 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold flex items-center justify-center shrink-0">
+                  <span className="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-bold flex items-center justify-center shrink-0">
                     {qIdx + 1}
                   </span>
                   <p className="font-bold text-slate-900 text-sm flex-1 leading-snug">
@@ -149,7 +149,7 @@ export const StudentQuiz: React.FC = () => {
                       if (opt.is_correct) optStyle = 'border-emerald-500 bg-emerald-50 text-emerald-900 font-semibold';
                       else if (isSelected) optStyle = 'border-rose-400 bg-rose-50 text-rose-900';
                     } else if (isSelected) {
-                      optStyle = 'border-indigo-600 bg-indigo-50 text-indigo-900 font-semibold';
+                      optStyle = 'border-emerald-600 bg-emerald-50 text-emerald-950 font-semibold';
                     }
 
                     return (
@@ -159,7 +159,7 @@ export const StudentQuiz: React.FC = () => {
                         className={`p-3.5 rounded-xl border text-xs cursor-pointer transition-all flex items-center justify-between ${optStyle}`}
                       >
                         <div className="flex items-center gap-3">
-                          <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${isSelected ? 'border-indigo-600 bg-indigo-600' : 'border-slate-300'}`}>
+                          <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${isSelected ? 'border-emerald-600 bg-emerald-600' : 'border-slate-300'}`}>
                             {isSelected && <div className="w-1.5 h-1.5 rounded-full bg-white"></div>}
                           </div>
                           <span>{opt.option_text}</span>
@@ -189,7 +189,7 @@ export const StudentQuiz: React.FC = () => {
             <button
               onClick={handleSubmit}
               disabled={answeredCount === 0}
-              className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-200 disabled:opacity-50 transition-all"
+              className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-200 disabled:opacity-50 transition-all"
             >
               Submit Quiz Answers
             </button>
@@ -231,7 +231,7 @@ export const StudentQuiz: React.FC = () => {
               className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-2xs hover:shadow-md transition-all flex flex-col justify-between space-y-6"
             >
               <div className="space-y-3">
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 uppercase">
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 uppercase">
                   {quiz.course_title}
                 </span>
                 <h3 className="text-xl font-bold text-slate-900 leading-snug">{quiz.title}</h3>
@@ -249,7 +249,7 @@ export const StudentQuiz: React.FC = () => {
 
               <button
                 onClick={() => handleStartQuiz(quiz)}
-                className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-200 flex items-center justify-center gap-2 transition-all cursor-pointer"
+                className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-200 flex items-center justify-center gap-2 transition-all cursor-pointer"
               >
                 <span>Take Assessment</span>
                 <ArrowRight className="w-4 h-4" />
