@@ -56,17 +56,24 @@ export const StudentQuiz: React.FC = () => {
       const chosenId = selectedAnswers[q.id];
       const correctOption = (q.options || []).find(o => o.is_correct);
       if (chosenId && correctOption && chosenId === correctOption.id) {
-        earned += q.marks;
+        earned += Number(q.marks) || 0;
       }
     });
 
-    const percent = Math.round((earned / (selectedQuiz.total_marks || 100)) * 100);
+    const totalPossible = questions.reduce((sum, q) => sum + (Number(q.marks) || 0), 0) || Number(selectedQuiz.total_marks) || 100;
+    const percent = totalPossible > 0 ? Math.round((earned / totalPossible) * 100) : 0;
+    const isPassed = percent >= (Number(selectedQuiz.pass_percentage) || 50);
+
     setScore(earned);
-    setPassed(percent >= (selectedQuiz.pass_percentage || 50));
+    setPassed(isPassed);
     setSubmitted(true);
 
     try {
-      await api.submitQuiz(selectedQuiz.id, selectedAnswers);
+      const res = await api.submitQuiz(selectedQuiz.id, selectedAnswers);
+      if (res && res.success) {
+        setScore(Number(res.score));
+        setPassed(Boolean(res.passed));
+      }
     } catch {
       // Local scoring fallback active
     }
@@ -79,7 +86,8 @@ export const StudentQuiz: React.FC = () => {
   // If a quiz is selected for taking
   if (selectedQuiz) {
     const answeredCount = Object.keys(selectedAnswers).length;
-    const percentage = Math.round((score / selectedQuiz.total_marks) * 100);
+    const totalPossibleMarks = (selectedQuiz.questions || []).reduce((sum, q) => sum + (Number(q.marks) || 0), 0) || Number(selectedQuiz.total_marks) || 100;
+    const percentage = totalPossibleMarks > 0 ? Math.round((score / totalPossibleMarks) * 100) : 0;
 
     return (
       <div className="max-w-3xl mx-auto space-y-6">
@@ -114,7 +122,7 @@ export const StudentQuiz: React.FC = () => {
                 {passed ? <CheckCircle2 className="w-8 h-8 text-emerald-600" /> : <XCircle className="w-8 h-8 text-rose-600" />}
                 <div>
                   <h3 className="text-lg font-bold">{passed ? 'Passed Assessment!' : 'Assessment Not Passed'}</h3>
-                  <p className="text-xs opacity-80">You scored {score} of {selectedQuiz.total_marks} ({percentage}%)</p>
+                  <p className="text-xs opacity-80">You scored {score} of {totalPossibleMarks} ({percentage}%)</p>
                 </div>
               </div>
               <button

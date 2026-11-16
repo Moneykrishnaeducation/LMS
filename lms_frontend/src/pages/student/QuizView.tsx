@@ -44,17 +44,24 @@ export const QuizView: React.FC = () => {
       const chosenId = selectedAnswers[q.id];
       const correctOption = (q.options || []).find(o => o.is_correct);
       if (chosenId && correctOption && chosenId === correctOption.id) {
-        earned += q.marks;
+        earned += Number(q.marks) || 0;
       }
     });
 
-    const percent = Math.round((earned / (quiz.total_marks || 100)) * 100);
+    const totalPossible = questions.reduce((sum, q) => sum + (Number(q.marks) || 0), 0) || Number(quiz.total_marks) || 100;
+    const percent = totalPossible > 0 ? Math.round((earned / totalPossible) * 100) : 0;
+    const isPassed = percent >= (Number(quiz.pass_percentage) || 50);
+
     setScore(earned);
-    setPassed(percent >= (quiz.pass_percentage || 50));
+    setPassed(isPassed);
     setSubmitted(true);
 
     try {
-      await api.submitQuiz(quiz.id, selectedAnswers);
+      const res = await api.submitQuiz(quiz.id, selectedAnswers);
+      if (res && res.success) {
+        setScore(Number(res.score));
+        setPassed(Boolean(res.passed));
+      }
     } catch {
       // Local scoring fallback active
     }
@@ -75,7 +82,8 @@ export const QuizView: React.FC = () => {
   }
 
   const answeredCount = Object.keys(selectedAnswers).length;
-  const percentage = Math.round((score / quiz.total_marks) * 100);
+  const totalPossibleMarks = (quiz.questions || []).reduce((sum, q) => sum + (Number(q.marks) || 0), 0) || Number(quiz.total_marks) || 100;
+  const percentage = totalPossibleMarks > 0 ? Math.round((score / totalPossibleMarks) * 100) : 0;
 
   return (
     <div className="max-w-3xl mx-auto py-8 px-4 space-y-6">
@@ -127,7 +135,7 @@ export const QuizView: React.FC = () => {
                   {passed ? 'Congratulations! You Passed!' : 'Assessment Not Passed'}
                 </h3>
                 <p className="text-xs opacity-80">
-                  You scored {score} of {quiz.total_marks} points ({percentage}%)
+                  You scored {score} of {totalPossibleMarks} points ({percentage}%)
                 </p>
               </div>
             </div>

@@ -30,9 +30,15 @@ class QuizSerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         data = super().to_representation(instance)
         try:
+            questions = instance.questions.all()
+            q_sum = sum(float(q.marks) for q in questions)
+            if q_sum > 0:
+                data['total_marks'] = round(q_sum, 2)
+            else:
+                data['total_marks'] = float(data.get('total_marks') or 100.0)
+        except Exception:
             data['total_marks'] = float(data.get('total_marks') or 100.0)
-        except (ValueError, TypeError):
-            data['total_marks'] = 100.0
+
         try:
             data['pass_percentage'] = float(data.get('pass_percentage') or 50.0)
         except (ValueError, TypeError):

@@ -215,9 +215,8 @@ class QuizViewSet(viewsets.ModelViewSet):
         questions = quiz.questions.prefetch_related('options').all()
 
         total_earned = 0.0
-        total_possible = float(quiz.total_marks or 0.0)
-        if total_possible <= 0:
-            total_possible = sum(float(q.marks) for q in questions) or 100.0
+        q_sum = sum(float(q.marks) for q in questions)
+        total_possible = q_sum if q_sum > 0 else float(quiz.total_marks or 100.0)
 
         attempt_number = 1
         if user:
