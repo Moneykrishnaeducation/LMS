@@ -325,6 +325,9 @@ export const StudentLearningPlayer: React.FC = () => {
       const courseDoneCount = allLessons.filter(l => nextCompleted.has(l.id)).length;
       if (courseDoneCount >= allLessons.length) {
         setShowCompletionModal(true);
+        if (course?.id) {
+          api.claimCertificate(course.id).catch(() => {});
+        }
       }
     }
   };
@@ -366,6 +369,9 @@ export const StudentLearningPlayer: React.FC = () => {
       const courseDoneCount = allLessons.filter(l => nextCompleted.has(l.id)).length;
       if (courseDoneCount >= allLessons.length) {
         setShowCompletionModal(true);
+        if (course?.id) {
+          api.claimCertificate(course.id).catch(() => {});
+        }
       }
     }
   };

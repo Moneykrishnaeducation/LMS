@@ -70,6 +70,13 @@ class LessonProgressViewSet(viewsets.ModelViewSet):
                         enrollment.completed_at = timezone.now()
                 enrollment.save()
 
+                if new_progress >= 100 or enrollment.status == 'completed':
+                    try:
+                        from apps.certificates.services import generate_certificate_for_enrollment
+                        generate_certificate_for_enrollment(enrollment)
+                    except Exception:
+                        pass
+
         return Response({
             'completed': progress.is_completed,
             'newProgress': new_progress

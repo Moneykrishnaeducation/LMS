@@ -56,6 +56,15 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         serializer.save(student=self.request.user)
 
+    def perform_update(self, serializer):
+        instance = serializer.save()
+        if instance.status == 'completed' or float(instance.progress_percentage or 0) >= 100:
+            try:
+                from apps.certificates.services import generate_certificate_for_enrollment
+                generate_certificate_for_enrollment(instance)
+            except Exception:
+                pass
+
     @action(detail=False, methods=['get'], url_path='tab-summary', permission_classes=[permissions.AllowAny])
     def tab_summary(self, request):
         """

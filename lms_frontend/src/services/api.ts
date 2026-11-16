@@ -713,6 +713,24 @@ export const api = {
     }
   },
 
+  async claimCertificate(courseId: number): Promise<Certificate | null> {
+    try {
+      const res = await apiClient.post('/certificates/certificates/claim/', { course_id: courseId });
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
+  async verifyCertificate(code: string): Promise<Certificate | null> {
+    try {
+      const res = await apiClient.get(`/certificates/certificates/verify/${encodeURIComponent(code)}/`);
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
   // Assignments & Grading
   async getAssignments(): Promise<Assignment[]> {
     try {

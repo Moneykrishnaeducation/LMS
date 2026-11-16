@@ -187,7 +187,12 @@ class StudentDashboardView(APIView):
         ).select_related('course', 'instructor').order_by('scheduled_start')
         live_classes_data = LiveClassSerializer(live_classes_qs, many=True, context={'request': request}).data
 
-        # 3. Certificates
+        # 3. Certificates (Auto-issue if eligible completed enrollments exist)
+        try:
+            from apps.certificates.services import auto_issue_eligible_certificates
+            auto_issue_eligible_certificates(student=user)
+        except Exception:
+            pass
         certificates_qs = Certificate.objects.filter(student=user).select_related('course', 'student', 'course__instructor').order_by('-issued_at')
         certificates_data = CertificateSerializer(certificates_qs, many=True).data
 
@@ -277,6 +282,13 @@ class StudentProgressView(APIView):
                 'weekly_activity': empty_week,
                 'course_progress': []
             })
+
+        # Auto-issue certificates for completed enrollments
+        try:
+            from apps.certificates.services import auto_issue_eligible_certificates
+            auto_issue_eligible_certificates(student=user)
+        except Exception:
+            pass
 
         enrollments = Enrollment.objects.filter(student=user).select_related(
             'course', 'course__category', 'course__instructor'
