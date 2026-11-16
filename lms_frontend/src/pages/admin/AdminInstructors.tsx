@@ -125,9 +125,10 @@ export const AdminInstructors: React.FC = () => {
   };
 
   const filtered = instructors.filter(inst => {
-    const matchesSearch = inst.name.toLowerCase().includes(search.toLowerCase()) || 
-                          inst.email.toLowerCase().includes(search.toLowerCase()) ||
-                          inst.title.toLowerCase().includes(search.toLowerCase());
+    const q = (search || '').toLowerCase();
+    const matchesSearch = (inst.name || '').toLowerCase().includes(q) || 
+                          (inst.email || '').toLowerCase().includes(q) ||
+                          (inst.title || '').toLowerCase().includes(q);
     const matchesStatus = statusFilter === 'all' || inst.status === statusFilter;
     return matchesSearch && matchesStatus;
   });

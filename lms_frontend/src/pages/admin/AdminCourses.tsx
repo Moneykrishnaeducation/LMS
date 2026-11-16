@@ -43,9 +43,10 @@ export const AdminCourses: React.FC = () => {
   };
 
   const filtered = courses.filter(c => {
-    const matchesSearch = c.title.toLowerCase().includes(search.toLowerCase()) || 
-                          c.instructor_name.toLowerCase().includes(search.toLowerCase()) ||
-                          (c.category?.name.toLowerCase().includes(search.toLowerCase()) ?? false);
+    const q = (search || '').toLowerCase();
+    const matchesSearch = (c.title || '').toLowerCase().includes(q) || 
+                          (c.instructor_name || '').toLowerCase().includes(q) ||
+                          ((c.category?.name || '').toLowerCase().includes(q));
     const matchesApproval = approvalFilter === 'all' || c.approval_status === approvalFilter;
     const matchesStatus = statusFilter === 'all' || c.status === statusFilter;
     return matchesSearch && matchesApproval && matchesStatus;

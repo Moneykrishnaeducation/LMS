@@ -31,7 +31,7 @@ export const StaffMyCourses: React.FC = () => {
   };
 
   const filtered = courses.filter(c => 
-    c.title.toLowerCase().includes(search.toLowerCase())
+    (c.title || '').toLowerCase().includes((search || '').toLowerCase())
   );
 
   return (

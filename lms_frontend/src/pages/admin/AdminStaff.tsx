@@ -99,9 +99,10 @@ export const AdminStaff: React.FC = () => {
   };
 
   const filteredStaff = staffList.filter(s => {
-    const matchesSearch = s.name.toLowerCase().includes(search.toLowerCase()) || 
-                          s.email.toLowerCase().includes(search.toLowerCase()) ||
-                          s.role_title.toLowerCase().includes(search.toLowerCase());
+    const q = (search || '').toLowerCase();
+    const matchesSearch = (s.name || '').toLowerCase().includes(q) || 
+                          (s.email || '').toLowerCase().includes(q) ||
+                          (s.role_title || '').toLowerCase().includes(q);
     const matchesDept = deptFilter === 'all' || s.department === deptFilter;
     return matchesSearch && matchesDept;
   });

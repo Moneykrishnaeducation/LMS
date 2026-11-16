@@ -19,7 +19,8 @@ export const StaffAttendance: React.FC = () => {
   }, []);
 
   const filtered = records.filter(r => {
-    const matchSearch = r.student_name.toLowerCase().includes(search.toLowerCase()) || r.student_email.toLowerCase().includes(search.toLowerCase());
+    const q = (search || '').toLowerCase();
+    const matchSearch = (r.student_name || '').toLowerCase().includes(q) || (r.student_email || '').toLowerCase().includes(q);
     const matchStatus = statusFilter === 'all' || r.status === statusFilter;
     return matchSearch && matchStatus;
   });

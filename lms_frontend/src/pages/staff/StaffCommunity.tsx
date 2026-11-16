@@ -40,10 +40,11 @@ export const StaffCommunity: React.FC = () => {
     alert('Instructor official answer published!');
   };
 
-  const filtered = posts.filter(p => 
-    p.title.toLowerCase().includes(search.toLowerCase()) || 
-    p.content.toLowerCase().includes(search.toLowerCase())
-  );
+  const filtered = posts.filter(p => {
+    const q = (search || '').toLowerCase();
+    return (p.title || '').toLowerCase().includes(q) || 
+           (p.content || '').toLowerCase().includes(q);
+  });
 
   return (
     <div className="space-y-8">

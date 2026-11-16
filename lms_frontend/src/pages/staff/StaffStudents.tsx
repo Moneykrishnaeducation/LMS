@@ -18,10 +18,12 @@ export const StaffStudents: React.FC = () => {
     load();
   }, []);
 
-  const filtered = students.filter(s => 
-    s.name.toLowerCase().includes(search.toLowerCase()) || 
-    s.email.toLowerCase().includes(search.toLowerCase())
-  );
+  const filtered = students.filter(s => {
+    const name = (s.name || '').toLowerCase();
+    const email = (s.email || '').toLowerCase();
+    const query = (search || '').toLowerCase();
+    return name.includes(query) || email.includes(query);
+  });
 
   return (
     <div className="space-y-6">
@@ -81,7 +83,7 @@ export const StaffStudents: React.FC = () => {
                       {student.avatar ? (
                         <img
                           src={student.avatar}
-                          alt={student.name}
+                          alt={student.name || 'Student'}
                           className="w-9 h-9 rounded-full object-cover ring-1 ring-slate-200"
                         />
                       ) : (
@@ -90,34 +92,38 @@ export const StaffStudents: React.FC = () => {
                         </div>
                       )}
                       <div>
-                        <p className="font-bold text-slate-900">{student.name}</p>
-                        <p className="text-[11px] text-slate-400">{student.email}</p>
+                        <p className="font-bold text-slate-900">{student.name || 'Student'}</p>
+                        <p className="text-[11px] text-slate-400">{student.email || '—'}</p>
                       </div>
                     </td>
                     <td className="px-6 py-4 max-w-xs">
                       <div className="space-y-0.5">
-                        {student.enrolled_courses.map((c, i) => (
-                          <p key={i} className="text-[11px] text-slate-700 truncate">• {c}</p>
-                        ))}
+                        {(student.enrolled_courses || []).length > 0 ? (
+                          (student.enrolled_courses || []).map((c, i) => (
+                            <p key={i} className="text-[11px] text-slate-700 truncate">• {c}</p>
+                          ))
+                        ) : (
+                          <p className="text-[11px] text-slate-400 italic">No courses enrolled</p>
+                        )}
                       </div>
                     </td>
                     <td className="px-6 py-4">
                       <div className="space-y-1 w-28">
-                        <span className="font-bold text-indigo-600 text-[11px]">{student.progress_average}%</span>
+                        <span className="font-bold text-indigo-600 text-[11px]">{student.progress_average ?? 0}%</span>
                         <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
                           <div
                             className="h-full bg-gradient-to-r from-emerald-500 to-indigo-600 rounded-full"
-                            style={{ width: `${student.progress_average}%` }}
+                            style={{ width: `${student.progress_average ?? 0}%` }}
                           ></div>
                         </div>
                       </div>
                     </td>
                     <td className="px-6 py-4 text-slate-500 text-[11px]">
-                      {student.last_active}
+                      {student.last_active || 'Active'}
                     </td>
                     <td className="px-6 py-4">
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 uppercase">
-                        {student.status}
+                        {student.status || 'active'}
                       </span>
                     </td>
                     <td className="px-6 py-4 text-right">

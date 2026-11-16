@@ -89,8 +89,8 @@ export const MyProgress: React.FC = () => {
 
       if (searchQuery.trim()) {
         const query = searchQuery.toLowerCase();
-        const matchesTitle = course.course_title?.toLowerCase().includes(query);
-        const matchesCategory = course.category_name?.toLowerCase().includes(query);
+        const matchesTitle = (course.course_title || '').toLowerCase().includes(query);
+        const matchesCategory = (course.category_name || '').toLowerCase().includes(query);
         return matchesTitle || matchesCategory;
       }
 

@@ -1041,7 +1041,17 @@ export const api = {
   async getStaffStudents(): Promise<StaffStudent[]> {
     try {
       const res = await apiClient.get('/students/student-profiles/');
-      return safeArray<StaffStudent>(res.data);
+      const list = safeArray<any>(res.data);
+      return list.map(s => ({
+        id: s.id,
+        name: s.name || s.user_name || 'Student',
+        email: s.email || s.user_email || '',
+        avatar: s.avatar || s.profile_image,
+        enrolled_courses: Array.isArray(s.enrolled_courses) ? s.enrolled_courses : [],
+        progress_average: typeof s.progress_average === 'number' ? s.progress_average : 0,
+        last_active: s.last_active || 'Active',
+        status: s.status || 'active',
+      }));
     } catch {
       return [];
     }

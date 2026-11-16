@@ -475,16 +475,16 @@ export const StudentLearningPlayer: React.FC = () => {
 
   // Check media formats (Video, PDF, PPT)
   const isPdf = currentLesson?.lesson_type === 'pdf' || 
-    Boolean(currentLesson?.attachment_url?.toLowerCase().endsWith('.pdf')) ||
-    Boolean(currentLesson?.video_url?.toLowerCase().endsWith('.pdf'));
+    Boolean((currentLesson?.attachment_url || '').toLowerCase().endsWith('.pdf')) ||
+    Boolean((currentLesson?.video_url || '').toLowerCase().endsWith('.pdf'));
 
   const isPpt = currentLesson?.lesson_type === 'ppt' ||
-    Boolean(currentLesson?.attachment_url?.toLowerCase().match(/\.(ppt|pptx|pps|odp)$/)) ||
-    Boolean(currentLesson?.video_url?.toLowerCase().match(/\.(ppt|pptx|pps|odp)$/));
+    Boolean((currentLesson?.attachment_url || '').toLowerCase().match(/\.(ppt|pptx|pps|odp)$/)) ||
+    Boolean((currentLesson?.video_url || '').toLowerCase().match(/\.(ppt|pptx|pps|odp)$/));
 
-  const pdfUrl = currentLesson?.attachment_url?.toLowerCase().endsWith('.pdf')
-    ? currentLesson.attachment_url
-    : (currentLesson?.video_url?.toLowerCase().endsWith('.pdf') ? currentLesson.video_url : currentLesson?.attachment_url);
+  const pdfUrl = (currentLesson?.attachment_url || '').toLowerCase().endsWith('.pdf')
+    ? currentLesson?.attachment_url
+    : ((currentLesson?.video_url || '').toLowerCase().endsWith('.pdf') ? currentLesson?.video_url : currentLesson?.attachment_url);
 
   const pptUrl = currentLesson?.attachment_url || currentLesson?.video_url || '';
 
@@ -1028,8 +1028,8 @@ export const StudentLearningPlayer: React.FC = () => {
                           const isActive = currentLesson?.id === lesson.id;
                           const isDone = completedLessons.has(lesson.id);
                           const isUnlocked = isLessonUnlocked(lesson.id);
-                          const isLesPdf = lesson.lesson_type === 'pdf' || lesson.attachment_url?.toLowerCase().endsWith('.pdf');
-                          const isLesPpt = lesson.lesson_type === 'ppt' || lesson.attachment_url?.toLowerCase().match(/\.(ppt|pptx)$/);
+                          const isLesPdf = lesson.lesson_type === 'pdf' || (lesson.attachment_url || '').toLowerCase().endsWith('.pdf');
+                          const isLesPpt = lesson.lesson_type === 'ppt' || Boolean((lesson.attachment_url || '').toLowerCase().match(/\.(ppt|pptx)$/));
 
                           return (
                             <button

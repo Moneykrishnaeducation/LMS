@@ -53,8 +53,9 @@ export const StudentCommunity: React.FC = () => {
   const categories = ['All', 'Architecture & Security', 'Frontend Engineering', 'Generative AI', 'Career & Projects'];
 
   const filtered = posts.filter(p => {
+    const q = (search || '').toLowerCase();
     const matchCat = categoryFilter === 'All' || p.category === categoryFilter;
-    const matchSearch = p.title.toLowerCase().includes(search.toLowerCase()) || p.content.toLowerCase().includes(search.toLowerCase());
+    const matchSearch = (p.title || '').toLowerCase().includes(q) || (p.content || '').toLowerCase().includes(q);
     return matchCat && matchSearch;
   });
 

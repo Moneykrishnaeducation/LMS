@@ -24,11 +24,12 @@ export const UserManagement: React.FC = () => {
   };
 
   const filteredUsers = users.filter((u) => {
+    const q = (search || '').toLowerCase();
     const matchesSearch = 
-      u.email.toLowerCase().includes(search.toLowerCase()) ||
-      u.first_name.toLowerCase().includes(search.toLowerCase()) ||
-      u.last_name.toLowerCase().includes(search.toLowerCase()) ||
-      u.username.toLowerCase().includes(search.toLowerCase());
+      (u.email || '').toLowerCase().includes(q) ||
+      (u.first_name || '').toLowerCase().includes(q) ||
+      (u.last_name || '').toLowerCase().includes(q) ||
+      (u.username || '').toLowerCase().includes(q);
     const matchesRole = roleFilter === 'all' || u.role === roleFilter;
     return matchesSearch && matchesRole;
   });
