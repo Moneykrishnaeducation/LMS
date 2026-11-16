@@ -666,6 +666,56 @@ export const api = {
     }
   },
 
+  async uploadQuizQuestions(quizId: number, file: File, replaceExisting = false): Promise<any> {
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('replace_existing', String(replaceExisting));
+      const res = await apiClient.post(`/quizzes/quizzes/${quizId}/upload-questions/`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      return res.data;
+    } catch (err: any) {
+      return { success: false, error: err?.response?.data?.error || 'Failed to upload questions file' };
+    }
+  },
+
+  async parseQuizQuestionsDocument(file: File): Promise<any> {
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await apiClient.post('/quizzes/quizzes/parse-document/', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      return res.data;
+    } catch (err: any) {
+      return { error: err?.response?.data?.error || 'Failed to parse questions document' };
+    }
+  },
+
+  async batchSaveQuizQuestions(quizId: number, questions: any[], replaceExisting = false): Promise<any> {
+    try {
+      const res = await apiClient.post(`/quizzes/quizzes/${quizId}/batch-save-questions/`, {
+        questions,
+        replace_existing: replaceExisting,
+      });
+      return res.data;
+    } catch (err: any) {
+      return { success: false, error: err?.response?.data?.error || 'Failed to save questions' };
+    }
+  },
+
+  async downloadQuizTemplate(format: 'docx' | 'txt' = 'docx'): Promise<Blob | null> {
+    try {
+      const res = await apiClient.get(`/quizzes/quizzes/sample-template/?format=${format}`, {
+        responseType: 'blob',
+      });
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
   // Live Classes
   async getLiveClasses(): Promise<LiveClass[]> {
     try {

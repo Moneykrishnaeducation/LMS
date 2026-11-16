@@ -49,7 +49,7 @@ export const AdminQuizzes: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold mb-2">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-semibold mb-2">
             <HelpCircle className="w-3.5 h-3.5" />
             <span>Assessment & Knowledge Verification</span>
           </div>
@@ -67,7 +67,7 @@ export const AdminQuizzes: React.FC = () => {
         <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
           <span className="text-xs text-slate-500">Quizzes Published</span>
           <p className="text-2xl font-black text-slate-900 mt-1">{quizzes.length}</p>
-          <span className="text-[11px] text-indigo-600 font-semibold mt-1 block">Graded modules</span>
+          <span className="text-[11px] text-emerald-600 font-semibold mt-1 block">Graded modules</span>
         </div>
         <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
           <span className="text-xs text-slate-500">Total Questions Bank</span>
@@ -78,7 +78,7 @@ export const AdminQuizzes: React.FC = () => {
         </div>
         <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
           <span className="text-xs text-slate-500">Average Passing Score</span>
-          <p className="text-2xl font-black text-indigo-600 mt-1">
+          <p className="text-2xl font-black text-emerald-600 mt-1">
             {quizzes.length > 0 
               ? `${Math.round(quizzes.reduce((sum, q) => sum + (q.pass_percentage || 0), 0) / quizzes.length)}%` 
               : '0%'}
@@ -104,7 +104,7 @@ export const AdminQuizzes: React.FC = () => {
             placeholder="Search quizzes by title or course..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none"
+            className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none"
           />
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
         </div>
@@ -167,7 +167,7 @@ export const AdminQuizzes: React.FC = () => {
                     <td className="px-6 py-4 text-right space-x-2">
                       <button
                         onClick={() => setSelectedQuiz(quiz)}
-                        className="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 inline-flex items-center gap-1 transition-colors cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 inline-flex items-center gap-1 transition-colors cursor-pointer"
                       >
                         <Eye className="w-3.5 h-3.5" />
                         <span>Inspect Bank</span>
@@ -210,7 +210,7 @@ export const AdminQuizzes: React.FC = () => {
                       <p className="font-bold text-slate-900 text-xs">
                         Question {i + 1}: {q.question_text}
                       </p>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 shrink-0">
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 shrink-0">
                         {q.marks} Marks
                       </span>
                     </div>
