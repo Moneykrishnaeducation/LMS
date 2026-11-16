@@ -4,6 +4,8 @@ from rest_framework.response import Response
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from django.db import transaction
 from django.http import HttpResponse
+from django.utils import timezone
+from django.contrib.auth import get_user_model
 
 from .models import Quiz, QuizQuestion, QuizOption, QuizAttempt, QuizAnswer
 from .serializers import (
@@ -21,12 +23,28 @@ from .parser import (
     docx
 )
 
+User = get_user_model()
+
 
 class QuizViewSet(viewsets.ModelViewSet):
+    """
+    ViewSet for Quizzes:
+    - Standard CRUD operations: GET/POST/PUT/PATCH/DELETE /api/v1/quizzes/quizzes/
+    - Parse Document: POST /api/v1/quizzes/quizzes/parse-document/
+    - Upload Document & Save: POST /api/v1/quizzes/quizzes/{id}/upload-questions/
+    - Batch Save Questions: POST /api/v1/quizzes/quizzes/{id}/batch-save-questions/
+    - Student Assessment Submit: POST /api/v1/quizzes/quizzes/{id}/submit/
+    - Sample Word/Text Template: GET /api/v1/quizzes/quizzes/sample-template/
+    """
     queryset = Quiz.objects.all().select_related('course').prefetch_related('questions__options').order_by('-created_at')
     serializer_class = QuizSerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
     parser_classes = [JSONParser, MultiPartParser, FormParser]
+
+    def get_permissions(self):
+        if self.action in ['submit_quiz', 'parse_document', 'sample_template']:
+            return [permissions.AllowAny()]
+        return [permissions.IsAuthenticatedOrReadOnly()]
 
     @action(detail=False, methods=['post'], parser_classes=[MultiPartParser, FormParser], url_path='parse-document')
     def parse_document(self, request):
@@ -176,6 +194,83 @@ class QuizViewSet(viewsets.ModelViewSet):
             })
         except Exception as e:
             return Response({'error': f"Failed to save questions: {str(e)}"}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=True, methods=['post'], parser_classes=[JSONParser], url_path='submit')
+    def submit_quiz(self, request, pk=None):
+        """
+        Student submits answers for an assessment quiz.
+        Grading, calculation of percentage, pass/fail status, and QuizAttempt & QuizAnswers record creation.
+        """
+        quiz = self.get_object()
+        user = request.user if request.user and request.user.is_authenticated else None
+
+        if not user:
+            student_id = request.data.get('student_id')
+            if student_id:
+                user = User.objects.filter(pk=student_id).first()
+            if not user:
+                user = User.objects.first()
+
+        answers_map = request.data.get('answers', {})
+        questions = quiz.questions.prefetch_related('options').all()
+
+        total_earned = 0.0
+        total_possible = float(quiz.total_marks or 0.0)
+        if total_possible <= 0:
+            total_possible = sum(float(q.marks) for q in questions) or 100.0
+
+        attempt_number = 1
+        if user:
+            last_attempt = QuizAttempt.objects.filter(quiz=quiz, student=user).order_by('-attempt_number').first()
+            if last_attempt:
+                attempt_number = last_attempt.attempt_number + 1
+
+        with transaction.atomic():
+            attempt = QuizAttempt.objects.create(
+                quiz=quiz,
+                student=user,
+                attempt_number=attempt_number,
+                started_at=timezone.now(),
+                submitted_at=timezone.now(),
+                status='completed'
+            )
+
+            for q in questions:
+                chosen_opt_id = answers_map.get(str(q.id)) or answers_map.get(q.id)
+                chosen_opt = None
+                marks_awarded = 0.0
+
+                if chosen_opt_id:
+                    chosen_opt = q.options.filter(pk=chosen_opt_id).first()
+                    if chosen_opt and chosen_opt.is_correct:
+                        marks_awarded = float(q.marks)
+                        total_earned += marks_awarded
+
+                QuizAnswer.objects.create(
+                    attempt=attempt,
+                    question=q,
+                    selected_option=chosen_opt,
+                    marks_awarded=marks_awarded
+                )
+
+            percentage = round((total_earned / total_possible) * 100.0, 2) if total_possible > 0 else 0.0
+            passed = percentage >= float(quiz.pass_percentage or 50.0)
+
+            attempt.score = total_earned
+            attempt.percentage = percentage
+            attempt.passed = passed
+            attempt.save(update_fields=['score', 'percentage', 'passed'])
+
+        return Response({
+            'success': True,
+            'attempt_id': attempt.id,
+            'score': total_earned,
+            'total_marks': total_possible,
+            'percentage': percentage,
+            'passed': passed,
+            'pass_percentage': float(quiz.pass_percentage),
+            'message': 'Assessment passed successfully!' if passed else 'Assessment not passed. You can review the explanations and retry.'
+        })
 
     @action(detail=False, methods=['get'], url_path='sample-template')
     def sample_template(self, request):

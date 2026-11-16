@@ -36,7 +36,7 @@ export const QuizView: React.FC = () => {
     setSelectedAnswers(prev => ({ ...prev, [questionId]: optionId }));
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!quiz) return;
     let earned = 0;
     const questions = quiz.questions || [];
@@ -52,6 +52,12 @@ export const QuizView: React.FC = () => {
     setScore(earned);
     setPassed(percent >= (quiz.pass_percentage || 50));
     setSubmitted(true);
+
+    try {
+      await api.submitQuiz(quiz.id, selectedAnswers);
+    } catch {
+      // Local scoring fallback active
+    }
   };
 
   const handleRetry = () => {

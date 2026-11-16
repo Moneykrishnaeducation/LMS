@@ -705,6 +705,15 @@ export const api = {
     }
   },
 
+  async submitQuiz(quizId: number, answers: Record<number, number>): Promise<any> {
+    try {
+      const res = await apiClient.post(`/quizzes/quizzes/${quizId}/submit/`, { answers });
+      return res.data;
+    } catch (err: any) {
+      return { success: false, error: err?.response?.data?.error || 'Failed to submit quiz' };
+    }
+  },
+
   async downloadQuizTemplate(format: 'docx' | 'txt' = 'docx'): Promise<Blob | null> {
     try {
       const res = await apiClient.get(`/quizzes/quizzes/sample-template/?format=${format}`, {
