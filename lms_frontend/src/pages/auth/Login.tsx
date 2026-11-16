@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { GraduationCap, Lock, Mail, ArrowRight, Sparkles } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -6,12 +6,25 @@ import { useAuth } from '../../context/AuthContext';
 export const Login: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { login } = useAuth();
+  const { login, isAuthenticated, user, role: currentRole } = useAuth();
   const redirect = searchParams.get('redirect');
-  const [email, setEmail] = useState('admin@lmsplatform.com');
-  const [password, setPassword] = useState('AdminPassword123!');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  // Auto-redirect if user is already authenticated
+  useEffect(() => {
+    if (isAuthenticated && user) {
+      if (currentRole === 'admin') {
+        navigate('/admin/dashboard', { replace: true });
+      } else if (currentRole === 'instructor' || currentRole === 'staff') {
+        navigate('/staff/dashboard', { replace: true });
+      } else {
+        navigate('/student/dashboard', { replace: true });
+      }
+    }
+  }, [isAuthenticated, user, currentRole, navigate]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -22,17 +35,17 @@ export const Login: React.FC = () => {
 
       // If redirect query param is present, navigate to the target route
       if (redirect && redirect.startsWith('/')) {
-        navigate(redirect);
+        navigate(redirect, { replace: true });
         return;
       }
 
-      const role = loggedUser?.role || (email.includes('admin') ? 'admin' : email.includes('instructor') ? 'instructor' : 'student');
+      const role = loggedUser?.role;
       if (role === 'admin') {
-        navigate('/admin/dashboard');
+        navigate('/admin/dashboard', { replace: true });
       } else if (role === 'instructor' || role === 'staff') {
-        navigate('/staff/dashboard');
+        navigate('/staff/dashboard', { replace: true });
       } else {
-        navigate('/student/dashboard');
+        navigate('/student/dashboard', { replace: true });
       }
     } catch {
       setError('Invalid credentials. Please verify email and password.');

@@ -15,7 +15,9 @@ import {
   ChevronDown,
   Sparkles,
   Menu,
-  X
+  X,
+  Users,
+  Settings
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { RoleType } from '../../types';
@@ -25,11 +27,10 @@ export interface NavbarProps {
 }
 
 export const Navbar: React.FC<NavbarProps> = ({ fluid = false }) => {
-  const { user, role, switchRole, logout, isAuthenticated } = useAuth();
+  const { user, role, logout, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [dropdownOpen, setDropdownOpen] = useState(false);
-  const [roleMenuOpen, setRoleMenuOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -37,18 +38,6 @@ export const Navbar: React.FC<NavbarProps> = ({ fluid = false }) => {
     e.preventDefault();
     if (searchQuery.trim()) {
       navigate(`/courses?search=${encodeURIComponent(searchQuery.trim())}`);
-    }
-  };
-
-  const handleRoleChange = (newRole: RoleType) => {
-    switchRole(newRole);
-    setRoleMenuOpen(false);
-    if (newRole === 'instructor' || newRole === 'staff') {
-      navigate('/staff/dashboard');
-    } else if (newRole === 'admin') {
-      navigate('/admin/dashboard');
-    } else {
-      navigate('/student/dashboard');
     }
   };
 
@@ -130,75 +119,16 @@ export const Navbar: React.FC<NavbarProps> = ({ fluid = false }) => {
           {/* Right actions */}
           <div className="flex items-center gap-3">
             
-            {/* Panel / Role Switcher Demo Control */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setRoleMenuOpen(!roleMenuOpen)}
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg border shadow-xs transition-all ${roleBadgeColors[role]}`}
-                title="Switch active panel"
+            {/* User Role Badge (Read-only) */}
+            {isAuthenticated && (
+              <div
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg border shadow-2xs ${roleBadgeColors[role]}`}
+                title={`Active: ${role.toUpperCase()}`}
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                <span className="capitalize">{role} Panel</span>
-                <ChevronDown className="w-3.5 h-3.5 opacity-60" />
-              </button>
-
-              {roleMenuOpen && (
-                <div className="absolute right-0 mt-2 w-56 rounded-xl bg-white shadow-xl border border-slate-200 py-2 z-50 animate-in fade-in zoom-in-95">
-                  <div className="px-3 py-1.5 border-b border-slate-100 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                    Switch Active Panel
-                  </div>
-                  <button
-                    onClick={() => handleRoleChange('student')}
-                    className={`w-full text-left px-3 py-2 text-xs flex items-center justify-between hover:bg-slate-50 transition-colors ${
-                      role === 'student' ? 'text-indigo-600 font-bold bg-indigo-50/50' : 'text-slate-700'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <GraduationCap className="w-4 h-4 text-emerald-600" />
-                      <span>🎓 Student Workspace</span>
-                    </div>
-                    {role === 'student' && <span className="w-1.5 h-1.5 rounded-full bg-indigo-600"></span>}
-                  </button>
-                  <button
-                    onClick={() => handleRoleChange('staff')}
-                    className={`w-full text-left px-3 py-2 text-xs flex items-center justify-between hover:bg-slate-50 transition-colors ${
-                      role === 'staff' ? 'text-indigo-600 font-bold bg-indigo-50/50' : 'text-slate-700'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <LayoutDashboard className="w-4 h-4 text-amber-600" />
-                      <span>💼 Staff Operations</span>
-                    </div>
-                    {role === 'staff' && <span className="w-1.5 h-1.5 rounded-full bg-indigo-600"></span>}
-                  </button>
-                  <button
-                    onClick={() => handleRoleChange('instructor')}
-                    className={`w-full text-left px-3 py-2 text-xs flex items-center justify-between hover:bg-slate-50 transition-colors ${
-                      role === 'instructor' ? 'text-indigo-600 font-bold bg-indigo-50/50' : 'text-slate-700'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <BookOpen className="w-4 h-4 text-indigo-600" />
-                      <span>👨‍🏫 Instructor Studio</span>
-                    </div>
-                    {role === 'instructor' && <span className="w-1.5 h-1.5 rounded-full bg-indigo-600"></span>}
-                  </button>
-                  <button
-                    onClick={() => handleRoleChange('admin')}
-                    className={`w-full text-left px-3 py-2 text-xs flex items-center justify-between hover:bg-slate-50 transition-colors ${
-                      role === 'admin' ? 'text-indigo-600 font-bold bg-indigo-50/50' : 'text-slate-700'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <ShieldCheck className="w-4 h-4 text-purple-600" />
-                      <span>🛡️ Super Admin Console</span>
-                    </div>
-                    {role === 'admin' && <span className="w-1.5 h-1.5 rounded-full bg-indigo-600"></span>}
-                  </button>
-                </div>
-              )}
-            </div>
+                <span className="capitalize">{role} Workspace</span>
+              </div>
+            )}
 
             {/* Quick Action Button for Instructor / Staff */}
             {(role === 'instructor' || role === 'staff') && (
@@ -252,30 +182,96 @@ export const Navbar: React.FC<NavbarProps> = ({ fluid = false }) => {
                     </div>
 
                     <div className="py-1">
-                      <Link
-                        to="/student/my-courses"
-                        onClick={() => setDropdownOpen(false)}
-                        className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
-                      >
-                        <BookOpen className="w-4 h-4 text-slate-400" />
-                        <span>My Enrolled Courses</span>
-                      </Link>
-                      <Link
-                        to="/student/certificates"
-                        onClick={() => setDropdownOpen(false)}
-                        className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
-                      >
-                        <Award className="w-4 h-4 text-slate-400" />
-                        <span>My Certificates</span>
-                      </Link>
-                      <Link
-                        to="/student/live-classes"
-                        onClick={() => setDropdownOpen(false)}
-                        className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
-                      >
-                        <Video className="w-4 h-4 text-slate-400" />
-                        <span>Live Classes</span>
-                      </Link>
+                      {role === 'admin' ? (
+                        <>
+                          <Link
+                            to="/admin/dashboard"
+                            onClick={() => setDropdownOpen(false)}
+                            className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
+                          >
+                            <LayoutDashboard className="w-4 h-4 text-slate-400" />
+                            <span>Admin Dashboard</span>
+                          </Link>
+                          <Link
+                            to="/admin/users"
+                            onClick={() => setDropdownOpen(false)}
+                            className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
+                          >
+                            <Users className="w-4 h-4 text-slate-400" />
+                            <span>User Management</span>
+                          </Link>
+                          <Link
+                            to="/admin/settings"
+                            onClick={() => setDropdownOpen(false)}
+                            className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
+                          >
+                            <Settings className="w-4 h-4 text-slate-400" />
+                            <span>Platform Settings</span>
+                          </Link>
+                        </>
+                      ) : (role === 'instructor' || role === 'staff') ? (
+                        <>
+                          <Link
+                            to="/staff/dashboard"
+                            onClick={() => setDropdownOpen(false)}
+                            className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
+                          >
+                            <LayoutDashboard className="w-4 h-4 text-slate-400" />
+                            <span>Staff Dashboard</span>
+                          </Link>
+                          <Link
+                            to="/staff/my-courses"
+                            onClick={() => setDropdownOpen(false)}
+                            className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
+                          >
+                            <BookOpen className="w-4 h-4 text-slate-400" />
+                            <span>Course Management</span>
+                          </Link>
+                          <Link
+                            to="/staff/students"
+                            onClick={() => setDropdownOpen(false)}
+                            className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
+                          >
+                            <Users className="w-4 h-4 text-slate-400" />
+                            <span>Student Directory</span>
+                          </Link>
+                        </>
+                      ) : (
+                        <>
+                          <Link
+                            to="/student/dashboard"
+                            onClick={() => setDropdownOpen(false)}
+                            className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
+                          >
+                            <LayoutDashboard className="w-4 h-4 text-slate-400" />
+                            <span>Student Dashboard</span>
+                          </Link>
+                          <Link
+                            to="/student/my-courses"
+                            onClick={() => setDropdownOpen(false)}
+                            className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
+                          >
+                            <BookOpen className="w-4 h-4 text-slate-400" />
+                            <span>My Enrolled Courses</span>
+                          </Link>
+                          <Link
+                            to="/student/certificates"
+                            onClick={() => setDropdownOpen(false)}
+                            className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
+                          >
+                            <Award className="w-4 h-4 text-slate-400" />
+                            <span>My Certificates</span>
+                          </Link>
+                          <Link
+                            to="/student/live-classes"
+                            onClick={() => setDropdownOpen(false)}
+                            className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
+                          >
+                            <Video className="w-4 h-4 text-slate-400" />
+                            <span>Live Classes</span>
+                          </Link>
+                        </>
+                      )}
                     </div>
 
                     <div className="pt-1 border-t border-slate-100">
@@ -338,27 +334,32 @@ export const Navbar: React.FC<NavbarProps> = ({ fluid = false }) => {
             >
               Live Sessions
             </Link>
-            <Link
-              to="/student/dashboard"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg"
-            >
-              Student Dashboard
-            </Link>
-            <Link
-              to="/instructor/dashboard"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg"
-            >
-              Instructor Panel
-            </Link>
-            <Link
-              to="/admin/dashboard"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg"
-            >
-              Admin Console
-            </Link>
+            {isAuthenticated ? (
+              <Link
+                to={role === 'admin' ? '/admin/dashboard' : (role === 'instructor' || role === 'staff') ? '/staff/dashboard' : '/student/dashboard'}
+                onClick={() => setMobileMenuOpen(false)}
+                className="block px-3 py-2 text-sm font-bold text-indigo-600 bg-indigo-50/70 hover:bg-indigo-100/70 rounded-lg"
+              >
+                {role === 'admin' ? '🛡️ Admin Console' : (role === 'instructor' || role === 'staff') ? '💼 Staff Operations' : '🎓 Student Workspace'}
+              </Link>
+            ) : (
+              <div className="pt-2 border-t border-slate-100 flex gap-2">
+                <Link
+                  to="/login"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex-1 py-2 text-center text-xs font-semibold text-slate-700 bg-slate-100 rounded-lg"
+                >
+                  Sign In
+                </Link>
+                <Link
+                  to="/register"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex-1 py-2 text-center text-xs font-semibold text-white bg-indigo-600 rounded-lg"
+                >
+                  Get Started
+                </Link>
+              </div>
+            )}
           </div>
         )}
       </div>

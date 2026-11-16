@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { MainLayout } from './components/layout/MainLayout';
 import { DashboardLayout } from './components/layout/DashboardLayout';
+import { ProtectedRoute } from './components/auth/ProtectedRoute';
 
 // Public pages
 import { LandingPage } from './pages/public/LandingPage';
@@ -98,11 +99,11 @@ export const App: React.FC = () => {
           </Route>
 
           {/* Fullscreen Video Classroom Players */}
-          <Route path="/student/learning/:lesson_id" element={<StudentLearningPlayer />} />
-          <Route path="/learn/:courseId/lesson/:lessonId" element={<StudentLearningPlayer />} />
+          <Route path="/student/learning/:lesson_id" element={<ProtectedRoute><StudentLearningPlayer /></ProtectedRoute>} />
+          <Route path="/learn/:courseId/lesson/:lessonId" element={<ProtectedRoute><StudentLearningPlayer /></ProtectedRoute>} />
 
           {/* Client / Student Panel */}
-          <Route path="/student" element={<DashboardLayout />}>
+          <Route path="/student" element={<ProtectedRoute allowedRoles={['student', 'admin', 'staff', 'instructor']}><DashboardLayout /></ProtectedRoute>}>
             <Route index element={<Navigate to="/student/dashboard" replace />} />
             <Route path="dashboard" element={<StudentDashboard />} />
             <Route path="my-courses" element={<MyCourses />} />
@@ -123,7 +124,7 @@ export const App: React.FC = () => {
           </Route>
 
           {/* Staff / Instructor Panel */}
-          <Route path="/staff" element={<DashboardLayout />}>
+          <Route path="/staff" element={<ProtectedRoute allowedRoles={['staff', 'instructor', 'admin']}><DashboardLayout /></ProtectedRoute>}>
             <Route index element={<Navigate to="/staff/dashboard" replace />} />
             <Route path="dashboard" element={<StaffDashboard />} />
             <Route path="my-courses" element={<StaffMyCourses />} />
@@ -147,7 +148,7 @@ export const App: React.FC = () => {
           <Route path="/instructor/*" element={<Navigate to="/staff/dashboard" replace />} />
 
           {/* Super Admin Console (25 Routes) */}
-          <Route path="/admin" element={<DashboardLayout />}>
+          <Route path="/admin" element={<ProtectedRoute allowedRoles={['admin']}><DashboardLayout /></ProtectedRoute>}>
             <Route index element={<Navigate to="/admin/dashboard" replace />} />
             <Route path="dashboard" element={<AdminDashboard />} />
             <Route path="users" element={<AdminUsers />} />

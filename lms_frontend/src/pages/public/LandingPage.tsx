@@ -19,7 +19,6 @@ import { CourseCard } from '../../components/course/CourseCard';
 import { useAuth } from '../../context/AuthContext';
 
 export const LandingPage: React.FC = () => {
-  const { switchRole } = useAuth();
   const [featuredCourses, setFeaturedCourses] = useState<Course[]>([]);
   const [categories, setCategories] = useState<CourseCategory[]>([]);
   const [stats, setStats] = useState<PlatformStats | null>(null);
@@ -84,29 +83,6 @@ export const LandingPage: React.FC = () => {
                 <Video className="w-4 h-4 text-indigo-600" />
                 <span>Upcoming Live Sessions</span>
               </Link>
-            </div>
-
-            {/* Role switch quick links for demo */}
-            <div className="pt-8 border-t border-slate-200/60 flex flex-wrap items-center justify-center gap-2 sm:gap-4 text-xs">
-              <span className="text-slate-400 font-medium">Quick Demo Panels:</span>
-              <button
-                onClick={() => switchRole('student')}
-                className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 font-semibold transition-colors"
-              >
-                👤 Student View
-              </button>
-              <button
-                onClick={() => switchRole('instructor')}
-                className="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 font-semibold transition-colors"
-              >
-                👨‍🏫 Instructor Studio
-              </button>
-              <button
-                onClick={() => switchRole('admin')}
-                className="px-3 py-1 rounded-full bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100 font-semibold transition-colors"
-              >
-                🛡️ Super Admin Console
-              </button>
             </div>
           </div>
         </div>
