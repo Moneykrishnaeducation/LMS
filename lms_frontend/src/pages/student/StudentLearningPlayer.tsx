@@ -1119,7 +1119,7 @@ export const StudentLearningPlayer: React.FC = () => {
             <div className="space-y-1">
               <h3 className="text-xl font-black text-white">Course Completed! 🎉</h3>
               <p className="text-xs text-slate-400">
-                Congratulations! You have completed all modules and lectures for <strong className="text-white">{course.title}</strong>.
+                Congratulations! You have completed all modules and lectures for <strong className="text-white">{course.title}</strong>. Your certificate has been submitted for administrator accreditation.
               </p>
             </div>
             <div className="pt-2 flex flex-col gap-2">
@@ -1128,7 +1128,7 @@ export const StudentLearningPlayer: React.FC = () => {
                 className="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-indigo-600 hover:from-emerald-600 hover:to-indigo-700 text-white text-xs font-bold shadow-lg flex items-center justify-center gap-2 transition-all cursor-pointer"
               >
                 <Award className="w-4 h-4" />
-                <span>Claim Your Certificate</span>
+                <span>View Certificate Status</span>
               </Link>
               <button
                 onClick={() => setShowCompletionModal(false)}

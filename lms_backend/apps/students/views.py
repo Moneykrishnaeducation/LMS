@@ -193,7 +193,7 @@ class StudentDashboardView(APIView):
             auto_issue_eligible_certificates(student=user)
         except Exception:
             pass
-        certificates_qs = Certificate.objects.filter(student=user).select_related('course', 'student', 'course__instructor').order_by('-issued_at')
+        certificates_qs = Certificate.objects.filter(student=user, status__in=['approved', 'issued']).select_related('course', 'student', 'course__instructor').order_by('-issued_at')
         certificates_data = CertificateSerializer(certificates_qs, many=True).data
 
         # 4. Learning progress telemetry
@@ -310,7 +310,7 @@ class StudentProgressView(APIView):
                 student=user,
                 lesson__section__course=course
             ).order_by('-last_accessed_at').first()
-            has_cert = Certificate.objects.filter(student=user, course=course).exists()
+            has_cert = Certificate.objects.filter(student=user, course=course, status__in=['approved', 'issued']).exists()
 
             raw_progress = float(enr.progress_percentage or 0)
             if total_lessons > 0:
@@ -341,7 +341,7 @@ class StudentProgressView(APIView):
                 'completed_lessons': completed_lessons,
                 'first_lesson_id': first_lesson.id if first_lesson else None,
                 'last_accessed_at': last_progress.last_accessed_at.isoformat() if last_progress and last_progress.last_accessed_at else None,
-                'has_certificate': has_cert or is_completed,
+                'has_certificate': has_cert,
             })
 
         total_enrolled = len(course_progress_list)

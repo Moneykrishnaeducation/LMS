@@ -43,7 +43,7 @@ def generate_certificate_for_enrollment(enrollment):
         certificate_number=cert_number,
         verification_code=verif_code,
         certificate_url=f"/certificates/verify/{verif_code}",
-        status='issued',
+        status='pending',
         issued_at=enrollment.completed_at or timezone.now()
     )
     return cert

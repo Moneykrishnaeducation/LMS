@@ -1,5 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import { Award, Download, ExternalLink, ShieldCheck, CheckCircle2, Copy, X, RefreshCw, BookOpen } from 'lucide-react';
+import { 
+  Award, 
+  Download, 
+  ExternalLink, 
+  ShieldCheck, 
+  CheckCircle2, 
+  Copy, 
+  X, 
+  RefreshCw, 
+  BookOpen, 
+  Clock, 
+  XCircle 
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { api } from '../../services/api';
 import { Certificate } from '../../types';
@@ -53,6 +65,10 @@ export const StudentCertificates: React.FC = () => {
     setTimeout(() => setCopiedCode(false), 2500);
   };
 
+  const approvedCertificates = certificates.filter(c => c.status === 'approved' || c.status === 'issued');
+  const pendingCertificates = certificates.filter(c => c.status === 'pending');
+  const rejectedCertificates = certificates.filter(c => c.status === 'rejected');
+
   return (
     <div className="space-y-8">
       {/* Header */}
@@ -66,7 +82,7 @@ export const StudentCertificates: React.FC = () => {
             My Verified Certificates
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Official digital diplomas automatically issued upon completing 100% of coursework and passing assessments.
+            Official digital diplomas verified and approved by the academic faculty administrator.
           </p>
         </div>
 
@@ -80,17 +96,63 @@ export const StudentCertificates: React.FC = () => {
         </button>
       </div>
 
+      {/* Pending Approval Section */}
+      {pendingCertificates.length > 0 && (
+        <div className="p-5 bg-gradient-to-r from-amber-50 to-orange-50/60 rounded-3xl border border-amber-200 shadow-xs space-y-3 print:hidden">
+          <div className="flex items-center gap-2 text-amber-900 font-bold text-xs sm:text-sm">
+            <Clock className="w-4 h-4 text-amber-600 shrink-0" />
+            <span>{pendingCertificates.length} Course Certificate(s) Awaiting Administrator Approval</span>
+          </div>
+          <p className="text-xs text-amber-800/90 leading-relaxed max-w-2xl">
+            You have successfully completed 100% of coursework for the courses below. Our faculty administrator is reviewing your completion. Once approved, your official diploma will be generated and available below.
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-1">
+            {pendingCertificates.map((p) => (
+              <div key={p.id} className="p-3.5 bg-white rounded-2xl border border-amber-200 shadow-2xs flex flex-col justify-between space-y-2">
+                <div>
+                  <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 mb-1.5">
+                    ⏳ Pending Admin Review
+                  </span>
+                  <p className="font-bold text-xs text-slate-900 line-clamp-1">{p.course_title}</p>
+                </div>
+                <div className="text-[10px] text-slate-400 border-t border-slate-100 pt-1.5 flex justify-between">
+                  <span>Serial: {p.certificate_number}</span>
+                  <span>{formatDate(p.issue_date)}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Rejected Certificates Notice */}
+      {rejectedCertificates.length > 0 && (
+        <div className="p-4 bg-rose-50 rounded-2xl border border-rose-200 text-xs text-rose-800 print:hidden space-y-1">
+          <p className="font-bold flex items-center gap-1.5 text-rose-900">
+            <XCircle className="w-4 h-4 text-rose-600" />
+            <span>Certificate Accreditation Withheld</span>
+          </p>
+          <p className="text-[11px] text-rose-700">
+            {rejectedCertificates.map(r => r.course_title).join(', ')} did not pass faculty accreditation requirements. Please reach out to your instructor or support.
+          </p>
+        </div>
+      )}
+
       {loading ? (
         <div className="h-64 bg-slate-200 rounded-3xl animate-pulse"></div>
-      ) : certificates.length === 0 ? (
+      ) : approvedCertificates.length === 0 ? (
         <div className="bg-white rounded-3xl p-12 text-center border border-slate-200 space-y-4 shadow-sm">
           <div className="w-16 h-16 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center mx-auto ring-8 ring-amber-50/50">
             <Award className="w-8 h-8" />
           </div>
           <div className="space-y-1">
-            <h3 className="text-lg font-bold text-slate-800">No Certificates Earned Yet</h3>
+            <h3 className="text-lg font-bold text-slate-800">
+              {pendingCertificates.length > 0 ? 'No Approved Certificates Yet' : 'No Certificates Earned Yet'}
+            </h3>
             <p className="text-xs text-slate-500 max-w-sm mx-auto leading-relaxed">
-              Complete 100% of any enrolled course to automatically receive your accredited graduation diploma.
+              {pendingCertificates.length > 0 
+                ? 'Your completed coursework is currently undergoing faculty review. Your certificate will appear here once approved by the administrator.'
+                : 'Complete 100% of any enrolled course to request and receive your accredited graduation diploma.'}
             </p>
           </div>
           <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
@@ -103,16 +165,16 @@ export const StudentCertificates: React.FC = () => {
             </Link>
             <button
               onClick={handleRefresh}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition-all"
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition-all cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5" />
-              <span>Check for Completed Courses</span>
+              <span>Check for Approval Updates</span>
             </button>
           </div>
         </div>
       ) : (
         <div className="space-y-8">
-          {certificates.map((cert) => (
+          {approvedCertificates.map((cert) => (
             <div
               key={cert.id}
               className="bg-white rounded-3xl border-2 border-amber-200 shadow-xl overflow-hidden p-6 sm:p-10 relative print:p-0 print:border-none print:shadow-none"
@@ -120,9 +182,9 @@ export const StudentCertificates: React.FC = () => {
               <div className="border-4 border-double border-amber-100 p-6 sm:p-10 rounded-2xl text-center space-y-6 relative bg-gradient-to-b from-amber-50/20 via-white to-amber-50/20 print:border-2">
                 
                 <div className="space-y-2">
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold uppercase tracking-widest">
-                    <ShieldCheck className="w-3.5 h-3.5 text-amber-700" />
-                    <span>Official Certification of Achievement</span>
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold uppercase tracking-widest">
+                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />
+                    <span>Official Certification of Achievement • Approved by Faculty</span>
                   </div>
                   <h2 className="text-2xl sm:text-4xl font-serif font-black text-slate-900 tracking-tight">
                     Certificate of Mastery
@@ -164,6 +226,9 @@ export const StudentCertificates: React.FC = () => {
                   <span>Certificate ID:</span>
                   <span className="font-mono font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
                     {cert.certificate_number}
+                  </span>
+                  <span className="ml-2 font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 text-[9px] uppercase">
+                    ✓ Verified Active
                   </span>
                 </div>
               </div>
@@ -224,10 +289,10 @@ export const StudentCertificates: React.FC = () => {
                 <span className="font-semibold text-slate-700">{formatDate(selectedVerifyCert.issue_date)}</span>
               </div>
               <div className="flex justify-between pb-2 border-b border-slate-200/60">
-                <span className="text-slate-500">Certificate Status:</span>
+                <span className="text-slate-500">Approval Status:</span>
                 <span className="inline-flex items-center gap-1 font-bold text-emerald-700 bg-emerald-100/70 px-2 py-0.5 rounded-full text-[10px]">
                   <CheckCircle2 className="w-3 h-3" />
-                  AUTHENTICATED
+                  APPROVED & AUTHENTICATED
                 </span>
               </div>
               <div className="space-y-1 pt-1">

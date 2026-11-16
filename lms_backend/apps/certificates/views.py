@@ -1,3 +1,4 @@
+from django.utils import timezone
 from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -27,9 +28,48 @@ class CertificateViewSet(viewsets.ModelViewSet):
             student=user if not (user.is_staff or getattr(user, 'role', '') in ['admin', 'staff']) else None
         )
 
+        status_filter = self.request.query_params.get('status')
+
         if user.is_staff or getattr(user, 'role', '') in ['admin', 'staff', 'instructor']:
-            return Certificate.objects.all().select_related('course', 'student', 'course__instructor').order_by('-issued_at')
-        return Certificate.objects.filter(student=user).select_related('course', 'student', 'course__instructor').order_by('-issued_at')
+            qs = Certificate.objects.all().select_related('course', 'student', 'course__instructor').order_by('-issued_at')
+        else:
+            qs = Certificate.objects.filter(student=user).select_related('course', 'student', 'course__instructor').order_by('-issued_at')
+
+        if status_filter and status_filter != 'all':
+            qs = qs.filter(status=status_filter)
+
+        return qs
+
+    @action(detail=True, methods=['post', 'patch'], permission_classes=[permissions.IsAuthenticated])
+    def approve(self, request, pk=None):
+        """
+        Admin action to approve a pending certificate.
+        POST /api/v1/certificates/certificates/<id>/approve/
+        """
+        user = request.user
+        if not (user.is_staff or getattr(user, 'role', '') in ['admin', 'staff']):
+            return Response({'error': 'Only administrators or staff can approve certificates.'}, status=status.HTTP_403_FORBIDDEN)
+
+        cert = self.get_object()
+        cert.status = 'approved'
+        cert.issued_at = timezone.now()
+        cert.save()
+        return Response(CertificateSerializer(cert).data)
+
+    @action(detail=True, methods=['post', 'patch'], permission_classes=[permissions.IsAuthenticated])
+    def reject(self, request, pk=None):
+        """
+        Admin action to reject a certificate.
+        POST /api/v1/certificates/certificates/<id>/reject/
+        """
+        user = request.user
+        if not (user.is_staff or getattr(user, 'role', '') in ['admin', 'staff']):
+            return Response({'error': 'Only administrators or staff can reject certificates.'}, status=status.HTTP_403_FORBIDDEN)
+
+        cert = self.get_object()
+        cert.status = 'rejected'
+        cert.save()
+        return Response(CertificateSerializer(cert).data)
 
     @action(detail=False, methods=['post'], permission_classes=[permissions.IsAuthenticated])
     def claim(self, request):
@@ -58,6 +98,8 @@ class CertificateViewSet(viewsets.ModelViewSet):
             cert = Certificate.objects.filter(certificate_number=code).select_related('course', 'student', 'course__instructor').first()
         if not cert:
             return Response({'error': 'Certificate not found or invalid verification code'}, status=status.HTTP_404_NOT_FOUND)
+        if cert.status not in ['approved', 'issued']:
+            return Response({'error': f'Certificate is currently {cert.status} and not yet officially verified.'}, status=status.HTTP_400_BAD_REQUEST)
         return Response(CertificateSerializer(cert).data)
 
 

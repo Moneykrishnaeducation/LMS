@@ -31,7 +31,7 @@ export const StudentProfile: React.FC = () => {
           api.getStudentProgress(),
         ]);
         setEnrollments(eList);
-        setCertificates(cList);
+        setCertificates(cList.filter(c => c.status === 'approved' || c.status === 'issued'));
         if (pData?.stats) {
           setStudyHours(pData.stats.study_hours || 0);
           setCompletedLessonsCount(pData.stats.completed_lessons_count || 0);

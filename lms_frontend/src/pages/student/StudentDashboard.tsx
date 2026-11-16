@@ -65,7 +65,7 @@ export const StudentDashboard: React.FC = () => {
 
   const enrollments = data?.enrollments || [];
   const liveClasses = data?.upcoming_live_classes || [];
-  const certificates = data?.certificates || [];
+  const certificates = (data?.certificates || []).filter(c => c.status === 'approved' || c.status === 'issued');
   const recentCourse = data?.recent_course;
 
   // Resolve dynamic display name
@@ -155,7 +155,7 @@ export const StudentDashboard: React.FC = () => {
               <Award className="w-4 h-4" />
             </div>
           </div>
-          <p className="text-2xl font-black text-slate-900 mt-2">{stats.certificates_count}</p>
+          <p className="text-2xl font-black text-slate-900 mt-2">{certificates.length}</p>
           <span className="text-[11px] text-slate-400">Verified credentials</span>
         </div>
 

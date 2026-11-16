@@ -28,7 +28,7 @@ class Certificate(models.Model):
     certificate_url = models.CharField(max_length=1000, blank=True, null=True)
     issued_at = models.DateTimeField(auto_now_add=True)
     verification_code = models.CharField(max_length=100, unique=True)
-    status = models.CharField(max_length=30, default='issued')
+    status = models.CharField(max_length=30, default='pending')  # 'pending', 'approved', 'rejected'
 
     class Meta:
         db_table = 'certificates'

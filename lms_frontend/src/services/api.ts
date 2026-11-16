@@ -731,6 +731,34 @@ export const api = {
     }
   },
 
+  async approveCertificate(id: number): Promise<Certificate | null> {
+    try {
+      const res = await apiClient.post(`/certificates/certificates/${id}/approve/`);
+      return res.data;
+    } catch {
+      try {
+        const patchRes = await apiClient.patch(`/certificates/certificates/${id}/`, { status: 'approved' });
+        return patchRes.data;
+      } catch {
+        return null;
+      }
+    }
+  },
+
+  async rejectCertificate(id: number): Promise<Certificate | null> {
+    try {
+      const res = await apiClient.post(`/certificates/certificates/${id}/reject/`);
+      return res.data;
+    } catch {
+      try {
+        const patchRes = await apiClient.patch(`/certificates/certificates/${id}/`, { status: 'rejected' });
+        return patchRes.data;
+      } catch {
+        return null;
+      }
+    }
+  },
+
   // Assignments & Grading
   async getAssignments(): Promise<Assignment[]> {
     try {
