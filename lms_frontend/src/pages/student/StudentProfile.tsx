@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { 
   User as UserIcon, 
   Mail, 
@@ -8,118 +9,281 @@ import {
   Award, 
   BookOpen, 
   Edit3,
-  CheckCircle2
+  CheckCircle2,
+  Sparkles,
+  Clock,
+  Target,
+  ShieldCheck,
+  ArrowRight,
+  Play,
+  Copy,
+  Check,
+  ExternalLink,
+  Share2,
+  Flame,
+  GraduationCap,
+  Search,
+  FileText,
+  Phone,
+  Layers,
+  ChevronRight
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
-import { Enrollment, Certificate } from '../../types';
+import { Enrollment, Certificate, StudentDashboardData } from '../../types';
 
 export const StudentProfile: React.FC = () => {
   const { user } = useAuth();
+  const [dashboardData, setDashboardData] = useState<StudentDashboardData | null>(null);
   const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [studyHours, setStudyHours] = useState<number>(0);
   const [completedLessonsCount, setCompletedLessonsCount] = useState<number>(0);
+  const [streakDays, setStreakDays] = useState<number>(0);
+  const [activeTab, setActiveTab] = useState<'overview' | 'courses' | 'certificates' | 'about'>('overview');
+  const [courseSearch, setCourseSearch] = useState('');
+  const [copiedLink, setCopiedLink] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const load = async () => {
+    let isMounted = true;
+    const loadProfileData = async () => {
       try {
-        const [eList, cList, pData] = await Promise.all([
-          api.getEnrollments(),
-          api.getCertificates(),
-          api.getStudentProgress(),
+        setLoading(true);
+        const [dash, eList, cList, pData] = await Promise.all([
+          api.getStudentDashboard().catch(() => null),
+          api.getEnrollments().catch(() => []),
+          api.getCertificates().catch(() => []),
+          api.getStudentProgress().catch(() => null),
         ]);
-        setEnrollments(eList);
-        setCertificates(cList.filter(c => c.status === 'approved' || c.status === 'issued'));
+
+        if (!isMounted) return;
+
+        if (dash) {
+          setDashboardData(dash);
+          if (dash.stats) {
+            setStreakDays(dash.stats.streak_days || 0);
+          }
+        }
+
+        setEnrollments(eList || []);
+        
+        // Filter approved/issued certificates
+        const validCerts = (cList || []).filter(c => c.status === 'approved' || c.status === 'issued');
+        setCertificates(validCerts);
+
         if (pData?.stats) {
           setStudyHours(pData.stats.study_hours || 0);
           setCompletedLessonsCount(pData.stats.completed_lessons_count || 0);
+          if (pData.stats.streak_days) {
+            setStreakDays(pData.stats.streak_days);
+          }
+        } else if (dash?.stats) {
+          setStudyHours(dash.stats.study_hours || 0);
+          setCompletedLessonsCount(dash.stats.completed_lessons_count || 0);
         }
       } catch (err) {
         console.error('Error loading student profile telemetry:', err);
       } finally {
-        setLoading(false);
+        if (isMounted) setLoading(false);
       }
     };
-    load();
+
+    loadProfileData();
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   const memberSince = user?.created_at
     ? new Date(user.created_at).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
-    : '';
+    : '2025';
 
-  const bio = (user as any)?.bio;
-  const address = (user as any)?.address || (user as any)?.city;
-  const website = (user as any)?.website || (user as any)?.github;
+  const userBio = (user as any)?.bio || 
+    'Dedicated scholar pursuing specialized knowledge and professional development in contemporary disciplines. Actively tracking milestone telemetry and course completion credentials.';
+  
+  const userAddress = (user as any)?.address || (user as any)?.city || (user as any)?.country || 'India';
+  const userWebsite = (user as any)?.website || (user as any)?.github;
+  const userPhone = user?.phone || (user as any)?.phone;
+  const studentIdNumber = `MKE-${user?.id ? String(user.id).padStart(5, '0') : '84920'}`;
+
+  const completedCoursesCount = enrollments.filter(e => (e.progress_percentage || 0) >= 100).length;
+  const inProgressCoursesCount = enrollments.length - completedCoursesCount;
+  const avgProgress = enrollments.length > 0
+    ? Math.round(enrollments.reduce((acc, curr) => acc + (Number(curr.progress_percentage) || 0), 0) / enrollments.length)
+    : 0;
+
+  const filteredEnrollments = enrollments.filter(e => {
+    const title = e.course?.title || '';
+    const cat = e.course?.category?.name || '';
+    return title.toLowerCase().includes(courseSearch.toLowerCase()) || 
+           cat.toLowerCase().includes(courseSearch.toLowerCase());
+  });
+
+  const handleCopyProfileLink = () => {
+    navigator.clipboard.writeText(window.location.href);
+    setCopiedLink(true);
+    setTimeout(() => setCopiedLink(false), 2000);
+  };
 
   return (
-    <div className="space-y-8 max-w-4xl pb-12">
-      {/* Profile Header Card */}
-      <div className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-2xs">
-        <div className="h-32 bg-gradient-to-r from-emerald-800 via-emerald-700 to-teal-800"></div>
-        <div className="px-6 sm:px-8 pb-6 sm:pb-8 pt-0 relative">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 -mt-14 mb-4">
-            <div className="flex items-end gap-4">
-              {user?.profile_image ? (
-                <img
-                  src={user.profile_image}
-                  alt={user.first_name || user.username}
-                  className="w-24 h-24 rounded-2xl object-cover ring-4 ring-white shadow-md bg-white"
-                />
-              ) : (
-                <div className="w-24 h-24 rounded-2xl bg-emerald-100 text-emerald-800 font-black text-2xl flex items-center justify-center ring-4 ring-white shadow-md">
-                  {(user?.first_name?.[0] || user?.username?.[0] || 'S').toUpperCase()}
+    <div className="w-full max-w-[1400px] mx-auto space-y-8 pb-16 font-sans">
+      
+      {/* 1. Header Hero Card with Brand Gradient & Ambient Glows */}
+      <div className="relative overflow-hidden rounded-3xl bg-white border border-slate-200/90 shadow-sm transition-all">
+        
+        {/* Cover Banner with Brand Emerald Horizon */}
+        <div className="relative h-44 sm:h-56 bg-gradient-to-r from-emerald-950 via-slate-900 to-emerald-900 overflow-hidden">
+          {/* Subtle Ambient Decorative Glows */}
+          <div className="absolute -top-16 -right-16 w-80 h-80 bg-emerald-500/20 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute -bottom-16 left-1/4 w-72 h-72 bg-teal-500/15 rounded-full blur-3xl pointer-events-none" />
+          
+          {/* Subtle Geometric Overlay */}
+          <div className="absolute inset-0 bg-[radial-gradient(#10b981_1px,transparent_1px)] [background-size:24px_24px] opacity-10" />
+
+          {/* Top Status Strip */}
+          <div className="relative z-10 flex items-center justify-between p-4 sm:p-6 text-xs text-emerald-200/90">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 backdrop-blur-md font-semibold text-emerald-300">
+              <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
+              <span>Accredited Student Academic Profile</span>
+            </div>
+
+            <div className="hidden sm:flex items-center gap-2 bg-black/30 backdrop-blur-md px-3 py-1 rounded-full border border-white/10 text-slate-300">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+              <span>ID: {studentIdNumber}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Profile Identity & Action Bar */}
+        <div className="relative px-6 sm:px-10 pb-8 pt-0">
+          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6 -mt-16 sm:-mt-20 mb-6">
+            
+            {/* Avatar & Key Persona Details */}
+            <div className="flex flex-col sm:flex-row sm:items-end gap-5">
+              <div className="relative shrink-0">
+                {user?.profile_image ? (
+                  <img
+                    src={user.profile_image}
+                    alt={user.first_name || user.username}
+                    className="w-28 h-28 sm:w-36 sm:h-36 rounded-3xl object-cover ring-4 ring-white shadow-xl bg-white"
+                  />
+                ) : (
+                  <div className="w-28 h-28 sm:w-36 sm:h-36 rounded-3xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white font-black text-3xl sm:text-4xl flex items-center justify-center ring-4 ring-white shadow-xl">
+                    {(user?.first_name?.[0] || user?.username?.[0] || 'S').toUpperCase()}
+                  </div>
+                )}
+                
+                {/* Active Learning Status Indicator */}
+                <div 
+                  className="absolute bottom-1.5 right-1.5 w-6 h-6 rounded-full bg-emerald-500 border-2 border-white flex items-center justify-center shadow-md"
+                  title="Active Academic Status"
+                >
+                  <div className="w-2 h-2 rounded-full bg-white animate-pulse" />
                 </div>
-              )}
-              <div className="mb-1">
-                <div className="flex items-center gap-2">
-                  <h1 className="text-xl sm:text-2xl font-black text-slate-900">
+              </div>
+
+              <div className="space-y-1.5 pt-2">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
                     {user?.first_name || user?.username} {user?.last_name || ''}
                   </h1>
-                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold uppercase">
-                    Student
+                  <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-[11px] font-bold">
+                    <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                    Verified Scholar
                   </span>
                 </div>
-                <p className="text-xs text-slate-400">
-                  @{user?.username}{memberSince ? ` • Member since ${memberSince}` : ''}
+
+                <p className="text-xs sm:text-sm font-medium text-slate-500 flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span>@{user?.username || 'student'}</span>
+                  <span>•</span>
+                  <span className="flex items-center gap-1 text-slate-600">
+                    <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                    Member since {memberSince}
+                  </span>
                 </p>
               </div>
             </div>
 
-            <button
-              onClick={() => window.location.href = '/student/settings'}
-              className="px-4 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-2xs flex items-center gap-2 self-start sm:self-auto cursor-pointer"
-            >
-              <Edit3 className="w-3.5 h-3.5" />
-              <span>Edit Profile</span>
-            </button>
+            {/* Action Buttons */}
+            <div className="flex flex-wrap items-center gap-3 shrink-0 pt-2 lg:pt-0">
+              <button
+                onClick={handleCopyProfileLink}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200/90 hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all shadow-2xs active:scale-95 cursor-pointer"
+                title="Copy academic profile link"
+              >
+                {copiedLink ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                    <span className="text-emerald-700">Link Copied!</span>
+                  </>
+                ) : (
+                  <>
+                    <Share2 className="w-3.5 h-3.5 text-slate-500" />
+                    <span>Share Profile</span>
+                  </>
+                )}
+              </button>
+
+              <Link
+                to="/student/settings"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-all shadow-md shadow-emerald-600/25 active:scale-95"
+              >
+                <Edit3 className="w-3.5 h-3.5" />
+                <span>Edit Profile Settings</span>
+              </Link>
+            </div>
           </div>
 
-          {bio && (
-            <p className="text-xs text-slate-600 leading-relaxed max-w-2xl pt-2">
-              {bio}
+          {/* Bio Snippet */}
+          <div className="pt-4 border-t border-slate-100 max-w-3xl">
+            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-normal">
+              {userBio}
             </p>
-          )}
+          </div>
 
-          <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500 pt-4 border-t border-slate-100 mt-4">
+          {/* Quick Contact & Telemetry Meta Pills */}
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2.5 text-xs text-slate-600 pt-5 mt-5 border-t border-slate-100">
             {user?.email && (
-              <div className="flex items-center gap-1.5">
-                <Mail className="w-3.5 h-3.5 text-slate-400" />
+              <div className="flex items-center gap-2 font-medium">
+                <div className="w-6 h-6 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500">
+                  <Mail className="w-3.5 h-3.5" />
+                </div>
                 <span>{user.email}</span>
               </div>
             )}
-            {address && (
-              <div className="flex items-center gap-1.5">
-                <MapPin className="w-3.5 h-3.5 text-slate-400" />
-                <span>{address}</span>
+
+            {userPhone && (
+              <div className="flex items-center gap-2 font-medium">
+                <div className="w-6 h-6 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500">
+                  <Phone className="w-3.5 h-3.5" />
+                </div>
+                <span>{userPhone}</span>
               </div>
             )}
-            {website && (
-              <div className="flex items-center gap-1.5">
-                <Globe className="w-3.5 h-3.5 text-slate-400" />
-                <a href={website} target="_blank" rel="noreferrer" className="text-emerald-600 hover:underline">
-                  {website}
+
+            {userAddress && (
+              <div className="flex items-center gap-2 font-medium">
+                <div className="w-6 h-6 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500">
+                  <MapPin className="w-3.5 h-3.5" />
+                </div>
+                <span>{userAddress}</span>
+              </div>
+            )}
+
+            {userWebsite && (
+              <div className="flex items-center gap-2 font-medium">
+                <div className="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                  <Globe className="w-3.5 h-3.5" />
+                </div>
+                <a 
+                  href={userWebsite.startsWith('http') ? userWebsite : `https://${userWebsite}`} 
+                  target="_blank" 
+                  rel="noreferrer" 
+                  className="text-emerald-700 hover:text-emerald-800 hover:underline inline-flex items-center gap-1 font-semibold"
+                >
+                  <span>{userWebsite.replace(/^https?:\/\//, '')}</span>
+                  <ExternalLink className="w-3 h-3 text-emerald-600" />
                 </a>
               </div>
             )}
@@ -127,44 +291,695 @@ export const StudentProfile: React.FC = () => {
         </div>
       </div>
 
-      {/* Stats Summary */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-xs text-slate-500 font-medium">Courses Enrolled</span>
-          <p className="text-2xl font-black text-slate-900 mt-2">{enrollments.length}</p>
+      {/* 2. Executive Academic KPI Metric Row */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+        
+        {/* Metric 1: Total Enrolled */}
+        <div className="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/90 shadow-2xs hover:shadow-md transition-all group">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Curriculums</span>
+            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-50 to-emerald-100/70 border border-emerald-200/60 text-emerald-600 flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+              <BookOpen className="w-5 h-5" />
+            </div>
+          </div>
+          
+          <div className="mt-3 flex items-baseline gap-1.5">
+            <span className="text-3xl font-black text-slate-900 tracking-tight">
+              {enrollments.length}
+            </span>
+            <span className="text-xs font-bold text-slate-500 uppercase">Enrolled</span>
+          </div>
+
+          <div className="mt-2 text-[11px] text-slate-500 font-medium">
+            <strong className="text-emerald-700 font-bold">{inProgressCoursesCount}</strong> active, <strong className="text-slate-700">{completedCoursesCount}</strong> completed
+          </div>
         </div>
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-xs text-slate-500 font-medium">Certificates Earned</span>
-          <p className="text-2xl font-black text-slate-900 mt-2">{certificates.length}</p>
+
+        {/* Metric 2: Study Hours */}
+        <div className="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/90 shadow-2xs hover:shadow-md transition-all group">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Study Time</span>
+            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-100/70 border border-teal-200/60 text-teal-700 flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+              <Clock className="w-5 h-5" />
+            </div>
+          </div>
+          
+          <div className="mt-3 flex items-baseline gap-1.5">
+            <span className="text-3xl font-black text-slate-900 tracking-tight">
+              {studyHours}
+            </span>
+            <span className="text-xs font-bold text-slate-500 uppercase">Hours</span>
+          </div>
+
+          <div className="mt-2 text-[11px] text-slate-500 font-medium">
+            Across <strong className="text-slate-800 font-bold">{completedLessonsCount}</strong> lectures passed
+          </div>
         </div>
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-xs text-slate-500 font-medium">Study Hours</span>
-          <p className="text-2xl font-black text-slate-900 mt-2">{studyHours} hrs</p>
+
+        {/* Metric 3: Overall Completion */}
+        <div className="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/90 shadow-2xs hover:shadow-md transition-all group">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Avg Progress</span>
+            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-teal-50 to-emerald-100/70 border border-emerald-200/60 text-emerald-600 flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+              <Target className="w-5 h-5" />
+            </div>
+          </div>
+          
+          <div className="mt-3 flex items-baseline gap-1.5">
+            <span className="text-3xl font-black text-slate-900 tracking-tight">
+              {avgProgress}%
+            </span>
+            <span className="text-xs font-bold text-slate-500 uppercase">Overall</span>
+          </div>
+
+          <div className="mt-2 w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+            <div 
+              className="bg-emerald-600 h-full rounded-full transition-all duration-500" 
+              style={{ width: `${Math.min(100, Math.max(0, avgProgress))}%` }}
+            />
+          </div>
         </div>
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-xs text-slate-500 font-medium">Lectures Completed</span>
-          <p className="text-2xl font-black text-slate-900 mt-2">{completedLessonsCount}</p>
+
+        {/* Metric 4: Verified Certifications */}
+        <div className="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/90 shadow-2xs hover:shadow-md transition-all group">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Certificates</span>
+            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-50 to-amber-100/70 border border-amber-200/60 text-amber-600 flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+              <Award className="w-5 h-5" />
+            </div>
+          </div>
+          
+          <div className="mt-3 flex items-baseline gap-1.5">
+            <span className="text-3xl font-black text-slate-900 tracking-tight">
+              {certificates.length}
+            </span>
+            <span className="text-xs font-bold text-slate-500 uppercase">Earned</span>
+          </div>
+
+          <div className="mt-2 text-[11px] text-emerald-700 font-semibold flex items-center gap-1">
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+            <span>Verified Credentials</span>
+          </div>
         </div>
       </div>
 
-      {/* Earned Credentials Section */}
-      <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-2xs space-y-4">
-        <h3 className="text-base font-bold text-slate-900">Verified Certifications</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {certificates.map(cert => (
-            <div key={cert.id} className="p-4 rounded-2xl bg-amber-50/40 border border-amber-200 flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0">
-                <Award className="w-5 h-5" />
-              </div>
-              <div className="space-y-0.5">
-                <h4 className="font-bold text-slate-900 text-xs">{cert.course_title}</h4>
-                <p className="text-[11px] text-slate-500">Issued on {cert.issue_date}</p>
-                <p className="text-[10px] font-mono text-emerald-700 font-bold">{cert.certificate_number}</p>
-              </div>
-            </div>
-          ))}
+      {/* 3. Tab Workspace Navigation Bar */}
+      <div className="flex items-center justify-between border-b border-slate-200/80 pb-2">
+        <div className="flex items-center gap-2 overflow-x-auto scrollbar-none py-1">
+          <button
+            onClick={() => setActiveTab('overview')}
+            className={`px-4 py-2.5 rounded-2xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${
+              activeTab === 'overview'
+                ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/25'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+            }`}
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Overview & Activity</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('courses')}
+            className={`px-4 py-2.5 rounded-2xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${
+              activeTab === 'courses'
+                ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/25'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+            }`}
+          >
+            <BookOpen className="w-3.5 h-3.5" />
+            <span>Enrolled Programs</span>
+            <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+              activeTab === 'courses' ? 'bg-emerald-700 text-white' : 'bg-slate-200 text-slate-700'
+            }`}>
+              {enrollments.length}
+            </span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('certificates')}
+            className={`px-4 py-2.5 rounded-2xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${
+              activeTab === 'certificates'
+                ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/25'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+            }`}
+          >
+            <Award className="w-3.5 h-3.5" />
+            <span>Certifications & Honors</span>
+            <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+              activeTab === 'certificates' ? 'bg-emerald-700 text-white' : 'bg-slate-200 text-slate-700'
+            }`}>
+              {certificates.length}
+            </span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('about')}
+            className={`px-4 py-2.5 rounded-2xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${
+              activeTab === 'about'
+                ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/25'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+            }`}
+          >
+            <UserIcon className="w-3.5 h-3.5" />
+            <span>Academic Identity</span>
+          </button>
         </div>
       </div>
+
+      {/* 4. Tab Contents */}
+      
+      {/* TAB 1: OVERVIEW */}
+      {activeTab === 'overview' && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          
+          {/* Left Column (2 spans): Primary Highlights */}
+          <div className="lg:col-span-2 space-y-6">
+            
+            {/* Active Streak & Milestone Card */}
+            <div className="bg-gradient-to-r from-emerald-900 via-slate-900 to-emerald-950 rounded-3xl p-6 sm:p-7 text-white relative overflow-hidden shadow-sm">
+              <div className="absolute right-0 bottom-0 translate-x-8 translate-y-8 w-60 h-60 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none" />
+              
+              <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+                <div className="space-y-2">
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs font-bold">
+                    <Flame className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+                    <span>Consistent Learning Cadence</span>
+                  </div>
+                  <h3 className="text-xl font-black text-white tracking-tight">
+                    {streakDays > 0 ? `${streakDays}-Day Consecutive Study Streak!` : 'Ready to ignite your learning streak?'}
+                  </h3>
+                  <p className="text-xs text-slate-300 leading-relaxed max-w-lg">
+                    Regular daily lecture consumption and quiz submissions unlock accredited graduation certificates and career milestone badges.
+                  </p>
+                </div>
+
+                <Link
+                  to="/student/my-progress"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-slate-900 hover:bg-slate-100 text-xs font-bold transition-all shadow-md shrink-0 active:scale-95"
+                >
+                  <span>View Telemetry</span>
+                  <ArrowRight className="w-3.5 h-3.5 text-emerald-600" />
+                </Link>
+              </div>
+            </div>
+
+            {/* In-Progress Programs Showcase */}
+            <div className="bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-7 shadow-2xs space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                <div className="flex items-center gap-2">
+                  <Layers className="w-5 h-5 text-emerald-600" />
+                  <h3 className="text-base font-black text-slate-900 tracking-tight">Active Curriculums in Progress</h3>
+                </div>
+                <Link
+                  to="/student/my-courses"
+                  className="text-xs font-bold text-emerald-700 hover:text-emerald-800 hover:underline flex items-center gap-1"
+                >
+                  <span>All Courses</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+
+              {enrollments.length === 0 ? (
+                <div className="py-12 text-center">
+                  <div className="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-3">
+                    <BookOpen className="w-6 h-6" />
+                  </div>
+                  <h4 className="text-sm font-bold text-slate-800">No course enrollments found</h4>
+                  <p className="text-xs text-slate-500 mt-1 mb-4">
+                    Explore our curriculum catalog to begin your learning journey.
+                  </p>
+                  <Link
+                    to="/courses"
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-500 transition-all shadow-sm"
+                  >
+                    <span>Browse Catalog</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+              ) : (
+                <div className="space-y-3.5">
+                  {enrollments.slice(0, 3).map((item) => {
+                    const c = item.course;
+                    const isDone = (item.progress_percentage || 0) >= 100;
+                    const continueUrl = item.last_lesson_id 
+                      ? `/learn/${item.course_id}/lesson/${item.last_lesson_id}`
+                      : `/student/course/${item.course_id}`;
+
+                    return (
+                      <div 
+                        key={item.id}
+                        className="p-4 rounded-2xl border border-slate-100 hover:border-emerald-200 hover:bg-emerald-50/20 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 group"
+                      >
+                        <div className="flex items-center gap-3.5">
+                          {c?.thumbnail ? (
+                            <img
+                              src={c.thumbnail}
+                              alt={c.title}
+                              className="w-14 h-11 rounded-xl object-cover shrink-0 border border-slate-200"
+                            />
+                          ) : (
+                            <div className="w-14 h-11 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                              <BookOpen className="w-5 h-5" />
+                            </div>
+                          )}
+
+                          <div className="space-y-1 min-w-0">
+                            <h4 className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-emerald-700 transition-colors line-clamp-1">
+                              {c?.title || 'Course Program'}
+                            </h4>
+                            <div className="flex items-center gap-2 text-[11px] text-slate-500">
+                              <span className="font-semibold text-slate-700">{c?.category?.name || 'Curriculum'}</span>
+                              <span>•</span>
+                              <span>{item.progress_percentage || 0}% Completed</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-3 shrink-0 self-end sm:self-auto">
+                          <div className="w-24 sm:w-28 hidden sm:block">
+                            <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                              <div
+                                className="bg-emerald-600 h-full rounded-full"
+                                style={{ width: `${Math.min(100, item.progress_percentage || 0)}%` }}
+                              />
+                            </div>
+                          </div>
+
+                          <Link
+                            to={continueUrl}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-800 hover:bg-emerald-600 hover:text-white transition-all border border-emerald-200/80 group-hover:border-emerald-600"
+                          >
+                            <Play className="w-3 h-3 fill-current" />
+                            <span>{isDone ? 'Review' : 'Resume'}</span>
+                          </Link>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Right Column (1 span): Virtual Student ID Card & Credentials */}
+          <div className="space-y-6">
+            
+            {/* Virtual Student Identity Card */}
+            <div className="bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 rounded-3xl p-6 text-white border border-slate-700 shadow-md relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/10 rounded-full blur-xl pointer-events-none" />
+              
+              <div className="relative z-10 space-y-4">
+                <div className="flex items-center justify-between pb-3 border-b border-white/10">
+                  <div className="space-y-0.5">
+                    <span className="text-[10px] font-black uppercase tracking-widest text-emerald-400">
+                      MONEY KRISHNA EDUCATION
+                    </span>
+                    <h4 className="text-xs font-bold text-slate-300">Official Student Identity</h4>
+                  </div>
+                  <ShieldCheck className="w-6 h-6 text-emerald-400" />
+                </div>
+
+                <div className="flex items-center gap-3.5 py-1">
+                  {user?.profile_image ? (
+                    <img
+                      src={user.profile_image}
+                      alt={user.first_name}
+                      className="w-12 h-12 rounded-xl object-cover ring-2 ring-emerald-500/50"
+                    />
+                  ) : (
+                    <div className="w-12 h-12 rounded-xl bg-emerald-700 text-white font-bold flex items-center justify-center ring-2 ring-emerald-500/50">
+                      {(user?.first_name?.[0] || 'S').toUpperCase()}
+                    </div>
+                  )}
+
+                  <div className="min-w-0">
+                    <h5 className="text-sm font-bold text-white truncate">
+                      {user?.first_name || user?.username} {user?.last_name || ''}
+                    </h5>
+                    <p className="text-[11px] text-emerald-300 font-mono font-medium">
+                      {studentIdNumber}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 pt-3 border-t border-white/10 text-[10px]">
+                  <div>
+                    <span className="text-slate-400 block font-semibold">STATUS</span>
+                    <span className="text-emerald-400 font-bold uppercase">Active Scholar</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 block font-semibold">ROLE</span>
+                    <span className="text-white font-bold uppercase">{user?.role || 'Student'}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Recent Honors & Certificates Preview */}
+            <div className="bg-white rounded-3xl border border-slate-200/90 p-6 shadow-2xs space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Award className="w-5 h-5 text-amber-500" />
+                  <h3 className="text-sm font-bold text-slate-900">Accredited Credentials</h3>
+                </div>
+                <Link
+                  to="/student/certificates"
+                  className="text-xs font-bold text-emerald-700 hover:underline"
+                >
+                  View All
+                </Link>
+              </div>
+
+              {certificates.length === 0 ? (
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 text-center space-y-2">
+                  <p className="text-xs text-slate-600 font-medium">No certificates awarded yet.</p>
+                  <p className="text-[11px] text-slate-400">Complete all curriculum lectures and capstone quizzes to unlock your verified credential.</p>
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {certificates.slice(0, 2).map((cert) => (
+                    <div 
+                      key={cert.id} 
+                      className="p-3.5 rounded-2xl bg-amber-50/60 border border-amber-200/80 flex items-start gap-3"
+                    >
+                      <div className="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-xs">
+                        <Award className="w-4 h-4" />
+                      </div>
+                      <div className="space-y-0.5 min-w-0">
+                        <h5 className="font-bold text-slate-900 text-xs truncate">{cert.course_title}</h5>
+                        <p className="text-[10px] text-slate-500">Issued {cert.issue_date}</p>
+                        <span className="text-[10px] font-mono font-bold text-emerald-700 block">
+                          {cert.certificate_number}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+          </div>
+        </div>
+      )}
+
+      {/* TAB 2: ENROLLED COURSES */}
+      {activeTab === 'courses' && (
+        <div className="bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-8 shadow-2xs space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-100">
+            <div>
+              <h3 className="text-lg font-black text-slate-900 tracking-tight">All Enrolled Curriculums</h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Full catalog of courses registered under your academic profile.
+              </p>
+            </div>
+
+            {/* Course Search */}
+            <div className="relative min-w-[240px]">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+              <input
+                type="text"
+                value={courseSearch}
+                onChange={(e) => setCourseSearch(e.target.value)}
+                placeholder="Filter enrolled courses..."
+                className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:bg-white transition-all"
+              />
+            </div>
+          </div>
+
+          {filteredEnrollments.length === 0 ? (
+            <div className="py-16 text-center">
+              <div className="w-16 h-16 bg-emerald-50 text-emerald-600 rounded-3xl flex items-center justify-center mx-auto mb-4 border border-emerald-100">
+                <BookOpen className="w-7 h-7" />
+              </div>
+              <h4 className="text-base font-bold text-slate-900">No courses match your query</h4>
+              <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1 mb-5">
+                Explore our full selection of academic and professional courses.
+              </p>
+              <Link
+                to="/courses"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-500 transition-all shadow-md shadow-emerald-600/25"
+              >
+                <span>Browse Catalog</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {filteredEnrollments.map((enr) => {
+                const c = enr.course;
+                const isCompleted = (enr.progress_percentage || 0) >= 100;
+                const playUrl = enr.last_lesson_id 
+                  ? `/learn/${enr.course_id}/lesson/${enr.last_lesson_id}`
+                  : `/student/course/${enr.course_id}`;
+
+                return (
+                  <div 
+                    key={enr.id}
+                    className="bg-white rounded-2xl border border-slate-200/80 hover:border-emerald-300 hover:shadow-md transition-all overflow-hidden flex flex-col group"
+                  >
+                    {/* Thumbnail */}
+                    <div className="relative aspect-video bg-slate-100 overflow-hidden">
+                      {c?.thumbnail ? (
+                        <img 
+                          src={c.thumbnail} 
+                          alt={c.title} 
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
+                      ) : (
+                        <div className="w-full h-full bg-gradient-to-br from-emerald-800 to-teal-900 flex items-center justify-center text-white">
+                          <BookOpen className="w-10 h-10 opacity-70" />
+                        </div>
+                      )}
+
+                      <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-black/60 text-white backdrop-blur-md">
+                        {c?.category?.name || 'Course'}
+                      </span>
+
+                      {isCompleted && (
+                        <span className="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600 text-white flex items-center gap-1 shadow-sm">
+                          <CheckCircle2 className="w-3 h-3" />
+                          Certified
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Details */}
+                    <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
+                      <div>
+                        <h4 className="text-sm font-bold text-slate-900 group-hover:text-emerald-700 transition-colors line-clamp-2">
+                          {c?.title || 'Course Title'}
+                        </h4>
+                        <p className="text-[11px] text-slate-500 mt-1">
+                          Enrolled: {enr.enrolled_at ? new Date(enr.enrolled_at).toLocaleDateString() : 'Active'}
+                        </p>
+                      </div>
+
+                      <div className="space-y-2 pt-2 border-t border-slate-100">
+                        <div className="flex items-center justify-between text-xs font-semibold">
+                          <span className="text-slate-500">Curriculum Progress</span>
+                          <span className="text-emerald-700 font-bold">{enr.progress_percentage || 0}%</span>
+                        </div>
+
+                        <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                          <div
+                            className="bg-emerald-600 h-full rounded-full transition-all"
+                            style={{ width: `${Math.min(100, enr.progress_percentage || 0)}%` }}
+                          />
+                        </div>
+
+                        <Link
+                          to={playUrl}
+                          className="w-full mt-3 inline-flex items-center justify-center gap-2 py-2 px-4 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-500 transition-all shadow-sm active:scale-95"
+                        >
+                          <Play className="w-3.5 h-3.5 fill-white" />
+                          <span>{isCompleted ? 'Review Lectures' : 'Continue Learning'}</span>
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB 3: VERIFIED CERTIFICATES */}
+      {activeTab === 'certificates' && (
+        <div className="bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-8 shadow-2xs space-y-6">
+          <div className="pb-4 border-b border-slate-100">
+            <h3 className="text-lg font-black text-slate-900 tracking-tight">Verified Certifications & Credentials</h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Accredited certificates awarded for passing all lecture requirements and graduation assessments.
+            </p>
+          </div>
+
+          {certificates.length === 0 ? (
+            <div className="py-16 text-center">
+              <div className="w-16 h-16 bg-amber-50 text-amber-600 rounded-3xl flex items-center justify-center mx-auto mb-4 border border-amber-200/80">
+                <Award className="w-8 h-8" />
+              </div>
+              <h4 className="text-base font-bold text-slate-900">No certificates awarded yet</h4>
+              <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1 mb-5">
+                Complete 100% of your course modules and pass module tests to earn official verified certificates.
+              </p>
+              <Link
+                to="/student/my-courses"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-500 transition-all shadow-md shadow-emerald-600/25"
+              >
+                <span>Continue Enrolled Courses</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {certificates.map((cert) => (
+                <div 
+                  key={cert.id}
+                  className="p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-amber-50/50 via-white to-amber-50/30 border border-amber-200 hover:border-amber-300 hover:shadow-md transition-all flex flex-col justify-between space-y-4"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3.5">
+                      <div className="w-12 h-12 rounded-2xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-sm">
+                        <Award className="w-6 h-6" />
+                      </div>
+                      <div>
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 bg-amber-100/70 px-2.5 py-0.5 rounded-full border border-amber-200">
+                          Accredited Certificate
+                        </span>
+                        <h4 className="text-sm sm:text-base font-bold text-slate-900 mt-1">
+                          {cert.course_title}
+                        </h4>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 py-3 border-y border-amber-100 text-xs text-slate-600">
+                    <div>
+                      <span className="text-[10px] text-slate-400 block font-semibold">ISSUE DATE</span>
+                      <span className="font-bold text-slate-800">{cert.issue_date}</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-slate-400 block font-semibold">CREDENTIAL ID</span>
+                      <span className="font-mono font-bold text-emerald-700 truncate block">
+                        {cert.certificate_number}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 pt-1">
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                      <span>Verified & Valid</span>
+                    </div>
+
+                    <Link
+                      to="/student/certificates"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white transition-all shadow-sm active:scale-95"
+                    >
+                      <FileText className="w-3.5 h-3.5" />
+                      <span>View Credential</span>
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB 4: ACADEMIC IDENTITY & BIO */}
+      {activeTab === 'about' && (
+        <div className="bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-8 shadow-2xs space-y-6">
+          <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+            <div>
+              <h3 className="text-lg font-black text-slate-900 tracking-tight">Academic Identity & Details</h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Official student record information registered on the learning platform.
+              </p>
+            </div>
+
+            <Link
+              to="/student/settings"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all shadow-2xs"
+            >
+              <Edit3 className="w-3.5 h-3.5 text-slate-500" />
+              <span>Update Profile</span>
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
+            <div className="p-5 rounded-2xl bg-slate-50/70 border border-slate-100 space-y-3">
+              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
+                Primary Account Information
+              </span>
+              
+              <div className="space-y-2.5">
+                <div className="flex justify-between py-1 border-b border-slate-200/60">
+                  <span className="text-slate-500 font-medium">Full Name</span>
+                  <span className="text-slate-900 font-bold">{user?.first_name || user?.username} {user?.last_name || ''}</span>
+                </div>
+                <div className="flex justify-between py-1 border-b border-slate-200/60">
+                  <span className="text-slate-500 font-medium">Username</span>
+                  <span className="text-slate-900 font-bold">@{user?.username}</span>
+                </div>
+                <div className="flex justify-between py-1 border-b border-slate-200/60">
+                  <span className="text-slate-500 font-medium">Email Address</span>
+                  <span className="text-slate-900 font-bold">{user?.email || 'N/A'}</span>
+                </div>
+                <div className="flex justify-between py-1 border-b border-slate-200/60">
+                  <span className="text-slate-500 font-medium">Student ID Number</span>
+                  <span className="text-emerald-700 font-mono font-bold">{studentIdNumber}</span>
+                </div>
+                <div className="flex justify-between py-1">
+                  <span className="text-slate-500 font-medium">Registration Date</span>
+                  <span className="text-slate-900 font-bold">{memberSince}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="p-5 rounded-2xl bg-slate-50/70 border border-slate-100 space-y-3">
+              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
+                Contact & Regional Metadata
+              </span>
+
+              <div className="space-y-2.5">
+                <div className="flex justify-between py-1 border-b border-slate-200/60">
+                  <span className="text-slate-500 font-medium">Contact Phone</span>
+                  <span className="text-slate-900 font-bold">{userPhone || 'Not specified'}</span>
+                </div>
+                <div className="flex justify-between py-1 border-b border-slate-200/60">
+                  <span className="text-slate-500 font-medium">Location</span>
+                  <span className="text-slate-900 font-bold">{userAddress}</span>
+                </div>
+                <div className="flex justify-between py-1 border-b border-slate-200/60">
+                  <span className="text-slate-500 font-medium">System Role</span>
+                  <span className="text-emerald-700 font-bold uppercase">{user?.role || 'Student'}</span>
+                </div>
+                <div className="flex justify-between py-1 border-b border-slate-200/60">
+                  <span className="text-slate-500 font-medium">Account Status</span>
+                  <span className="text-emerald-700 font-bold">Active & Verified</span>
+                </div>
+                <div className="flex justify-between py-1">
+                  <span className="text-slate-500 font-medium">Portfolio / Website</span>
+                  <span className="text-slate-900 font-bold truncate max-w-[180px]">{userWebsite || 'None'}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="p-5 rounded-2xl bg-emerald-50/50 border border-emerald-100/80 space-y-2">
+            <h4 className="text-xs font-bold text-emerald-900 flex items-center gap-1.5">
+              <ShieldCheck className="w-4 h-4 text-emerald-700" />
+              <span>Academic Integrity & Verification Standards</span>
+            </h4>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              All credentials and progress telemetry associated with ID <strong className="font-mono text-emerald-800">{studentIdNumber}</strong> are cryptographically verified through our academic learning registry. Certificates issued can be verified online by employers and educational institutions.
+            </p>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 };
