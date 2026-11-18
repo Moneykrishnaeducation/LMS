@@ -1,7 +1,11 @@
+import os
+from django.utils import timezone
+from django.core.files.storage import default_storage
 from django.contrib.auth import get_user_model
 from rest_framework import viewsets, permissions, status
 from rest_framework.views import APIView
 from rest_framework.response import Response
+from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from .models import UserProfile
@@ -29,15 +33,43 @@ class RegisterView(APIView):
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
+def _handle_avatar_file(user, file_obj):
+    ext = os.path.splitext(file_obj.name)[1].lower() or '.jpg'
+    filename = f"avatars/avatar_{user.id}_{int(timezone.now().timestamp())}{ext}"
+    saved_path = default_storage.save(filename, file_obj)
+    media_url = default_storage.url(saved_path)
+    if not media_url.startswith('http') and not media_url.startswith('/'):
+        media_url = '/' + media_url
+    user.profile_image = media_url
+    user.save(update_fields=['profile_image'])
+    return media_url
+
+
 class CurrentUserView(APIView):
     permission_classes = [permissions.IsAuthenticated]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def get(self, request):
         serializer = UserSerializer(request.user)
         return Response(serializer.data)
 
     def put(self, request):
-        serializer = UserSerializer(request.user, data=request.data, partial=True)
+        return self._update(request, partial=False)
+
+    def patch(self, request):
+        return self._update(request, partial=True)
+
+    def _update(self, request, partial=True):
+        user = request.user
+        avatar_file = request.FILES.get('profile_image') or request.FILES.get('avatar')
+        if avatar_file:
+            _handle_avatar_file(user, avatar_file)
+
+        data = request.data.copy() if hasattr(request.data, 'copy') else dict(request.data)
+        if avatar_file and 'profile_image' in data:
+            data['profile_image'] = user.profile_image
+
+        serializer = UserSerializer(user, data=data, partial=partial)
         if serializer.is_valid():
             user = serializer.save()
             profile_data = request.data.get('profile') if isinstance(request.data.get('profile'), dict) else request.data
@@ -48,6 +80,27 @@ class CurrentUserView(APIView):
             profile.save()
             return Response(UserSerializer(user).data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class AvatarUploadView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+    def post(self, request):
+        user = request.user
+        avatar_file = request.FILES.get('profile_image') or request.FILES.get('avatar')
+        if avatar_file:
+            _handle_avatar_file(user, avatar_file)
+        elif 'profile_image' in request.data:
+            user.profile_image = request.data.get('profile_image')
+            user.save(update_fields=['profile_image'])
+        elif 'avatar' in request.data:
+            user.profile_image = request.data.get('avatar')
+            user.save(update_fields=['profile_image'])
+        else:
+            return Response({'error': 'No image file or URL provided'}, status=status.HTTP_400_BAD_REQUEST)
+
+        return Response(UserSerializer(user).data, status=status.HTTP_200_OK)
 
 
 class UserViewSet(viewsets.ModelViewSet):

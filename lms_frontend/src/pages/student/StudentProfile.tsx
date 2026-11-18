@@ -26,14 +26,20 @@ import {
   FileText,
   Phone,
   Layers,
-  ChevronRight
+  ChevronRight,
+  Camera,
+  Loader2,
+  X
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
 import { Enrollment, Certificate, StudentDashboardData } from '../../types';
 
 export const StudentProfile: React.FC = () => {
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
+  const fileInputRef = React.useRef<HTMLInputElement | null>(null);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const [imageToast, setImageToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
   const [dashboardData, setDashboardData] = useState<StudentDashboardData | null>(null);
   const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
   const [certificates, setCertificates] = useState<Certificate[]>([]);
@@ -126,6 +132,52 @@ export const StudentProfile: React.FC = () => {
     setTimeout(() => setCopiedLink(false), 2000);
   };
 
+  const handleImageFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      setImageToast({ message: 'Please select a valid image file (PNG, JPG, WEBP, GIF)', type: 'error' });
+      setTimeout(() => setImageToast(null), 3500);
+      return;
+    }
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      setImageToast({ message: 'File size exceeds 5MB limit. Please choose a smaller image.', type: 'error' });
+      setTimeout(() => setImageToast(null), 3500);
+      return;
+    }
+
+    setIsUploadingImage(true);
+    setImageToast(null);
+
+    try {
+      const res = await api.uploadAvatar(file);
+      if (res && res.profile_image) {
+        updateUser({ profile_image: res.profile_image });
+        setImageToast({ message: 'Profile photo updated successfully!', type: 'success' });
+      } else {
+        // Fallback: create base64 preview
+        const reader = new FileReader();
+        reader.onload = async () => {
+          const base64Url = reader.result as string;
+          updateUser({ profile_image: base64Url });
+          setImageToast({ message: 'Profile photo updated successfully!', type: 'success' });
+        };
+        reader.readAsDataURL(file);
+      }
+    } catch (err) {
+      console.error('Failed to upload profile photo:', err);
+      setImageToast({ message: 'Failed to upload photo. Please try again.', type: 'error' });
+    } finally {
+      setIsUploadingImage(false);
+      setTimeout(() => setImageToast(null), 4000);
+      if (e.target) e.target.value = '';
+    }
+  };
+
   return (
     <div className="w-full max-w-[1400px] mx-auto space-y-8 pb-16 font-sans">
       
@@ -157,29 +209,97 @@ export const StudentProfile: React.FC = () => {
 
         {/* Profile Identity & Action Bar */}
         <div className="relative px-6 sm:px-10 pb-8 pt-0">
+          {imageToast && (
+            <div className={`mb-4 mt-2 px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between border transition-all animate-in fade-in ${
+              imageToast.type === 'success'
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                : 'bg-rose-50 border-rose-200 text-rose-800'
+            }`}>
+              <div className="flex items-center gap-2">
+                {imageToast.type === 'success' ? (
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                ) : (
+                  <ShieldCheck className="w-4 h-4 text-rose-600 shrink-0" />
+                )}
+                <span>{imageToast.message}</span>
+              </div>
+              <button 
+                onClick={() => setImageToast(null)} 
+                className="text-slate-400 hover:text-slate-600 ml-3"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
           <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6 -mt-16 sm:-mt-20 mb-6">
             
             {/* Avatar & Key Persona Details */}
             <div className="flex flex-col sm:flex-row sm:items-end gap-5">
-              <div className="relative shrink-0">
-                {user?.profile_image ? (
-                  <img
-                    src={user.profile_image}
-                    alt={user.first_name || user.username}
-                    className="w-28 h-28 sm:w-36 sm:h-36 rounded-3xl object-cover ring-4 ring-white shadow-xl bg-white"
-                  />
-                ) : (
-                  <div className="w-28 h-28 sm:w-36 sm:h-36 rounded-3xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white font-black text-3xl sm:text-4xl flex items-center justify-center ring-4 ring-white shadow-xl">
-                    {(user?.first_name?.[0] || user?.username?.[0] || 'S').toUpperCase()}
-                  </div>
-                )}
-                
-                {/* Active Learning Status Indicator */}
+              <div className="relative shrink-0 group">
+                {/* Hidden File Input for Avatar Upload */}
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  className="hidden"
+                  onChange={handleImageFileChange}
+                />
+
+                {/* Avatar Display Container */}
                 <div 
-                  className="absolute bottom-1.5 right-1.5 w-6 h-6 rounded-full bg-emerald-500 border-2 border-white flex items-center justify-center shadow-md"
+                  onClick={() => !isUploadingImage && fileInputRef.current?.click()}
+                  className="relative w-28 h-28 sm:w-36 sm:h-36 rounded-3xl overflow-hidden ring-4 ring-white shadow-xl bg-slate-100 cursor-pointer"
+                  title="Click to change profile photo"
+                >
+                  {user?.profile_image ? (
+                    <img
+                      src={user.profile_image}
+                      alt={user.first_name || user.username}
+                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    />
+                  ) : (
+                    <div className="w-full h-full bg-gradient-to-br from-emerald-600 to-teal-700 text-white font-black text-3xl sm:text-4xl flex items-center justify-center">
+                      {(user?.first_name?.[0] || user?.username?.[0] || 'S').toUpperCase()}
+                    </div>
+                  )}
+
+                  {/* Dark Hover Overlay */}
+                  <div className="absolute inset-0 bg-black/50 backdrop-blur-[2px] opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-white z-10">
+                    <Camera className="w-6 h-6 text-white mb-1" />
+                    <span className="text-[11px] font-bold text-slate-100">Change Photo</span>
+                  </div>
+
+                  {/* Active Uploading Spinner Overlay */}
+                  {isUploadingImage && (
+                    <div className="absolute inset-0 bg-slate-900/80 backdrop-blur-xs flex flex-col items-center justify-center text-white z-20">
+                      <Loader2 className="w-7 h-7 animate-spin text-emerald-400 mb-1" />
+                      <span className="text-[10px] font-bold tracking-wide">Uploading...</span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Floating Quick Camera Upload Button */}
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isUploadingImage}
+                  className="absolute -bottom-1 -right-1 p-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white ring-4 ring-white shadow-lg transition-transform hover:scale-110 cursor-pointer z-20 flex items-center justify-center"
+                  title="Upload new profile photo"
+                >
+                  {isUploadingImage ? (
+                    <Loader2 className="w-4 h-4 animate-spin text-white" />
+                  ) : (
+                    <Camera className="w-4 h-4" />
+                  )}
+                </button>
+
+                {/* Active Academic Status Indicator */}
+                <div 
+                  className="absolute top-2 left-2 w-4 h-4 rounded-full bg-emerald-500 border-2 border-white flex items-center justify-center shadow-md z-10"
                   title="Active Academic Status"
                 >
-                  <div className="w-2 h-2 rounded-full bg-white animate-pulse" />
+                  <div className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
                 </div>
               </div>
 

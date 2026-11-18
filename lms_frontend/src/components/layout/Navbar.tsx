@@ -156,29 +156,51 @@ export const Navbar: React.FC<NavbarProps> = ({ fluid = false }) => {
                   className="flex items-center gap-2 p-1 pl-2 text-sm rounded-full hover:bg-slate-100 transition-colors"
                 >
                   <span className="hidden sm:block text-xs font-semibold text-slate-800">
-                    {user?.first_name} {user?.last_name}
+                    {user?.first_name || user?.username} {user?.last_name || ''}
                   </span>
                   {user?.profile_image ? (
                     <img
                       src={user.profile_image}
-                      alt={user.first_name}
-                      className="w-8 h-8 rounded-full object-cover ring-2 ring-indigo-100"
+                      alt={user.first_name || user.username}
+                      className="w-8 h-8 rounded-full object-cover ring-2 ring-indigo-200 shadow-2xs"
+                      onError={(e) => {
+                        // Fallback on error
+                        e.currentTarget.style.display = 'none';
+                      }}
                     />
                   ) : (
-                    <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs">
-                      {user?.first_name?.[0] || 'U'}
+                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-indigo-700 text-white flex items-center justify-center font-bold text-xs ring-2 ring-indigo-200">
+                      {(user?.first_name?.[0] || user?.username?.[0] || 'U').toUpperCase()}
                     </div>
                   )}
                 </button>
 
                 {dropdownOpen && (
                   <div className="absolute right-0 mt-2 w-64 rounded-xl bg-white shadow-xl border border-slate-200 py-2 z-50 animate-in fade-in">
-                    <div className="px-4 py-3 border-b border-slate-100">
-                      <p className="text-xs font-semibold text-slate-900">{user?.first_name} {user?.last_name}</p>
-                      <p className="text-xs text-slate-500 truncate">{user?.email}</p>
-                      <span className="inline-block mt-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 uppercase">
-                        {role}
-                      </span>
+                    <div className="px-4 py-3 border-b border-slate-100 flex items-center gap-3">
+                      {user?.profile_image ? (
+                        <img
+                          src={user.profile_image}
+                          alt={user.first_name || user.username}
+                          className="w-10 h-10 rounded-full object-cover ring-2 ring-indigo-100 shrink-0"
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                          }}
+                        />
+                      ) : (
+                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-indigo-700 text-white flex items-center justify-center font-bold text-sm shrink-0">
+                          {(user?.first_name?.[0] || user?.username?.[0] || 'U').toUpperCase()}
+                        </div>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-semibold text-slate-900 truncate">
+                          {user?.first_name || user?.username} {user?.last_name || ''}
+                        </p>
+                        <p className="text-xs text-slate-500 truncate">{user?.email}</p>
+                        <span className="inline-block mt-0.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 uppercase">
+                          {role}
+                        </span>
+                      </div>
                     </div>
 
                     <div className="py-1">
@@ -247,6 +269,14 @@ export const Navbar: React.FC<NavbarProps> = ({ fluid = false }) => {
                             <span>Student Dashboard</span>
                           </Link>
                           <Link
+                            to="/student/profile"
+                            onClick={() => setDropdownOpen(false)}
+                            className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
+                          >
+                            <UserIcon className="w-4 h-4 text-slate-400" />
+                            <span>My Profile</span>
+                          </Link>
+                          <Link
                             to="/student/my-courses"
                             onClick={() => setDropdownOpen(false)}
                             className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
@@ -269,6 +299,14 @@ export const Navbar: React.FC<NavbarProps> = ({ fluid = false }) => {
                           >
                             <Video className="w-4 h-4 text-slate-400" />
                             <span>Live Classes</span>
+                          </Link>
+                          <Link
+                            to="/student/settings"
+                            onClick={() => setDropdownOpen(false)}
+                            className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
+                          >
+                            <Settings className="w-4 h-4 text-slate-400" />
+                            <span>Account Settings</span>
                           </Link>
                         </>
                       )}

@@ -28,7 +28,8 @@ import {
   Award,
   HelpCircle,
   FileUp,
-  Shield
+  Shield,
+  Camera
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
@@ -101,6 +102,42 @@ export const StudentSettings: React.FC = () => {
   const [toastMessage, setToastMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [profileSaving, setProfileSaving] = useState(false);
   const [previewModal, setPreviewModal] = useState<{ title: string; url: string; filename: string } | null>(null);
+  const avatarInputRef = React.useRef<HTMLInputElement | null>(null);
+  const [avatarUploading, setAvatarUploading] = useState(false);
+
+  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      showToast('Please select a valid image file (PNG, JPG, etc.).', 'error');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      showToast('Image file size must be less than 5MB.', 'error');
+      return;
+    }
+    setAvatarUploading(true);
+    try {
+      const res = await api.uploadAvatar(file);
+      if (res && res.profile_image) {
+        if (updateUser) updateUser({ profile_image: res.profile_image });
+        showToast('Profile photo updated successfully!');
+      } else {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const b64 = reader.result as string;
+          if (updateUser) updateUser({ profile_image: b64 });
+          showToast('Profile photo updated successfully!');
+        };
+        reader.readAsDataURL(file);
+      }
+    } catch {
+      showToast('Failed to upload photo.', 'error');
+    } finally {
+      setAvatarUploading(false);
+      if (e.target) e.target.value = '';
+    }
+  };
 
   const showToast = (text: string, type: 'success' | 'error' = 'success') => {
     setToastMessage({ text, type });
@@ -1155,6 +1192,57 @@ export const StudentSettings: React.FC = () => {
             <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
               <User className="w-4 h-4 text-emerald-600" />
               <h3 className="font-bold text-slate-900 text-sm">Personal Information & Identity</h3>
+            </div>
+
+            {/* Profile Avatar Upload Widget */}
+            <div className="flex items-center gap-5 p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+              <input
+                ref={avatarInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                className="hidden"
+                onChange={handleAvatarChange}
+              />
+              <div className="relative group shrink-0">
+                {user?.profile_image ? (
+                  <img
+                    src={user.profile_image}
+                    alt={user.first_name || 'Profile'}
+                    className="w-16 h-16 rounded-2xl object-cover ring-2 ring-emerald-500/30"
+                  />
+                ) : (
+                  <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white font-black text-xl flex items-center justify-center ring-2 ring-emerald-500/30">
+                    {(user?.first_name?.[0] || user?.username?.[0] || 'S').toUpperCase()}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => avatarInputRef.current?.click()}
+                  disabled={avatarUploading}
+                  className="absolute inset-0 bg-black/40 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white cursor-pointer"
+                  title="Change photo"
+                >
+                  <Camera className="w-5 h-5 text-white" />
+                </button>
+              </div>
+
+              <div className="space-y-1">
+                <h4 className="text-xs font-bold text-slate-900">Profile Photo</h4>
+                <p className="text-[11px] text-slate-500">
+                  Update your public student avatar. Displays in your profile, header, and peer discussions.
+                </p>
+                <div className="pt-1 flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => avatarInputRef.current?.click()}
+                    disabled={avatarUploading}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-all shadow-2xs active:scale-95 cursor-pointer disabled:opacity-50"
+                  >
+                    <Camera className="w-3.5 h-3.5" />
+                    <span>{avatarUploading ? 'Uploading...' : 'Upload New Photo'}</span>
+                  </button>
+                </div>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">

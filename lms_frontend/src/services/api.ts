@@ -294,6 +294,43 @@ export const api = {
     }
   },
 
+  async uploadAvatar(fileOrDataUrl: File | Blob | string): Promise<User | null> {
+    try {
+      let res;
+      if (typeof fileOrDataUrl === 'string') {
+        res = await apiClient.post('/accounts/users/me/avatar/', { profile_image: fileOrDataUrl });
+      } else {
+        const formData = new FormData();
+        formData.append('avatar', fileOrDataUrl);
+        formData.append('profile_image', fileOrDataUrl);
+        res = await apiClient.post('/accounts/users/me/avatar/', formData, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        });
+      }
+      const updatedUser = res.data;
+      if (updatedUser) {
+        localStorage.setItem('zenler_user', JSON.stringify(updatedUser));
+      }
+      return updatedUser;
+    } catch (err) {
+      console.error('Error uploading avatar:', err);
+      if (typeof fileOrDataUrl === 'string') {
+        const savedUserStr = localStorage.getItem('zenler_user');
+        if (savedUserStr) {
+          try {
+            const current = JSON.parse(savedUserStr);
+            const updated = { ...current, profile_image: fileOrDataUrl };
+            localStorage.setItem('zenler_user', JSON.stringify(updated));
+            return updated;
+          } catch {
+            // ignore
+          }
+        }
+      }
+      return null;
+    }
+  },
+
   // Student Identity & Address Verification (KYC)
   async getStudentVerificationStatus(): Promise<StudentVerificationStatusResponse> {
     try {
