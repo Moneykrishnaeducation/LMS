@@ -112,7 +112,7 @@ export const AdminEmailMarketing: React.FC = () => {
           <span className="text-xs text-slate-500">Average Open Rate</span>
           <p className="text-2xl font-black text-emerald-600 mt-1">
             {campaigns.length > 0
-              ? (campaigns.reduce((acc, c) => acc + (c.open_rate || 0), 0) / campaigns.length).toFixed(1)
+              ? (campaigns.reduce((acc, c) => acc + Number(c.open_rate || 0), 0) / campaigns.length).toFixed(1)
               : '0.0'}%
           </p>
           <span className="text-[11px] text-slate-400 mt-1 block">Across all campaigns</span>

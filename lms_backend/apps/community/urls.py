@@ -1,19 +1,11 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
-from . import views
-from . import models
-import inspect
+from .views import CommunityGroupViewSet, CommunityPostViewSet, CommunityCommentViewSet
 
 router = DefaultRouter()
-
-for name, obj in inspect.getmembers(models, inspect.isclass):
-    if issubclass(obj, models.models.Model) and not obj._meta.abstract:
-        # Convert CamelCase to kebab-case
-        import re
-        endpoint = re.sub(r'(?<!^)(?=[A-Z])', '-', name).lower() + 's'
-        viewset = getattr(views, f"{name}ViewSet", None)
-        if viewset:
-            router.register(endpoint, viewset)
+router.register(r'community-groups', CommunityGroupViewSet, basename='community-group')
+router.register(r'community-posts', CommunityPostViewSet, basename='community-post')
+router.register(r'community-comments', CommunityCommentViewSet, basename='community-comment')
 
 urlpatterns = [
     path('', include(router.urls)),

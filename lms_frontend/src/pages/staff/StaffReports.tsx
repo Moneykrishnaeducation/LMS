@@ -38,7 +38,7 @@ export const StaffReports: React.FC = () => {
   }
 
   const succeededOrders = orders.filter(o => o.status === 'succeeded');
-  const totalRevenue = succeededOrders.reduce((acc, o) => acc + o.amount, 0);
+  const totalRevenue = succeededOrders.reduce((acc, o) => acc + Number(o.amount || 0), 0);
   const totalStudents = courses.reduce((acc, c) => acc + (c.students_count || 0), 0);
   const avgOrderValue = succeededOrders.length > 0 ? (totalRevenue / succeededOrders.length) : 0;
   const refundRate = orders.length > 0 
@@ -104,7 +104,7 @@ export const StaffReports: React.FC = () => {
 
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
           <span className="text-xs font-medium text-slate-500">Average Order Value</span>
-          <p className="text-2xl font-black text-slate-900 mt-2">${avgOrderValue.toFixed(2)}</p>
+          <p className="text-2xl font-black text-slate-900 mt-2">${Number(avgOrderValue || 0).toFixed(2)}</p>
           <span className="text-[11px] text-slate-400">Per settled transaction</span>
         </div>
       </div>

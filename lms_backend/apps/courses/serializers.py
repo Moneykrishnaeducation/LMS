@@ -2,7 +2,7 @@ from rest_framework import serializers
 from django.db import models, transaction
 from django.utils.text import slugify
 from django.contrib.auth import get_user_model
-from .models import Course, CourseCategory
+from .models import Course, CourseCategory, CourseWishlist
 from apps.lessons.models import CourseSection, CourseLesson
 
 User = get_user_model()
@@ -246,4 +246,18 @@ class CourseSerializer(serializers.ModelSerializer):
         return instance
 
 
-__all__ = ['CourseCategorySerializer', 'SimpleLessonSerializer', 'SimpleSectionSerializer', 'CourseSerializer']
+class CourseWishlistSerializer(serializers.ModelSerializer):
+    course = CourseSerializer(read_only=True)
+    course_id = serializers.PrimaryKeyRelatedField(
+        queryset=Course.objects.all(),
+        source='course',
+        write_only=True
+    )
+
+    class Meta:
+        model = CourseWishlist
+        fields = ['id', 'user', 'course', 'course_id', 'created_at']
+        read_only_fields = ['id', 'user', 'created_at']
+
+
+__all__ = ['CourseCategorySerializer', 'SimpleLessonSerializer', 'SimpleSectionSerializer', 'CourseSerializer', 'CourseWishlistSerializer']

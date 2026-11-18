@@ -86,7 +86,7 @@ export const AdminSubscriptions: React.FC = () => {
         <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
           <span className="text-xs text-slate-500">Net Contract MRR</span>
           <p className="text-2xl font-black text-emerald-600 mt-1">
-            ${subscriptions.reduce((acc, s) => acc + (s.billing_period === 'monthly' ? s.price : s.price / 12), 0).toFixed(2)}
+            ${subscriptions.reduce((acc, s) => acc + (s.billing_period === 'monthly' ? Number(s.price || 0) : Number(s.price || 0) / 12), 0).toFixed(2)}
           </p>
           <span className="text-[11px] text-slate-400 mt-1 block">Predictable cash flow</span>
         </div>
@@ -167,7 +167,7 @@ export const AdminSubscriptions: React.FC = () => {
                     </td>
 
                     <td className="px-6 py-4 font-mono font-bold text-slate-900">
-                      ${sub.price.toFixed(2)}/{sub.billing_period === 'monthly' ? 'mo' : 'yr'}
+                      ${Number(sub.price || 0).toFixed(2)}/{sub.billing_period === 'monthly' ? 'mo' : 'yr'}
                     </td>
 
                     <td className="px-6 py-4">

@@ -23,10 +23,13 @@ class CommunityGroup(models.Model):
 
 class CommunityPost(models.Model):
     id = models.BigAutoField(primary_key=True)
-    group = models.ForeignKey(CommunityGroup, on_delete=models.CASCADE, related_name='posts')
+    group = models.ForeignKey(CommunityGroup, on_delete=models.SET_NULL, null=True, blank=True, related_name='posts')
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='community_posts')
     title = models.CharField(max_length=255)
     content = models.TextField()
+    category = models.CharField(max_length=150, default='Architecture & Security', blank=True, null=True)
+    upvotes = models.IntegerField(default=0)
+    is_pinned = models.BooleanField(default=False)
     attachment_url = models.CharField(max_length=1000, blank=True, null=True)
     status = models.CharField(max_length=30, default='published')
     created_at = models.DateTimeField(auto_now_add=True)

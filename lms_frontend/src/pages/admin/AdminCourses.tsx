@@ -218,10 +218,10 @@ export const AdminCourses: React.FC = () => {
                     </td>
 
                     <td className="px-6 py-4 font-mono font-bold text-slate-900">
-                      ${course.price.toFixed(2)}
+                      ${Number(course.price || 0).toFixed(2)}
                       {course.discount_price && (
                         <span className="block text-[10px] text-emerald-600 font-semibold font-sans">
-                          Promo: ${course.discount_price.toFixed(2)}
+                          Promo: ${Number(course.discount_price).toFixed(2)}
                         </span>
                       )}
                     </td>

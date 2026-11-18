@@ -1,7 +1,9 @@
-from rest_framework import viewsets, permissions, filters
+from rest_framework import viewsets, permissions, filters, status
+from rest_framework.decorators import action
+from rest_framework.response import Response
 from django.db.models import Q
-from .models import Course, CourseCategory
-from .serializers import CourseSerializer, CourseCategorySerializer
+from .models import Course, CourseCategory, CourseWishlist
+from .serializers import CourseSerializer, CourseCategorySerializer, CourseWishlistSerializer
 from django.contrib.auth import get_user_model
 
 User = get_user_model()
@@ -74,4 +76,50 @@ class CourseViewSet(viewsets.ModelViewSet):
         serializer.save(instructor=user)
 
 
-__all__ = ['CourseCategoryViewSet', 'CourseViewSet']
+class CourseWishlistViewSet(viewsets.ModelViewSet):
+    serializer_class = CourseWishlistSerializer
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+
+    def get_queryset(self):
+        user = self.request.user
+        if not user or not user.is_authenticated:
+            return CourseWishlist.objects.none()
+        return CourseWishlist.objects.filter(user=user).select_related('course', 'course__category', 'course__instructor')
+
+    def create(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return Response({'error': 'Authentication required'}, status=status.HTTP_401_UNAUTHORIZED)
+        course_id = request.data.get('course_id') or request.data.get('course')
+        if not course_id:
+            return Response({'error': 'course_id is required'}, status=status.HTTP_400_BAD_REQUEST)
+
+        course = Course.objects.filter(id=course_id).first()
+        if not course:
+            return Response({'error': 'Course not found'}, status=status.HTTP_404_NOT_FOUND)
+
+        item, created = CourseWishlist.objects.get_or_create(
+            user=request.user,
+            course=course
+        )
+        serializer = self.get_serializer(item)
+        return Response(serializer.data, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
+
+    @action(detail=False, methods=['post'], permission_classes=[permissions.IsAuthenticated], url_path='toggle')
+    def toggle(self, request):
+        course_id = request.data.get('course_id') or request.data.get('course')
+        if not course_id:
+            return Response({'error': 'course_id is required'}, status=status.HTTP_400_BAD_REQUEST)
+
+        item = CourseWishlist.objects.filter(user=request.user, course_id=course_id).first()
+        if item:
+            item.delete()
+            return Response({'status': 'removed', 'wishlisted': False})
+        else:
+            course = Course.objects.filter(id=course_id).first()
+            if not course:
+                return Response({'error': 'Course not found'}, status=status.HTTP_404_NOT_FOUND)
+            created = CourseWishlist.objects.create(user=request.user, course=course)
+            return Response({'status': 'added', 'wishlisted': True, 'id': created.id}, status=status.HTTP_201_CREATED)
+
+
+__all__ = ['CourseCategoryViewSet', 'CourseViewSet', 'CourseWishlistViewSet']

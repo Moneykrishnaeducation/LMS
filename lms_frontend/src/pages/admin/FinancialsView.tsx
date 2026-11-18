@@ -162,7 +162,7 @@ export const FinancialsView: React.FC = () => {
                     {order.course_title}
                   </td>
                   <td className="px-6 py-4 font-black text-slate-900">
-                    ${order.amount.toFixed(2)}
+                    ${Number(order.amount || 0).toFixed(2)}
                   </td>
                   <td className="px-6 py-4 text-slate-500 text-[11px]">
                     {order.payment_method}

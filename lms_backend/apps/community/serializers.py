@@ -3,80 +3,83 @@ from .models import CommunityGroup, CommunityPost, CommunityComment
 
 
 class CommunityCommentSerializer(serializers.ModelSerializer):
+    user = serializers.PrimaryKeyRelatedField(read_only=True)
     author_name = serializers.SerializerMethodField()
     author_avatar = serializers.SerializerMethodField()
 
     class Meta:
         model = CommunityComment
         fields = '__all__'
+        read_only_fields = ['id', 'user', 'created_at', 'updated_at']
 
     def get_author_name(self, obj):
         if obj.user:
-            name = f"{obj.user.first_name} {obj.user.last_name}".strip()
+            name = f"{obj.user.first_name or ''} {obj.user.last_name or ''}".strip()
             return name or obj.user.username or obj.user.email
         return 'Community Member'
 
     def get_author_avatar(self, obj):
         if obj.user and getattr(obj.user, 'avatar', None):
             return obj.user.avatar
-        return 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'
+        if obj.user and getattr(obj.user, 'profile_image', None):
+            return obj.user.profile_image
+        return ''
 
 
 class CommunityPostSerializer(serializers.ModelSerializer):
+    user = serializers.PrimaryKeyRelatedField(read_only=True)
+    group = serializers.PrimaryKeyRelatedField(
+        queryset=CommunityGroup.objects.all(), 
+        required=False, 
+        allow_null=True
+    )
     author_name = serializers.SerializerMethodField()
     author_avatar = serializers.SerializerMethodField()
     author_role = serializers.SerializerMethodField()
-    category = serializers.SerializerMethodField()
     tags = serializers.SerializerMethodField()
-    upvotes = serializers.SerializerMethodField()
     replies_count = serializers.SerializerMethodField()
-    is_pinned = serializers.SerializerMethodField()
     comments = CommunityCommentSerializer(many=True, read_only=True)
 
     class Meta:
         model = CommunityPost
         fields = '__all__'
+        read_only_fields = ['id', 'user', 'created_at', 'updated_at']
 
     def get_author_name(self, obj):
         if obj.user:
-            name = f"{obj.user.first_name} {obj.user.last_name}".strip()
+            name = f"{obj.user.first_name or ''} {obj.user.last_name or ''}".strip()
             return name or obj.user.username or obj.user.email
-        return 'Lead Instructor'
+        return 'Community Member'
 
     def get_author_avatar(self, obj):
         if obj.user and getattr(obj.user, 'avatar', None):
             return obj.user.avatar
-        return 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150'
+        if obj.user and getattr(obj.user, 'profile_image', None):
+            return obj.user.profile_image
+        return ''
 
     def get_author_role(self, obj):
         if obj.user:
             if obj.user.is_staff or obj.user.is_superuser:
                 return 'Instructor & Moderator'
             return 'Enrolled Student'
-        return 'Instructor'
-
-    def get_category(self, obj):
-        return 'Architecture & Security'
+        return 'Community Member'
 
     def get_tags(self, obj):
-        return ['Django', 'React', 'Architecture']
-
-    def get_upvotes(self, obj):
-        return 24
+        cat = getattr(obj, 'category', '') or 'General'
+        return [cat, 'Discussion']
 
     def get_replies_count(self, obj):
         if hasattr(obj, 'comments'):
             return obj.comments.count()
-        return 4
-
-    def get_is_pinned(self, obj):
-        return True
+        return 0
 
 
 class CommunityGroupSerializer(serializers.ModelSerializer):
     class Meta:
         model = CommunityGroup
         fields = '__all__'
+        read_only_fields = ['id', 'created_at']
 
 
 __all__ = [

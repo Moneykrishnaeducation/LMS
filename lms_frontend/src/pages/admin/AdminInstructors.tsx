@@ -50,7 +50,7 @@ export const AdminInstructors: React.FC = () => {
             c.instructor_name === u.username
           );
           const studentsTotal = userCourses.reduce((sum, c) => sum + (c.students_count || 0), 0);
-          const ratingSum = userCourses.reduce((sum, c) => sum + (c.rating || 0), 0);
+          const ratingSum = userCourses.reduce((sum, c) => sum + Number(c.rating || 0), 0);
           const avgRating = userCourses.length > 0 ? Number((ratingSum / userCourses.length).toFixed(1)) : 0;
 
           return {

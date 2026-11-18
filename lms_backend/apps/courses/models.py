@@ -74,3 +74,20 @@ class Course(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class CourseWishlist(models.Model):
+    id = models.BigAutoField(primary_key=True)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='course_wishlists')
+    course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name='wishlisted_by')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'course_wishlists'
+        verbose_name = 'Course Wishlist'
+        verbose_name_plural = 'Course Wishlists'
+        unique_together = ('user', 'course')
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.user.email} - {self.course.title}"

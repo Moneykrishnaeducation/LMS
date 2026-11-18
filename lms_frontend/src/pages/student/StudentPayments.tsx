@@ -16,7 +16,7 @@ export const StudentPayments: React.FC = () => {
     load();
   }, []);
 
-  const totalSpent = payments.reduce((acc, p) => acc + p.amount, 0);
+  const totalSpent = payments.reduce((acc, p) => acc + Number(p.amount || 0), 0);
 
   return (
     <div className="space-y-8">
@@ -100,7 +100,7 @@ export const StudentPayments: React.FC = () => {
                     {p.date}
                   </td>
                   <td className="px-6 py-4 font-black text-slate-900">
-                    ${p.amount.toFixed(2)}
+                    ${Number(p.amount || 0).toFixed(2)}
                   </td>
                   <td className="px-6 py-4 text-slate-500 text-[11px]">
                     {p.payment_method}

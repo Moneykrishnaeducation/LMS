@@ -116,7 +116,7 @@ export const MyProgress: React.FC = () => {
 
   // Daily average hours
   const dailyAverageHours = useMemo(() => {
-    return ((stats.weekly_study_hours || 0) / 7).toFixed(1);
+    return ((Number(stats.weekly_study_hours) || 0) / 7).toFixed(1);
   }, [stats.weekly_study_hours]);
 
   return (

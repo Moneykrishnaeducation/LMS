@@ -33,8 +33,9 @@ export const StudentCommunity: React.FC = () => {
     load();
   }, []);
 
-  const handleUpvote = (id: number) => {
+  const handleUpvote = async (id: number) => {
     setPosts(prev => prev.map(p => p.id === id ? { ...p, upvotes: p.upvotes + 1 } : p));
+    await api.upvoteCommunityPost(id);
   };
 
   const handleCreatePost = async (e: React.FormEvent) => {

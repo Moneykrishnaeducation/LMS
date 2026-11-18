@@ -1288,6 +1288,15 @@ export const api = {
     }
   },
 
+  async upvoteCommunityPost(id: number): Promise<boolean> {
+    try {
+      await apiClient.post(`/community/community-posts/${id}/upvote/`);
+      return true;
+    } catch {
+      return false;
+    }
+  },
+
   async togglePinPost(id: number, isPinned: boolean): Promise<boolean> {
     try {
       await apiClient.patch(`/community/community-posts/${id}/`, { is_pinned: isPinned });
@@ -1378,6 +1387,24 @@ export const api = {
       return safeArray<any>(res.data);
     } catch {
       return [];
+    }
+  },
+
+  async addToWishlist(courseId: number): Promise<any> {
+    try {
+      const res = await apiClient.post('/courses/wishlist/', { course_id: courseId });
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
+  async toggleWishlist(courseId: number): Promise<any> {
+    try {
+      const res = await apiClient.post('/courses/wishlist/toggle/', { course_id: courseId });
+      return res.data;
+    } catch {
+      return null;
     }
   },
 
