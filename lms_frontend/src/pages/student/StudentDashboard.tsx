@@ -208,7 +208,7 @@ export const StudentDashboard: React.FC = () => {
               <span>JUMP BACK IN</span>
             </div>
             <span className="text-xs text-slate-400">
-              Last progress: {Math.round(recentCourse.progress_percentage)}%
+              Last progress: {recentCourse.status === 'completed' || Number(recentCourse.progress_percentage) >= 100 ? 100 : Math.round(Number(recentCourse.progress_percentage) || 0)}%
             </span>
           </div>
 
@@ -235,12 +235,14 @@ export const StudentDashboard: React.FC = () => {
           <div className="space-y-1.5 pt-2">
             <div className="flex items-center justify-between text-xs text-slate-500 font-medium">
               <span>Course Progress</span>
-              <span className="font-bold text-emerald-600">{Math.round(recentCourse.progress_percentage)}%</span>
+              <span className="font-bold text-emerald-600">
+                {recentCourse.status === 'completed' || Number(recentCourse.progress_percentage) >= 100 ? 100 : Math.round(Number(recentCourse.progress_percentage) || 0)}%
+              </span>
             </div>
             <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
               <div
                 className="h-full bg-gradient-to-r from-emerald-500 to-emerald-600 rounded-full transition-all duration-500"
-                style={{ width: `${Math.min(100, Math.max(0, recentCourse.progress_percentage))}%` }}
+                style={{ width: `${recentCourse.status === 'completed' || Number(recentCourse.progress_percentage) >= 100 ? 100 : Math.min(100, Math.max(0, Number(recentCourse.progress_percentage) || 0))}%` }}
               />
             </div>
           </div>
@@ -284,7 +286,7 @@ export const StudentDashboard: React.FC = () => {
                   key={enr.id}
                   course={enr.course}
                   isEnrolled={true}
-                  progress={enr.progress_percentage}
+                  progress={enr.status === 'completed' || Number(enr.progress_percentage) >= 100 ? 100 : (Number(enr.progress_percentage) || 0)}
                 />
               ))}
           </div>

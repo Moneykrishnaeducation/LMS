@@ -178,7 +178,10 @@ class StudentDashboardView(APIView):
         avg_progress = 0
         if total_enrolled > 0:
             avg_progress = round(
-                sum(float(e.get('progress_percentage') or 0) for e in enrollments_data) / total_enrolled, 
+                sum(
+                    100.0 if e.get('status') == 'completed' else min(100.0, float(e.get('progress_percentage') or 0))
+                    for e in enrollments_data
+                ) / total_enrolled, 
                 1
             )
 
@@ -315,7 +318,11 @@ class StudentProgressView(APIView):
             has_cert = Certificate.objects.filter(student=user, course=course, status__in=['approved', 'issued']).exists()
 
             raw_progress = float(enr.progress_percentage or 0)
-            if total_lessons > 0:
+            if enr.status == 'completed' or raw_progress >= 100:
+                prog_percent = 100.0
+                if total_lessons > 0:
+                    completed_lessons = total_lessons
+            elif total_lessons > 0:
                 if completed_lessons > 0:
                     prog_percent = round((completed_lessons / total_lessons) * 100, 1)
                 elif raw_progress > 0:

@@ -23,7 +23,6 @@ from apps.community.models import CommunityGroup, CommunityPost, CommunityCommen
 from apps.notifications.models import Notification
 from apps.cms.models import WebsitePage
 from apps.audit_logs.models import AuditLog
-from apps.reviews.models import CourseReview
 from apps.email_marketing.models import EmailCampaign
 
 
@@ -321,18 +320,6 @@ class Command(BaseCommand):
                 section=section1,
                 title='Lesson 2: Core Engineering Patterns',
                 defaults={'lesson_type': 'video', 'duration_seconds': 2400, 'sort_order': 2, 'is_preview': False, 'is_published': True}
-            )
-
-            # Reviews
-            CourseReview.objects.get_or_create(
-                course=course,
-                student=student_user,
-                defaults={
-                    'rating': 5,
-                    'review_title': 'Exceptional content and enterprise-grade delivery!',
-                    'review_text': 'The depth of real-world architectural design patterns in this course is unmatched.',
-                    'is_approved': True
-                }
             )
 
         # 9. Certificates

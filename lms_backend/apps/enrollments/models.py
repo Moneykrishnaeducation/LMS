@@ -33,5 +33,12 @@ class Enrollment(models.Model):
             models.Index(fields=['course'], name='idx_enrollment_course'),
         ]
 
+    def save(self, *args, **kwargs):
+        if self.status == 'completed' and (self.progress_percentage is None or float(self.progress_percentage) < 100):
+            self.progress_percentage = 100.00
+        elif self.progress_percentage is not None and float(self.progress_percentage) >= 100 and self.status in ['active', 'in_progress']:
+            self.status = 'completed'
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return f"{self.student.email} in {self.course.title} ({self.status})"

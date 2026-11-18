@@ -113,10 +113,15 @@ export const StudentProfile: React.FC = () => {
   const userPhone = user?.phone || (user as any)?.phone;
   const studentIdNumber = `MKE-${user?.id ? String(user.id).padStart(5, '0') : '84920'}`;
 
-  const completedCoursesCount = enrollments.filter(e => (e.progress_percentage || 0) >= 100).length;
+  const completedCoursesCount = enrollments.filter(e => (Number(e.progress_percentage) || 0) >= 100 || e.status === 'completed').length;
   const inProgressCoursesCount = enrollments.length - completedCoursesCount;
   const avgProgress = enrollments.length > 0
-    ? Math.round(enrollments.reduce((acc, curr) => acc + (Number(curr.progress_percentage) || 0), 0) / enrollments.length)
+    ? Math.round(enrollments.reduce((acc, curr) => {
+        const p = curr.status === 'completed' || (Number(curr.progress_percentage) || 0) >= 100
+          ? 100
+          : Math.min(100, Math.round(Number(curr.progress_percentage) || 0));
+        return acc + p;
+      }, 0) / enrollments.length)
     : 0;
 
   const filteredEnrollments = enrollments.filter(e => {
@@ -640,7 +645,8 @@ export const StudentProfile: React.FC = () => {
                 <div className="space-y-3.5">
                   {enrollments.slice(0, 3).map((item) => {
                     const c = item.course;
-                    const isDone = (item.progress_percentage || 0) >= 100;
+                    const isDone = (Number(item.progress_percentage) || 0) >= 100 || item.status === 'completed';
+                    const progVal = isDone ? 100 : Math.min(100, Math.round(Number(item.progress_percentage) || 0));
                     const continueUrl = item.last_lesson_id 
                       ? `/learn/${item.course_id}/lesson/${item.last_lesson_id}`
                       : `/student/course/${item.course_id}`;
@@ -670,7 +676,7 @@ export const StudentProfile: React.FC = () => {
                             <div className="flex items-center gap-2 text-[11px] text-slate-500">
                               <span className="font-semibold text-slate-700">{c?.category?.name || 'Curriculum'}</span>
                               <span>•</span>
-                              <span>{item.progress_percentage || 0}% Completed</span>
+                              <span>{progVal}% Completed</span>
                             </div>
                           </div>
                         </div>
@@ -680,7 +686,7 @@ export const StudentProfile: React.FC = () => {
                             <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
                               <div
                                 className="bg-emerald-600 h-full rounded-full"
-                                style={{ width: `${Math.min(100, item.progress_percentage || 0)}%` }}
+                                style={{ width: `${progVal}%` }}
                               />
                             </div>
                           </div>
@@ -847,7 +853,8 @@ export const StudentProfile: React.FC = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               {filteredEnrollments.map((enr) => {
                 const c = enr.course;
-                const isCompleted = (enr.progress_percentage || 0) >= 100;
+                const isCompleted = (Number(enr.progress_percentage) || 0) >= 100 || enr.status === 'completed';
+                const progVal = isCompleted ? 100 : Math.min(100, Math.round(Number(enr.progress_percentage) || 0));
                 const playUrl = enr.last_lesson_id 
                   ? `/learn/${enr.course_id}/lesson/${enr.last_lesson_id}`
                   : `/student/course/${enr.course_id}`;
@@ -897,13 +904,13 @@ export const StudentProfile: React.FC = () => {
                       <div className="space-y-2 pt-2 border-t border-slate-100">
                         <div className="flex items-center justify-between text-xs font-semibold">
                           <span className="text-slate-500">Curriculum Progress</span>
-                          <span className="text-emerald-700 font-bold">{enr.progress_percentage || 0}%</span>
+                          <span className="text-emerald-700 font-bold">{progVal}%</span>
                         </div>
 
                         <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
                           <div
                             className="bg-emerald-600 h-full rounded-full transition-all"
-                            style={{ width: `${Math.min(100, enr.progress_percentage || 0)}%` }}
+                            style={{ width: `${progVal}%` }}
                           />
                         </div>
 

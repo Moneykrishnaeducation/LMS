@@ -595,6 +595,7 @@ export const MyProgress: React.FC = () => {
               <tbody className="divide-y divide-slate-100 text-xs">
                 {filteredCourses.map((course: StudentCourseProgressItem) => {
                   const isCompleted = course.progress_percentage >= 100 || course.status === 'completed';
+                  const progressVal = isCompleted ? 100 : Math.min(100, Math.round(Number(course.progress_percentage) || 0));
                   const continueUrl = course.first_lesson_id 
                     ? `/learn/${course.course_id}/lesson/${course.first_lesson_id}` 
                     : `/student/course/${course.course_id}`;
@@ -661,7 +662,7 @@ export const MyProgress: React.FC = () => {
                           <div className="flex items-center justify-between text-xs font-bold">
                             <span className="text-slate-500 font-medium">Progress</span>
                             <span className={isCompleted ? 'text-emerald-700 font-black' : 'text-teal-600 font-black'}>
-                              {course.progress_percentage}%
+                              {progressVal}%
                             </span>
                           </div>
                           <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/60 shadow-inner">
@@ -671,7 +672,7 @@ export const MyProgress: React.FC = () => {
                                   ? 'bg-gradient-to-r from-emerald-500 to-emerald-600' 
                                   : 'bg-gradient-to-r from-teal-500 via-emerald-600 to-teal-700'
                               }`}
-                              style={{ width: `${Math.min(100, Math.max(0, course.progress_percentage))}%` }}
+                              style={{ width: `${progressVal}%` }}
                             />
                           </div>
                         </div>

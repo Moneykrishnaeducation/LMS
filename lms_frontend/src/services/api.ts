@@ -1455,12 +1455,88 @@ export const api = {
   },
 
   // Reviews
-  async getReviews(): Promise<Review[]> {
+  async getReviews(params?: { is_approved?: boolean; course?: number }): Promise<Review[]> {
     try {
-      const res = await apiClient.get('/reviews/course-reviews/');
-      return safeArray<Review>(res.data);
+      const res = await apiClient.get('/reviews/course-reviews/', { params });
+      const raw = safeArray<any>(res.data);
+      return raw.map((r: any) => ({
+        id: r.id,
+        course_id: r.course_id || (typeof r.course === 'object' ? r.course?.id : r.course) || 0,
+        course_title: r.course_title || (typeof r.course === 'object' ? r.course?.title : '') || 'Curriculum Course',
+        course_category: r.course_category || (typeof r.course === 'object' ? r.course?.category?.name : '') || 'Software Engineering',
+        student_id: r.student_id || (typeof r.student === 'object' ? r.student?.id : r.student) || 0,
+        student_name: r.student_name || (r.student?.first_name ? `${r.student.first_name} ${r.student.last_name || ''}`.trim() : (r.student?.email || 'Verified Scholar')),
+        student_avatar: r.student_avatar || r.student?.profile_image || '',
+        rating: Number(r.rating) || 5,
+        review_title: r.review_title || 'Outstanding learning experience',
+        comment: r.comment || r.review_text || '',
+        is_approved: r.is_approved !== undefined ? Boolean(r.is_approved) : false,
+        created_at: r.created_at || new Date().toISOString(),
+        response: r.response,
+      }));
     } catch {
       return [];
+    }
+  },
+
+  async createReview(data: { course: number; rating: number; review_title?: string; review_text: string }): Promise<Review | null> {
+    try {
+      const res = await apiClient.post('/reviews/course-reviews/', data);
+      const r = res.data;
+      return {
+        id: r.id,
+        course_id: r.course_id || r.course,
+        course_title: r.course_title || '',
+        course_category: r.course_category || '',
+        student_id: r.student_id || r.student,
+        student_name: r.student_name || 'Verified Scholar',
+        student_avatar: r.student_avatar || '',
+        rating: Number(r.rating) || data.rating,
+        review_title: r.review_title || data.review_title,
+        comment: r.comment || r.review_text || data.review_text,
+        is_approved: Boolean(r.is_approved),
+        created_at: r.created_at || new Date().toISOString(),
+      };
+    } catch (err) {
+      console.error('Error submitting review:', err);
+      return null;
+    }
+  },
+
+  async approveReview(id: number): Promise<boolean> {
+    try {
+      await apiClient.post(`/reviews/course-reviews/${id}/approve/`);
+      return true;
+    } catch {
+      try {
+        await apiClient.patch(`/reviews/course-reviews/${id}/`, { is_approved: true });
+        return true;
+      } catch {
+        return false;
+      }
+    }
+  },
+
+  async rejectReview(id: number): Promise<boolean> {
+    try {
+      await apiClient.post(`/reviews/course-reviews/${id}/reject/`);
+      return true;
+    } catch {
+      try {
+        await apiClient.patch(`/reviews/course-reviews/${id}/`, { is_approved: false });
+        return true;
+      } catch {
+        return false;
+      }
+    }
+  },
+
+  async deleteReview(id: number): Promise<boolean> {
+    try {
+      await apiClient.delete(`/reviews/course-reviews/${id}/`);
+      return true;
+    } catch {
+      return false;
     }
   },
 

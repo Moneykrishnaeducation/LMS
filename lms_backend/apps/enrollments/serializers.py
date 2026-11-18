@@ -36,9 +36,14 @@ class EnrollmentSerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         data = super().to_representation(instance)
         try:
-            data['progress_percentage'] = float(data.get('progress_percentage') or 0.0)
+            progress = float(data.get('progress_percentage') or 0.0)
         except (ValueError, TypeError):
-            data['progress_percentage'] = 0.0
+            progress = 0.0
+
+        if instance.status == 'completed' or progress >= 100.0:
+            progress = 100.0
+
+        data['progress_percentage'] = progress
 
         if instance.course and not isinstance(data.get('course'), dict):
             data['course'] = CourseSerializer(instance.course).data

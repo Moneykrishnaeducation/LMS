@@ -167,9 +167,10 @@ export const StudentCourseDetail: React.FC = () => {
   const isEnrolled = Boolean(enrollment);
 
   const progress = useMemo(() => {
-    if (totalLessons === 0) return Math.round(Number(enrollment?.progress_percentage) || 0);
-    if (completedCount > 0) return Math.round((completedCount / totalLessons) * 100);
-    return Math.round(Number(enrollment?.progress_percentage) || 0);
+    if (enrollment?.status === 'completed' || (Number(enrollment?.progress_percentage) || 0) >= 100) return 100;
+    if (totalLessons === 0) return Math.min(100, Math.round(Number(enrollment?.progress_percentage) || 0));
+    if (completedCount > 0) return Math.min(100, Math.round((completedCount / totalLessons) * 100));
+    return Math.min(100, Math.round(Number(enrollment?.progress_percentage) || 0));
   }, [totalLessons, completedCount, enrollment]);
 
   // Find first uncompleted lesson to resume, or fallback to first lesson

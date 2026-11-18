@@ -87,6 +87,16 @@ export const Navbar: React.FC<NavbarProps> = ({ fluid = false }) => {
               >
                 Live Sessions
               </Link>
+              <Link 
+                to="/reviews" 
+                className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+                  location.pathname === '/reviews' 
+                    ? 'text-indigo-600 bg-indigo-50/70' 
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
+                }`}
+              >
+                Community Reviews
+              </Link>
               {isAuthenticated && (
                 <Link 
                   to={role === 'admin' ? '/admin/dashboard' : (role === 'instructor' || role === 'staff') ? '/staff/dashboard' : '/student/dashboard'} 
@@ -371,6 +381,13 @@ export const Navbar: React.FC<NavbarProps> = ({ fluid = false }) => {
               className="block px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg"
             >
               Live Sessions
+            </Link>
+            <Link
+              to="/reviews"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg"
+            >
+              Community Reviews
             </Link>
             {isAuthenticated ? (
               <Link

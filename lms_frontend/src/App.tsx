@@ -10,6 +10,7 @@ import { LandingPage } from './pages/public/LandingPage';
 import { CourseCatalog } from './pages/public/CourseCatalog';
 import { CourseDetail } from './pages/public/CourseDetail';
 import { LiveClassesCatalog } from './pages/public/LiveClassesCatalog';
+import { CommunityReviews } from './pages/public/CommunityReviews';
 
 // Auth pages
 import { Login } from './pages/auth/Login';
@@ -95,6 +96,8 @@ export const App: React.FC = () => {
             <Route path="/courses" element={<CourseCatalog />} />
             <Route path="/courses/:id" element={<CourseDetail />} />
             <Route path="/live-classes" element={<LiveClassesCatalog />} />
+            <Route path="/reviews" element={<CommunityReviews />} />
+            <Route path="/community-reviews" element={<Navigate to="/reviews" replace />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
           </Route>

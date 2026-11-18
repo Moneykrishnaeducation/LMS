@@ -453,10 +453,14 @@ export interface Review {
   id: number;
   course_id: number;
   course_title: string;
+  course_category?: string;
+  student_id?: number;
   student_name: string;
   student_avatar?: string;
   rating: number;
+  review_title?: string;
   comment: string;
+  is_approved?: boolean;
   created_at: string;
   response?: string;
 }

@@ -25,7 +25,9 @@ import {
   Zap,
   ThumbsUp,
   Layers,
-  Video
+  Video,
+  Edit3,
+  Loader2
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { Course, Enrollment, Review } from '../../types';
@@ -44,8 +46,46 @@ export const CourseDetail: React.FC = () => {
   const [enrolling, setEnrolling] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [copiedShare, setCopiedShare] = useState(false);
+  const [reviewModalOpen, setReviewModalOpen] = useState(false);
+  const [formRating, setFormRating] = useState(5);
+  const [formTitle, setFormTitle] = useState('');
+  const [formComment, setFormComment] = useState('');
+  const [isSubmittingReview, setIsSubmittingReview] = useState(false);
+  const [reviewSuccessMsg, setReviewSuccessMsg] = useState<string | null>(null);
 
   const isLoggedIn = Boolean(user || localStorage.getItem('zenler_access_token'));
+
+  const handleCourseReviewSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!course?.id) return;
+    if (!formComment.trim()) {
+      alert('Please write your review comment.');
+      return;
+    }
+    setIsSubmittingReview(true);
+    try {
+      const res = await api.createReview({
+        course: course.id,
+        rating: formRating,
+        review_title: formTitle.trim(),
+        review_text: formComment.trim(),
+      });
+      if (res) {
+        setReviewModalOpen(false);
+        setFormTitle('');
+        setFormComment('');
+        setReviewSuccessMsg('Your review has been submitted to Admin for moderation! Once approved, it will be published live on the course and Landing Page.');
+        setReviews(prev => [res, ...prev]);
+        setTimeout(() => setReviewSuccessMsg(null), 8000);
+      } else {
+        alert('Failed to submit review. Please ensure you are logged in.');
+      }
+    } catch {
+      alert('Error submitting review.');
+    } finally {
+      setIsSubmittingReview(false);
+    }
+  };
 
   useEffect(() => {
     const load = async () => {
@@ -616,27 +656,59 @@ export const CourseDetail: React.FC = () => {
 
             {/* Student Reviews & Feedback */}
             <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/90 shadow-2xs space-y-6">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              
+              {/* Submission Success Alert */}
+              {reviewSuccessMsg && (
+                <div className="p-4 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-semibold flex items-center justify-between shadow-xs animate-in fade-in">
+                  <div className="flex items-center gap-2">
+                    <Clock className="w-4 h-4 text-amber-600 shrink-0" />
+                    <span>{reviewSuccessMsg}</span>
+                  </div>
+                  <button onClick={() => setReviewSuccessMsg(null)} className="text-amber-600 hover:text-amber-800 ml-2">
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-slate-100">
                 <div>
                   <h3 className="text-lg font-bold text-slate-900">Student Feedback & Reviews</h3>
                   <p className="text-xs text-slate-500">Verified learners enrolled in this course</p>
                 </div>
-                {course.rating && course.rating > 0 ? (
-                  <div className="flex items-center gap-1.5 text-amber-500 font-black text-lg bg-amber-50 px-3 py-1 rounded-xl border border-amber-200">
-                    <Star className="w-4 h-4 fill-amber-400" />
-                    <span>{Number(course.rating).toFixed(1)}</span>
-                  </div>
-                ) : (
-                  <span className="text-xs font-semibold text-slate-400 bg-slate-100 px-3 py-1 rounded-xl">
-                    No ratings yet
-                  </span>
-                )}
+
+                <div className="flex items-center gap-3">
+                  {course.rating && course.rating > 0 ? (
+                    <div className="flex items-center gap-1.5 text-amber-500 font-black text-lg bg-amber-50 px-3 py-1 rounded-xl border border-amber-200">
+                      <Star className="w-4 h-4 fill-amber-400" />
+                      <span>{Number(course.rating).toFixed(1)}</span>
+                    </div>
+                  ) : (
+                    <span className="text-xs font-semibold text-slate-400 bg-slate-100 px-3 py-1 rounded-xl">
+                      No ratings yet
+                    </span>
+                  )}
+
+                  <button
+                    onClick={() => isLoggedIn ? setReviewModalOpen(true) : setShowAuthModal(true)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-2xs transition-all active:scale-95 cursor-pointer"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                    <span>Leave a Review</span>
+                  </button>
+                </div>
               </div>
 
               {reviews.length > 0 ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {reviews.map((rev) => (
-                    <div key={rev.id} className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-2.5">
+                    <div 
+                      key={rev.id} 
+                      className={`p-4 rounded-2xl border space-y-2.5 ${
+                        rev.is_approved === false 
+                          ? 'bg-amber-50/40 border-amber-200/80' 
+                          : 'bg-slate-50 border-slate-100'
+                      }`}
+                    >
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2.5">
                           {rev.student_avatar ? (
@@ -652,7 +724,14 @@ export const CourseDetail: React.FC = () => {
                           )}
                           <div>
                             <p className="text-xs font-bold text-slate-800">{rev.student_name || 'Student'}</p>
-                            <p className="text-[10px] text-slate-400">Verified Learner</p>
+                            {rev.is_approved === false ? (
+                              <p className="text-[10px] text-amber-700 font-bold flex items-center gap-1">
+                                <Clock className="w-2.5 h-2.5" />
+                                <span>Pending Admin Approval</span>
+                              </p>
+                            ) : (
+                              <p className="text-[10px] text-emerald-600 font-semibold">Verified Learner</p>
+                            )}
                           </div>
                         </div>
                         <div className="flex text-amber-400">
@@ -664,7 +743,14 @@ export const CourseDetail: React.FC = () => {
                           ))}
                         </div>
                       </div>
-                      <p className="text-xs text-slate-600 leading-relaxed">
+                      
+                      {rev.review_title && (
+                        <h5 className="text-xs font-bold text-slate-900">
+                          "{rev.review_title}"
+                        </h5>
+                      )}
+                      
+                      <p className="text-xs text-slate-600 leading-relaxed font-normal">
                         "{rev.comment || 'Great course!'}"
                       </p>
                     </div>
@@ -726,6 +812,107 @@ export const CourseDetail: React.FC = () => {
             <p className="text-[11px] text-slate-400 pt-1">
               After signing in or registering, you'll be automatically enrolled into the course.
             </p>
+          </div>
+        </div>
+      )}
+
+      {/* 4. Write Course Review Modal */}
+      {reviewModalOpen && course && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 space-y-5 shadow-2xl border border-slate-100 relative max-h-[90vh] overflow-y-auto">
+            <button
+              onClick={() => setReviewModalOpen(false)}
+              className="absolute top-5 right-5 text-slate-400 hover:text-slate-600 p-1 rounded-full hover:bg-slate-100 cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="space-y-1">
+              <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold">
+                <Star className="w-3 h-3 text-indigo-600" />
+                <span>Course Review Submission</span>
+              </div>
+              <h3 className="text-xl font-black text-slate-900">Review: {course.title}</h3>
+              <p className="text-xs text-slate-500">
+                Your feedback will be sent to the Admin team for review before publishing to the Landing Page.
+              </p>
+            </div>
+
+            <form onSubmit={handleCourseReviewSubmit} className="space-y-4 text-xs">
+              {/* Rating */}
+              <div className="space-y-1">
+                <label className="font-bold text-slate-700">Your Rating *</label>
+                <div className="flex items-center gap-1.5 pt-1">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      type="button"
+                      key={star}
+                      onClick={() => setFormRating(star)}
+                      className="p-1 hover:scale-110 transition-transform cursor-pointer"
+                    >
+                      <Star
+                        className={`w-6 h-6 ${star <= formRating ? 'fill-amber-400 text-amber-400' : 'text-slate-200 fill-slate-200'}`}
+                      />
+                    </button>
+                  ))}
+                  <span className="ml-2 font-bold text-slate-700 text-xs">
+                    {formRating} out of 5 Stars
+                  </span>
+                </div>
+              </div>
+
+              {/* Review Title */}
+              <div className="space-y-1">
+                <label className="font-bold text-slate-700">Review Headline</label>
+                <input
+                  type="text"
+                  placeholder="e.g. In-depth architecture breakdown and practical code"
+                  value={formTitle}
+                  onChange={(e) => setFormTitle(e.target.value)}
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-medium text-slate-800 outline-none focus:border-indigo-500"
+                />
+              </div>
+
+              {/* Review Text */}
+              <div className="space-y-1">
+                <label className="font-bold text-slate-700">Detailed Feedback *</label>
+                <textarea
+                  rows={4}
+                  placeholder="Share your experience with the curriculum, video lessons, and practical exercises..."
+                  value={formComment}
+                  onChange={(e) => setFormComment(e.target.value)}
+                  required
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-medium text-slate-800 outline-none focus:border-indigo-500 resize-none"
+                />
+              </div>
+
+              {/* Info Note */}
+              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200/80 text-[11px] text-amber-800 flex items-start gap-2">
+                <Clock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                <span>
+                  <strong>Admin Moderation:</strong> Submissions are reviewed by the platform admins. Once approved, your review will be published live on the Course page and the Landing Page.
+                </span>
+              </div>
+
+              {/* Actions */}
+              <div className="pt-2 flex items-center justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setReviewModalOpen(false)}
+                  className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold hover:bg-slate-50 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmittingReview}
+                  className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-md shadow-indigo-200 disabled:opacity-50 flex items-center gap-2 cursor-pointer"
+                >
+                  {isSubmittingReview && <Loader2 className="w-4 h-4 animate-spin" />}
+                  <span>Submit for Admin Approval</span>
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

@@ -30,6 +30,7 @@ export const Footer: React.FC = () => {
             <h4 className="text-white font-semibold mb-3 text-xs uppercase tracking-wider">Learning Modules</h4>
             <ul className="space-y-2">
               <li><Link to="/courses" className="hover:text-white transition-colors">Course Catalog</Link></li>
+              <li><Link to="/reviews" className="hover:text-white transition-colors">Community Reviews</Link></li>
               <li><Link to="/live-classes" className="hover:text-white transition-colors">Live Interactive Webinars</Link></li>
               <li><Link to="/student/certificates" className="hover:text-white transition-colors">Verifiable Certificates</Link></li>
               <li><Link to="/courses?category=ai-ml" className="hover:text-white transition-colors">Generative AI & Data</Link></li>

@@ -78,7 +78,11 @@ export const MyCourses: React.FC = () => {
   const sortedEnrollments = useMemo(() => {
     const list = [...validEnrollments];
     if (sortBy === 'progress') {
-      return list.sort((a, b) => (Number(b.progress_percentage) || 0) - (Number(a.progress_percentage) || 0));
+      return list.sort((a, b) => {
+        const progA = a.status === 'completed' || (Number(a.progress_percentage) || 0) >= 100 ? 100 : (Number(a.progress_percentage) || 0);
+        const progB = b.status === 'completed' || (Number(b.progress_percentage) || 0) >= 100 ? 100 : (Number(b.progress_percentage) || 0);
+        return progB - progA;
+      });
     }
     if (sortBy === 'title') {
       return list.sort((a, b) => (a.course?.title || '').localeCompare(b.course?.title || ''));
@@ -90,15 +94,21 @@ export const MyCourses: React.FC = () => {
   // Telemetry Calculations
   const averageProgress = useMemo(() => {
     if (validEnrollments.length === 0) return 0;
-    const sum = validEnrollments.reduce((acc, e) => acc + (Number(e.progress_percentage) || 0), 0);
+    const sum = validEnrollments.reduce((acc, e) => {
+      const p = e.status === 'completed' || (Number(e.progress_percentage) || 0) >= 100
+        ? 100
+        : Math.min(100, Math.round(Number(e.progress_percentage) || 0));
+      return acc + p;
+    }, 0);
     return Math.round(sum / validEnrollments.length);
   }, [validEnrollments]);
 
   // Identify most recent in-progress course to feature as "Quick Resume"
   const quickResumeCourse = useMemo(() => {
     const inProgressList = validEnrollments.filter(e => {
+      const isComp = e.status === 'completed' || (Number(e.progress_percentage) || 0) >= 100;
       const p = Number(e.progress_percentage) || 0;
-      return p > 0 && p < 100;
+      return !isComp && p > 0;
     });
     return inProgressList.length > 0 ? inProgressList[0] : (validEnrollments.length > 0 ? validEnrollments[0] : null);
   }, [validEnrollments]);
@@ -352,8 +362,8 @@ export const MyCourses: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {sortedEnrollments.map((enr) => {
             const course = enr.course!;
-            const progress = Math.min(100, Math.round(Number(enr.progress_percentage) || 0));
-            const isCompleted = progress >= 100 || enr.status === 'completed';
+            const isCompleted = enr.status === 'completed' || (Number(enr.progress_percentage) || 0) >= 100;
+            const progress = isCompleted ? 100 : Math.min(100, Math.round(Number(enr.progress_percentage) || 0));
             const firstLessonId = enr.last_lesson_id || course.sections?.[0]?.lessons?.[0]?.id || 1;
             const totalLectures = course.sections?.reduce((sum, s) => sum + (s.lessons?.length || 0), 0) || 0;
 
@@ -485,8 +495,8 @@ export const MyCourses: React.FC = () => {
         <div className="space-y-4">
           {sortedEnrollments.map((enr) => {
             const course = enr.course!;
-            const progress = Math.min(100, Math.round(Number(enr.progress_percentage) || 0));
-            const isCompleted = progress >= 100 || enr.status === 'completed';
+            const isCompleted = enr.status === 'completed' || (Number(enr.progress_percentage) || 0) >= 100;
+            const progress = isCompleted ? 100 : Math.min(100, Math.round(Number(enr.progress_percentage) || 0));
             const firstLessonId = enr.last_lesson_id || course.sections?.[0]?.lessons?.[0]?.id || 1;
             const totalLectures = course.sections?.reduce((sum, s) => sum + (s.lessons?.length || 0), 0) || 0;
 
