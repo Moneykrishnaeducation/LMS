@@ -1,4 +1,4 @@
-from rest_framework import viewsets, permissions
+from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from .models import LiveClass, LiveClassParticipant
@@ -14,6 +14,25 @@ class LiveClassViewSet(viewsets.ModelViewSet):
         context = super().get_serializer_context()
         context['request'] = self.request
         return context
+
+    def create(self, request, *args, **kwargs):
+        data = request.data.copy() if hasattr(request.data, 'copy') else dict(request.data)
+        if 'course_id' in data and 'course' not in data:
+            data['course'] = data['course_id']
+        if 'instructor' not in data and request.user.is_authenticated:
+            data['instructor'] = request.user.id
+        serializer = self.get_serializer(data=data)
+        serializer.is_valid(raise_exception=True)
+        self.perform_create(serializer)
+        headers = self.get_success_headers(serializer.data)
+        return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
+
+    def perform_create(self, serializer):
+        instructor = serializer.validated_data.get('instructor')
+        if not instructor and self.request.user.is_authenticated:
+            serializer.save(instructor=self.request.user)
+        else:
+            serializer.save()
 
     @action(detail=True, methods=['post'], permission_classes=[permissions.IsAuthenticated])
     def register(self, request, pk=None):

@@ -57,6 +57,7 @@ class APIRootView(APIView):
             'version': 'v1',
             'status': 'healthy',
             'endpoints': {
+                'django_admin': request.build_absolute_uri('/django-admin/'),
                 'admin_panel': request.build_absolute_uri('/admin/'),
                 'api_v1_root': base_api,
                 'frontend_app': 'http://localhost:5173',
@@ -142,8 +143,8 @@ api_v1_patterns = [
 ]
 
 urlpatterns = [
-    # Django Admin Site
-    path('admin/', admin.site.urls),
+    # Django Built-in Admin Site (moved to /django-admin/ so LMS SPA /admin/* routes work cleanly)
+    path('django-admin/', admin.site.urls),
 
     # Versioned API (v1)
     path('api/v1/', include((api_v1_patterns, 'v1'), namespace='v1')),
@@ -157,8 +158,8 @@ if settings.DEBUG:
     urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
 
 # React Frontend SPA catch-all (serves React app at http://localhost:8000/)
-# Excludes /api/, /admin/, /media/, and /static/ so API 404s return JSON, not HTML
+# Excludes /api/, /django-admin/, /media/, and /static/ so API 404s return JSON, not HTML
 urlpatterns += [
     path('', serve_frontend_app, {'path': ''}, name='frontend-root'),
-    re_path(r'^(?!api/|admin/|media/|static/)(?P<path>.*)$', serve_frontend_app, name='frontend-spa'),
+    re_path(r'^(?!api/|django-admin/|media/|static/)(?P<path>.*)$', serve_frontend_app, name='frontend-spa'),
 ]

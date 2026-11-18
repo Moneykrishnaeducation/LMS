@@ -13,16 +13,18 @@ import {
   Radio 
 } from 'lucide-react';
 import { api } from '../../services/api';
-import { LiveClass } from '../../types';
+import { LiveClass, Course } from '../../types';
 
 export const AdminLiveClasses: React.FC = () => {
   const [classes, setClasses] = useState<LiveClass[]>([]);
+  const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [showScheduleModal, setShowScheduleModal] = useState(false);
   const [newClass, setNewClass] = useState({
     title: '',
+    course_id: 0,
     course_title: '',
     instructor_name: '',
     meeting_provider: 'builtin' as LiveClass['meeting_provider'],
@@ -31,27 +33,36 @@ export const AdminLiveClasses: React.FC = () => {
     scheduled_end: ''
   });
 
-  const loadClasses = () => {
-    api.getLiveClasses()
-      .then((data) => {
-        const mapped = data.map((c: any) => ({
-          id: c.id,
-          course_id: c.course?.id || c.course_id || null,
-          course_title: c.course?.title || c.course_title || 'Untitled Course',
-          instructor_id: c.instructor?.id || c.instructor_id || null,
-          instructor_name: c.instructor?.email || c.instructor_name || 'Instructor',
-          title: c.title,
-          description: c.description || '',
-          meeting_provider: c.meeting_provider || 'builtin',
-          meeting_url: c.meeting_url || '',
-          scheduled_start: c.scheduled_start || new Date().toISOString(),
-          scheduled_end: c.scheduled_end || new Date().toISOString(),
-          status: c.status || 'scheduled',
-          participants_count: c.participants_count || (c.participants ? c.participants.length : 0)
-        }));
-        setClasses(mapped);
-      })
-      .finally(() => setLoading(false));
+  const loadClasses = async () => {
+    try {
+      setLoading(true);
+      const [lcData, cData] = await Promise.all([
+        api.getLiveClasses(),
+        api.getCourses().catch(() => [])
+      ]);
+      const mapped = lcData.map((c: any) => ({
+        id: c.id,
+        course_id: c.course?.id || c.course_id || null,
+        course_title: c.course?.title || c.course_title || 'Untitled Course',
+        instructor_id: c.instructor?.id || c.instructor_id || null,
+        instructor_name: c.instructor_name || c.instructor?.email || 'Instructor',
+        title: c.title,
+        description: c.description || '',
+        meeting_provider: c.meeting_provider || 'builtin',
+        meeting_url: c.meeting_url || '',
+        scheduled_start: c.scheduled_start || new Date().toISOString(),
+        scheduled_end: c.scheduled_end || new Date().toISOString(),
+        status: c.status || 'scheduled',
+        participants_count: c.participants_count || (c.participants ? c.participants.length : 0)
+      }));
+      setClasses(mapped);
+      setCourses(cData);
+      if (cData.length > 0) {
+        setNewClass(prev => prev.course_id ? prev : { ...prev, course_id: cData[0].id, course_title: cData[0].title });
+      }
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -67,8 +78,11 @@ export const AdminLiveClasses: React.FC = () => {
     e.preventDefault();
     if (!newClass.title) return;
 
+    const targetCourseId = newClass.course_id || (courses.length > 0 ? courses[0].id : undefined);
+    if (!targetCourseId) return;
+
     await api.createLiveClass({
-      course_id: 1,
+      course_id: targetCourseId,
       title: newClass.title,
       meeting_provider: newClass.meeting_provider,
       meeting_url: newClass.meeting_url,
@@ -304,14 +318,25 @@ export const AdminLiveClasses: React.FC = () => {
               </div>
 
               <div>
-                <label className="text-[11px] font-bold text-slate-700 uppercase">Parent Course Title</label>
-                <input
-                  type="text"
+                <label className="text-[11px] font-bold text-slate-700 uppercase">Parent Course</label>
+                <select
                   required
-                  value={newClass.course_title}
-                  onChange={(e) => setNewClass({ ...newClass, course_title: e.target.value })}
+                  value={newClass.course_id}
+                  onChange={(e) => {
+                    const id = Number(e.target.value);
+                    const c = courses.find(item => item.id === id);
+                    setNewClass({ ...newClass, course_id: id, course_title: c?.title || '' });
+                  }}
                   className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-indigo-500 font-semibold text-slate-700"
-                />
+                >
+                  {courses.length === 0 ? (
+                    <option value={0}>No courses available</option>
+                  ) : (
+                    courses.map(c => (
+                      <option key={c.id} value={c.id}>{c.title}</option>
+                    ))
+                  )}
+                </select>
               </div>
 
               <div className="grid grid-cols-2 gap-3">

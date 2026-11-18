@@ -15,12 +15,14 @@ export interface User {
   is_verified: boolean;
   is_staff: boolean;
   is_superuser: boolean;
+  student_code?: string;
+  profile?: Partial<UserProfile>;
   created_at?: string;
 }
 
 export interface UserProfile {
-  id: number;
-  user: number;
+  id?: number;
+  user?: number;
   bio?: string;
   address?: string;
   city?: string;
@@ -31,6 +33,51 @@ export interface UserProfile {
   linkedin_url?: string;
   timezone?: string;
   language?: string;
+}
+
+export type VerificationStatus = 'pending' | 'approved' | 'rejected' | 'unverified';
+export type IdProofType = 'passport' | 'national_id' | 'driving_license' | 'voter_id' | 'other';
+export type AddressProofType = 'utility_bill' | 'bank_statement' | 'rental_agreement' | 'resident_cert' | 'other';
+
+export interface StudentVerification {
+  id: number;
+  user: number;
+  user_email?: string;
+  user_name?: string;
+  user_avatar?: string;
+  id_proof_type: IdProofType;
+  id_proof_type_display?: string;
+  id_proof_number?: string;
+  id_proof_file?: string;
+  id_proof_file_url?: string;
+  id_proof_url?: string;
+  id_proof_name?: string;
+  address_proof_type: AddressProofType;
+  address_proof_type_display?: string;
+  address_proof_file?: string;
+  address_proof_file_url?: string;
+  address_proof_url?: string;
+  address_proof_name?: string;
+  residential_address?: string;
+  city?: string;
+  state?: string;
+  country?: string;
+  postal_code?: string;
+  status: 'pending' | 'approved' | 'rejected';
+  status_display?: string;
+  admin_notes?: string;
+  rejection_reason?: string;
+  reviewed_by?: number;
+  reviewed_by_email?: string;
+  reviewed_at?: string;
+  submitted_at: string;
+  updated_at?: string;
+}
+
+export interface StudentVerificationStatusResponse {
+  is_verified: boolean;
+  status: 'verified' | 'pending' | 'rejected' | 'unverified';
+  verification: StudentVerification | null;
 }
 
 export interface CourseCategory {

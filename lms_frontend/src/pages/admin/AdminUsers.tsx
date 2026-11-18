@@ -11,12 +11,18 @@ import {
   MoreVertical,
   Filter,
   UserX,
-  Edit2
+  Edit2,
+  ShieldCheck,
+  Clock
 } from 'lucide-react';
 import { api } from '../../services/api';
-import { User, RoleType } from '../../types';
+import { User, RoleType, StudentVerification } from '../../types';
+import { AdminVerifications } from './AdminVerifications';
 
 export const AdminUsers: React.FC = () => {
+  const [activeTab, setActiveTab] = useState<'users' | 'verifications'>('users');
+  const [pendingVerificationsCount, setPendingVerificationsCount] = useState<number>(0);
+  const [verificationRequests, setVerificationRequests] = useState<StudentVerification[]>([]);
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -34,9 +40,17 @@ export const AdminUsers: React.FC = () => {
 
   useEffect(() => {
     const load = async () => {
-      const data = await api.getUsers();
-      setUsers(data);
-      setLoading(false);
+      try {
+        const [usersData, vReqs] = await Promise.all([
+          api.getUsers(),
+          api.getAdminVerificationRequests().catch(() => [])
+        ]);
+        setUsers(usersData);
+        setVerificationRequests(vReqs);
+        setPendingVerificationsCount(vReqs.filter(r => r.status === 'pending').length);
+      } finally {
+        setLoading(false);
+      }
     };
     load();
   }, []);
@@ -46,35 +60,34 @@ export const AdminUsers: React.FC = () => {
     setUsers(prev => prev.map(u => u.id === userId ? updated : u));
   };
 
-  const handleCreateUser = (e: React.FormEvent) => {
+  const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newUser.email || !newUser.username) return;
 
-    const created: User = {
-      id: Date.now(),
-      email: newUser.email,
-      username: newUser.username,
-      first_name: newUser.first_name,
-      last_name: newUser.last_name,
-      role: newUser.role,
-      is_active: true,
-      is_verified: true,
-      is_staff: newUser.role === 'staff' || newUser.role === 'admin',
-      is_superuser: newUser.role === 'admin',
-      profile_image: undefined,
-      created_at: new Date().toISOString()
-    };
+    try {
+      const created = await api.createUser({
+        email: newUser.email,
+        username: newUser.username,
+        first_name: newUser.first_name,
+        last_name: newUser.last_name,
+        role: newUser.role,
+      });
 
-    setUsers([created, ...users]);
-    setShowAddModal(false);
-    setNewUser({
-      first_name: '',
-      last_name: '',
-      email: '',
-      username: '',
-      role: 'student',
-      is_active: true
-    });
+      if (created) {
+        setUsers([created, ...users]);
+        setShowAddModal(false);
+        setNewUser({
+          first_name: '',
+          last_name: '',
+          email: '',
+          username: '',
+          role: 'student',
+          is_active: true
+        });
+      }
+    } catch {
+      // API creation error handled
+    }
   };
 
   const filteredUsers = users.filter((u) => {
@@ -109,23 +122,68 @@ export const AdminUsers: React.FC = () => {
             <span>Identity & Access Directory</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-            User Management
+            User Management & Compliance
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Global repository of platform learners, faculty instructors, academic staff, and super administrators.
+            Global repository of platform learners, faculty instructors, academic staff, and student identity verifications.
           </p>
         </div>
 
+        {activeTab === 'users' && (
+          <button
+            onClick={() => setShowAddModal(true)}
+            className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-200 flex items-center gap-2 self-start sm:self-auto cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Provision New User</span>
+          </button>
+        )}
+      </div>
+
+      {/* Tab Switcher */}
+      <div className="flex items-center gap-6 border-b border-slate-200">
         <button
-          onClick={() => setShowAddModal(true)}
-          className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-200 flex items-center gap-2 self-start sm:self-auto cursor-pointer"
+          onClick={() => setActiveTab('users')}
+          className={`flex items-center gap-2 pb-3 text-xs font-bold border-b-2 transition-all cursor-pointer ${
+            activeTab === 'users'
+              ? 'border-indigo-600 text-indigo-700'
+              : 'border-transparent text-slate-500 hover:text-slate-800'
+          }`}
         >
-          <Plus className="w-4 h-4" />
-          <span>Provision New User</span>
+          <Users className="w-4 h-4" />
+          <span>User Directory</span>
+          <span className="px-2 py-0.5 rounded-full text-[10px] bg-slate-100 text-slate-600">
+            {users.length}
+          </span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('verifications')}
+          className={`flex items-center gap-2 pb-3 text-xs font-bold border-b-2 transition-all cursor-pointer ${
+            activeTab === 'verifications'
+              ? 'border-indigo-600 text-indigo-700'
+              : 'border-transparent text-slate-500 hover:text-slate-800'
+          }`}
+        >
+          <ShieldCheck className="w-4 h-4" />
+          <span>KYC & Verification Requests</span>
+          {pendingVerificationsCount > 0 ? (
+            <span className="px-2.5 py-0.5 rounded-full text-[10px] bg-amber-500 text-white animate-pulse font-extrabold shadow-xs">
+              {pendingVerificationsCount} Pending
+            </span>
+          ) : (
+            <span className="px-2 py-0.5 rounded-full text-[10px] bg-slate-100 text-slate-600">
+              {verificationRequests.length}
+            </span>
+          )}
         </button>
       </div>
 
-      {/* Filter and Search Bar */}
+      {activeTab === 'verifications' ? (
+        <AdminVerifications />
+      ) : (
+        <>
+          {/* Filter and Search Bar */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
         <div className="w-full sm:w-80 relative">
           <input
@@ -208,10 +266,10 @@ export const AdminUsers: React.FC = () => {
                       )}
                       <div>
                         <p className="font-bold text-slate-900 leading-tight">
-                          {user.first_name} {user.last_name}
+                          {user.first_name || user.last_name ? `${user.first_name || ''} ${user.last_name || ''}`.trim() : user.username || user.email || '—'}
                         </p>
                         <p className="text-[11px] text-slate-400 font-normal mt-0.5">
-                          {user.email} • @{user.username}
+                          {user.email} {user.username ? `• @${user.username}` : ''}
                         </p>
                       </div>
                     </td>
@@ -237,18 +295,36 @@ export const AdminUsers: React.FC = () => {
                     </td>
 
                     <td className="px-6 py-4">
-                      {user.is_verified ? (
-                        <span className="inline-flex items-center gap-1 text-slate-600 font-semibold">
-                          <UserCheck className="w-3.5 h-3.5 text-indigo-600" />
-                          <span>Verified</span>
-                        </span>
-                      ) : (
-                        <span className="text-slate-400 italic">Unverified</span>
-                      )}
+                      {(() => {
+                        const hasPending = verificationRequests.some(
+                          (r) => (r.user === user.id || r.user_email === user.email) && r.status === 'pending'
+                        );
+                        if (hasPending) {
+                          return (
+                            <button
+                              onClick={() => setActiveTab('verifications')}
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300 hover:bg-amber-200 transition-colors cursor-pointer"
+                              title="Click to review submitted documents"
+                            >
+                              <Clock className="w-3 h-3 text-amber-600 animate-pulse" />
+                              <span>Pending Review</span>
+                            </button>
+                          );
+                        }
+                        if (user.is_verified) {
+                          return (
+                            <span className="inline-flex items-center gap-1 text-emerald-700 font-bold">
+                              <UserCheck className="w-3.5 h-3.5 text-emerald-600" />
+                              <span>Verified</span>
+                            </span>
+                          );
+                        }
+                        return <span className="text-slate-400 italic">Unverified</span>;
+                      })()}
                     </td>
 
                     <td className="px-6 py-4 text-slate-500 font-normal text-[11px]">
-                      {user.created_at ? new Date(user.created_at).toLocaleDateString() : 'Active'}
+                      {user.created_at ? new Date(user.created_at).toLocaleDateString() : '—'}
                     </td>
 
                     <td className="px-6 py-4 text-right">
@@ -358,6 +434,8 @@ export const AdminUsers: React.FC = () => {
             </form>
           </div>
         </div>
+      )}
+      </>
       )}
     </div>
   );

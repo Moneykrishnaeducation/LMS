@@ -33,39 +33,39 @@ export const StaffLiveClasses: React.FC = () => {
     load();
   }, []);
 
-  const handleSchedule = (e: React.FormEvent) => {
+  const handleSchedule = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
     setCreating(true);
 
     const matchedCourse = courses.find(c => c.id === Number(courseId)) || courses[0];
 
-    const instructorName = user?.first_name 
-      ? `${user.first_name} ${user.last_name || ''}`.trim() 
-      : (user?.username || 'Instructor');
+    const scheduledStart = dateTime ? new Date(dateTime).toISOString() : new Date().toISOString();
+    const scheduledEnd = dateTime 
+      ? new Date(new Date(dateTime).getTime() + 90 * 60000).toISOString() 
+      : new Date(Date.now() + 90 * 60000).toISOString();
 
-    const newClass: LiveClass = {
-      id: Date.now(),
-      course_id: matchedCourse?.id || 0,
-      course_title: matchedCourse?.title || 'Course',
-      instructor_id: user?.id || 0,
-      instructor_name: instructorName,
-      title,
-      description: 'Live interactive session with open QA and architecture review.',
-      meeting_provider: provider,
-      meeting_url: meetingUrl,
-      scheduled_start: dateTime ? new Date(dateTime).toISOString() : new Date().toISOString(),
-      scheduled_end: dateTime 
-        ? new Date(new Date(dateTime).getTime() + 90 * 60000).toISOString() 
-        : new Date(Date.now() + 90 * 60000).toISOString(),
-      status: 'scheduled',
-      participants_count: 0,
-      is_registered: true,
-    };
+    try {
+      const created = await api.createLiveClass({
+        course_id: matchedCourse?.id,
+        title: title.trim(),
+        description: 'Live interactive session with open QA and architecture review.',
+        meeting_provider: provider,
+        meeting_url: meetingUrl,
+        scheduled_start: scheduledStart,
+        scheduled_end: scheduledEnd,
+        status: 'scheduled',
+      });
 
-    setClasses([newClass, ...classes]);
-    setTitle('');
-    setCreating(false);
+      if (created) {
+        setClasses([created, ...classes]);
+        setTitle('');
+        setMeetingUrl('');
+        setDateTime('');
+      }
+    } finally {
+      setCreating(false);
+    }
   };
 
   return (

@@ -1,12 +1,14 @@
 from datetime import timedelta
 from django.utils import timezone
-from rest_framework import viewsets, permissions
+from rest_framework import viewsets, permissions, status
+from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
+from rest_framework.decorators import action
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from django.db.models import Sum, Q
 
-from .models import StudentProfile, StudentNote
-from .serializers import StudentProfileSerializer, StudentNoteSerializer
+from .models import StudentProfile, StudentNote, StudentVerification
+from .serializers import StudentProfileSerializer, StudentNoteSerializer, StudentVerificationSerializer
 from apps.enrollments.models import Enrollment
 from apps.enrollments.serializers import EnrollmentSerializer
 from apps.live_classes.models import LiveClass
@@ -379,4 +381,148 @@ class StudentProgressView(APIView):
         })
 
 
-__all__ = ['StudentProfileViewSet', 'StudentNoteViewSet', 'StudentDashboardView', 'StudentProgressView']
+class StudentVerificationViewSet(viewsets.ModelViewSet):
+    queryset = StudentVerification.objects.all().select_related('user', 'reviewed_by')
+    serializer_class = StudentVerificationSerializer
+    permission_classes = [permissions.IsAuthenticated]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+    def get_queryset(self):
+        user = self.request.user
+        if not user.is_authenticated:
+            return StudentVerification.objects.none()
+        if user.is_superuser or user.is_staff or getattr(user, 'role', '') in ['admin', 'staff']:
+            qs = StudentVerification.objects.all().select_related('user', 'reviewed_by')
+            status_param = self.request.query_params.get('status')
+            if status_param and status_param != 'all':
+                qs = qs.filter(status=status_param)
+            search_param = self.request.query_params.get('search')
+            if search_param:
+                qs = qs.filter(
+                    Q(user__email__icontains=search_param) |
+                    Q(user__first_name__icontains=search_param) |
+                    Q(user__last_name__icontains=search_param) |
+                    Q(id_proof_number__icontains=search_param)
+                )
+            return qs
+        return StudentVerification.objects.filter(user=user).select_related('user', 'reviewed_by')
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user, status='pending')
+
+    def create(self, request, *args, **kwargs):
+        data = request.data.copy() if hasattr(request.data, 'copy') else dict(request.data)
+
+        if 'id_proof_file' in request.FILES:
+            data['id_proof_file'] = request.FILES['id_proof_file']
+        if 'address_proof_file' in request.FILES:
+            data['address_proof_file'] = request.FILES['address_proof_file']
+        
+        # Check if user already has an active pending or rejected verification
+        existing = StudentVerification.objects.filter(user=request.user, status='pending').first()
+        if not existing:
+            existing = StudentVerification.objects.filter(user=request.user, status='rejected').first()
+
+        if existing:
+            serializer = self.get_serializer(existing, data=data, partial=True)
+            serializer.is_valid(raise_exception=True)
+            updated = serializer.save(status='pending', rejection_reason=None, reviewed_by=None, reviewed_at=None)
+            return Response(self.get_serializer(updated).data, status=status.HTTP_200_OK)
+
+        serializer = self.get_serializer(data=data)
+        serializer.is_valid(raise_exception=True)
+        self.perform_create(serializer)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+    @action(detail=False, methods=['get'])
+    def my_status(self, request):
+        user = request.user
+        latest = StudentVerification.objects.filter(user=user).first()
+        if not latest:
+            return Response({
+                'is_verified': user.is_verified,
+                'status': 'verified' if user.is_verified else 'unverified',
+                'verification': None
+            })
+        serializer = self.get_serializer(latest)
+        return Response({
+            'is_verified': user.is_verified,
+            'status': 'verified' if user.is_verified else latest.status,
+            'verification': serializer.data
+        })
+
+    @action(detail=True, methods=['post'])
+    def approve(self, request, pk=None):
+        if not (request.user.is_superuser or request.user.is_staff or getattr(request.user, 'role', '') in ['admin', 'staff']):
+            return Response({'detail': 'Only administrators can approve verification requests.'}, status=status.HTTP_403_FORBIDDEN)
+        
+        verification = self.get_object()
+        verification.status = 'approved'
+        verification.admin_notes = request.data.get('admin_notes', verification.admin_notes or 'Approved by Administrator')
+        verification.rejection_reason = None
+        verification.reviewed_by = request.user
+        verification.reviewed_at = timezone.now()
+        verification.save()
+
+        # Update the target user's is_verified flag
+        target_user = verification.user
+        target_user.is_verified = True
+        target_user.save(update_fields=['is_verified'])
+
+        # Update user profile address if available
+        try:
+            profile = getattr(target_user, 'profile', None)
+            if profile:
+                if verification.residential_address:
+                    profile.address = verification.residential_address
+                if verification.city:
+                    profile.city = verification.city
+                if verification.state:
+                    profile.state = verification.state
+                if verification.country:
+                    profile.country = verification.country
+                if verification.postal_code:
+                    profile.postal_code = verification.postal_code
+                profile.save()
+        except Exception:
+            pass
+
+        serializer = self.get_serializer(verification)
+        return Response({
+            'message': 'Student identity and address verification approved successfully.',
+            'verification': serializer.data
+        }, status=status.HTTP_200_OK)
+
+    @action(detail=True, methods=['post'])
+    def reject(self, request, pk=None):
+        if not (request.user.is_superuser or request.user.is_staff or getattr(request.user, 'role', '') in ['admin', 'staff']):
+            return Response({'detail': 'Only administrators can reject verification requests.'}, status=status.HTTP_403_FORBIDDEN)
+        
+        verification = self.get_object()
+        reason = request.data.get('rejection_reason', 'Uploaded documents do not meet verification criteria. Please provide clearer proofs.')
+        verification.status = 'rejected'
+        verification.rejection_reason = reason
+        verification.admin_notes = request.data.get('admin_notes', '')
+        verification.reviewed_by = request.user
+        verification.reviewed_at = timezone.now()
+        verification.save()
+
+        # Update the target user's is_verified flag
+        target_user = verification.user
+        target_user.is_verified = False
+        target_user.save(update_fields=['is_verified'])
+
+        serializer = self.get_serializer(verification)
+        return Response({
+            'message': 'Student identity verification request rejected.',
+            'verification': serializer.data
+        }, status=status.HTTP_200_OK)
+
+
+__all__ = [
+    'StudentProfileViewSet', 
+    'StudentNoteViewSet', 
+    'StudentDashboardView', 
+    'StudentProgressView',
+    'StudentVerificationViewSet'
+]

@@ -12,6 +12,7 @@ interface AuthContextType {
   register: (data: { email: string; username: string; first_name: string; last_name: string; password?: string; role?: string }) => Promise<void>;
   logout: () => void;
   switchRole: (newRole: RoleType) => void;
+  updateUser: (data: Partial<User>) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -95,6 +96,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const updateUser = (data: Partial<User>) => {
+    setUser((prev) => {
+      const updated = prev ? { ...prev, ...data } : ({ ...data } as User);
+      localStorage.setItem('zenler_user', JSON.stringify(updated));
+      return updated;
+    });
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -107,6 +116,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         register,
         logout,
         switchRole,
+        updateUser,
       }}
     >
       {children}

@@ -24,6 +24,7 @@ export { AdminReportsAnalytics } from './AdminReportsAnalytics';
 export { AdminCMS } from './AdminCMS';
 export { AdminSettings } from './AdminSettings';
 export { AdminAuditLogs } from './AdminAuditLogs';
+export { AdminVerifications } from './AdminVerifications';
 
 // Backward-Compatibility Aliases
 export { UserManagement } from './UserManagement';

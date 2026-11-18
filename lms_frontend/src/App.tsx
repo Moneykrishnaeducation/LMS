@@ -81,6 +81,7 @@ import {
   AdminCMS,
   AdminSettings,
   AdminAuditLogs,
+  AdminVerifications,
 } from './pages/admin';
 
 export const App: React.FC = () => {
@@ -152,6 +153,7 @@ export const App: React.FC = () => {
             <Route index element={<Navigate to="/admin/dashboard" replace />} />
             <Route path="dashboard" element={<AdminDashboard />} />
             <Route path="users" element={<AdminUsers />} />
+            <Route path="verifications" element={<AdminVerifications />} />
             <Route path="staff" element={<AdminStaff />} />
             <Route path="instructors" element={<AdminInstructors />} />
             <Route path="roles-permissions" element={<AdminRolesPermissions />} />

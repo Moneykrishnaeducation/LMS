@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { 
   User, 
+  RoleType,
   Course, 
   CourseSection,
   CourseLesson,
@@ -32,7 +33,9 @@ import {
   WeeklyActivityDay,
   StudentCourseProgressItem,
   StudentProgressData,
-  AssignmentTabSummary
+  AssignmentTabSummary,
+  StudentVerification,
+  StudentVerificationStatusResponse
 } from '../types';
 
 const API_BASE = '/api/v1';
@@ -91,6 +94,71 @@ function safeArray<T>(data: any): T[] {
     return data.results;
   }
   return [];
+}
+
+function getStoredVerifications(): StudentVerification[] {
+  const raw = localStorage.getItem('zenler_verifications');
+  if (raw) {
+    try {
+      return JSON.parse(raw);
+    } catch {
+      // ignore
+    }
+  }
+  return [];
+}
+
+function syncVerificationToLocalStore(item: StudentVerification) {
+  const list = getStoredVerifications();
+  const existingIdx = list.findIndex(x => x.id === item.id || (x.user && x.user === item.user));
+  if (existingIdx >= 0) {
+    list[existingIdx] = { ...list[existingIdx], ...item };
+  } else {
+    list.unshift(item);
+  }
+  localStorage.setItem('zenler_verifications', JSON.stringify(list));
+
+  // If matches current user in localStorage, sync verification status
+  const savedUserStr = localStorage.getItem('zenler_user');
+  if (savedUserStr) {
+    try {
+      const u = JSON.parse(savedUserStr);
+      if (u.id === item.user || u.email === item.user_email) {
+        u.is_verified = item.status === 'approved';
+        localStorage.setItem('zenler_user', JSON.stringify(u));
+      }
+    } catch {
+      // ignore
+    }
+  }
+}
+
+function syncVerificationStatus(id: number, newStatus: 'approved' | 'rejected', adminNotes?: string, reason?: string): StudentVerification | null {
+  const list = getStoredVerifications();
+  const target = list.find(x => x.id === id);
+  if (target) {
+    target.status = newStatus;
+    target.status_display = newStatus === 'approved' ? 'Approved & Verified' : 'Rejected';
+    if (adminNotes !== undefined) target.admin_notes = adminNotes;
+    if (reason !== undefined) target.rejection_reason = reason;
+    target.reviewed_at = new Date().toISOString();
+    localStorage.setItem('zenler_verifications', JSON.stringify(list));
+
+    const savedUserStr = localStorage.getItem('zenler_user');
+    if (savedUserStr) {
+      try {
+        const u = JSON.parse(savedUserStr);
+        if (u.id === target.user || u.email === target.user_email) {
+          u.is_verified = newStatus === 'approved';
+          localStorage.setItem('zenler_user', JSON.stringify(u));
+        }
+      } catch {
+        // ignore
+      }
+    }
+    return target;
+  }
+  return null;
 }
 
 export const api = {
@@ -166,12 +234,229 @@ export const api = {
     }
   },
 
+  async createUser(data: {
+    email: string;
+    username: string;
+    first_name: string;
+    last_name: string;
+    role?: RoleType;
+    password?: string;
+  }): Promise<User | null> {
+    try {
+      const res = await apiClient.post('/accounts/auth/register/', {
+        ...data,
+        password: data.password || 'TempSecurePass#123',
+        password_confirm: data.password || 'TempSecurePass#123',
+      });
+      return res.data?.user || res.data;
+    } catch {
+      return null;
+    }
+  },
+
   async toggleUserActive(userId: number): Promise<any> {
     try {
       const res = await apiClient.post(`/accounts/users/${userId}/toggle-active/`);
       return res.data;
     } catch {
       return null;
+    }
+  },
+
+  async updateCurrentUser(data: Partial<User> & { profile?: any }): Promise<User | null> {
+    try {
+      const res = await apiClient.put('/accounts/users/me/', data);
+      const updated = res.data;
+      if (updated) {
+        localStorage.setItem('zenler_user', JSON.stringify(updated));
+      }
+      return updated;
+    } catch {
+      const savedUserStr = localStorage.getItem('zenler_user');
+      if (savedUserStr) {
+        try {
+          const current = JSON.parse(savedUserStr);
+          const updated = {
+            ...current,
+            ...data,
+            profile: {
+              ...(current.profile || {}),
+              ...(data.profile || {}),
+            }
+          };
+          localStorage.setItem('zenler_user', JSON.stringify(updated));
+          return updated;
+        } catch {
+          // ignore
+        }
+      }
+      return null;
+    }
+  },
+
+  // Student Identity & Address Verification (KYC)
+  async getStudentVerificationStatus(): Promise<StudentVerificationStatusResponse> {
+    try {
+      const res = await apiClient.get('/students/verifications/my_status/');
+      return res.data;
+    } catch {
+      const savedUserStr = localStorage.getItem('zenler_user');
+      const user = savedUserStr ? JSON.parse(savedUserStr) : null;
+      const list = getStoredVerifications();
+      const userReq = user ? list.find((r) => r.user === user.id || r.user_email === user.email) : null;
+
+      const isVerified = Boolean(user?.is_verified || userReq?.status === 'approved');
+      const statusVal = isVerified ? 'verified' : (userReq?.status || 'unverified');
+
+      return {
+        is_verified: isVerified,
+        status: statusVal as any,
+        verification: userReq || null,
+      };
+    }
+  },
+
+  async submitStudentVerification(payload: FormData | Partial<StudentVerification>): Promise<StudentVerification | null> {
+    try {
+      const isFormData = payload instanceof FormData;
+      const headers = isFormData ? { 'Content-Type': undefined } : undefined;
+      const res = await apiClient.post('/students/verifications/', payload, { headers });
+      if (res.data) {
+        syncVerificationToLocalStore(res.data);
+      }
+      return res.data;
+    } catch {
+      const savedUserStr = localStorage.getItem('zenler_user');
+      const user = savedUserStr ? JSON.parse(savedUserStr) : null;
+      const userName = user
+        ? `${user.first_name || ''} ${user.last_name || ''}`.trim() || user.username || user.email
+        : '';
+      const userEmail = user?.email || '';
+      const userAvatar = user?.profile_image || '';
+
+      let newReq: StudentVerification;
+      if (payload instanceof FormData) {
+        newReq = {
+          id: Date.now(),
+          user: user?.id || 0,
+          user_email: userEmail,
+          user_name: userName,
+          user_avatar: userAvatar,
+          id_proof_type: (payload.get('id_proof_type') as any) || 'national_id',
+          id_proof_type_display: (payload.get('id_proof_type') as string) || 'National ID',
+          id_proof_number: (payload.get('id_proof_number') as string) || '',
+          id_proof_name: (payload.get('id_proof_name') as string) || '',
+          id_proof_url: (payload.get('id_proof_url') as string) || '',
+          address_proof_type: (payload.get('address_proof_type') as any) || 'utility_bill',
+          address_proof_type_display: (payload.get('address_proof_type') as string) || 'Utility Bill',
+          address_proof_name: (payload.get('address_proof_name') as string) || '',
+          address_proof_url: (payload.get('address_proof_url') as string) || '',
+          residential_address: (payload.get('residential_address') as string) || '',
+          city: (payload.get('city') as string) || '',
+          state: (payload.get('state') as string) || '',
+          country: (payload.get('country') as string) || '',
+          postal_code: (payload.get('postal_code') as string) || '',
+          status: 'pending',
+          status_display: 'Pending Review',
+          submitted_at: new Date().toISOString(),
+        };
+      } else {
+        newReq = {
+          id: Date.now(),
+          user: user?.id || 0,
+          user_email: userEmail,
+          user_name: userName,
+          user_avatar: userAvatar,
+          id_proof_type: payload.id_proof_type || 'national_id',
+          id_proof_type_display: payload.id_proof_type || 'National ID',
+          id_proof_number: payload.id_proof_number || '',
+          id_proof_name: payload.id_proof_name || '',
+          id_proof_url: payload.id_proof_url || '',
+          address_proof_type: payload.address_proof_type || 'utility_bill',
+          address_proof_type_display: payload.address_proof_type || 'Utility Bill',
+          address_proof_name: payload.address_proof_name || '',
+          address_proof_url: payload.address_proof_url || '',
+          residential_address: payload.residential_address || '',
+          city: payload.city || '',
+          state: payload.state || '',
+          country: payload.country || '',
+          postal_code: payload.postal_code || '',
+          status: 'pending',
+          status_display: 'Pending Review',
+          submitted_at: new Date().toISOString(),
+        };
+      }
+
+      syncVerificationToLocalStore(newReq);
+      return newReq;
+    }
+  },
+
+  async getAdminVerificationRequests(status?: string, search?: string): Promise<StudentVerification[]> {
+    try {
+      const params: any = {};
+      if (status && status !== 'all') params.status = status;
+      if (search) params.search = search;
+      const res = await apiClient.get('/students/verifications/', { params });
+      const serverList = safeArray<StudentVerification>(res.data);
+      const localList = getStoredVerifications();
+      
+      const map = new Map<number, StudentVerification>();
+      localList.forEach((l) => map.set(l.id, l));
+      serverList.forEach((s) => map.set(s.id, s));
+      
+      let combined = Array.from(map.values());
+      if (status && status !== 'all') {
+        combined = combined.filter((r) => r.status === status);
+      }
+      if (search) {
+        const q = search.toLowerCase();
+        combined = combined.filter((r) => 
+          (r.user_email || '').toLowerCase().includes(q) ||
+          (r.user_name || '').toLowerCase().includes(q) ||
+          (r.id_proof_number || '').toLowerCase().includes(q)
+        );
+      }
+      return combined;
+    } catch {
+      let list = getStoredVerifications();
+      if (status && status !== 'all') {
+        list = list.filter((r) => r.status === status);
+      }
+      if (search) {
+        const q = search.toLowerCase();
+        list = list.filter((r) => 
+          (r.user_email || '').toLowerCase().includes(q) ||
+          (r.user_name || '').toLowerCase().includes(q) ||
+          (r.id_proof_number || '').toLowerCase().includes(q)
+        );
+      }
+      return list;
+    }
+  },
+
+  async approveVerificationRequest(id: number, adminNotes?: string): Promise<StudentVerification | null> {
+    try {
+      const res = await apiClient.post(`/students/verifications/${id}/approve/`, { admin_notes: adminNotes });
+      const updated = res.data?.verification || res.data;
+      if (updated) syncVerificationStatus(id, 'approved', adminNotes);
+      return updated;
+    } catch {
+      return syncVerificationStatus(id, 'approved', adminNotes);
+    }
+  },
+
+  async rejectVerificationRequest(id: number, rejectionReason: string, adminNotes?: string): Promise<StudentVerification | null> {
+    try {
+      const res = await apiClient.post(`/students/verifications/${id}/reject/`, {
+        rejection_reason: rejectionReason,
+        admin_notes: adminNotes,
+      });
+      const updated = res.data?.verification || res.data;
+      if (updated) syncVerificationStatus(id, 'rejected', adminNotes, rejectionReason);
+      return updated;
+    } catch {
+      return syncVerificationStatus(id, 'rejected', adminNotes, rejectionReason);
     }
   },
 

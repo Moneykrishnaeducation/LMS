@@ -45,13 +45,20 @@ class UserSerializer(serializers.ModelSerializer):
     def get_roles(self, obj):
         return list(obj.user_roles.values_list('role__code', flat=True))
 
+    student_code = serializers.SerializerMethodField()
+
+    def get_student_code(self, obj):
+        if hasattr(obj, 'student_profile') and obj.student_profile and obj.student_profile.student_code:
+            return obj.student_profile.student_code
+        return f"STU-{obj.id:04d}"
+
     class Meta:
         model = User
         fields = [
             'id', 'email', 'username', 'first_name', 'last_name',
             'full_name', 'phone', 'profile_image', 'date_of_birth',
             'gender', 'is_active', 'is_verified', 'is_staff',
-            'is_superuser', 'role', 'roles', 'last_login', 'created_at', 'updated_at',
+            'is_superuser', 'role', 'roles', 'student_code', 'last_login', 'created_at', 'updated_at',
             'profile'
         ]
         read_only_fields = [
