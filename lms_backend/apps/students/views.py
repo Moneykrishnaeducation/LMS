@@ -1,11 +1,12 @@
 from datetime import timedelta
 from django.utils import timezone
 from rest_framework import viewsets, permissions, status
+from rest_framework.pagination import PageNumberPagination
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from rest_framework.decorators import action
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from django.db.models import Sum, Q
+from django.db.models import Avg, Count, Q
 
 from .models import StudentProfile, StudentNote, StudentVerification
 from .serializers import StudentProfileSerializer, StudentNoteSerializer, StudentVerificationSerializer
@@ -19,18 +20,55 @@ from apps.learning_progress.models import LessonProgress
 from apps.lessons.models import CourseLesson
 
 
+class StaffStudentPagination(PageNumberPagination):
+    page_size = 10
+    page_size_query_param = 'page_size'
+    max_page_size = 100
+
+    def get_paginated_response(self, data):
+        queryset = self.page.paginator.object_list
+        summary = queryset.aggregate(
+            course_enrollment_count=Count('user__enrollments', distinct=True),
+            average_progress=Avg('user__enrollments__progress_percentage'),
+        )
+        return Response({
+            'count': self.page.paginator.count,
+            'next': self.get_next_link(),
+            'previous': self.get_previous_link(),
+            'results': data,
+            'stats': {
+                'active_count': queryset.filter(status='active').count(),
+                'course_enrollment_count': summary['course_enrollment_count'] or 0,
+                'average_progress': round(float(summary['average_progress'] or 0)),
+            },
+        })
+
+
 class StudentProfileViewSet(viewsets.ModelViewSet):
     queryset = StudentProfile.objects.all()
     serializer_class = StudentProfileSerializer
     permission_classes = [permissions.IsAuthenticated]
+    pagination_class = StaffStudentPagination
 
     def get_queryset(self):
         user = self.request.user
         if not user.is_authenticated:
             return StudentProfile.objects.none()
         if user.is_staff or getattr(user, 'role', '') in ['admin', 'staff']:
-            return StudentProfile.objects.all()
-        return StudentProfile.objects.filter(user=user)
+            queryset = StudentProfile.objects.select_related('user').order_by('-created_at', '-id')
+            search = self.request.query_params.get('search', '').strip()
+            status_filter = self.request.query_params.get('status', '').strip()
+            if search:
+                queryset = queryset.filter(
+                    Q(user__first_name__icontains=search)
+                    | Q(user__last_name__icontains=search)
+                    | Q(user__username__icontains=search)
+                    | Q(user__email__icontains=search)
+                ).distinct()
+            if status_filter in ['active', 'inactive']:
+                queryset = queryset.filter(status=status_filter)
+            return queryset
+        return StudentProfile.objects.filter(user=user).select_related('user')
 
 
 class StudentNoteViewSet(viewsets.ModelViewSet):

@@ -316,94 +316,117 @@ export const StaffQuizManagement: React.FC = () => {
   const totalQuestionsInBank = quizzes.reduce((sum, q) => sum + (q.questions?.length || 0), 0);
 
   return (
-    <div className="space-y-8 max-w-[1400px] mx-auto pb-16 font-sans">
+    <div className="mx-auto max-w-[1400px] space-y-7 pb-16 font-sans">
       
-      {/* 1. Header Bar with Brand Green Theme */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
-        <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold mb-2">
-            <HelpCircle className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Staff Assessment Question Bank</span>
+      <section className="relative isolate overflow-hidden rounded-[30px] bg-[#102e24] px-5 py-6 text-white shadow-xl shadow-emerald-950/10 sm:px-8 sm:py-8">
+        <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_82%_15%,rgba(74,222,128,0.22),transparent_38%),radial-gradient(ellipse_at_8%_100%,rgba(132,204,22,0.12),transparent_34%)]" />
+        <div className="absolute -right-10 top-1/2 hidden h-64 w-64 -translate-y-1/2 rounded-full border border-emerald-200/10 lg:block" />
+        <div className="absolute -right-1 top-1/2 hidden h-44 w-44 -translate-y-1/2 rounded-full border border-emerald-200/10 lg:block" />
+        <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-2xl">
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-emerald-300/20 bg-emerald-100/10 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.18em] text-emerald-100">
+              <span className="h-1.5 w-1.5 rounded-full bg-lime-300 shadow-[0_0_10px_rgba(190,242,100,0.9)]" />
+              Assessment atelier
+            </div>
+            <h1 className="text-3xl font-black leading-tight tracking-tight sm:text-4xl">
+              Make every question<br className="hidden sm:block" /> count.
+            </h1>
+            <p className="mt-3 max-w-xl text-sm leading-6 text-emerald-50/70">
+              Shape clear assessments, build your question bank, and give every course a meaningful checkpoint.
+            </p>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-            Quiz & Question Bank Management
-          </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Create automated grading evaluations, upload Word (.docx) & PDF (.pdf) question documents, and publish assessment modules for students.
-          </p>
-        </div>
 
-        <div className="flex flex-wrap items-center gap-3 self-start sm:self-auto">
+          <div className="flex flex-wrap items-center gap-2.5">
           <button
             onClick={() => handleDownloadTemplate('docx')}
-            className="px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-2 transition-all shadow-2xs"
+            className="flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-xs font-bold text-white transition hover:bg-white/10"
             title="Download Word (.docx) question format template"
           >
-            <Download className="w-3.5 h-3.5 text-slate-500" />
+            <Download className="h-3.5 w-3.5 text-emerald-200" />
             <span>Word Template (.docx)</span>
           </button>
 
           <button
             onClick={() => setIsCreateModalOpen(true)}
-            className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md shadow-emerald-600/20 flex items-center gap-2 transition-all active:scale-95 cursor-pointer"
+            className="flex items-center gap-2 rounded-xl bg-lime-300 px-5 py-3 text-xs font-black text-emerald-950 shadow-lg shadow-black/15 transition hover:bg-lime-200 active:scale-[0.98]"
           >
-            <Plus className="w-4 h-4" />
-            <span>Create New Quiz</span>
+            <Plus className="h-4 w-4" />
+            Create assessment
           </button>
-        </div>
-      </div>
-
-      {/* 2. Top Stats Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs">
-          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Quizzes</span>
-          <p className="text-2xl font-black text-slate-900 mt-1">{quizzes.length}</p>
-          <span className="text-[11px] text-emerald-700 font-semibold mt-1 block">Active curriculum exams</span>
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs">
-          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Questions Bank</span>
-          <p className="text-2xl font-black text-emerald-600 mt-1">{totalQuestionsInBank}</p>
-          <span className="text-[11px] text-slate-400 font-semibold mt-1 block">MCQ & True/False Items</span>
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs">
-          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Doc Parser Engine</span>
-          <div className="flex items-center gap-1.5 mt-1.5">
-            <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-            <p className="text-sm font-black text-slate-800">Word (.docx) & PDF Ready</p>
           </div>
-          <span className="text-[11px] text-slate-400 font-semibold mt-1 block">Automatic option extraction</span>
+        </div>
+      </section>
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-black uppercase tracking-[0.14em] text-slate-400">Assessments</span>
+            <BookOpen className="h-4 w-4 text-emerald-600" />
+          </div>
+          <p className="mt-3 text-3xl font-black tracking-tight text-slate-900">{quizzes.length}</p>
+          <span className="mt-1 block text-[11px] font-semibold text-slate-500">Across your curriculum</span>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs">
-          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Student Live Sync</span>
-          <p className="text-2xl font-black text-slate-900 mt-1">Instant</p>
-          <span className="text-[11px] text-emerald-700 font-semibold mt-1 block">Auto-reflected on student side</span>
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-black uppercase tracking-[0.14em] text-slate-400">Question bank</span>
+            <Layers className="h-4 w-4 text-emerald-600" />
+          </div>
+          <p className="mt-3 text-3xl font-black tracking-tight text-emerald-700">{totalQuestionsInBank}</p>
+          <span className="mt-1 block text-[11px] font-semibold text-slate-500">Ready-to-use questions</span>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-black uppercase tracking-[0.14em] text-slate-400">Document import</span>
+            <FileText className="h-4 w-4 text-emerald-600" />
+          </div>
+          <div className="mt-3 flex items-center gap-2">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
+            <p className="text-sm font-black text-slate-800">Ready to parse</p>
+          </div>
+          <span className="mt-1 block text-[11px] font-semibold text-slate-500">Word, PDF, and text files</span>
+        </div>
+
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 shadow-sm sm:p-5">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-black uppercase tracking-[0.14em] text-emerald-800/60">Student sync</span>
+            <CheckCircle2 className="h-4 w-4 text-emerald-700" />
+          </div>
+          <p className="mt-3 text-3xl font-black tracking-tight text-emerald-800">Live</p>
+          <span className="mt-1 block text-[11px] font-semibold text-emerald-800/70">Changes publish instantly</span>
         </div>
       </div>
 
-      {/* 3. Search and Filter Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs">
-        <div className="relative min-w-[280px]">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+      <div className="flex flex-col items-stretch justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center">
+        <div className="relative w-full sm:max-w-sm">
+          <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-700/50" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search quizzes by title or course..."
-            className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:bg-white transition-all"
+            placeholder="Find an assessment or course..."
+            className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-4 text-sm text-slate-800 outline-none transition focus:border-emerald-500 focus:bg-white"
           />
         </div>
 
-        <span className="text-xs text-slate-500 font-medium">
-          Showing <strong className="text-slate-800">{filteredQuizzes.length}</strong> assessment modules
+        <span className="text-xs font-medium text-slate-500">
+          <strong className="text-slate-900">{filteredQuizzes.length}</strong> of {quizzes.length} assessments
         </span>
       </div>
 
       {/* 4. Quizzes Grid */}
       {loading ? (
-        <div className="py-20 text-center text-xs text-slate-400">Loading quiz modules from database...</div>
+        <div className="grid gap-4 md:grid-cols-2">
+          {[1, 2, 3, 4].map((item) => (
+            <div key={item} className="h-52 animate-pulse rounded-3xl border border-slate-200 bg-white p-6">
+              <div className="h-4 w-28 rounded bg-slate-100" />
+              <div className="mt-6 h-6 w-2/3 rounded bg-slate-100" />
+              <div className="mt-3 h-3 w-full rounded bg-slate-100" />
+              <div className="mt-2 h-3 w-4/5 rounded bg-slate-100" />
+            </div>
+          ))}
+        </div>
       ) : filteredQuizzes.length === 0 ? (
         <div className="bg-white rounded-3xl border border-slate-200 p-12 text-center space-y-4">
           <div className="w-16 h-16 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto">
@@ -422,26 +445,27 @@ export const StaffQuizManagement: React.FC = () => {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           {filteredQuizzes.map((quiz) => {
             const questionCount = (quiz.questions || []).length;
 
             return (
               <div
                 key={quiz.id}
-                className="bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-7 shadow-2xs hover:shadow-md hover:border-emerald-200 transition-all flex flex-col justify-between space-y-5 group"
+                className="group relative flex flex-col justify-between space-y-5 overflow-hidden rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-lg hover:shadow-emerald-950/5 sm:p-6"
               >
+                <span className="absolute bottom-0 left-0 top-0 w-1 bg-gradient-to-b from-lime-300 via-emerald-500 to-emerald-800 opacity-80 transition-all group-hover:w-1.5" />
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/80 uppercase">
+                    <span className="max-w-[75%] truncate rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-emerald-800">
                       {quiz.course_title || 'General Curriculum'}
                     </span>
-                    <span className="text-[11px] font-semibold text-slate-400">
-                      ID: #{quiz.id}
+                    <span className="font-mono text-[10px] font-bold text-slate-400">
+                      QZ-{String(quiz.id).padStart(4, '0')}
                     </span>
                   </div>
 
-                  <h3 className="text-lg font-bold text-slate-900 group-hover:text-emerald-700 transition-colors leading-snug">
+                  <h3 className="text-lg font-black leading-snug tracking-tight text-slate-900 transition-colors group-hover:text-emerald-800">
                     {quiz.title}
                   </h3>
                   
@@ -449,34 +473,34 @@ export const StaffQuizManagement: React.FC = () => {
                     {quiz.description || 'Comprehensive assessment evaluating student domain comprehension and mastery.'}
                   </p>
 
-                  <div className="pt-3 border-t border-slate-100 grid grid-cols-3 gap-2 text-xs text-slate-600">
-                    <div className="flex items-center gap-1.5 font-medium">
-                      <Clock className="w-3.5 h-3.5 text-slate-400" />
-                      <span>{quiz.duration_minutes} Mins</span>
+                  <div className="grid grid-cols-3 gap-2 border-t border-slate-100 pt-4 text-xs text-slate-600">
+                    <div className="flex items-center gap-1.5 font-semibold">
+                      <Clock className="h-3.5 w-3.5 text-emerald-700" />
+                      <span>{quiz.duration_minutes} min</span>
                     </div>
 
-                    <div className="flex items-center gap-1.5 font-medium">
-                      <Layers className="w-3.5 h-3.5 text-emerald-600" />
+                    <div className="flex items-center gap-1.5 font-semibold">
+                      <Layers className="h-3.5 w-3.5 text-emerald-700" />
                       <span className={questionCount === 0 ? 'text-amber-600 font-bold' : 'font-bold text-slate-900'}>
                         {questionCount} {questionCount === 1 ? 'Question' : 'Questions'}
                       </span>
                     </div>
 
                     <div className="text-right">
-                      <span className="font-bold text-emerald-700">Pass: {quiz.pass_percentage}%</span>
+                      <span className="font-black text-emerald-800">{quiz.pass_percentage}% to pass</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between pt-3 border-t border-slate-100 gap-3">
-                  <span className="text-xs text-slate-500 font-medium">
-                    Total Marks: <strong className="text-slate-800">{quiz.total_marks} pts</strong>
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+                  <span className="rounded-lg bg-slate-50 px-2.5 py-1.5 text-[11px] font-semibold text-slate-500">
+                    Points <strong className="ml-1 text-slate-900">{quiz.total_marks}</strong>
                   </span>
 
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => handleOpenQuestionManager(quiz)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-600 text-emerald-800 hover:text-white border border-emerald-200/80 hover:border-emerald-600 font-bold text-xs transition-all cursor-pointer active:scale-95 shadow-2xs"
+                      className="inline-flex items-center gap-2 rounded-xl bg-emerald-800 px-3.5 py-2.5 text-xs font-bold text-white shadow-sm shadow-emerald-950/10 transition hover:bg-emerald-700 active:scale-[0.98]"
                     >
                       <Upload className="w-3.5 h-3.5" />
                       <span>Upload / Edit Questions</span>
@@ -491,31 +515,37 @@ export const StaffQuizManagement: React.FC = () => {
 
       {/* 5. UPLOAD & MANAGE QUESTIONS MODAL */}
       {activeQuizForQuestions && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-4xl w-full p-6 sm:p-8 space-y-6 shadow-2xl border border-slate-200 my-8 animate-in fade-in zoom-in-95 max-h-[90vh] flex flex-col">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-[#071b14]/75 p-2 backdrop-blur-md sm:p-5">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="question-manager-title"
+            className="mx-auto my-2 flex max-h-[calc(100dvh-1rem)] w-full max-w-5xl animate-in fade-in zoom-in-95 flex-col space-y-5 overflow-hidden rounded-[28px] border border-white/60 bg-white p-5 shadow-[0_30px_100px_rgba(0,0,0,0.35)] sm:my-4 sm:max-h-[calc(100dvh-2rem)] sm:space-y-6 sm:p-7"
+          >
             
             {/* Modal Header */}
-            <div className="flex items-start justify-between pb-4 border-b border-slate-100 shrink-0">
+            <div className="-mx-5 -mt-5 flex shrink-0 items-start justify-between gap-4 border-b border-emerald-800/30 bg-[#123b2b] px-5 py-5 text-white sm:-mx-7 sm:-mt-7 sm:px-7 sm:py-6">
               <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-[10px] font-bold uppercase border border-emerald-200">
-                    {activeQuizForQuestions.course_title}
+                <div className="mb-2 flex flex-wrap items-center gap-2">
+                  <span className="rounded-full border border-emerald-300/20 bg-emerald-100/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-emerald-100">
+                    {activeQuizForQuestions.course_title || 'General curriculum'}
                   </span>
-                  <span className="text-xs text-slate-400 font-mono">Quiz #{activeQuizForQuestions.id}</span>
+                  <span className="font-mono text-[10px] font-bold text-emerald-100/50">QUIZ / {activeQuizForQuestions.id}</span>
                 </div>
-                <h3 className="text-xl font-black text-slate-900 tracking-tight">
-                  Update Questions for "{activeQuizForQuestions.title}"
+                <h3 id="question-manager-title" className="text-lg font-black tracking-tight sm:text-xl">
+                  Question workshop
                 </h3>
-                <p className="text-xs text-slate-500">
-                  Upload questions directly from a Microsoft Word (.docx, .doc) or PDF (.pdf) file, or review and edit questions before publishing.
+                <p className="mt-1 max-w-2xl text-xs leading-5 text-emerald-50/65">
+                  {activeQuizForQuestions.title} · Import a document or refine questions before publishing.
                 </p>
               </div>
 
               <button
                 onClick={() => setActiveQuizForQuestions(null)}
-                className="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+                aria-label="Close question workshop"
+                className="shrink-0 rounded-xl border border-white/10 bg-white/5 p-2 text-emerald-50/70 transition hover:bg-white/10 hover:text-white"
               >
-                <X className="w-5 h-5" />
+                <X className="h-5 w-5" />
               </button>
             </div>
 
@@ -535,10 +565,10 @@ export const StaffQuizManagement: React.FC = () => {
             )}
 
             {/* Workflow Mode Tabs */}
-            <div className="flex items-center gap-3 border-b border-slate-100 pb-3 shrink-0">
+            <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-slate-100 pb-3">
               <button
                 onClick={() => setActiveEditorTab('upload')}
-                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
+                className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all ${
                   activeEditorTab === 'upload'
                     ? 'bg-emerald-600 text-white shadow-sm'
                     : 'text-slate-600 hover:bg-slate-100'
@@ -550,7 +580,7 @@ export const StaffQuizManagement: React.FC = () => {
 
               <button
                 onClick={() => setActiveEditorTab('manual')}
-                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
+                className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all ${
                   activeEditorTab === 'manual'
                     ? 'bg-emerald-600 text-white shadow-sm'
                     : 'text-slate-600 hover:bg-slate-100'
@@ -563,7 +593,7 @@ export const StaffQuizManagement: React.FC = () => {
               <div className="ml-auto flex items-center gap-2">
                 <button
                   onClick={() => handleDownloadTemplate('docx')}
-                  className="text-xs font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-1"
+                  className="flex items-center gap-1 text-xs font-bold text-emerald-700 hover:text-emerald-800"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Download Sample .docx</span>
@@ -573,7 +603,7 @@ export const StaffQuizManagement: React.FC = () => {
 
             {/* Tab 1: Upload Document */}
             {activeEditorTab === 'upload' && (
-              <div className="space-y-6 overflow-y-auto pr-1">
+              <div className="min-h-0 flex-1 space-y-6 overflow-y-auto pr-1">
                 
                 {/* Drag and Drop Upload Area */}
                 <div 
@@ -689,7 +719,7 @@ Marks: 2`}
 
             {/* Tab 2: Manual / Parsed Questions Editor */}
             {activeEditorTab === 'manual' && (
-              <div className="space-y-4 overflow-y-auto flex-1 pr-1">
+              <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
                 <div className="flex items-center justify-between pb-2">
                   <div className="text-xs text-slate-600 font-semibold">
                     Total Questions: <strong className="text-emerald-700 font-bold">{parsedQuestions.length}</strong>
@@ -856,24 +886,59 @@ Marks: 2`}
 
       {/* 6. CREATE ASSESSMENT MODAL */}
       {isCreateModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 space-y-5 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95">
-            <div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-[10px] font-bold uppercase border border-emerald-200 mb-1">
-                New Assessment
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#071b14]/75 p-3 backdrop-blur-md sm:p-5">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="create-quiz-title"
+            className="my-auto grid w-full max-w-3xl animate-in fade-in zoom-in-95 grid-cols-1 overflow-hidden rounded-[28px] border border-white/60 bg-white shadow-[0_30px_100px_rgba(0,0,0,0.35)] md:grid-cols-[0.82fr_1.18fr]"
+          >
+            <aside className="relative isolate overflow-hidden bg-[#123b2b] p-6 text-white sm:p-8">
+              <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_15%_12%,rgba(190,242,100,0.2),transparent_34%),radial-gradient(circle_at_100%_90%,rgba(16,185,129,0.25),transparent_42%)]" />
+              <div className="flex h-full flex-col">
+                <span className="inline-flex w-fit items-center gap-2 rounded-full border border-emerald-200/20 bg-white/5 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.16em] text-emerald-100">
+                  <Sparkles className="h-3.5 w-3.5 text-lime-300" />
+                  New assessment
+                </span>
+                <div className="my-8 md:my-auto md:py-12">
+                  <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-lime-200 shadow-inner">
+                    <HelpCircle className="h-7 w-7" />
+                  </div>
+                  <h3 id="create-quiz-title" className="text-2xl font-black leading-tight tracking-tight">
+                    A thoughtful quiz starts with a clear plan.
+                  </h3>
+                  <p className="mt-3 text-sm leading-6 text-emerald-50/65">
+                    Set the course, name the checkpoint, and choose the pace that works for your learners.
+                  </p>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="rounded-xl border border-white/10 bg-white/5 p-3">
+                    <Clock className="mb-2 h-4 w-4 text-lime-200" />
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-100/55">Duration</p>
+                    <p className="mt-1 text-sm font-black">{durationMinutes} min</p>
+                  </div>
+                  <div className="rounded-xl border border-white/10 bg-white/5 p-3">
+                    <Award className="mb-2 h-4 w-4 text-lime-200" />
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-100/55">Pass mark</p>
+                    <p className="mt-1 text-sm font-black">{passPercentage}%</p>
+                  </div>
+                </div>
               </div>
-              <h3 className="text-xl font-bold text-slate-900">Create New Course Quiz</h3>
-              <p className="text-xs text-slate-500 mt-0.5">Define exam parameters, duration, and passing criteria.</p>
-            </div>
+            </aside>
 
-            <form onSubmit={handleCreateQuiz} className="space-y-4 text-xs">
+            <div className="p-5 sm:p-8">
+              <div className="mb-5">
+                <p className="text-[10px] font-black uppercase tracking-[0.16em] text-emerald-700">Assessment details</p>
+                <p className="mt-1 text-xs text-slate-500">You can add questions right after creating the quiz.</p>
+              </div>
+              <form onSubmit={handleCreateQuiz} className="space-y-4 text-xs">
               {courses.length > 0 && (
                 <div className="space-y-1">
-                  <label className="font-bold text-slate-700">Associated Course Curriculum</label>
+                  <label className="font-bold text-slate-700">Course</label>
                   <select
                     value={selectedCourseId}
                     onChange={(e) => setSelectedCourseId(Number(e.target.value))}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none font-medium"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 font-medium outline-none transition focus:border-emerald-500 focus:bg-white"
                   >
                     {courses.map(c => (
                       <option key={c.id} value={c.id}>{c.title}</option>
@@ -883,14 +948,14 @@ Marks: 2`}
               )}
 
               <div className="space-y-1">
-                <label className="font-bold text-slate-700">Quiz Title</label>
+                <label className="font-bold text-slate-700">Assessment title</label>
                 <input
                   type="text"
-                  placeholder="e.g. Assessment: Applied Generative AI, RAG & Vector Databases"
+                  placeholder="e.g. Module 1 knowledge check"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   required
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white"
                 />
               </div>
 
@@ -898,10 +963,10 @@ Marks: 2`}
                 <label className="font-bold text-slate-700">Description</label>
                 <textarea
                   rows={3}
-                  placeholder="Evaluate your core architectural mastery and concepts..."
+                  placeholder="What should learners demonstrate in this assessment?"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none"
+                  className="w-full resize-y rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white"
                 />
               </div>
 
@@ -914,7 +979,7 @@ Marks: 2`}
                     max={100}
                     value={passPercentage}
                     onChange={(e) => setPassPercentage(Number(e.target.value))}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 font-bold outline-none transition focus:border-emerald-500 focus:bg-white"
                   />
                 </div>
                 <div className="space-y-1">
@@ -925,27 +990,29 @@ Marks: 2`}
                     max={180}
                     value={durationMinutes}
                     onChange={(e) => setDurationMinutes(Number(e.target.value))}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 font-bold outline-none transition focus:border-emerald-500 focus:bg-white"
                   />
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+              <div className="flex flex-col-reverse justify-end gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:gap-3">
                 <button
                   type="button"
                   onClick={() => setIsCreateModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-slate-600 font-bold hover:bg-slate-100"
+                  className="rounded-xl px-4 py-3 font-bold text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold shadow-md shadow-emerald-600/20 active:scale-95"
+                  className="flex items-center justify-center gap-2 rounded-xl bg-emerald-800 px-5 py-3 font-black text-white shadow-lg shadow-emerald-950/15 transition hover:bg-emerald-700 active:scale-[0.98]"
                 >
-                  Create Quiz & Upload Questions
+                  <Plus className="h-4 w-4" />
+                  Create & add questions
                 </button>
               </div>
-            </form>
+              </form>
+            </div>
           </div>
         </div>
       )}

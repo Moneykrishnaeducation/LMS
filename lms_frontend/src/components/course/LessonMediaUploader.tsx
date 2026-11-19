@@ -105,8 +105,8 @@ export const LessonMediaUploader: React.FC<LessonMediaUploaderProps> = ({
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold">
-            <Video className="w-3 h-3 text-indigo-600" />
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
+            <Video className="w-3 h-3 text-emerald-600" />
             <span>Video Lecture</span>
           </span>
         );
@@ -158,14 +158,14 @@ export const LessonMediaUploader: React.FC<LessonMediaUploaderProps> = ({
             ) : currentType === 'quiz' ? (
               <HelpCircle className="w-4 h-4 text-purple-600" />
             ) : (
-              <Video className="w-4 h-4 text-indigo-600" />
+              <Video className="w-4 h-4 text-emerald-600" />
             )}
           </div>
           <input
             type="text"
             value={lesson.title}
             onChange={(e) => onUpdate({ title: e.target.value })}
-            className="bg-white border border-slate-200 rounded-xl px-3 py-1.5 font-bold text-slate-800 outline-none flex-1 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-xs shadow-2xs"
+            className="bg-white border border-slate-200 rounded-xl px-3 py-1.5 font-bold text-slate-800 outline-none flex-1 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 text-xs shadow-2xs"
             placeholder="Lesson / Lecture Title..."
           />
         </div>
@@ -178,7 +178,7 @@ export const LessonMediaUploader: React.FC<LessonMediaUploaderProps> = ({
               onClick={() => onUpdate({ lesson_type: 'video' })}
               className={`px-2 py-1 rounded-lg text-[10px] font-bold flex items-center gap-1 transition-colors ${
                 currentType === 'video'
-                  ? 'bg-indigo-600 text-white shadow-2xs'
+                  ? 'bg-emerald-600 text-white shadow-2xs'
                   : 'text-slate-500 hover:text-slate-800'
               }`}
               title="Video Lecture"
@@ -242,7 +242,7 @@ export const LessonMediaUploader: React.FC<LessonMediaUploaderProps> = ({
       <div className="bg-white rounded-xl border border-slate-200/90 p-3.5 space-y-3">
         {/* Uploading progress indicator */}
         {uploadingField && (
-          <div className="flex items-center gap-2 p-2 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-semibold animate-pulse">
+          <div className="flex items-center gap-2 p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold animate-pulse">
             <Loader2 className="w-4 h-4 animate-spin" />
             <span>{uploadProgressMsg || 'Uploading media file to server...'}</span>
           </div>
@@ -253,7 +253,7 @@ export const LessonMediaUploader: React.FC<LessonMediaUploaderProps> = ({
           <div className="space-y-2.5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <span className="text-[11px] font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
-                <Video className="w-3.5 h-3.5 text-indigo-600" />
+                <Video className="w-3.5 h-3.5 text-emerald-600" />
                 <span>Video Source (File Upload or Stream URL)</span>
               </span>
 
@@ -262,7 +262,7 @@ export const LessonMediaUploader: React.FC<LessonMediaUploaderProps> = ({
                 type="button"
                 onClick={() => videoInputRef.current?.click()}
                 disabled={uploadingField === 'video'}
-                className="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold flex items-center gap-1.5 transition-all disabled:opacity-50 self-start sm:self-auto cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold flex items-center gap-1.5 transition-all disabled:opacity-50 self-start sm:self-auto cursor-pointer"
               >
                 <UploadCloud className="w-3.5 h-3.5" />
                 <span>Upload Video (.mp4, .webm)</span>
@@ -277,7 +277,7 @@ export const LessonMediaUploader: React.FC<LessonMediaUploaderProps> = ({
                   value={lesson.video_url || ''}
                   onChange={(e) => onUpdate({ video_url: e.target.value })}
                   placeholder="Paste direct MP4, WebM, or YouTube / Vimeo URL..."
-                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-indigo-500 outline-none font-mono"
+                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-emerald-500 outline-none font-mono"
                 />
                 <LinkIcon className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2 pointer-events-none" />
               </div>
@@ -289,7 +289,7 @@ export const LessonMediaUploader: React.FC<LessonMediaUploaderProps> = ({
                   className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1 shrink-0"
                   title="Test Video Stream"
                 >
-                  <PlayCircle className="w-3.5 h-3.5 text-indigo-600" />
+                  <PlayCircle className="w-3.5 h-3.5 text-emerald-600" />
                   <span>Preview</span>
                 </a>
               )}
@@ -441,7 +441,7 @@ export const LessonMediaUploader: React.FC<LessonMediaUploaderProps> = ({
             type="checkbox"
             checked={lesson.is_preview}
             onChange={(e) => onUpdate({ is_preview: e.target.checked })}
-            className="rounded text-indigo-600 focus:ring-indigo-500 h-4 w-4"
+            className="rounded text-emerald-600 focus:ring-emerald-500 h-4 w-4"
           />
           <span>Allow Free Preview</span>
         </label>
@@ -451,7 +451,7 @@ export const LessonMediaUploader: React.FC<LessonMediaUploaderProps> = ({
             type="checkbox"
             checked={lesson.is_published}
             onChange={(e) => onUpdate({ is_published: e.target.checked })}
-            className="rounded text-indigo-600 focus:ring-indigo-500 h-4 w-4"
+            className="rounded text-emerald-600 focus:ring-emerald-500 h-4 w-4"
           />
           <span>Published</span>
         </label>
@@ -461,7 +461,7 @@ export const LessonMediaUploader: React.FC<LessonMediaUploaderProps> = ({
             type="checkbox"
             checked={lesson.is_downloadable}
             onChange={(e) => onUpdate({ is_downloadable: e.target.checked })}
-            className="rounded text-indigo-600 focus:ring-indigo-500 h-4 w-4"
+            className="rounded text-emerald-600 focus:ring-emerald-500 h-4 w-4"
           />
           <span>Allow Resource Download</span>
         </label>

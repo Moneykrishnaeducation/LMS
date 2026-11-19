@@ -13,8 +13,8 @@ class UserProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = UserProfile
         fields = [
-            'id', 'bio', 'address', 'city', 'state', 'country',
-            'postal_code', 'website', 'linkedin_url', 'timezone',
+            'id', 'headline', 'bio', 'address', 'city', 'state', 'country',
+            'postal_code', 'website', 'github_url', 'linkedin_url', 'timezone',
             'language', 'created_at', 'updated_at'
         ]
         read_only_fields = ['id', 'created_at', 'updated_at']

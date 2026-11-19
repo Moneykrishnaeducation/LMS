@@ -23,6 +23,7 @@ export interface User {
 export interface UserProfile {
   id?: number;
   user?: number;
+  headline?: string;
   bio?: string;
   address?: string;
   city?: string;
@@ -30,6 +31,7 @@ export interface UserProfile {
   country?: string;
   postal_code?: string;
   website?: string;
+  github_url?: string;
   linkedin_url?: string;
   timezone?: string;
   language?: string;
@@ -293,9 +295,11 @@ export interface Order {
   student_email: string;
   course_title: string;
   amount: number;
-  status: 'succeeded' | 'pending' | 'failed' | 'refunded';
+  status: 'succeeded' | 'completed' | 'paid' | 'pending' | 'failed' | 'refunded';
   payment_method: string;
   created_at: string;
+  total_amount?: number;
+  currency?: string;
 }
 
 export interface PlatformStats {
@@ -379,6 +383,19 @@ export interface StudentDashboardData {
 }
 
 // Student Community & Discussions
+export interface CommunityComment {
+  id: number;
+  post: number;
+  user: number;
+  parent: number | null;
+  comment: string;
+  author_name: string;
+  author_avatar?: string;
+  author_role: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface CommunityPost {
   id: number;
   author_name: string;
@@ -390,6 +407,7 @@ export interface CommunityPost {
   tags: string[];
   upvotes: number;
   replies_count: number;
+  comments?: CommunityComment[];
   is_pinned?: boolean;
   created_at: string;
 }
@@ -488,6 +506,18 @@ export interface StaffStudent {
   progress_average: number;
   last_active: string;
   status: 'active' | 'inactive';
+}
+
+export interface StaffStudentsPage {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: StaffStudent[];
+  stats: {
+    active_count: number;
+    course_enrollment_count: number;
+    average_progress: number;
+  };
 }
 
 // Admin Interfaces

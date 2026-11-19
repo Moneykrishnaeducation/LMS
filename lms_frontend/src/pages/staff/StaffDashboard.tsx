@@ -25,7 +25,16 @@ import {
   Activity,
   GraduationCap,
   Layers,
-  RefreshCw
+  RefreshCw,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+  X,
+  CheckCircle2,
+  AlertCircle,
+  Eye,
+  SlidersHorizontal,
+  UserCheck
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { StaffDashboardResponse } from '../../types';
@@ -51,12 +60,16 @@ export const StaffDashboard: React.FC = () => {
   const [clientSearch, setClientSearch] = useState('');
   const [clientFilter, setClientFilter] = useState<'all' | 'enterprise' | 'individual' | 'high_progress' | 'attention'>('all');
   const [clientPage, setClientPage] = useState(1);
+  const [clientSortField, setClientSortField] = useState<'name' | 'progress' | 'lastActive'>('progress');
+  const [clientSortDir, setClientSortDir] = useState<'asc' | 'desc'>('desc');
   const CLIENTS_PER_PAGE = 10;
 
   // Course Controls & 10-Row Pagination
   const [courseSearch, setCourseSearch] = useState('');
   const [courseCategoryFilter, setCourseCategoryFilter] = useState<string>('all');
   const [coursePage, setCoursePage] = useState(1);
+  const [courseSortField, setCourseSortField] = useState<'title' | 'students' | 'revenue' | 'rating'>('students');
+  const [courseSortDir, setCourseSortDir] = useState<'asc' | 'desc'>('desc');
   const COURSES_PER_PAGE = 10;
 
   // =========================================================================
@@ -102,6 +115,17 @@ export const StaffDashboard: React.FC = () => {
     if (hour < 17) return 'Good afternoon';
     return 'Good evening';
   }, []);
+
+  // Dynamic client filter counts computed from API data
+  const clientFilterCounts = useMemo(() => {
+    return {
+      all: clients.length,
+      enterprise: clients.filter(c => c.clientType === 'Enterprise' || c.clientType === 'Corporate Team').length,
+      individual: clients.filter(c => c.clientType === 'Individual').length,
+      high_progress: clients.filter(c => c.progress >= 70).length,
+      attention: clients.filter(c => c.progress < 30).length,
+    };
+  }, [clients]);
 
   // Filtered Clients list (derived from API response)
   const filteredClients = useMemo(() => {
@@ -157,24 +181,80 @@ export const StaffDashboard: React.FC = () => {
     setCoursePage(1);
   }, [courseSearch, courseCategoryFilter]);
 
-  // 10 Rows per table calculation
+  // Sorting Handlers
+  const handleClientSort = (field: 'name' | 'progress' | 'lastActive') => {
+    if (clientSortField === field) {
+      setClientSortDir(d => d === 'asc' ? 'desc' : 'asc');
+    } else {
+      setClientSortField(field);
+      setClientSortDir(field === 'name' ? 'asc' : 'desc');
+    }
+  };
+
+  const handleCourseSort = (field: 'title' | 'students' | 'revenue' | 'rating') => {
+    if (courseSortField === field) {
+      setCourseSortDir(d => d === 'asc' ? 'desc' : 'asc');
+    } else {
+      setCourseSortField(field);
+      setCourseSortDir(field === 'title' ? 'asc' : 'desc');
+    }
+  };
+
+  // Sorted and Paginated Clients (10 Rows Max)
+  const sortedClients = useMemo(() => {
+    const list = [...filteredClients];
+    list.sort((a, b) => {
+      let comparison = 0;
+      if (clientSortField === 'name') {
+        comparison = a.name.localeCompare(b.name);
+      } else if (clientSortField === 'progress') {
+        comparison = a.progress - b.progress;
+      } else if (clientSortField === 'lastActive') {
+        comparison = a.lastActive.localeCompare(b.lastActive);
+      }
+      return clientSortDir === 'asc' ? comparison : -comparison;
+    });
+    return list;
+  }, [filteredClients, clientSortField, clientSortDir]);
+
   const paginatedClients = useMemo(() => {
     const start = (clientPage - 1) * CLIENTS_PER_PAGE;
-    return filteredClients.slice(start, start + CLIENTS_PER_PAGE);
-  }, [filteredClients, clientPage]);
+    return sortedClients.slice(start, start + CLIENTS_PER_PAGE);
+  }, [sortedClients, clientPage]);
 
   const totalClientPages = useMemo(() => {
-    return Math.max(1, Math.ceil(filteredClients.length / CLIENTS_PER_PAGE));
-  }, [filteredClients]);
+    return Math.max(1, Math.ceil(sortedClients.length / CLIENTS_PER_PAGE));
+  }, [sortedClients]);
+
+  // Sorted and Paginated Courses (10 Rows Max)
+  const sortedCourses = useMemo(() => {
+    const list = [...filteredCourses];
+    list.sort((a, b) => {
+      let comparison = 0;
+      if (courseSortField === 'title') {
+        comparison = a.title.localeCompare(b.title);
+      } else if (courseSortField === 'students') {
+        comparison = (a.students_count || 0) - (b.students_count || 0);
+      } else if (courseSortField === 'revenue') {
+        const revA = (a.students_count || 0) * (a.discount_price || a.price || 0);
+        const revB = (b.students_count || 0) * (b.discount_price || b.price || 0);
+        comparison = revA - revB;
+      } else if (courseSortField === 'rating') {
+        comparison = Number(a.rating || 0) - Number(b.rating || 0);
+      }
+      return courseSortDir === 'asc' ? comparison : -comparison;
+    });
+    return list;
+  }, [filteredCourses, courseSortField, courseSortDir]);
 
   const paginatedCourses = useMemo(() => {
     const start = (coursePage - 1) * COURSES_PER_PAGE;
-    return filteredCourses.slice(start, start + COURSES_PER_PAGE);
-  }, [filteredCourses, coursePage]);
+    return sortedCourses.slice(start, start + COURSES_PER_PAGE);
+  }, [sortedCourses, coursePage]);
 
   const totalCoursePages = useMemo(() => {
-    return Math.max(1, Math.ceil(filteredCourses.length / COURSES_PER_PAGE));
-  }, [filteredCourses]);
+    return Math.max(1, Math.ceil(sortedCourses.length / COURSES_PER_PAGE));
+  }, [sortedCourses]);
 
   // Chart Metric Calculations from Single API Endpoint
   const chartMetrics = useMemo(() => {
@@ -245,14 +325,14 @@ export const StaffDashboard: React.FC = () => {
     <div className="space-y-8 pb-12 animate-in fade-in duration-300">
       
       {/* Top Banner & Instructor Greeting */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 p-6 sm:p-8 text-white shadow-xl border border-indigo-900/30">
-        <div className="absolute -right-24 -top-24 w-96 h-96 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -left-20 -bottom-20 w-80 h-80 bg-purple-500/15 rounded-full blur-3xl pointer-events-none" />
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-emerald-950 to-slate-900 p-6 sm:p-8 text-white shadow-xl border border-emerald-900/40">
+        <div className="absolute -right-24 -top-24 w-96 h-96 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -left-20 -bottom-20 w-80 h-80 bg-teal-500/15 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-2.5 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-200 text-xs font-semibold backdrop-blur-md">
-              <Sparkles className="w-3.5 h-3.5 text-indigo-300 animate-pulse" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-xs font-semibold backdrop-blur-md">
+              <Sparkles className="w-3.5 h-3.5 text-emerald-300 animate-pulse" />
               <span>Unified Single Endpoint • /api/v1/staff/dashboard/</span>
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
             </div>
@@ -269,7 +349,7 @@ export const StaffDashboard: React.FC = () => {
             {/* Micro Status Bar */}
             <div className="pt-2 flex flex-wrap items-center gap-4 text-xs text-slate-300">
               <div className="flex items-center gap-1.5">
-                <Building2 className="w-3.5 h-3.5 text-indigo-400" />
+                <Building2 className="w-3.5 h-3.5 text-emerald-400" />
                 <span>{clientStats.enterpriseCount} Enterprise Clients</span>
               </div>
               <span className="text-slate-600">•</span>
@@ -289,7 +369,7 @@ export const StaffDashboard: React.FC = () => {
           <div className="flex flex-wrap items-center gap-3 self-start lg:self-center">
             <Link
               to="/staff/course-create"
-              className="px-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white text-xs font-bold shadow-lg shadow-indigo-600/30 flex items-center gap-2 transition-all cursor-pointer"
+              className="px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-bold shadow-lg shadow-emerald-900/30 flex items-center gap-2 transition-all cursor-pointer"
             >
               <PlusCircle className="w-4 h-4" />
               <span>Create Course</span>
@@ -299,7 +379,7 @@ export const StaffDashboard: React.FC = () => {
               to="/staff/live-classes"
               className="px-4 py-3 rounded-2xl bg-white/10 hover:bg-white/15 active:scale-95 text-white text-xs font-bold border border-white/15 backdrop-blur-md flex items-center gap-2 transition-all cursor-pointer"
             >
-              <Video className="w-4 h-4 text-purple-400" />
+              <Video className="w-4 h-4 text-emerald-400" />
               <span>Live Class</span>
             </Link>
 
@@ -308,7 +388,7 @@ export const StaffDashboard: React.FC = () => {
               className="p-3 rounded-2xl bg-white/10 hover:bg-white/15 active:scale-95 text-white border border-white/15 backdrop-blur-md transition-all cursor-pointer"
               title="Refresh Single API Endpoint"
             >
-              <RefreshCw className={`w-4 h-4 ${(loading || refreshing) ? 'animate-spin text-indigo-400' : ''}`} />
+              <RefreshCw className={`w-4 h-4 ${(loading || refreshing) ? 'animate-spin text-emerald-400' : ''}`} />
             </button>
           </div>
         </div>
@@ -342,7 +422,7 @@ export const StaffDashboard: React.FC = () => {
         <div className="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-xs hover:shadow-md transition-all group">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Active Client Learners</span>
-            <div className="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center group-hover:scale-110 transition-transform shadow-xs">
+            <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center group-hover:scale-110 transition-transform shadow-xs">
               <Users className="w-5 h-5" />
             </div>
           </div>
@@ -351,7 +431,7 @@ export const StaffDashboard: React.FC = () => {
               {(kpis?.totalStudents || courses.reduce((a, c) => a + (c.students_count || 0), 0)).toLocaleString()}
             </p>
             <div className="flex items-center gap-1.5 mt-1.5">
-              <span className="inline-flex items-center text-[11px] font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md">
+              <span className="inline-flex items-center text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
                 <ArrowUpRight className="w-3 h-3 mr-0.5" />
                 {clientStats.total} registered
               </span>
@@ -411,7 +491,7 @@ export const StaffDashboard: React.FC = () => {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
           <div>
             <div className="flex items-center gap-2">
-              <div className="p-2 rounded-xl bg-indigo-50 text-indigo-600">
+              <div className="p-2 rounded-xl bg-emerald-50 text-emerald-600">
                 <BarChart3 className="w-5 h-5" />
               </div>
               <h3 className="text-lg font-black text-slate-900 tracking-tight">
@@ -419,7 +499,7 @@ export const StaffDashboard: React.FC = () => {
               </h3>
             </div>
             <p className="text-xs text-slate-500 mt-1">
-              Data delivered via single endpoint: <code className="bg-slate-100 px-1.5 py-0.5 rounded text-indigo-600 font-mono text-[11px]">/api/v1/staff/dashboard/?period={selectedPeriod}</code>
+              Data delivered via single endpoint: <code className="bg-slate-100 px-1.5 py-0.5 rounded text-emerald-700 font-mono text-[11px]">/api/v1/staff/dashboard/?period={selectedPeriod}</code>
             </p>
           </div>
 
@@ -431,7 +511,7 @@ export const StaffDashboard: React.FC = () => {
                 onClick={() => setSelectedMetric('enrollments')}
                 className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
                   selectedMetric === 'enrollments'
-                    ? 'bg-white text-indigo-600 shadow-xs font-bold'
+                    ? 'bg-white text-emerald-700 shadow-xs font-bold'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -441,7 +521,7 @@ export const StaffDashboard: React.FC = () => {
                 onClick={() => setSelectedMetric('revenue')}
                 className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
                   selectedMetric === 'revenue'
-                    ? 'bg-white text-indigo-600 shadow-xs font-bold'
+                    ? 'bg-white text-emerald-700 shadow-xs font-bold'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -451,7 +531,7 @@ export const StaffDashboard: React.FC = () => {
                 onClick={() => setSelectedMetric('completion')}
                 className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
                   selectedMetric === 'completion'
-                    ? 'bg-white text-indigo-600 shadow-xs font-bold'
+                    ? 'bg-white text-emerald-700 shadow-xs font-bold'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -466,7 +546,7 @@ export const StaffDashboard: React.FC = () => {
                 disabled={loading || refreshing}
                 className={`px-2.5 py-1.5 rounded-lg transition-all cursor-pointer ${
                   selectedPeriod === '6m'
-                    ? 'bg-indigo-600 text-white shadow-xs font-bold'
+                    ? 'bg-emerald-600 text-white shadow-xs font-bold'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -477,7 +557,7 @@ export const StaffDashboard: React.FC = () => {
                 disabled={loading || refreshing}
                 className={`px-2.5 py-1.5 rounded-lg transition-all cursor-pointer ${
                   selectedPeriod === '12m'
-                    ? 'bg-indigo-600 text-white shadow-xs font-bold'
+                    ? 'bg-emerald-600 text-white shadow-xs font-bold'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -515,7 +595,7 @@ export const StaffDashboard: React.FC = () => {
                   <span className="text-slate-400">
                     {selectedMetric === 'enrollments' ? 'Course Enrollments:' : selectedMetric === 'revenue' ? 'Monthly Revenue:' : 'Avg Progress:'}
                   </span>
-                  <span className="font-black text-indigo-300 text-sm">
+                  <span className="font-black text-emerald-400 text-sm">
                     {selectedMetric === 'enrollments' 
                       ? `${monthlyData[activeHoverIndex].enrollments.toLocaleString()} students`
                       : selectedMetric === 'revenue'
@@ -555,8 +635,8 @@ export const StaffDashboard: React.FC = () => {
             >
               <defs>
                 <linearGradient id="areaGradientSingleEndpoint" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#6366f1" stopOpacity="0.25" />
-                  <stop offset="100%" stopColor="#6366f1" stopOpacity="0.0" />
+                  <stop offset="0%" stopColor="#10b981" stopOpacity="0.25" />
+                  <stop offset="100%" stopColor="#10b981" stopOpacity="0.0" />
                 </linearGradient>
               </defs>
               {generateSvgCurve.areaPath && (
@@ -566,7 +646,7 @@ export const StaffDashboard: React.FC = () => {
                 <path 
                   d={generateSvgCurve.path} 
                   fill="none" 
-                  stroke="#4f46e5" 
+                  stroke="#059669" 
                   strokeWidth="3.5" 
                   strokeLinecap="round" 
                   strokeLinejoin="round" 
@@ -598,7 +678,7 @@ export const StaffDashboard: React.FC = () => {
                     className="flex-1 flex flex-col items-center justify-end h-full group relative z-20 cursor-pointer"
                   >
                     <span className={`text-[10px] font-bold mb-1.5 transition-all ${
-                      isHovered ? 'text-indigo-600 scale-110 font-black' : 'text-slate-400 group-hover:text-slate-600'
+                      isHovered ? 'text-emerald-600 scale-110 font-black' : 'text-slate-400 group-hover:text-slate-600'
                     }`}>
                       {selectedMetric === 'revenue' ? `$${currentVal.toFixed(0)}` : currentVal}
                       {selectedMetric === 'completion' ? '%' : ''}
@@ -609,15 +689,15 @@ export const StaffDashboard: React.FC = () => {
                         style={{ height: `${barHeightPct}%` }}
                         className={`w-full rounded-t-xl transition-all duration-300 ${
                           isHovered
-                            ? 'bg-gradient-to-t from-indigo-700 to-indigo-500 shadow-md shadow-indigo-300'
-                            : 'bg-gradient-to-t from-indigo-500/80 to-indigo-400/90 group-hover:from-indigo-600 group-hover:to-indigo-500'
+                            ? 'bg-gradient-to-t from-emerald-600 to-emerald-400 shadow-md shadow-emerald-200'
+                            : 'bg-gradient-to-t from-emerald-500/80 to-emerald-400/90 group-hover:from-emerald-600 group-hover:to-emerald-500'
                         }`}
                       />
                     </div>
 
                     <div className="mt-2 text-center">
                       <span className={`text-xs font-semibold block transition-colors ${
-                        isHovered ? 'text-indigo-600 font-bold' : 'text-slate-500'
+                        isHovered ? 'text-emerald-600 font-bold' : 'text-slate-500'
                       }`}>
                         {item.shortMonth}
                       </span>
@@ -646,7 +726,7 @@ export const StaffDashboard: React.FC = () => {
                 ? `$${(monthlySummary?.avg_monthly_revenue ?? chartMetrics.avgVal).toLocaleString()}` 
                 : `${(monthlySummary?.avg_monthly_enrollments ?? chartMetrics.avgVal).toLocaleString()} enrollments`}
             </span>
-            <span className="text-[10px] text-indigo-600 font-semibold">Calculated in API</span>
+            <span className="text-[10px] text-emerald-600 font-semibold">Calculated in API</span>
           </div>
 
           <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100">
@@ -672,125 +752,208 @@ export const StaffDashboard: React.FC = () => {
       {/* ============================================================== */}
       {/* 🏢 FEATURE 2: CLIENT & ENTERPRISE DIRECTORY (FROM SINGLE API)  */}
       {/* ============================================================== */}
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-3xl border border-slate-200/90 shadow-xs hover:shadow-sm transition-all overflow-hidden">
         {/* Section Header */}
-        <div className="p-6 sm:p-8 border-b border-slate-100">
+        <div className="p-6 sm:p-8 border-b border-slate-100 bg-gradient-to-b from-white to-slate-50/40">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold mb-2">
-                <Building2 className="w-3.5 h-3.5" />
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-bold mb-2 ring-1 ring-inset ring-emerald-600/20">
+                <Building2 className="w-3.5 h-3.5 text-emerald-600" />
                 <span>Client & Enterprise Accounts</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse ml-0.5" />
               </div>
               <h3 className="text-xl font-black text-slate-900 tracking-tight">
                 Client Accounts & Corporate Learner Roster
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                Active corporate B2B clients, organizational teams, and independent learners delivered via the dashboard API.
+                Manage B2B corporate partnerships, team cohorts, and individual student dossiers from the single API.
               </p>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2.5">
+              {/* Quick Telemetry Chips */}
+              <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100/90 text-[11px] font-semibold text-slate-600 border border-slate-200/60">
+                <span className="text-slate-900 font-bold">{clientStats.total}</span> Clients
+                <span className="text-slate-300">•</span>
+                <span className="text-emerald-700 font-bold">{clientStats.enterpriseCount}</span> Enterprise
+                <span className="text-slate-300">•</span>
+                <span className="text-emerald-700 font-bold">{clientStats.avgProgress}%</span> Avg Progress
+              </div>
+
               <Link
                 to="/staff/students"
-                className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 transition-all"
+                className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 transition-all"
               >
-                <span>Full Student Roster</span>
+                <span>Full Roster</span>
                 <ChevronRight className="w-4 h-4" />
               </Link>
             </div>
           </div>
 
           {/* Client Filter & Search Toolbar */}
-          <div className="mt-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="mt-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 pt-4 border-t border-slate-100">
             {/* Filter Tabs */}
             <div className="flex flex-wrap items-center gap-2">
               <button
                 onClick={() => setClientFilter('all')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                   clientFilter === 'all'
-                    ? 'bg-indigo-600 text-white shadow-xs'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : 'bg-white border border-slate-200/80 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                 }`}
               >
-                All Clients ({clientStats.total})
+                <span>All Clients</span>
+                <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${clientFilter === 'all' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}`}>
+                  {clientStats.total}
+                </span>
               </button>
               <button
                 onClick={() => setClientFilter('enterprise')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                   clientFilter === 'enterprise'
-                    ? 'bg-indigo-600 text-white shadow-xs'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : 'bg-white border border-slate-200/80 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                 }`}
               >
                 <Building2 className="w-3.5 h-3.5" />
-                <span>Enterprise & Teams ({clientStats.enterpriseCount})</span>
+                <span>Enterprise & Teams</span>
+                <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${clientFilter === 'enterprise' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}`}>
+                  {clientStats.enterpriseCount}
+                </span>
               </button>
               <button
                 onClick={() => setClientFilter('individual')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                   clientFilter === 'individual'
-                    ? 'bg-indigo-600 text-white shadow-xs'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : 'bg-white border border-slate-200/80 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                 }`}
               >
-                Individual Clients
+                <span>Individual Clients</span>
+                <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${clientFilter === 'individual' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}`}>
+                  {clientFilterCounts.individual}
+                </span>
               </button>
               <button
                 onClick={() => setClientFilter('high_progress')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer text-emerald-700 ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                   clientFilter === 'high_progress'
                     ? 'bg-emerald-600 text-white shadow-xs'
-                    : 'bg-emerald-50 hover:bg-emerald-100'
+                    : 'bg-emerald-50 text-emerald-800 border border-emerald-200/70 hover:bg-emerald-100/70'
                 }`}
               >
-                High Progress (≥70%)
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                <span>High Progress</span>
+                <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${clientFilter === 'high_progress' ? 'bg-white/20 text-white' : 'bg-emerald-100 text-emerald-800'}`}>
+                  {clientFilterCounts.high_progress}
+                </span>
               </button>
               <button
                 onClick={() => setClientFilter('attention')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer text-amber-700 ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                   clientFilter === 'attention'
                     ? 'bg-amber-600 text-white shadow-xs'
-                    : 'bg-amber-50 hover:bg-amber-100'
+                    : 'bg-amber-50 text-amber-800 border border-amber-200/70 hover:bg-amber-100/70'
                 }`}
               >
-                Needs Follow-up (&lt;30%)
+                <AlertCircle className="w-3.5 h-3.5 text-amber-600" />
+                <span>Needs Follow-up</span>
+                <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${clientFilter === 'attention' ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-800'}`}>
+                  {clientFilterCounts.attention}
+                </span>
               </button>
             </div>
 
-            {/* Client Search Bar */}
-            <div className="w-full lg:w-72 relative">
+            {/* Client Search Bar with Instant Clear */}
+            <div className="w-full lg:w-80 relative">
               <input
                 type="text"
-                placeholder="Search clients, organization, email..."
+                placeholder="Search clients, organization, courses..."
                 value={clientSearch}
                 onChange={(e) => setClientSearch(e.target.value)}
-                className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-all"
+                className="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none transition-all font-medium placeholder:text-slate-400"
               />
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+              {clientSearch && (
+                <button
+                  onClick={() => setClientSearch('')}
+                  className="absolute right-2.5 top-2.5 p-0.5 rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-200 transition-colors"
+                  title="Clear search"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
           </div>
         </div>
 
         {/* Client Table View */}
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50/80 text-slate-500 font-bold uppercase tracking-wider border-b border-slate-100">
+          <table className="w-full text-left text-xs border-collapse">
+            <thead className="bg-slate-50/90 text-slate-600 font-bold uppercase tracking-wider text-[11px] border-b border-slate-200/80 select-none">
               <tr>
-                <th className="px-6 py-4">Client / Learner</th>
-                <th className="px-6 py-4">Organization & Account Type</th>
-                <th className="px-6 py-4">Enrolled Curriculum</th>
-                <th className="px-6 py-4">Course Progress</th>
-                <th className="px-6 py-4">Last Activity</th>
-                <th className="px-6 py-4 text-right">Direct Client Action</th>
+                <th className="px-6 py-3.5">
+                  <button 
+                    onClick={() => handleClientSort('name')}
+                    className="flex items-center gap-1.5 hover:text-slate-900 transition-colors cursor-pointer group"
+                    title="Sort by Learner Name"
+                  >
+                    <span>Client / Learner</span>
+                    {clientSortField === 'name' ? (
+                      clientSortDir === 'asc' ? <ArrowUp className="w-3.5 h-3.5 text-emerald-600" /> : <ArrowDown className="w-3.5 h-3.5 text-emerald-600" />
+                    ) : (
+                      <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 opacity-60 group-hover:opacity-100" />
+                    )}
+                  </button>
+                </th>
+                <th className="px-6 py-3.5">Organization & Tier</th>
+                <th className="px-6 py-3.5">Enrolled Curriculum</th>
+                <th className="px-6 py-3.5">
+                  <button 
+                    onClick={() => handleClientSort('progress')}
+                    className="flex items-center gap-1.5 hover:text-slate-900 transition-colors cursor-pointer group"
+                    title="Sort by Progress"
+                  >
+                    <span>Completion Velocity</span>
+                    {clientSortField === 'progress' ? (
+                      clientSortDir === 'asc' ? <ArrowUp className="w-3.5 h-3.5 text-emerald-600" /> : <ArrowDown className="w-3.5 h-3.5 text-emerald-600" />
+                    ) : (
+                      <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 opacity-60 group-hover:opacity-100" />
+                    )}
+                  </button>
+                </th>
+                <th className="px-6 py-3.5">
+                  <button 
+                    onClick={() => handleClientSort('lastActive')}
+                    className="flex items-center gap-1.5 hover:text-slate-900 transition-colors cursor-pointer group"
+                    title="Sort by Last Activity"
+                  >
+                    <span>Last Activity</span>
+                    {clientSortField === 'lastActive' ? (
+                      clientSortDir === 'asc' ? <ArrowUp className="w-3.5 h-3.5 text-emerald-600" /> : <ArrowDown className="w-3.5 h-3.5 text-emerald-600" />
+                    ) : (
+                      <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 opacity-60 group-hover:opacity-100" />
+                    )}
+                  </button>
+                </th>
+                <th className="px-6 py-3.5 text-right">Quick Operations</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
               {filteredClients.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center text-slate-400">
-                    <Building2 className="w-8 h-8 mx-auto mb-2 text-slate-300" />
-                    <p className="font-semibold text-slate-600">No client accounts found</p>
-                    <p className="text-[11px] text-slate-400 mt-0.5">Try clearing your search query or switching filters.</p>
+                  <td colSpan={6} className="px-6 py-16 text-center text-slate-400">
+                    <div className="w-12 h-12 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-center mx-auto mb-3 text-slate-400 shadow-2xs">
+                      <Building2 className="w-6 h-6" />
+                    </div>
+                    <p className="font-bold text-slate-700 text-sm">No client accounts found</p>
+                    <p className="text-xs text-slate-400 mt-1">No matching learners found with current filter or search criteria.</p>
+                    <button
+                      onClick={() => { setClientSearch(''); setClientFilter('all'); }}
+                      className="mt-3 px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all cursor-pointer"
+                    >
+                      Reset Filters
+                    </button>
                   </td>
                 </tr>
               ) : (
@@ -799,31 +962,39 @@ export const StaffDashboard: React.FC = () => {
                   const isLow = client.progress < 30;
 
                   return (
-                    <tr key={client.id} className="hover:bg-slate-50/80 transition-colors">
+                    <tr key={client.id} className="hover:bg-emerald-50/25 transition-colors group">
                       {/* Client Info */}
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-3">
-                          {client.avatar ? (
-                            <img
-                              src={client.avatar}
-                              alt={client.name}
-                              className="w-10 h-10 rounded-full object-cover ring-2 ring-indigo-50"
-                            />
-                          ) : (
-                            <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-indigo-600 to-purple-600 text-white font-bold flex items-center justify-center text-xs shadow-xs">
-                              {client.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
-                            </div>
-                          )}
-                          <div>
-                            <p className="font-bold text-slate-900 flex items-center gap-1.5">
-                              {client.name}
+                          <div className="relative shrink-0">
+                            {client.avatar ? (
+                              <img
+                                src={client.avatar}
+                                alt={client.name}
+                                className="w-10 h-10 rounded-full object-cover ring-2 ring-emerald-100 shadow-2xs"
+                              />
+                            ) : (
+                              <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-emerald-600 to-teal-700 text-white font-black flex items-center justify-center text-xs shadow-2xs">
+                                {client.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
+                              </div>
+                            )}
+                            {isHigh && (
+                              <span 
+                                className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-white" 
+                                title="Active Learner"
+                              />
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="font-bold text-slate-900 group-hover:text-emerald-700 transition-colors flex items-center gap-1.5 truncate">
+                              <span>{client.name}</span>
                               {client.clientType === 'Enterprise' && (
-                                <span className="inline-block px-1.5 py-0.2 rounded text-[9px] font-black uppercase tracking-wider bg-indigo-100 text-indigo-700">
+                                <span className="inline-block px-1.5 py-0.2 rounded text-[9px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-800 ring-1 ring-inset ring-emerald-600/20">
                                   B2B
                                 </span>
                               )}
                             </p>
-                            <p className="text-[11px] text-slate-400 font-normal">{client.email}</p>
+                            <p className="text-[11px] text-slate-400 font-mono truncate">{client.email}</p>
                           </div>
                         </div>
                       </td>
@@ -831,16 +1002,16 @@ export const StaffDashboard: React.FC = () => {
                       {/* Organization & Tier */}
                       <td className="px-6 py-4">
                         <div className="space-y-1">
-                          <p className="font-semibold text-slate-900 flex items-center gap-1">
-                            <Building2 className="w-3.5 h-3.5 text-slate-400" />
-                            {client.organization}
+                          <p className="font-semibold text-slate-900 flex items-center gap-1.5 truncate">
+                            <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                            <span>{client.organization}</span>
                           </p>
                           <span className={`inline-block px-2 py-0.5 rounded-md text-[10px] font-bold ${
                             client.clientType === 'Enterprise'
-                              ? 'bg-purple-50 text-purple-700 border border-purple-200'
+                              ? 'bg-emerald-50 text-emerald-800 ring-1 ring-inset ring-emerald-600/20'
                               : client.clientType === 'Corporate Team'
-                                ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
-                                : 'bg-slate-100 text-slate-600'
+                                ? 'bg-teal-50 text-teal-800 ring-1 ring-inset ring-teal-600/20'
+                                : 'bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-200'
                           }`}>
                             {client.clientType}
                           </span>
@@ -849,42 +1020,69 @@ export const StaffDashboard: React.FC = () => {
 
                       {/* Enrolled Courses */}
                       <td className="px-6 py-4 max-w-xs">
-                        <div className="flex flex-wrap gap-1">
-                          {client.enrolledCourses.map((c, i) => (
+                        <div className="flex flex-wrap items-center gap-1">
+                          {client.enrolledCourses.slice(0, 2).map((c, i) => (
                             <span 
                               key={i} 
-                              className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] truncate max-w-[200px]"
+                              className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] truncate max-w-[180px] border border-slate-200/50"
                               title={c}
                             >
                               {c}
                             </span>
                           ))}
+                          {client.enrolledCourses.length > 2 && (
+                            <span 
+                              className="px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-bold text-[10px] border border-emerald-200/60"
+                              title={client.enrolledCourses.slice(2).join(', ')}
+                            >
+                              +{client.enrolledCourses.length - 2} more
+                            </span>
+                          )}
                         </div>
                       </td>
 
-                      {/* Progress Bar */}
-                      <td className="px-6 py-4 min-w-[140px]">
-                        <div className="space-y-1">
+                      {/* Progress Bar & Velocity */}
+                      <td className="px-6 py-4 min-w-[170px]">
+                        <div className="space-y-1.5">
                           <div className="flex items-center justify-between text-[11px]">
-                            <span className={`font-bold ${
-                              isHigh ? 'text-emerald-600' : isLow ? 'text-amber-600' : 'text-indigo-600'
-                            }`}>
+                            <span className="font-black text-slate-900 text-xs">
                               {client.progress}%
                             </span>
-                            <span className="text-[10px] text-slate-400">
-                              {isHigh ? 'Completed' : isLow ? 'At Risk' : 'In Progress'}
+                            <span className={`inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-bold ${
+                              isHigh 
+                                ? 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20' 
+                                : isLow 
+                                  ? 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/20' 
+                                  : 'bg-teal-50 text-teal-700 ring-1 ring-inset ring-teal-600/20'
+                            }`}>
+                              {isHigh ? (
+                                <>
+                                  <CheckCircle2 className="w-2.5 h-2.5" />
+                                  <span>Excelling</span>
+                                </>
+                              ) : isLow ? (
+                                <>
+                                  <AlertCircle className="w-2.5 h-2.5" />
+                                  <span>Needs Nudge</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Activity className="w-2.5 h-2.5" />
+                                  <span>On Track</span>
+                                </>
+                              )}
                             </span>
                           </div>
-                          <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                          <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden ring-1 ring-inset ring-slate-200/40">
                             <div 
                               className={`h-full rounded-full transition-all duration-500 ${
                                 isHigh 
-                                  ? 'bg-emerald-500' 
+                                  ? 'bg-gradient-to-r from-emerald-500 to-teal-400' 
                                   : isLow 
-                                    ? 'bg-amber-500' 
-                                    : 'bg-indigo-600'
+                                    ? 'bg-gradient-to-r from-amber-500 to-amber-400' 
+                                    : 'bg-gradient-to-r from-emerald-600 to-teal-500'
                               }`}
-                              style={{ width: `${client.progress}%` }}
+                              style={{ width: `${Math.max(client.progress, 4)}%` }}
                             />
                           </div>
                         </div>
@@ -892,7 +1090,7 @@ export const StaffDashboard: React.FC = () => {
 
                       {/* Last Activity */}
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="flex items-center gap-1.5 text-slate-500 text-[11px]">
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-100 text-slate-600 text-[11px] font-medium">
                           <Clock className="w-3.5 h-3.5 text-slate-400" />
                           <span>{client.lastActive}</span>
                         </div>
@@ -900,26 +1098,26 @@ export const StaffDashboard: React.FC = () => {
 
                       {/* Direct Actions */}
                       <td className="px-6 py-4 text-right">
-                        <div className="inline-flex items-center gap-2">
+                        <div className="inline-flex items-center gap-1.5">
                           <Link
                             to="/staff/messages"
-                            className="p-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 transition-colors"
-                            title="Message Client"
+                            className="p-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition-all hover:scale-105 shadow-2xs"
+                            title="Direct Message Client"
                           >
                             <MessageSquare className="w-4 h-4" />
                           </Link>
                           {client.email && (
                             <a
                               href={`mailto:${client.email}`}
-                              className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
-                              title="Direct Email"
+                              className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-all hover:scale-105"
+                              title="Send Email"
                             >
                               <Mail className="w-4 h-4" />
                             </a>
                           )}
                           <Link
                             to="/staff/students"
-                            className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[11px] transition-colors"
+                            className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[11px] transition-all hover:scale-102 shadow-2xs"
                           >
                             Dossier
                           </Link>
@@ -934,26 +1132,47 @@ export const StaffDashboard: React.FC = () => {
         </div>
 
         {/* Client Table 10-Row Pagination Footer */}
-        <div className="px-6 py-3.5 bg-slate-50/70 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-          <div className="text-slate-500">
-            Showing <span className="font-bold text-slate-800">{filteredClients.length > 0 ? (clientPage - 1) * CLIENTS_PER_PAGE + 1 : 0}</span> to <span className="font-bold text-slate-800">{Math.min(clientPage * CLIENTS_PER_PAGE, filteredClients.length)}</span> of <span className="font-bold text-slate-800">{filteredClients.length}</span> clients (10 rows max per page)
+        <div className="px-6 py-4 bg-slate-50/80 border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+          <div className="text-slate-500 flex items-center gap-2">
+            <span>
+              Showing <span className="font-bold text-slate-900">{filteredClients.length > 0 ? (clientPage - 1) * CLIENTS_PER_PAGE + 1 : 0}</span> to <span className="font-bold text-slate-900">{Math.min(clientPage * CLIENTS_PER_PAGE, filteredClients.length)}</span> of <span className="font-bold text-slate-900">{filteredClients.length}</span> clients
+            </span>
+            <span className="inline-block px-2 py-0.5 rounded-full bg-slate-200/70 text-slate-700 font-bold text-[10px]">
+              10 max / page
+            </span>
           </div>
-          <div className="flex items-center gap-2">
+
+          <div className="flex items-center gap-1.5">
             <button
               onClick={() => setClientPage(p => Math.max(p - 1, 1))}
               disabled={clientPage <= 1}
-              className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100 transition-colors flex items-center gap-1 cursor-pointer"
+              className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100 transition-all flex items-center gap-1 cursor-pointer shadow-2xs"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
               <span>Previous</span>
             </button>
-            <span className="px-2 font-bold text-slate-700 text-xs">
-              Page {clientPage} of {totalClientPages}
-            </span>
+
+            {/* Page Number Pills */}
+            <div className="flex items-center gap-1">
+              {Array.from({ length: totalClientPages }, (_, idx) => idx + 1).map((num) => (
+                <button
+                  key={num}
+                  onClick={() => setClientPage(num)}
+                  className={`w-7 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    clientPage === num
+                      ? 'bg-emerald-600 text-white shadow-xs'
+                      : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  }`}
+                >
+                  {num}
+                </button>
+              ))}
+            </div>
+
             <button
               onClick={() => setClientPage(p => Math.min(p + 1, totalClientPages))}
               disabled={clientPage >= totalClientPages}
-              className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100 transition-colors flex items-center gap-1 cursor-pointer"
+              className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100 transition-all flex items-center gap-1 cursor-pointer shadow-2xs"
             >
               <span>Next</span>
               <ChevronRight className="w-3.5 h-3.5" />
@@ -965,52 +1184,65 @@ export const StaffDashboard: React.FC = () => {
       {/* ============================================================== */}
       {/* 📚 FEATURE 3: COURSE PORTFOLIO & MONETIZATION LEDGER           */}
       {/* ============================================================== */}
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-3xl border border-slate-200/90 shadow-xs hover:shadow-sm transition-all overflow-hidden">
         {/* Table Header */}
-        <div className="p-6 sm:p-8 border-b border-slate-100 space-y-4">
+        <div className="p-6 sm:p-8 border-b border-slate-100 bg-gradient-to-b from-white to-slate-50/40 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-50 text-purple-700 text-xs font-bold mb-1.5">
-                <BookOpen className="w-3.5 h-3.5" />
-                <span>Published Catalog</span>
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-bold mb-2 ring-1 ring-inset ring-emerald-600/20">
+                <BookOpen className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Published Catalog & Programs</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse ml-0.5" />
               </div>
               <h3 className="text-xl font-black text-slate-900 tracking-tight">
                 Course Portfolio & Monetization Ledger
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                Inspect enrollment velocity, student satisfaction stars, and curriculum modules.
+                Inspect enrollment velocity, student satisfaction stars, and curriculum modules across published programs.
               </p>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
+              {/* Quick Telemetry Chips */}
+              <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100/90 text-[11px] font-semibold text-slate-600 border border-slate-200/60">
+                <span className="text-slate-900 font-bold">{courses.length}</span> Courses
+                <span className="text-slate-300">•</span>
+                <span className="text-emerald-700 font-bold">
+                  {(courses.reduce((a, c) => a + (c.students_count || 0), 0)).toLocaleString()}
+                </span> Active Learners
+              </div>
+
               <Link
                 to="/staff/course-create"
-                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs flex items-center gap-2"
+                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-bold shadow-xs flex items-center gap-2 transition-all cursor-pointer"
               >
                 <PlusCircle className="w-4 h-4" />
                 <span>New Course</span>
               </Link>
               <Link
                 to="/staff/my-courses"
-                className="text-xs font-bold text-indigo-600 hover:text-indigo-800"
+                className="text-xs font-bold text-emerald-700 hover:text-emerald-900 px-2 py-1"
               >
                 View All
               </Link>
             </div>
           </div>
 
-          {/* Search & Category Filter */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
-            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          {/* Search & Category Filter Toolbar */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-4 border-t border-slate-100">
+            <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
               <button
                 onClick={() => setCourseCategoryFilter('all')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                   courseCategoryFilter === 'all'
-                    ? 'bg-slate-900 text-white shadow-xs'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : 'bg-white border border-slate-200/80 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                 }`}
               >
-                All Categories ({courses.length})
+                <span>All Categories</span>
+                <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${courseCategoryFilter === 'all' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}`}>
+                  {courses.length}
+                </span>
               </button>
               {categoriesList.map(cat => (
                 <button
@@ -1018,8 +1250,8 @@ export const StaffDashboard: React.FC = () => {
                   onClick={() => setCourseCategoryFilter(cat)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                     courseCategoryFilter.toLowerCase() === cat.toLowerCase()
-                      ? 'bg-indigo-600 text-white shadow-xs'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      ? 'bg-emerald-600 text-white shadow-xs'
+                      : 'bg-white border border-slate-200/80 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                   }`}
                 >
                   {cat}
@@ -1027,40 +1259,109 @@ export const StaffDashboard: React.FC = () => {
               ))}
             </div>
 
-            <div className="w-full sm:w-64 relative">
+            <div className="w-full lg:w-80 relative">
               <input
                 type="text"
-                placeholder="Search courses..."
+                placeholder="Search course title, category..."
                 value={courseSearch}
                 onChange={(e) => setCourseSearch(e.target.value)}
-                className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none transition-all"
+                className="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none transition-all font-medium placeholder:text-slate-400"
               />
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+              {courseSearch && (
+                <button
+                  onClick={() => setCourseSearch('')}
+                  className="absolute right-2.5 top-2.5 p-0.5 rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-200 transition-colors"
+                  title="Clear search"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
           </div>
         </div>
 
         {/* Courses Table */}
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50/80 text-slate-500 font-bold uppercase tracking-wider border-b border-slate-100">
+          <table className="w-full text-left text-xs border-collapse">
+            <thead className="bg-slate-50/90 text-slate-600 font-bold uppercase tracking-wider text-[11px] border-b border-slate-200/80 select-none">
               <tr>
-                <th className="px-6 py-4">Course Title & Curriculum</th>
-                <th className="px-6 py-4">Category</th>
-                <th className="px-6 py-4">Client Enrollments</th>
-                <th className="px-6 py-4">Pricing & Revenue</th>
-                <th className="px-6 py-4">Rating</th>
-                <th className="px-6 py-4">Status</th>
-                <th className="px-6 py-4 text-right">Actions</th>
+                <th className="px-6 py-3.5">
+                  <button 
+                    onClick={() => handleCourseSort('title')}
+                    className="flex items-center gap-1.5 hover:text-slate-900 transition-colors cursor-pointer group"
+                    title="Sort by Course Title"
+                  >
+                    <span>Course Curriculum</span>
+                    {courseSortField === 'title' ? (
+                      courseSortDir === 'asc' ? <ArrowUp className="w-3.5 h-3.5 text-emerald-600" /> : <ArrowDown className="w-3.5 h-3.5 text-emerald-600" />
+                    ) : (
+                      <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 opacity-60 group-hover:opacity-100" />
+                    )}
+                  </button>
+                </th>
+                <th className="px-6 py-3.5">Category</th>
+                <th className="px-6 py-3.5">
+                  <button 
+                    onClick={() => handleCourseSort('students')}
+                    className="flex items-center gap-1.5 hover:text-slate-900 transition-colors cursor-pointer group"
+                    title="Sort by Enrolled Students"
+                  >
+                    <span>Enrolled Learners</span>
+                    {courseSortField === 'students' ? (
+                      courseSortDir === 'asc' ? <ArrowUp className="w-3.5 h-3.5 text-emerald-600" /> : <ArrowDown className="w-3.5 h-3.5 text-emerald-600" />
+                    ) : (
+                      <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 opacity-60 group-hover:opacity-100" />
+                    )}
+                  </button>
+                </th>
+                <th className="px-6 py-3.5">
+                  <button 
+                    onClick={() => handleCourseSort('revenue')}
+                    className="flex items-center gap-1.5 hover:text-slate-900 transition-colors cursor-pointer group"
+                    title="Sort by Gross Revenue"
+                  >
+                    <span>Pricing & Royalties</span>
+                    {courseSortField === 'revenue' ? (
+                      courseSortDir === 'asc' ? <ArrowUp className="w-3.5 h-3.5 text-emerald-600" /> : <ArrowDown className="w-3.5 h-3.5 text-emerald-600" />
+                    ) : (
+                      <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 opacity-60 group-hover:opacity-100" />
+                    )}
+                  </button>
+                </th>
+                <th className="px-6 py-3.5">
+                  <button 
+                    onClick={() => handleCourseSort('rating')}
+                    className="flex items-center gap-1.5 hover:text-slate-900 transition-colors cursor-pointer group"
+                    title="Sort by Rating"
+                  >
+                    <span>Rating</span>
+                    {courseSortField === 'rating' ? (
+                      courseSortDir === 'asc' ? <ArrowUp className="w-3.5 h-3.5 text-emerald-600" /> : <ArrowDown className="w-3.5 h-3.5 text-emerald-600" />
+                    ) : (
+                      <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 opacity-60 group-hover:opacity-100" />
+                    )}
+                  </button>
+                </th>
+                <th className="px-6 py-3.5">Publish Status</th>
+                <th className="px-6 py-3.5 text-right">Quick Management</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
               {filteredCourses.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-6 py-12 text-center text-slate-400">
-                    <BookOpen className="w-8 h-8 mx-auto mb-2 text-slate-300" />
-                    <p className="font-semibold text-slate-600">No courses match your criteria</p>
-                    <p className="text-[11px] text-slate-400 mt-0.5">Try resetting the search query or category filter.</p>
+                  <td colSpan={7} className="px-6 py-16 text-center text-slate-400">
+                    <div className="w-12 h-12 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-center mx-auto mb-3 text-slate-400 shadow-2xs">
+                      <BookOpen className="w-6 h-6" />
+                    </div>
+                    <p className="font-bold text-slate-700 text-sm">No courses match your criteria</p>
+                    <p className="text-xs text-slate-400 mt-1">Try resetting the search query or category filter.</p>
+                    <button
+                      onClick={() => { setCourseSearch(''); setCourseCategoryFilter('all'); }}
+                      className="mt-3 px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all cursor-pointer"
+                    >
+                      Reset Filters
+                    </button>
                   </td>
                 </tr>
               ) : (
@@ -1068,92 +1369,111 @@ export const StaffDashboard: React.FC = () => {
                   const courseGross = (course.students_count || 0) * (course.discount_price || course.price || 0);
 
                   return (
-                    <tr key={course.id} className="hover:bg-slate-50/80 transition-colors">
+                    <tr key={course.id} className="hover:bg-emerald-50/25 transition-colors group">
+                      {/* Course Curriculum & Media */}
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-3">
                           <img
                             src={course.thumbnail || 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=300'}
                             alt={course.title}
-                            className="w-14 h-9 rounded-xl object-cover shrink-0 shadow-2xs border border-slate-100"
+                            className="w-16 h-10 rounded-xl object-cover shrink-0 shadow-2xs border border-slate-200/80 ring-1 ring-slate-100 group-hover:scale-105 transition-transform"
                           />
-                          <div>
-                            <p className="font-bold text-slate-900 hover:text-indigo-600 transition-colors">
+                          <div className="min-w-0 max-w-sm">
+                            <p className="font-bold text-slate-900 group-hover:text-emerald-700 transition-colors truncate">
                               {course.title}
                             </p>
                             <p className="text-[11px] text-slate-400 flex items-center gap-2 mt-0.5">
-                              <span>{course.sections?.length || 0} modules</span>
+                              <span className="font-medium text-slate-500">{course.sections?.length || 0} modules</span>
                               <span>•</span>
-                              <span className="capitalize">{course.course_level || 'All levels'}</span>
+                              <span className={`capitalize px-1.5 py-0.2 rounded text-[10px] font-bold ${
+                                course.course_level === 'beginner' 
+                                  ? 'bg-emerald-50 text-emerald-700' 
+                                  : course.course_level === 'intermediate'
+                                    ? 'bg-teal-50 text-teal-700'
+                                    : 'bg-slate-100 text-slate-600'
+                              }`}>
+                                {course.course_level || 'All levels'}
+                              </span>
                             </p>
                           </div>
                         </div>
                       </td>
 
+                      {/* Category */}
                       <td className="px-6 py-4">
-                        <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold text-[11px]">
+                        <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold text-[11px] border border-slate-200/50">
                           {course.category?.name || 'General Curriculum'}
                         </span>
                       </td>
 
+                      {/* Enrolled Learners */}
                       <td className="px-6 py-4">
-                        <div className="space-y-1">
+                        <div className="space-y-0.5">
                           <span className="font-black text-slate-900 text-sm">
                             {(course.students_count || 0).toLocaleString()}
                           </span>
-                          <span className="text-[11px] text-slate-400 block">Active learners</span>
+                          <span className="text-[11px] text-slate-400 flex items-center gap-1">
+                            <Users className="w-3 h-3 text-emerald-600" />
+                            <span>Active Learners</span>
+                          </span>
                         </div>
                       </td>
 
+                      {/* Pricing & Gross Royalties */}
                       <td className="px-6 py-4">
-                        <div className="space-y-0.5">
-                          <div className="font-bold text-slate-900">
-                            ${course.discount_price || course.price || 0}
+                        <div className="space-y-1">
+                          <div className="font-bold text-slate-900 flex items-center gap-1.5">
+                            <span>${course.discount_price || course.price || 0}</span>
                             {course.discount_price && course.price && (
-                              <span className="text-[10px] text-slate-400 line-through ml-1.5">
+                              <span className="text-[10px] text-slate-400 line-through">
                                 ${course.price}
                               </span>
                             )}
                           </div>
-                          <span className="text-[10px] font-bold text-emerald-600 block">
+                          <span className="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold text-emerald-800 bg-emerald-50 ring-1 ring-inset ring-emerald-600/20">
                             ${courseGross.toLocaleString()} gross
                           </span>
                         </div>
                       </td>
 
-                      <td className="px-6 py-4">
+                      {/* Rating */}
+                      <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center gap-1 font-bold text-amber-500">
                           <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                          <span>{course.rating ? Number(course.rating).toFixed(1) : '5.0'}</span>
+                          <span className="text-slate-900 font-black">{course.rating ? Number(course.rating).toFixed(1) : '5.0'}</span>
                           <span className="text-slate-400 font-normal text-[10px]">
                             ({course.reviews_count || 0})
                           </span>
                         </div>
                       </td>
 
-                      <td className="px-6 py-4">
-                        <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                      {/* Status */}
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
                           course.status === 'published'
-                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            ? 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20'
                             : course.status === 'draft'
-                              ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                              ? 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/20'
                               : 'bg-slate-100 text-slate-600'
                         }`}>
-                          {course.status || 'published'}
+                          <span className={`w-1.5 h-1.5 rounded-full ${course.status === 'published' ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
+                          <span>{course.status || 'published'}</span>
                         </span>
                       </td>
 
+                      {/* Actions */}
                       <td className="px-6 py-4 text-right">
                         <div className="inline-flex items-center gap-1.5">
                           <Link
                             to={`/staff/course-edit/${course.id}`}
-                            className="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 font-bold hover:bg-indigo-100 transition-colors"
+                            className="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 font-bold hover:bg-emerald-100 text-xs transition-all hover:scale-102 shadow-2xs"
                           >
                             Edit
                           </Link>
                           <Link
                             to={`/courses/${course.id}`}
-                            className="p-1.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors"
-                            title="View Public Course"
+                            className="p-1.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all hover:scale-105"
+                            title="View Public Course Page"
                           >
                             <ExternalLink className="w-4 h-4" />
                           </Link>
@@ -1168,26 +1488,47 @@ export const StaffDashboard: React.FC = () => {
         </div>
 
         {/* Course Table 10-Row Pagination Footer */}
-        <div className="px-6 py-3.5 bg-slate-50/70 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-          <div className="text-slate-500">
-            Showing <span className="font-bold text-slate-800">{filteredCourses.length > 0 ? (coursePage - 1) * COURSES_PER_PAGE + 1 : 0}</span> to <span className="font-bold text-slate-800">{Math.min(coursePage * COURSES_PER_PAGE, filteredCourses.length)}</span> of <span className="font-bold text-slate-800">{filteredCourses.length}</span> courses (10 rows max per page)
+        <div className="px-6 py-4 bg-slate-50/80 border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+          <div className="text-slate-500 flex items-center gap-2">
+            <span>
+              Showing <span className="font-bold text-slate-900">{filteredCourses.length > 0 ? (coursePage - 1) * COURSES_PER_PAGE + 1 : 0}</span> to <span className="font-bold text-slate-900">{Math.min(coursePage * COURSES_PER_PAGE, filteredCourses.length)}</span> of <span className="font-bold text-slate-900">{filteredCourses.length}</span> courses
+            </span>
+            <span className="inline-block px-2 py-0.5 rounded-full bg-slate-200/70 text-slate-700 font-bold text-[10px]">
+              10 max / page
+            </span>
           </div>
-          <div className="flex items-center gap-2">
+
+          <div className="flex items-center gap-1.5">
             <button
               onClick={() => setCoursePage(p => Math.max(p - 1, 1))}
               disabled={coursePage <= 1}
-              className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100 transition-colors flex items-center gap-1 cursor-pointer"
+              className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100 transition-all flex items-center gap-1 cursor-pointer shadow-2xs"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
               <span>Previous</span>
             </button>
-            <span className="px-2 font-bold text-slate-700 text-xs">
-              Page {coursePage} of {totalCoursePages}
-            </span>
+
+            {/* Page Number Pills */}
+            <div className="flex items-center gap-1">
+              {Array.from({ length: totalCoursePages }, (_, idx) => idx + 1).map((num) => (
+                <button
+                  key={num}
+                  onClick={() => setCoursePage(num)}
+                  className={`w-7 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    coursePage === num
+                      ? 'bg-emerald-600 text-white shadow-xs'
+                      : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  }`}
+                >
+                  {num}
+                </button>
+              ))}
+            </div>
+
             <button
               onClick={() => setCoursePage(p => Math.min(p + 1, totalCoursePages))}
               disabled={coursePage >= totalCoursePages}
-              className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100 transition-colors flex items-center gap-1 cursor-pointer"
+              className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100 transition-all flex items-center gap-1 cursor-pointer shadow-2xs"
             >
               <span>Next</span>
               <ChevronRight className="w-3.5 h-3.5" />
@@ -1205,9 +1546,9 @@ export const StaffDashboard: React.FC = () => {
         <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-4">
           <Link
             to="/staff/lessons"
-            className="p-5 rounded-3xl bg-white border border-slate-200 hover:border-indigo-400 hover:shadow-md transition-all space-y-3 group"
+            className="p-5 rounded-3xl bg-white border border-slate-200 hover:border-emerald-400 hover:shadow-md transition-all space-y-3 group"
           >
-            <div className="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center group-hover:scale-105 transition-transform shadow-xs">
+            <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:scale-105 transition-transform shadow-xs">
               <Layers className="w-5 h-5" />
             </div>
             <div>
@@ -1216,7 +1557,7 @@ export const StaffDashboard: React.FC = () => {
                 Add video lectures, downloadable assets, and organize course sections.
               </p>
             </div>
-            <div className="text-xs font-bold text-indigo-600 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+            <div className="text-xs font-bold text-emerald-600 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
               <span>Manage Lessons</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </div>
@@ -1272,7 +1613,7 @@ export const StaffDashboard: React.FC = () => {
             </div>
             <Link
               to="/staff/live-classes"
-              className="text-xs font-bold text-indigo-600 hover:text-indigo-800"
+              className="text-xs font-bold text-emerald-600 hover:text-emerald-800"
             >
               Schedule
             </Link>
@@ -1285,7 +1626,7 @@ export const StaffDashboard: React.FC = () => {
                 <p className="text-[11px] text-slate-400">Host interactive Zoom/Meet coaching sessions for your enrolled students.</p>
                 <Link
                   to="/staff/live-classes"
-                  className="inline-block px-3 py-1.5 rounded-xl bg-indigo-600 text-white font-bold text-xs"
+                  className="inline-block px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs"
                 >
                   Create Live Class
                 </Link>

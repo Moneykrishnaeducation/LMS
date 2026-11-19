@@ -6,6 +6,7 @@ class CommunityCommentSerializer(serializers.ModelSerializer):
     user = serializers.PrimaryKeyRelatedField(read_only=True)
     author_name = serializers.SerializerMethodField()
     author_avatar = serializers.SerializerMethodField()
+    author_role = serializers.SerializerMethodField()
 
     class Meta:
         model = CommunityComment
@@ -24,6 +25,15 @@ class CommunityCommentSerializer(serializers.ModelSerializer):
         if obj.user and getattr(obj.user, 'profile_image', None):
             return obj.user.profile_image
         return ''
+
+    def get_author_role(self, obj):
+        if obj.user and (
+            obj.user.is_staff
+            or obj.user.is_superuser
+            or getattr(obj.user, 'role', '') in ['admin', 'staff', 'instructor']
+        ):
+            return 'Instructor & Moderator'
+        return 'Community Member'
 
 
 class CommunityPostSerializer(serializers.ModelSerializer):

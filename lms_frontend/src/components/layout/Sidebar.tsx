@@ -137,7 +137,7 @@ export const Sidebar: React.FC = () => {
               className={({ isActive }) =>
                 `group flex items-center gap-3 px-3.5 py-2.5 text-xs font-semibold rounded-xl transition-all ${
                   isActive
-                    ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/30 font-bold'
+                    ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/30 font-bold'
                     : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'
                 }`
               }

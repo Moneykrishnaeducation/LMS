@@ -2,18 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { 
   Layers, 
   Plus, 
-  Video, 
-  FileText, 
-  HelpCircle, 
   Trash2, 
-  Edit2, 
   CheckCircle,
-  Eye,
-  Clock,
-  Save,
-  Link as LinkIcon,
-  ChevronDown,
-  ChevronUp
+  Save
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { Course, CourseSection, CourseLesson } from '../../types';
@@ -26,8 +17,6 @@ export const StaffLessons: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
-  const [expandedLessons, setExpandedLessons] = useState<Record<number, boolean>>({});
-
   useEffect(() => {
     const load = async () => {
       const data = await api.getCourses();
@@ -52,13 +41,6 @@ export const StaffLessons: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
-
-  const toggleLessonExpand = (lessonId: number) => {
-    setExpandedLessons(prev => ({
-      ...prev,
-      [lessonId]: !prev[lessonId]
-    }));
   };
 
   const handleAddSection = () => {
@@ -111,7 +93,6 @@ export const StaffLessons: React.FC = () => {
       }
       return section;
     });
-    setExpandedLessons(prev => ({ ...prev, [newLessonId]: true }));
     setCurrentCourse({ ...currentCourse, sections: updatedSections });
   };
 
@@ -164,91 +145,126 @@ export const StaffLessons: React.FC = () => {
     }
   };
 
+  const totalSections = currentCourse?.sections?.length || 0;
+  const totalLessons = (currentCourse?.sections || []).reduce(
+    (total, section) => total + (section.lessons?.length || 0),
+    0
+  );
+
   return (
-    <div className="space-y-8">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
-        <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold mb-2">
-            <Layers className="w-3.5 h-3.5" />
-            <span>Curriculum Studio</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-            Lesson & Video Manager
-          </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Add modules, configure video URLs (MP4, YouTube, Vimeo), set lesson durations, and publish live to students.
-          </p>
-        </div>
-
-        {/* Action Controls */}
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-500 font-medium">Program:</span>
-            <select
-              value={selectedCourseId ?? ''}
-              onChange={(e) => handleSelectCourse(Number(e.target.value))}
-              className="text-xs font-bold text-slate-800 bg-white border border-slate-200 rounded-xl px-3 py-2 outline-none shadow-2xs max-w-xs truncate"
-            >
-              {courses.map(c => (
-                <option key={c.id} value={c.id}>{c.title}</option>
-              ))}
-            </select>
-          </div>
-
-          {saveSuccess && (
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-200 animate-fadeIn">
-              <CheckCircle className="w-4 h-4 text-emerald-600" />
-              <span>Published to Students!</span>
+    <div className="max-w-6xl mx-auto space-y-6 pb-12">
+      <section className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-slate-950 via-emerald-950 to-green-900 px-5 py-6 sm:px-8 sm:py-8 text-white shadow-xl shadow-emerald-950/10">
+        <div className="absolute -right-16 -top-24 h-72 w-72 rounded-full bg-emerald-400/15 blur-3xl" />
+        <div className="absolute bottom-[-9rem] left-1/3 h-64 w-64 rounded-full bg-lime-300/10 blur-3xl" />
+        <div className="relative flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
+          <div className="max-w-2xl">
+            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-white/10 px-3 py-1.5 text-[11px] font-bold text-emerald-100 backdrop-blur">
+              <Layers className="h-3.5 w-3.5" />
+              Curriculum Studio
             </div>
-          )}
+            <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
+              Build your learning experience
+            </h1>
+            <p className="mt-2 max-w-xl text-sm leading-6 text-emerald-50/75">
+              Organize modules, add engaging lessons, and publish video or document resources for your students.
+            </p>
+          </div>
 
-          <button
-            onClick={handleSaveCurriculum}
-            disabled={saving}
-            className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-200 flex items-center gap-2 transition-all disabled:opacity-50"
-          >
-            <Save className="w-4 h-4" />
-            <span>{saving ? 'Saving...' : 'Save Curriculum'}</span>
-          </button>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <label className="block">
+              <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-200/70">
+                Active program
+              </span>
+              <select
+                value={selectedCourseId ?? ''}
+                onChange={(e) => handleSelectCourse(Number(e.target.value))}
+                className="h-11 min-w-64 max-w-full rounded-xl border border-white/15 bg-white/10 px-3.5 text-sm font-bold text-white outline-none backdrop-blur focus:border-emerald-300"
+              >
+                {courses.map(c => (
+                  <option className="text-slate-900" key={c.id} value={c.id}>{c.title}</option>
+                ))}
+              </select>
+            </label>
+            <button
+              onClick={handleSaveCurriculum}
+              disabled={saving || loading}
+              className="h-11 shrink-0 rounded-xl bg-emerald-500 px-5 text-sm font-bold text-white shadow-lg shadow-emerald-950/30 transition hover:bg-emerald-400 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 flex items-center justify-center gap-2"
+            >
+              <Save className="h-4 w-4" />
+              {saving ? 'Saving changes...' : 'Save curriculum'}
+            </button>
+          </div>
         </div>
-      </div>
+      </section>
+
+      {saveSuccess && (
+        <div className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-800">
+          <CheckCircle className="h-5 w-5 text-emerald-600" />
+          Curriculum published successfully
+        </div>
+      )}
+
+      {currentCourse && (
+        <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Modules</p>
+            <p className="mt-1 text-2xl font-black text-slate-900">{totalSections}</p>
+          </div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Lessons</p>
+            <p className="mt-1 text-2xl font-black text-slate-900">{totalLessons}</p>
+          </div>
+          <div className="col-span-2 rounded-2xl border border-emerald-100 bg-emerald-50/70 p-4 shadow-sm">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Program status</p>
+            <div className="mt-2 flex items-center gap-2 text-sm font-bold text-emerald-900">
+              <span className="h-2 w-2 rounded-full bg-emerald-500" />
+              Ready for curriculum updates
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Curriculum breakdown */}
       {loading ? (
-        <div className="h-48 bg-slate-200 rounded-3xl animate-pulse"></div>
+        <div className="h-48 animate-pulse rounded-3xl border border-slate-200 bg-slate-100" />
       ) : !currentCourse?.sections || currentCourse.sections.length === 0 ? (
-        <div className="bg-white p-12 text-center rounded-3xl border border-slate-200 space-y-4">
-          <Layers className="w-10 h-10 text-slate-400 mx-auto" />
-          <p className="text-xs text-slate-500">No curriculum modules created yet for this program.</p>
+        <div className="space-y-4 rounded-3xl border border-dashed border-emerald-200 bg-white p-12 text-center">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50">
+            <Layers className="h-7 w-7 text-emerald-600" />
+          </div>
+          <div>
+            <h2 className="font-black text-slate-900">Create your first module</h2>
+            <p className="mt-1 text-sm text-slate-500">Start structuring this program into easy-to-follow sections.</p>
+          </div>
           <button
             onClick={handleAddSection}
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold hover:bg-indigo-700 transition-colors"
+            className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-700"
           >
-            <Plus className="w-4 h-4" />
-            <span>Create First Module</span>
+            <Plus className="h-4 w-4" />
+            Create first module
           </button>
         </div>
       ) : (
         <div className="space-y-6">
           <div className="flex items-center justify-between">
-            <span className="text-xs text-slate-500 font-medium">
-              Curriculum Modules ({(currentCourse.sections || []).length})
-            </span>
+            <div>
+              <p className="text-lg font-black text-slate-900">Course curriculum</p>
+              <p className="mt-0.5 text-xs text-slate-500">{totalSections} modules · {totalLessons} lessons</p>
+            </div>
             <button
               onClick={handleAddSection}
-              className="px-3.5 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-bold hover:bg-indigo-100 flex items-center gap-1.5"
+              className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100"
             >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Add Module</span>
+              <Plus className="h-3.5 w-3.5" />
+              Add module
             </button>
           </div>
 
           {currentCourse.sections.map((section, sIdx) => (
-            <div key={section.id} className="bg-white rounded-3xl border border-slate-200 p-6 shadow-2xs space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100 gap-3">
-                <div className="flex items-center gap-2.5 flex-1">
-                  <span className="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-700 font-black text-xs flex items-center justify-center shrink-0">
+            <div key={section.id} className="space-y-4 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+              <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-sm font-black text-emerald-800">
                     {sIdx + 1}
                   </span>
                   <input
@@ -260,21 +276,21 @@ export const StaffLessons: React.FC = () => {
                       const nextSections = (currentCourse.sections || []).map(s => s.id === section.id ? { ...s, title: val } : s);
                       setCurrentCourse({ ...currentCourse, sections: nextSections });
                     }}
-                    className="text-sm font-bold text-slate-900 bg-transparent border-b border-transparent focus:border-indigo-400 outline-none flex-1 px-1"
+                    className="min-w-0 flex-1 border-b border-transparent bg-transparent px-1 text-sm font-black text-slate-900 outline-none focus:border-emerald-400"
                     placeholder="Module Title..."
                   />
-                  <span className="text-[11px] text-slate-400 shrink-0">
-                    {(section.lessons || []).length} Lectures
+                  <span className="hidden shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-500 sm:inline">
+                    {(section.lessons || []).length} lessons
                   </span>
                 </div>
 
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => handleAddLesson(section.id)}
-                    className="px-3 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold flex items-center gap-1"
+                    className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-[11px] font-bold text-white transition hover:bg-emerald-700"
                   >
-                    <Plus className="w-3 h-3" />
-                    <span>Add Lecture</span>
+                    <Plus className="h-3.5 w-3.5" />
+                    Add lesson
                   </button>
                   <button
                     onClick={() => handleRemoveSection(section.id)}
@@ -296,8 +312,8 @@ export const StaffLessons: React.FC = () => {
                   />
                 ))}
                 {(!section.lessons || section.lessons.length === 0) && (
-                  <p className="text-[11px] text-slate-400 italic p-3 text-center bg-slate-50 rounded-xl">
-                    No lectures added to this module yet. Click "Add Lecture" above to upload videos, PDFs, or PPTs.
+                  <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-5 text-center text-xs text-slate-500">
+                    No lessons in this module yet. Add a video, PDF, or presentation.
                   </p>
                 )}
               </div>

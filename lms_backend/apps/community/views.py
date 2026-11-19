@@ -36,6 +36,38 @@ class CommunityPostViewSet(viewsets.ModelViewSet):
                 )
         serializer.save(user=user, group=group)
 
+    @action(detail=True, methods=['post'], permission_classes=[permissions.IsAuthenticated], url_path='reply')
+    def reply(self, request, pk=None):
+        user = request.user
+        if not (
+            user.is_staff
+            or user.is_superuser
+            or getattr(user, 'role', '') in ['admin', 'staff', 'instructor']
+        ):
+            return Response(
+                {'detail': 'Only instructors and staff can post official replies.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        comment_text = request.data.get('comment', '')
+        if not isinstance(comment_text, str) or not comment_text.strip():
+            return Response(
+                {'comment': ['This field may not be blank.']},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        post = self.get_object()
+        serializer = CommunityCommentSerializer(
+            data={'post': post.id, 'comment': comment_text.strip()},
+            context=self.get_serializer_context(),
+        )
+        serializer.is_valid(raise_exception=True)
+        reply = serializer.save(user=user)
+        return Response(
+            CommunityCommentSerializer(reply, context=self.get_serializer_context()).data,
+            status=status.HTTP_201_CREATED,
+        )
+
     @action(detail=True, methods=['post'], permission_classes=[permissions.AllowAny], url_path='upvote')
     def upvote(self, request, pk=None):
         post = self.get_object()

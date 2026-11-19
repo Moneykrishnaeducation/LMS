@@ -43,7 +43,7 @@ export const Navbar: React.FC<NavbarProps> = ({ fluid = false }) => {
 
   const roleBadgeColors: Record<RoleType, string> = {
     student: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    instructor: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+    instructor: 'bg-emerald-50 text-emerald-700 border-emerald-200',
     admin: 'bg-purple-50 text-purple-700 border-purple-200',
     staff: 'bg-amber-50 text-amber-700 border-amber-200',
   };
@@ -71,7 +71,7 @@ export const Navbar: React.FC<NavbarProps> = ({ fluid = false }) => {
                 to="/courses" 
                 className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
                   location.pathname === '/courses' 
-                    ? 'text-indigo-600 bg-indigo-50/70' 
+                    ? 'text-emerald-600 bg-emerald-50/70 font-semibold' 
                     : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
                 }`}
               >
@@ -81,7 +81,7 @@ export const Navbar: React.FC<NavbarProps> = ({ fluid = false }) => {
                 to="/live-classes" 
                 className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
                   location.pathname === '/live-classes' 
-                    ? 'text-indigo-600 bg-indigo-50/70' 
+                    ? 'text-emerald-600 bg-emerald-50/70 font-semibold' 
                     : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
                 }`}
               >
@@ -91,7 +91,7 @@ export const Navbar: React.FC<NavbarProps> = ({ fluid = false }) => {
                 to="/reviews" 
                 className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
                   location.pathname === '/reviews' 
-                    ? 'text-indigo-600 bg-indigo-50/70' 
+                    ? 'text-emerald-600 bg-emerald-50/70 font-semibold' 
                     : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
                 }`}
               >
@@ -102,7 +102,7 @@ export const Navbar: React.FC<NavbarProps> = ({ fluid = false }) => {
                   to={role === 'admin' ? '/admin/dashboard' : (role === 'instructor' || role === 'staff') ? '/staff/dashboard' : '/student/dashboard'} 
                   className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
                     location.pathname.includes('dashboard') 
-                      ? 'text-indigo-600 bg-indigo-50/70' 
+                      ? 'text-emerald-600 bg-emerald-50/70 font-semibold' 
                       : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
                   }`}
                 >
@@ -120,7 +120,7 @@ export const Navbar: React.FC<NavbarProps> = ({ fluid = false }) => {
                 placeholder="Search across courses, skills, and topics..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-4 py-2 text-sm bg-slate-100/80 border border-transparent rounded-full focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all outline-none"
+                className="w-full pl-9 pr-4 py-2 text-sm bg-slate-100/80 border border-transparent rounded-full focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 transition-all outline-none"
               />
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
             </form>
@@ -144,7 +144,7 @@ export const Navbar: React.FC<NavbarProps> = ({ fluid = false }) => {
             {(role === 'instructor' || role === 'staff') && (
               <Link
                 to="/staff/course-create"
-                className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg shadow-sm shadow-indigo-200 transition-all"
+                className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg shadow-sm shadow-emerald-200 transition-all"
               >
                 <PlusCircle className="w-3.5 h-3.5" />
                 <span>Create Course</span>
@@ -154,7 +154,7 @@ export const Navbar: React.FC<NavbarProps> = ({ fluid = false }) => {
             {/* Notification Bell */}
             <button className="relative p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-full transition-colors">
               <Bell className="w-4 h-4" />
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-indigo-600 rounded-full ring-2 ring-white"></span>
+              <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-emerald-600 rounded-full ring-2 ring-white"></span>
             </button>
 
             {/* User Profile Dropdown or Auth Buttons */}
@@ -172,14 +172,14 @@ export const Navbar: React.FC<NavbarProps> = ({ fluid = false }) => {
                     <img
                       src={user.profile_image}
                       alt={user.first_name || user.username}
-                      className="w-8 h-8 rounded-full object-cover ring-2 ring-indigo-200 shadow-2xs"
+                      className="w-8 h-8 rounded-full object-cover ring-2 ring-emerald-200 shadow-2xs"
                       onError={(e) => {
                         // Fallback on error
                         e.currentTarget.style.display = 'none';
                       }}
                     />
                   ) : (
-                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-indigo-700 text-white flex items-center justify-center font-bold text-xs ring-2 ring-indigo-200">
+                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-emerald-600 to-teal-700 text-white flex items-center justify-center font-bold text-xs ring-2 ring-emerald-200">
                       {(user?.first_name?.[0] || user?.username?.[0] || 'U').toUpperCase()}
                     </div>
                   )}
@@ -192,13 +192,13 @@ export const Navbar: React.FC<NavbarProps> = ({ fluid = false }) => {
                         <img
                           src={user.profile_image}
                           alt={user.first_name || user.username}
-                          className="w-10 h-10 rounded-full object-cover ring-2 ring-indigo-100 shrink-0"
+                          className="w-10 h-10 rounded-full object-cover ring-2 ring-emerald-100 shrink-0"
                           onError={(e) => {
                             e.currentTarget.style.display = 'none';
                           }}
                         />
                       ) : (
-                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-indigo-700 text-white flex items-center justify-center font-bold text-sm shrink-0">
+                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-600 to-teal-700 text-white flex items-center justify-center font-bold text-sm shrink-0">
                           {(user?.first_name?.[0] || user?.username?.[0] || 'U').toUpperCase()}
                         </div>
                       )}
@@ -393,7 +393,7 @@ export const Navbar: React.FC<NavbarProps> = ({ fluid = false }) => {
               <Link
                 to={role === 'admin' ? '/admin/dashboard' : (role === 'instructor' || role === 'staff') ? '/staff/dashboard' : '/student/dashboard'}
                 onClick={() => setMobileMenuOpen(false)}
-                className="block px-3 py-2 text-sm font-bold text-indigo-600 bg-indigo-50/70 hover:bg-indigo-100/70 rounded-lg"
+                className="block px-3 py-2 text-sm font-bold text-emerald-600 bg-emerald-50/70 hover:bg-emerald-100/70 rounded-lg"
               >
                 {role === 'admin' ? '🛡️ Admin Console' : (role === 'instructor' || role === 'staff') ? '💼 Staff Operations' : '🎓 Student Workspace'}
               </Link>

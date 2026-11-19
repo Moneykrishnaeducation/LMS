@@ -14,6 +14,17 @@ class CourseCategoryViewSet(viewsets.ModelViewSet):
     serializer_class = CourseCategorySerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
 
+    def destroy(self, request, *args, **kwargs):
+        instance = self.get_object()
+        cat_id = instance.id
+        name = instance.name
+        self.perform_destroy(instance)
+        return Response({
+            'success': True,
+            'message': f"Category '{name}' deleted successfully",
+            'id': cat_id
+        }, status=status.HTTP_200_OK)
+
 
 class CourseViewSet(viewsets.ModelViewSet):
     queryset = Course.objects.all().select_related('category', 'instructor').prefetch_related('sections__lessons').order_by('-id')
@@ -74,6 +85,21 @@ class CourseViewSet(viewsets.ModelViewSet):
         if not user or not user.is_authenticated:
             user = User.objects.filter(is_staff=True).first() or User.objects.first()
         serializer.save(instructor=user)
+
+    def destroy(self, request, *args, **kwargs):
+        """
+        [DELETE ACTION] Deletes course instance and returns structured JSON confirmation.
+        Associated CourseSections and CourseLessons are CASCADE deleted.
+        """
+        instance = self.get_object()
+        course_id = instance.id
+        course_title = instance.title
+        self.perform_destroy(instance)
+        return Response({
+            'success': True,
+            'message': f"Course '{course_title}' deleted successfully",
+            'id': course_id
+        }, status=status.HTTP_200_OK)
 
 
 class CourseWishlistViewSet(viewsets.ModelViewSet):

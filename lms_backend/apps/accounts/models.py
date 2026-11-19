@@ -74,6 +74,7 @@ class User(AbstractBaseUser, PermissionsMixin):
 class UserProfile(models.Model):
     id = models.BigAutoField(primary_key=True)
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='profile')
+    headline = models.CharField(max_length=200, blank=True, null=True)
     bio = models.TextField(blank=True, null=True)
     address = models.TextField(blank=True, null=True)
     city = models.CharField(max_length=100, blank=True, null=True)
@@ -81,6 +82,7 @@ class UserProfile(models.Model):
     country = models.CharField(max_length=100, blank=True, null=True)
     postal_code = models.CharField(max_length=20, blank=True, null=True)
     website = models.CharField(max_length=255, blank=True, null=True)
+    github_url = models.CharField(max_length=255, blank=True, null=True)
     linkedin_url = models.CharField(max_length=255, blank=True, null=True)
     timezone = models.CharField(max_length=100, default='UTC')
     language = models.CharField(max_length=20, default='en')

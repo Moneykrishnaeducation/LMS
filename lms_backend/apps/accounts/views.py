@@ -74,7 +74,7 @@ class CurrentUserView(APIView):
             user = serializer.save()
             profile_data = request.data.get('profile') if isinstance(request.data.get('profile'), dict) else request.data
             profile, _ = UserProfile.objects.get_or_create(user=user)
-            for f in ['bio', 'address', 'city', 'state', 'country', 'postal_code', 'website', 'linkedin_url', 'timezone', 'language']:
+            for f in ['headline', 'bio', 'address', 'city', 'state', 'country', 'postal_code', 'website', 'github_url', 'linkedin_url', 'timezone', 'language']:
                 if f in profile_data:
                     setattr(profile, f, profile_data[f])
             profile.save()

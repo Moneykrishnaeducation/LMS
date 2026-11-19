@@ -4,12 +4,9 @@ import {
   ThumbsUp, 
   Plus, 
   Search, 
-  Tag, 
   Pin, 
-  User, 
-  Send,
-  Sparkles,
-  CheckCircle2
+  ShieldCheck,
+  RefreshCw
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { CommunityPost } from '../../types';
@@ -23,15 +20,42 @@ export const StudentCommunity: React.FC = () => {
   const [content, setContent] = useState('');
   const [category, setCategory] = useState('Architecture & Security');
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
+    let active = true;
     const load = async () => {
-      const data = await api.getCommunityPosts();
-      setPosts(data);
-      setLoading(false);
+      try {
+        const data = await api.getCommunityPosts({ throwOnError: true });
+        if (active) {
+          setPosts(data);
+          setLoadError('');
+        }
+      } catch (error) {
+        console.error('Failed to load community discussions:', error);
+        if (active) {
+          setLoadError('Could not load the latest discussions. Your existing view is unchanged.');
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
     };
-    load();
-  }, []);
+
+    void load();
+    const refreshInterval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void load();
+      }
+    }, 15000);
+
+    return () => {
+      active = false;
+      window.clearInterval(refreshInterval);
+    };
+  }, [refreshKey]);
 
   const handleUpvote = async (id: number) => {
     setPosts(prev => prev.map(p => p.id === id ? { ...p, upvotes: p.upvotes + 1 } : p));
@@ -116,6 +140,20 @@ export const StudentCommunity: React.FC = () => {
         </div>
       </div>
 
+      {loadError && (
+        <div role="alert" className="flex flex-col gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 sm:flex-row sm:items-center sm:justify-between">
+          <span>{loadError}</span>
+          <button
+            type="button"
+            onClick={() => setRefreshKey(key => key + 1)}
+            className="inline-flex items-center gap-1.5 self-start font-bold text-emerald-800 hover:text-emerald-900 sm:self-auto"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            Retry
+          </button>
+        </div>
+      )}
+
       {/* Posts List */}
       <div className="space-y-4">
         {loading ? (
@@ -170,6 +208,53 @@ export const StudentCommunity: React.FC = () => {
                 <h3 className="text-base font-bold text-slate-900 leading-snug">{post.title}</h3>
                 <p className="text-xs text-slate-600 mt-1 leading-relaxed">{post.content}</p>
               </div>
+
+              {post.comments && post.comments.length > 0 && (
+                <div className="space-y-2 border-l-2 border-emerald-200 pl-4">
+                  {post.comments.map((comment) => {
+                    const isInstructorReply = comment.author_role === 'Instructor & Moderator';
+                    return (
+                      <div
+                        key={comment.id}
+                        className={`rounded-2xl border p-3.5 ${
+                          isInstructorReply
+                            ? 'border-emerald-200 bg-emerald-50/80'
+                            : 'border-slate-200 bg-slate-50'
+                        }`}
+                      >
+                        <div className="mb-2 flex items-center gap-2">
+                          {comment.author_avatar ? (
+                            <img
+                              src={comment.author_avatar}
+                              alt={comment.author_name || 'Community member'}
+                              className="h-7 w-7 rounded-full object-cover ring-1 ring-emerald-100"
+                            />
+                          ) : (
+                            <div className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-100 text-[10px] font-black text-emerald-800">
+                              {comment.author_name?.[0]?.toUpperCase() || 'U'}
+                            </div>
+                          )}
+                          <span className="text-[11px] font-black text-slate-800">
+                            {comment.author_name || 'Community member'}
+                          </span>
+                          {isInstructorReply && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[9px] font-black uppercase tracking-wide text-emerald-800">
+                              <ShieldCheck className="h-3 w-3" />
+                              Instructor
+                            </span>
+                          )}
+                          <time className="ml-auto text-[10px] text-slate-400">
+                            {new Date(comment.created_at).toLocaleDateString()}
+                          </time>
+                        </div>
+                        <p className="whitespace-pre-wrap text-xs leading-5 text-slate-700">
+                          {comment.comment}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
 
               <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-slate-100 text-xs">
                 <div className="flex items-center gap-2">

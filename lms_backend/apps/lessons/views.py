@@ -27,6 +27,17 @@ class CourseSectionViewSet(viewsets.ModelViewSet):
             qs = qs.filter(course_id=int(course))
         return qs
 
+    def destroy(self, request, *args, **kwargs):
+        instance = self.get_object()
+        sec_id = instance.id
+        title = instance.title
+        self.perform_destroy(instance)
+        return Response({
+            'success': True,
+            'message': f"Module section '{title}' deleted successfully",
+            'id': sec_id
+        }, status=status.HTTP_200_OK)
+
 
 class CourseLessonViewSet(viewsets.ModelViewSet):
     queryset = CourseLesson.objects.all().order_by('sort_order', 'id')
@@ -51,6 +62,17 @@ class CourseLessonViewSet(viewsets.ModelViewSet):
             qs = qs.filter(lesson_type=lesson_type)
 
         return qs
+
+    def destroy(self, request, *args, **kwargs):
+        instance = self.get_object()
+        les_id = instance.id
+        title = instance.title
+        self.perform_destroy(instance)
+        return Response({
+            'success': True,
+            'message': f"Lesson '{title}' deleted successfully",
+            'id': les_id
+        }, status=status.HTTP_200_OK)
 
 
 class CourseResourceViewSet(viewsets.ModelViewSet):

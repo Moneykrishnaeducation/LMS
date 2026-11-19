@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { 
   User, 
+  UserProfile,
   RoleType,
   Course, 
   CourseSection,
@@ -15,11 +16,12 @@ import {
   Order,
   Coupon,
   CommunityPost,
+  CommunityComment,
   StudentSubscription,
   StudentPaymentRecord,
   Review,
   AttendanceRecord,
-  StaffStudent,
+  StaffStudentsPage,
   RolePermission,
   EmailCampaign,
   SystemNotification,
@@ -266,35 +268,11 @@ export const api = {
     }
   },
 
-  async updateCurrentUser(data: Partial<User> & { profile?: any }): Promise<User | null> {
-    try {
-      const res = await apiClient.put('/accounts/users/me/', data);
-      const updated = res.data;
-      if (updated) {
-        localStorage.setItem('zenler_user', JSON.stringify(updated));
-      }
-      return updated;
-    } catch {
-      const savedUserStr = localStorage.getItem('zenler_user');
-      if (savedUserStr) {
-        try {
-          const current = JSON.parse(savedUserStr);
-          const updated = {
-            ...current,
-            ...data,
-            profile: {
-              ...(current.profile || {}),
-              ...(data.profile || {}),
-            }
-          };
-          localStorage.setItem('zenler_user', JSON.stringify(updated));
-          return updated;
-        } catch {
-          // ignore
-        }
-      }
-      return null;
-    }
+  async updateCurrentUser(data: Partial<User> & { profile?: Partial<UserProfile> }): Promise<User> {
+    const res = await apiClient.patch('/accounts/users/me/', data);
+    const updated = res.data as User;
+    localStorage.setItem('zenler_user', JSON.stringify(updated));
+    return updated;
   },
 
   async uploadAvatar(fileOrDataUrl: File | Blob | string): Promise<User | null> {
@@ -1299,7 +1277,7 @@ export const api = {
   },
 
   // Community Posts
-  async getCommunityPosts(): Promise<CommunityPost[]> {
+  async getCommunityPosts(options: { throwOnError?: boolean } = {}): Promise<CommunityPost[]> {
     try {
       const res = await apiClient.get('/community/community-posts/');
       const raw = safeArray<any>(res.data);
@@ -1312,9 +1290,13 @@ export const api = {
         tags: Array.isArray(p.tags) ? p.tags : ['General'],
         upvotes: Number(p.upvotes) || 0,
         replies_count: Number(p.replies_count) || (Array.isArray(p.comments) ? p.comments.length : 0),
+        comments: Array.isArray(p.comments) ? p.comments : [],
         is_pinned: Boolean(p.is_pinned),
       }));
-    } catch {
+    } catch (error) {
+      if (options.throwOnError) {
+        throw error;
+      }
       return [];
     }
   },
@@ -1343,6 +1325,15 @@ export const api = {
       return true;
     } catch {
       return false;
+    }
+  },
+
+  async replyToCommunityPost(id: number, comment: string): Promise<CommunityComment | null> {
+    try {
+      const res = await apiClient.post(`/community/community-posts/${id}/reply/`, { comment });
+      return res.data;
+    } catch {
+      return null;
     }
   },
 
@@ -1571,11 +1562,27 @@ export const api = {
     }
   },
 
-  async getStaffStudents(): Promise<StaffStudent[]> {
-    try {
-      const res = await apiClient.get('/students/student-profiles/');
-      const list = safeArray<any>(res.data);
-      return list.map(s => ({
+  async getStaffStudents(params: {
+    page: number;
+    pageSize: number;
+    search: string;
+    status: 'all' | 'active' | 'inactive';
+  }): Promise<StaffStudentsPage> {
+    const res = await apiClient.get('/students/student-profiles/', {
+      params: {
+        page: params.page,
+        page_size: params.pageSize,
+        search: params.search || undefined,
+        status: params.status === 'all' ? undefined : params.status,
+      },
+    });
+    const data = res.data;
+    const list = Array.isArray(data?.results) ? data.results : [];
+    return {
+      count: Number(data?.count) || 0,
+      next: data?.next || null,
+      previous: data?.previous || null,
+      results: list.map((s: any) => ({
         id: s.id,
         name: s.name || s.user_name || 'Student',
         email: s.email || s.user_email || '',
@@ -1584,19 +1591,18 @@ export const api = {
         progress_average: typeof s.progress_average === 'number' ? s.progress_average : 0,
         last_active: s.last_active || 'Active',
         status: s.status || 'active',
-      }));
-    } catch {
-      return [];
-    }
+      })),
+      stats: {
+        active_count: Number(data?.stats?.active_count) || 0,
+        course_enrollment_count: Number(data?.stats?.course_enrollment_count) || 0,
+        average_progress: Number(data?.stats?.average_progress) || 0,
+      },
+    };
   },
 
   async getStaffReports(): Promise<any> {
-    try {
-      const res = await apiClient.get('/analytics/reports/');
-      return res.data;
-    } catch {
-      return null;
-    }
+    const res = await apiClient.get('/analytics/reports/');
+    return res.data;
   },
 
   // CMS Pages
