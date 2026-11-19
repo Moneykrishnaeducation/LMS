@@ -35,7 +35,10 @@ import {
   StudentProgressData,
   AssignmentTabSummary,
   StudentVerification,
-  StudentVerificationStatusResponse
+  StudentVerificationStatusResponse,
+  StaffMonthlyAnalyticsResponse,
+  StaffClientsResponse,
+  StaffDashboardResponse
 } from '../types';
 
 const API_BASE = '/api/v1';
@@ -1712,6 +1715,35 @@ export const api = {
   async createCampaign(data: Partial<EmailCampaign>): Promise<EmailCampaign | null> {
     try {
       const res = await apiClient.post('/email-marketing/email-campaigns/', data);
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
+  // Staff Monthly Analytics & Client Directory
+  async getStaffMonthlyAnalytics(period: '6m' | '12m' = '12m'): Promise<StaffMonthlyAnalyticsResponse | null> {
+    try {
+      const res = await apiClient.get('/staff/monthly-analytics/', { params: { period } });
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
+  async getStaffClients(params?: { search?: string; filter?: string }): Promise<StaffClientsResponse | null> {
+    try {
+      const res = await apiClient.get('/staff/clients/', { params });
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
+  // Single Unified Staff Dashboard Endpoint
+  async getStaffDashboard(period: '6m' | '12m' = '12m'): Promise<StaffDashboardResponse | null> {
+    try {
+      const res = await apiClient.get('/staff/dashboard/', { params: { period } });
       return res.data;
     } catch {
       return null;

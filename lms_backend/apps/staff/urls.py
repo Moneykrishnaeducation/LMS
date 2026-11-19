@@ -1,20 +1,19 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
-from . import views
-from . import models
-import inspect
+from .views import (
+    StaffProfileViewSet,
+    StaffDashboardView,
+    StaffMonthlyAnalyticsView,
+    StaffClientsView,
+)
 
 router = DefaultRouter()
-
-for name, obj in inspect.getmembers(models, inspect.isclass):
-    if issubclass(obj, models.models.Model) and not obj._meta.abstract:
-        # Convert CamelCase to kebab-case
-        import re
-        endpoint = re.sub(r'(?<!^)(?=[A-Z])', '-', name).lower() + 's'
-        viewset = getattr(views, f"{name}ViewSet", None)
-        if viewset:
-            router.register(endpoint, viewset)
+router.register(r'staff-profiles', StaffProfileViewSet, basename='staff-profile')
 
 urlpatterns = [
+    # Single unified dashboard endpoint for Staff Dashboard
+    path('dashboard/', StaffDashboardView.as_view(), name='staff-dashboard'),
+    path('monthly-analytics/', StaffMonthlyAnalyticsView.as_view(), name='staff-monthly-analytics'),
+    path('clients/', StaffClientsView.as_view(), name='staff-clients'),
     path('', include(router.urls)),
 ]

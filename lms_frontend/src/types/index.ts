@@ -547,4 +547,84 @@ export interface MembershipTier {
   is_popular?: boolean;
 }
 
+// Staff Analytics & Clients
+export interface MonthlyCourseData {
+  month: string;
+  shortMonth: string;
+  year: number;
+  enrollments: number;
+  revenue: number;
+  completionRate: number;
+  activeLearners: number;
+  growth: number;
+  topCourse: string;
+}
+
+export interface MonthlyAnalyticsSummary {
+  total_enrollments: number;
+  total_revenue: number;
+  avg_completion_rate: number;
+  peak_month: string;
+  avg_monthly_enrollments: number;
+  avg_monthly_revenue: number;
+  forecast_growth: number;
+}
+
+export interface StaffMonthlyAnalyticsResponse {
+  period: string;
+  monthly_data: MonthlyCourseData[];
+  summary: MonthlyAnalyticsSummary;
+}
+
+export interface StaffClientRecord {
+  id: number;
+  name: string;
+  email: string;
+  avatar?: string;
+  organization: string;
+  clientType: 'Enterprise' | 'Corporate Team' | 'Individual' | 'Institutional';
+  enrolledCourses: string[];
+  progress: number;
+  lastActive: string;
+  status: 'active' | 'completed' | 'on_track' | 'needs_attention';
+  coursesCount: number;
+  phone?: string;
+}
+
+export interface StaffClientsResponse {
+  clients: StaffClientRecord[];
+  stats: {
+    total: number;
+    enterpriseCount: number;
+    avgProgress: number;
+    highPerformers: number;
+  };
+}
+
+export interface StaffDashboardKPIs {
+  totalRevenue: number;
+  totalStudents: number;
+  totalCourses: number;
+  totalModules: number;
+  avgRating: string;
+  totalReviews: number;
+  growthRate: number;
+}
+
+export interface StaffDashboardResponse {
+  kpis: StaffDashboardKPIs;
+  monthly_analytics: StaffMonthlyAnalyticsResponse;
+  clients: StaffClientRecord[];
+  client_stats: {
+    total: number;
+    enterpriseCount: number;
+    avgProgress: number;
+    highPerformers: number;
+  };
+  courses: Course[];
+  live_classes: LiveClass[];
+}
+
+
+
 
