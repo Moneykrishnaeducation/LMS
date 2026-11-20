@@ -63,7 +63,6 @@ export const Sidebar: React.FC = () => {
           { to: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
           { to: '/admin/users', label: 'Users', icon: Users },
           { to: '/admin/verifications', label: 'KYC & Verifications', icon: ShieldCheck },
-          { to: '/admin/staff', label: 'Staff', icon: ShieldAlert },
           { to: '/admin/instructors', label: 'Instructors', icon: Award },
           { to: '/admin/roles-permissions', label: 'Roles & Permissions', icon: Key },
           { to: '/admin/courses', label: 'Courses', icon: BookOpen },

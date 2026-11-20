@@ -124,13 +124,14 @@ export const AdminInstructors: React.FC = () => {
     setNewInstructor({ name: '', email: '', title: '', revenue_share: 70 });
   };
 
-  const filtered = instructors.filter(inst => {
+  const filtered = (instructors || []).filter(inst => {
+    if (!inst) return false;
     const q = (search || '').toLowerCase();
     const matchesSearch = (inst.name || '').toLowerCase().includes(q) || 
                           (inst.email || '').toLowerCase().includes(q) ||
                           (inst.title || '').toLowerCase().includes(q);
     const matchesStatus = statusFilter === 'all' || inst.status === statusFilter;
-    return matchesSearch && matchesStatus;
+    return Boolean(matchesSearch && matchesStatus);
   });
 
   return (

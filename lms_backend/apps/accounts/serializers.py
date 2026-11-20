@@ -52,6 +52,42 @@ class UserSerializer(serializers.ModelSerializer):
             return obj.student_profile.student_code
         return f"STU-{obj.id:04d}"
 
+    def update(self, instance, validated_data):
+        request = self.context.get('request')
+        role_type = None
+        if request and 'role' in request.data:
+            role_type = str(request.data.get('role')).lower()
+        elif 'role' in validated_data:
+            role_type = str(validated_data.pop('role')).lower()
+
+        if role_type:
+            if role_type == 'admin':
+                role_code = 'ADMIN'
+                instance.is_superuser = True
+                instance.is_staff = True
+            elif role_type == 'staff':
+                role_code = 'SUPPORT_STAFF'
+                instance.is_superuser = False
+                instance.is_staff = True
+            elif role_type == 'instructor':
+                role_code = 'INSTRUCTOR'
+                instance.is_superuser = False
+                instance.is_staff = True
+            else:
+                role_code = 'STUDENT'
+                instance.is_superuser = False
+                instance.is_staff = False
+
+            try:
+                role_obj = Role.objects.filter(code=role_code).first()
+                if role_obj:
+                    UserRole.objects.filter(user=instance).delete()
+                    UserRole.objects.create(user=instance, role=role_obj)
+            except Exception:
+                pass
+
+        return super().update(instance, validated_data)
+
     class Meta:
         model = User
         fields = [

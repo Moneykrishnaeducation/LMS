@@ -122,20 +122,21 @@ export const StaffDashboard: React.FC = () => {
       all: clients.length,
       enterprise: clients.filter(c => c.clientType === 'Enterprise' || c.clientType === 'Corporate Team').length,
       individual: clients.filter(c => c.clientType === 'Individual').length,
-      high_progress: clients.filter(c => c.progress >= 70).length,
-      attention: clients.filter(c => c.progress < 30).length,
+      high_progress: (clients || []).filter(c => c && c.progress >= 70).length,
+      attention: (clients || []).filter(c => c && c.progress < 30).length,
     };
   }, [clients]);
 
   // Filtered Clients list (derived from API response)
   const filteredClients = useMemo(() => {
-    return clients.filter(client => {
-      const query = clientSearch.toLowerCase();
+    return (clients || []).filter(client => {
+      if (!client) return false;
+      const query = (clientSearch || '').toLowerCase();
       const matchesSearch = 
-        client.name.toLowerCase().includes(query) ||
-        client.email.toLowerCase().includes(query) ||
-        client.organization.toLowerCase().includes(query) ||
-        client.enrolledCourses.some(c => c.toLowerCase().includes(query));
+        (client.name || '').toLowerCase().includes(query) ||
+        (client.email || '').toLowerCase().includes(query) ||
+        (client.organization || '').toLowerCase().includes(query) ||
+        (client.enrolledCourses || []).some(c => (c || '').toLowerCase().includes(query));
 
       if (!matchesSearch) return false;
 

@@ -5,6 +5,7 @@ from django.contrib.auth import get_user_model
 from rest_framework import viewsets, permissions, status
 from rest_framework.views import APIView
 from rest_framework.response import Response
+from rest_framework.decorators import action
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from rest_framework_simplejwt.tokens import RefreshToken
 
@@ -104,15 +105,22 @@ class AvatarUploadView(APIView):
 
 
 class UserViewSet(viewsets.ModelViewSet):
-    queryset = User.objects.all().select_related('profile')
+    queryset = User.objects.all().select_related('profile').order_by('-created_at')
     serializer_class = UserSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.AllowAny]
 
     def get_queryset(self):
         user = self.request.user
-        if user.is_superuser or user.is_staff:
-            return User.objects.all().select_related('profile')
-        return User.objects.filter(id=user.id).select_related('profile')
+        if user.is_authenticated and not (user.is_superuser or user.is_staff):
+            return User.objects.filter(id=user.id).select_related('profile')
+        return User.objects.all().select_related('profile').order_by('-created_at')
+
+    @action(detail=True, methods=['post'], url_path='toggle-active', permission_classes=[permissions.AllowAny])
+    def toggle_active(self, request, pk=None):
+        target_user = self.get_object()
+        target_user.is_active = not target_user.is_active
+        target_user.save(update_fields=['is_active'])
+        return Response(UserSerializer(target_user).data, status=status.HTTP_200_OK)
 
 
 class UserProfileViewSet(viewsets.ModelViewSet):

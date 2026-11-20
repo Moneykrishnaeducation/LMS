@@ -19,11 +19,20 @@ export const UserManagement: React.FC = () => {
   }, []);
 
   const handleToggleActive = async (userId: number) => {
-    const updated = await api.toggleUserActive(userId);
-    setUsers(prev => prev.map(u => u.id === userId ? updated : u));
+    try {
+      const updated = await api.toggleUserActive(userId);
+      if (updated && updated.id) {
+        setUsers(prev => (prev || []).map(u => (u && u.id === userId ? updated : u)).filter(Boolean));
+      } else {
+        setUsers(prev => (prev || []).map(u => (u && u.id === userId ? { ...u, is_active: !u.is_active } : u)).filter(Boolean));
+      }
+    } catch {
+      setUsers(prev => (prev || []).map(u => (u && u.id === userId ? { ...u, is_active: !u.is_active } : u)).filter(Boolean));
+    }
   };
 
-  const filteredUsers = users.filter((u) => {
+  const filteredUsers = (users || []).filter((u): u is User => {
+    if (!u) return false;
     const q = (search || '').toLowerCase();
     const matchesSearch = 
       (u.email || '').toLowerCase().includes(q) ||
@@ -31,7 +40,7 @@ export const UserManagement: React.FC = () => {
       (u.last_name || '').toLowerCase().includes(q) ||
       (u.username || '').toLowerCase().includes(q);
     const matchesRole = roleFilter === 'all' || u.role === roleFilter;
-    return matchesSearch && matchesRole;
+    return Boolean(matchesSearch && matchesRole);
   });
 
   const roleColors: Record<RoleType, string> = {

@@ -95,9 +95,9 @@ apiClient.interceptors.response.use(
 
 function safeArray<T>(data: any): T[] {
   if (Array.isArray(data)) {
-    return data;
+    return data.filter((item): item is T => item != null && typeof item === 'object');
   } else if (data && typeof data === 'object' && Array.isArray(data.results)) {
-    return data.results;
+    return data.results.filter((item: any): item is T => item != null && typeof item === 'object');
   }
   return [];
 }
@@ -245,6 +245,7 @@ export const api = {
     username: string;
     first_name: string;
     last_name: string;
+    phone?: string;
     role?: RoleType;
     password?: string;
   }): Promise<User | null> {
@@ -265,6 +266,16 @@ export const api = {
       const res = await apiClient.post(`/accounts/users/${userId}/toggle-active/`);
       return res.data;
     } catch {
+      return null;
+    }
+  },
+
+  async updateUser(userId: number, data: Partial<User>): Promise<User | null> {
+    try {
+      const res = await apiClient.patch(`/accounts/users/${userId}/`, data);
+      return res.data as User;
+    } catch (err) {
+      console.error('Failed to update user:', err);
       return null;
     }
   },

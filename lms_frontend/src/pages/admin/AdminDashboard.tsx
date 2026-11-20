@@ -547,7 +547,9 @@ export const AdminDashboard: React.FC = () => {
 
             {/* Users List */}
             <div className="divide-y divide-slate-100/60">
-              {recentUsers.slice(0, 5).map((user, idx) => (
+              {recentUsers.slice(0, 5).map((user, idx) => {
+                if (!user) return null;
+                return (
                 <div
                   key={user.id || idx}
                   className="py-3 flex items-center justify-between gap-3 group hover:bg-slate-50/50 -mx-2 px-2 rounded-xl transition"
@@ -556,7 +558,7 @@ export const AdminDashboard: React.FC = () => {
                     {!avatarErrors[idx] && user.avatar ? (
                       <img
                         src={user.avatar}
-                        alt={user.name}
+                        alt={user.name || 'User'}
                         onError={() =>
                           setAvatarErrors((prev) => ({ ...prev, [idx]: true }))
                         }
@@ -569,10 +571,10 @@ export const AdminDashboard: React.FC = () => {
                     )}
                     <div className="min-w-0">
                       <p className="text-xs font-bold text-slate-800 truncate leading-snug">
-                        {user.name}
+                        {user.name || 'User'}
                       </p>
                       <p className="text-[11px] text-slate-400 truncate leading-tight">
-                        {user.email}
+                        {user.email || ''}
                       </p>
                     </div>
                   </div>
@@ -588,10 +590,10 @@ export const AdminDashboard: React.FC = () => {
                           : 'bg-[#edf4ff] text-[#2563eb]')
                       }`}
                     >
-                      {user.role}
+                      {user.role || 'Client'}
                     </span>
                     <span className="text-[11px] text-slate-400 whitespace-nowrap">
-                      {user.time_ago}
+                      {user.time_ago || ''}
                     </span>
                     <Link
                       to="/admin/users"
@@ -602,7 +604,8 @@ export const AdminDashboard: React.FC = () => {
                     </Link>
                   </div>
                 </div>
-              ))}
+              );
+              })}
             </div>
           </div>
         </div>

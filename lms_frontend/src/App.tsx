@@ -157,7 +157,7 @@ export const App: React.FC = () => {
             <Route path="dashboard" element={<AdminDashboard />} />
             <Route path="users" element={<AdminUsers />} />
             <Route path="verifications" element={<AdminVerifications />} />
-            <Route path="staff" element={<AdminStaff />} />
+            <Route path="staff" element={<Navigate to="/admin/users" replace />} />
             <Route path="instructors" element={<AdminInstructors />} />
             <Route path="roles-permissions" element={<AdminRolesPermissions />} />
             <Route path="courses" element={<AdminCourses />} />
