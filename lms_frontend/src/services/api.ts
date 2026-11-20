@@ -40,7 +40,8 @@ import {
   StudentVerificationStatusResponse,
   StaffMonthlyAnalyticsResponse,
   StaffClientsResponse,
-  StaffDashboardResponse
+  StaffDashboardResponse,
+  AdminDashboardData
 } from '../types';
 
 const API_BASE = '/api/v1';
@@ -1201,6 +1202,18 @@ export const api = {
   },
 
   // Platform Stats & BI
+  async getAdminDashboard(timeRange = 'Last 30 Days'): Promise<AdminDashboardData | null> {
+    try {
+      const res = await apiClient.get('/analytics/dashboard/', {
+        params: { time_range: timeRange }
+      });
+      return res.data;
+    } catch (err) {
+      console.error('Failed to load admin dashboard telemetry:', err);
+      return null;
+    }
+  },
+
   async getPlatformStats(): Promise<PlatformStats> {
     try {
       const res = await apiClient.get('/analytics/dashboard/');

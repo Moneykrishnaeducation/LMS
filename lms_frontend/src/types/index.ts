@@ -313,6 +313,81 @@ export interface PlatformStats {
   pendingApprovals: number;
 }
 
+export interface AdminDashboardKPI {
+  total_users: number;
+  users_growth: string;
+  total_courses: number;
+  courses_growth: string;
+  total_revenue: number;
+  revenue_growth: string;
+  total_enrollments: number;
+  enrollments_growth: string;
+}
+
+export interface AdminRevenuePoint {
+  date: string;
+  amount: number;
+  label?: string;
+  x?: number;
+  y?: number;
+}
+
+export interface AdminRevenueDataset {
+  labels: string[];
+  points: AdminRevenuePoint[];
+  total: number;
+  highest: {
+    date: string;
+    amount: number;
+    label: string;
+  };
+}
+
+export interface AdminRecentUser {
+  id: number;
+  name: string;
+  email: string;
+  role: 'Client' | 'Instructor' | 'Staff' | 'Admin' | string;
+  role_badge_bg?: string;
+  time_ago: string;
+  avatar?: string;
+  initials: string;
+  created_at?: string;
+}
+
+export interface AdminTopCourse {
+  id: number;
+  title: string;
+  students: string;
+  students_count: number;
+  rating: string;
+  revenue: string;
+  revenue_amount?: number;
+  spark_color?: string;
+  spark_path?: string;
+  logo_type?: 'python' | 'react' | 'marketing' | string;
+}
+
+export interface AdminPlatformStatsBreakdown {
+  total_users: number;
+  total_users_formatted: string;
+  clients_percentage: number;
+  instructors_percentage: number;
+  staff_percentage: number;
+  clients_count: number;
+  instructors_count: number;
+  staff_count: number;
+}
+
+export interface AdminDashboardData {
+  kpi: AdminDashboardKPI;
+  overview?: PlatformStats;
+  revenue_chart: Record<'Week' | 'Month' | 'Year', AdminRevenueDataset>;
+  recent_users: AdminRecentUser[];
+  top_courses: AdminTopCourse[];
+  platform_stats: AdminPlatformStatsBreakdown;
+}
+
 export interface WeeklyActivityDay {
   day: string;
   date?: string;
