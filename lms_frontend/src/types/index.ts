@@ -635,11 +635,30 @@ export interface CMSPage {
 
 export interface AuditLogEntry {
   id: number;
+  user?: number | null;
   user_email: string;
+  user_name?: string;
+  user_role?: string;
   action: string;
   module: string;
+  object_type?: string;
+  object_id?: string;
+  old_values?: Record<string, any>;
+  new_values?: Record<string, any>;
   ip_address: string;
+  created_at?: string;
   timestamp: string;
+}
+
+export interface AuditLogStats {
+  total_events: number;
+  unique_actors: number;
+  events_today: number;
+  events_week: number;
+  anomalous_events: number;
+  retention_window_days: number;
+  modules: string[];
+  actions: string[];
 }
 
 export interface MembershipTier {

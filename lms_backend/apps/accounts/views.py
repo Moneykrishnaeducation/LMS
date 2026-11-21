@@ -11,6 +11,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from .models import UserProfile
 from .serializers import UserSerializer, UserProfileSerializer, UserRegistrationSerializer
+from apps.audit_logs.utils import log_audit_event
 
 User = get_user_model()
 
@@ -22,6 +23,15 @@ class RegisterView(APIView):
         serializer = UserRegistrationSerializer(data=request.data)
         if serializer.is_valid():
             user = serializer.save()
+            log_audit_event(
+                action='USER_REGISTERED',
+                module='accounts',
+                user=user,
+                request=request,
+                object_type='User',
+                object_id=str(user.id),
+                new_values={'email': user.email, 'first_name': user.first_name, 'last_name': user.last_name}
+            )
             refresh = RefreshToken.for_user(user)
             return Response({
                 'message': 'User registered successfully',
@@ -79,6 +89,15 @@ class CurrentUserView(APIView):
                 if f in profile_data:
                     setattr(profile, f, profile_data[f])
             profile.save()
+            log_audit_event(
+                action='PROFILE_UPDATED',
+                module='accounts',
+                user=user,
+                request=request,
+                object_type='UserProfile',
+                object_id=str(user.id),
+                new_values={'updated_fields': [k for k in ['headline', 'bio', 'city', 'country', 'website', 'github_url', 'linkedin_url'] if k in profile_data]}
+            )
             return Response(UserSerializer(user).data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -120,6 +139,15 @@ class UserViewSet(viewsets.ModelViewSet):
         target_user = self.get_object()
         target_user.is_active = not target_user.is_active
         target_user.save(update_fields=['is_active'])
+        log_audit_event(
+            action='USER_STATUS_TOGGLED',
+            module='roles_permissions',
+            user=request.user if request.user.is_authenticated else None,
+            request=request,
+            object_type='User',
+            object_id=str(target_user.id),
+            new_values={'email': target_user.email, 'is_active': target_user.is_active}
+        )
         return Response(UserSerializer(target_user).data, status=status.HTTP_200_OK)
 
 

@@ -27,6 +27,7 @@ import {
   SystemNotification,
   CMSPage,
   AuditLogEntry,
+  AuditLogStats,
   MembershipTier,
   ChatMessage,
   ChatConversation,
@@ -1667,12 +1668,42 @@ export const api = {
   },
 
   // Audit Logs
-  async getAuditLogs(): Promise<AuditLogEntry[]> {
+  async getAuditLogs(params?: { module?: string; search?: string; all?: boolean }): Promise<AuditLogEntry[]> {
     try {
-      const res = await apiClient.get('/audit-logs/audit-logs/');
+      const query = new URLSearchParams();
+      if (params?.all !== false) query.append('all', 'true'); // Fetch complete log set by default for full audit review
+      if (params?.module && params.module !== 'all') query.append('module', params.module);
+      if (params?.search) query.append('search', params.search);
+
+      const qs = query.toString();
+      const res = await apiClient.get(`/audit-logs/audit-logs/${qs ? `?${qs}` : ''}`);
       return safeArray<AuditLogEntry>(res.data);
     } catch {
       return [];
+    }
+  },
+
+  async getAuditLogStats(): Promise<AuditLogStats | null> {
+    try {
+      const res = await apiClient.get('/audit-logs/audit-logs/stats/');
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
+  async exportAuditLogsCsv(params?: { module?: string; search?: string }): Promise<Blob | null> {
+    try {
+      const query = new URLSearchParams();
+      if (params?.module && params.module !== 'all') query.append('module', params.module);
+      if (params?.search) query.append('search', params.search);
+      const qs = query.toString();
+      const res = await apiClient.get(`/audit-logs/audit-logs/export_csv/${qs ? `?${qs}` : ''}`, {
+        responseType: 'blob'
+      });
+      return res.data;
+    } catch {
+      return null;
     }
   },
 

@@ -1,16 +1,16 @@
 from django.contrib import admin
-from .models import *
+from .models import AuditLog
 
-# Register all models in admin panel
-import inspect
-import sys
 
-current_module = sys.modules[__name__]
-from . import models
+@admin.register(AuditLog)
+class AuditLogAdmin(admin.ModelAdmin):
+    list_display = ('id', 'created_at', 'user', 'action', 'module', 'object_type', 'object_id', 'ip_address')
+    list_filter = ('module', 'action', 'created_at')
+    search_fields = ('user__email', 'user__first_name', 'user__last_name', 'action', 'module', 'object_type', 'ip_address')
+    readonly_fields = ('id', 'user', 'action', 'module', 'object_type', 'object_id', 'old_values', 'new_values', 'ip_address', 'created_at')
 
-for name, obj in inspect.getmembers(models, inspect.isclass):
-    if issubclass(obj, models.models.Model) and not obj._meta.abstract:
-        try:
-            admin.site.register(obj)
-        except admin.sites.AlreadyRegistered:
-            pass
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

@@ -5,6 +5,7 @@ from django.db.models import Q
 from .models import Course, CourseCategory, CourseWishlist
 from .serializers import CourseSerializer, CourseCategorySerializer, CourseWishlistSerializer
 from django.contrib.auth import get_user_model
+from apps.audit_logs.utils import log_audit_event
 
 User = get_user_model()
 
@@ -19,6 +20,15 @@ class CourseCategoryViewSet(viewsets.ModelViewSet):
         cat_id = instance.id
         name = instance.name
         self.perform_destroy(instance)
+        log_audit_event(
+            action='COURSE_CATEGORY_DELETED',
+            module='courses',
+            user=request.user if request.user.is_authenticated else None,
+            request=request,
+            object_type='CourseCategory',
+            object_id=str(cat_id),
+            old_values={'name': name}
+        )
         return Response({
             'success': True,
             'message': f"Category '{name}' deleted successfully",
@@ -84,7 +94,28 @@ class CourseViewSet(viewsets.ModelViewSet):
         user = self.request.user
         if not user or not user.is_authenticated:
             user = User.objects.filter(is_staff=True).first() or User.objects.first()
-        serializer.save(instructor=user)
+        course = serializer.save(instructor=user)
+        log_audit_event(
+            action='COURSE_CREATED',
+            module='courses',
+            user=user,
+            request=self.request,
+            object_type='Course',
+            object_id=str(course.id),
+            new_values={'title': course.title, 'price': str(course.price), 'is_published': getattr(course, 'is_published', False)}
+        )
+
+    def perform_update(self, serializer):
+        course = serializer.save()
+        log_audit_event(
+            action='COURSE_UPDATED',
+            module='courses',
+            user=self.request.user if self.request.user.is_authenticated else None,
+            request=self.request,
+            object_type='Course',
+            object_id=str(course.id),
+            new_values={'title': course.title, 'price': str(course.price), 'is_published': getattr(course, 'is_published', False)}
+        )
 
     def destroy(self, request, *args, **kwargs):
         """
@@ -95,6 +126,15 @@ class CourseViewSet(viewsets.ModelViewSet):
         course_id = instance.id
         course_title = instance.title
         self.perform_destroy(instance)
+        log_audit_event(
+            action='COURSE_DELETED',
+            module='courses',
+            user=request.user if request.user.is_authenticated else None,
+            request=request,
+            object_type='Course',
+            object_id=str(course_id),
+            old_values={'title': course_title}
+        )
         return Response({
             'success': True,
             'message': f"Course '{course_title}' deleted successfully",

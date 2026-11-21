@@ -1,17 +1,51 @@
 from rest_framework import serializers
-from .models import *
+from .models import AuditLog
 
-import inspect
-import sys
-from . import models
 
-# Dynamically export ModelSerializers for all models in the app
-__all__ = []
+class AuditLogSerializer(serializers.ModelSerializer):
+    user_email = serializers.SerializerMethodField()
+    user_name = serializers.SerializerMethodField()
+    user_role = serializers.SerializerMethodField()
 
-for name, obj in inspect.getmembers(models, inspect.isclass):
-    if issubclass(obj, models.models.Model) and not obj._meta.abstract:
-        serializer_name = f"{name}Serializer"
-        meta_cls = type('Meta', (), {'model': obj, 'fields': '__all__'})
-        ser_cls = type(serializer_name, (serializers.ModelSerializer,), {'Meta': meta_cls})
-        setattr(sys.modules[__name__], serializer_name, ser_cls)
-        __all__.append(serializer_name)
+    class Meta:
+        model = AuditLog
+        fields = [
+            'id',
+            'user',
+            'user_email',
+            'user_name',
+            'user_role',
+            'action',
+            'module',
+            'object_type',
+            'object_id',
+            'old_values',
+            'new_values',
+            'ip_address',
+            'created_at',
+        ]
+        read_only_fields = fields
+
+    def get_user_email(self, obj):
+        if obj.user:
+            return getattr(obj.user, 'email', '') or 'System / Automated'
+        return 'System / Automated'
+
+    def get_user_name(self, obj):
+        if obj.user:
+            first = getattr(obj.user, 'first_name', '')
+            last = getattr(obj.user, 'last_name', '')
+            full = f"{first} {last}".strip()
+            return full or getattr(obj.user, 'username', '') or getattr(obj.user, 'email', '')
+        return 'System'
+
+    def get_user_role(self, obj):
+        if obj.user:
+            if hasattr(obj.user, 'role') and obj.user.role:
+                return getattr(obj.user.role, 'code', None) or getattr(obj.user.role, 'name', None) or str(obj.user.role)
+            if getattr(obj.user, 'is_superuser', False):
+                return 'SUPER_ADMIN'
+            if getattr(obj.user, 'is_staff', False):
+                return 'STAFF'
+            return 'USER'
+        return 'SYSTEM'

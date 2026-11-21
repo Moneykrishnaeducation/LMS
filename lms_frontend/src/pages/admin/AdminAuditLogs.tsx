@@ -1,180 +1,841 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { 
   ShieldAlert, 
   Search, 
   Download, 
   Clock, 
   User, 
-  Layers, 
   Globe, 
   Filter, 
-  CheckCircle2, 
-  Lock 
+  Lock, 
+  RefreshCw, 
+  Eye, 
+  X, 
+  Copy, 
+  Check, 
+  ChevronLeft, 
+  ChevronRight, 
+  Activity
 } from 'lucide-react';
 import { api } from '../../services/api';
-import { AuditLogEntry } from '../../types';
+import { AuditLogEntry, AuditLogStats } from '../../types';
+
+// Dynamically formats module identifier into clean readable title without hardcoded dictionaries
+const formatModuleName = (mod: string | undefined): string => {
+  if (!mod) return 'General';
+  return mod
+    .split(/[_-]/)
+    .filter(Boolean)
+    .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+    .join(' ');
+};
+
+// Formats UTC timestamp into readable local time and relative badge
+const formatTimestamp = (raw: string | undefined): { full: string; relative: string } => {
+  if (!raw) return { full: '—', relative: '—' };
+  const date = new Date(raw);
+  if (isNaN(date.getTime())) return { full: raw, relative: raw };
+
+  const full = date.toLocaleString(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit'
+  });
+
+  const diffMs = Date.now() - date.getTime();
+  const diffMins = Math.floor(diffMs / 60000);
+  const diffHours = Math.floor(diffMins / 60);
+  const diffDays = Math.floor(diffHours / 24);
+
+  let relative = 'Just now';
+  if (diffMins < 1) relative = 'Just now';
+  else if (diffMins < 60) relative = `${diffMins}m ago`;
+  else if (diffHours < 24) relative = `${diffHours}h ago`;
+  else if (diffDays === 1) relative = 'Yesterday';
+  else relative = `${diffDays}d ago`;
+
+  return { full, relative };
+};
+
+// Action badge styling based on event outcome (emerald for valid/active, rose for warnings/failures)
+const getActionBadgeStyle = (action: string) => {
+  const act = (action || '').toUpperCase();
+  if (act.includes('FAIL') || act.includes('DENIED') || act.includes('ALERT') || act.includes('BLOCKED') || act.includes('DELETE')) {
+    return 'bg-rose-50 text-rose-700 border-rose-200 ring-rose-500/20';
+  }
+  if (act.includes('CREATE') || act.includes('PUBLISH') || act.includes('ASSIGN') || act.includes('SUCCESS') || act.includes('VERIFIED')) {
+    return 'bg-emerald-50 text-emerald-800 border-emerald-300 ring-emerald-500/20';
+  }
+  if (act.includes('UPDATE') || act.includes('GRADED') || act.includes('CONFIG')) {
+    return 'bg-teal-50 text-teal-800 border-teal-300 ring-teal-500/20';
+  }
+  if (act.includes('LOGIN') || act.includes('AUTH') || act.includes('MFA')) {
+    return 'bg-emerald-100/70 text-emerald-900 border-emerald-300 ring-emerald-500/20';
+  }
+  return 'bg-slate-50 text-slate-700 border-slate-200 ring-slate-500/20';
+};
+
+// Actor role styling
+const getRoleBadgeStyle = (role: string | undefined) => {
+  const r = (role || 'SYSTEM').toUpperCase();
+  if (r.includes('SUPER') || r.includes('ADMIN')) return 'bg-emerald-700 text-white';
+  if (r.includes('INSTRUCTOR')) return 'bg-emerald-100 text-emerald-800 border border-emerald-200';
+  if (r.includes('STAFF')) return 'bg-teal-100 text-teal-800 border border-teal-200';
+  if (r.includes('USER') || r.includes('STUDENT')) return 'bg-slate-100 text-slate-700';
+  return 'bg-emerald-50 text-emerald-700 border border-emerald-200';
+};
 
 export const AdminAuditLogs: React.FC = () => {
   const [logs, setLogs] = useState<AuditLogEntry[]>([]);
+  const [stats, setStats] = useState<AuditLogStats | null>(null);
   const [loading, setLoading] = useState(true);
+  const [exporting, setExporting] = useState(false);
   const [search, setSearch] = useState('');
   const [moduleFilter, setModuleFilter] = useState('all');
+  const [actionFilter, setActionFilter] = useState('all');
+  const [selectedLog, setSelectedLog] = useState<AuditLogEntry | null>(null);
+  const [copiedPayload, setCopiedPayload] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(15);
+
+  const fetchData = async () => {
+    setLoading(true);
+    try {
+      const [logsData, statsData] = await Promise.all([
+        api.getAuditLogs({ all: true }),
+        api.getAuditLogStats()
+      ]);
+
+      const mapped: AuditLogEntry[] = (logsData || []).map((l: any) => ({
+        id: l.id,
+        user: l.user ?? null,
+        user_email: l.user_email || (l.user && typeof l.user === 'object' ? l.user.email : '') || '',
+        user_name: l.user_name || (l.user && typeof l.user === 'object' ? `${l.user.first_name || ''} ${l.user.last_name || ''}`.trim() : '') || '',
+        user_role: l.user_role || (l.user && typeof l.user === 'object' ? l.user.role : '') || (l.user ? 'USER' : 'SYSTEM'),
+        action: l.action || '',
+        module: l.module || '',
+        object_type: l.object_type || '',
+        object_id: l.object_id || '',
+        old_values: l.old_values || {},
+        new_values: l.new_values || {},
+        ip_address: l.ip_address || '',
+        created_at: l.created_at,
+        timestamp: l.created_at ? new Date(l.created_at).toISOString() : ''
+      }));
+
+      setLogs(mapped);
+      setStats(statsData);
+    } catch {
+      setLogs([]);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    api.getAuditLogs()
-      .then((data) => {
-        const mapped = data.map((l: any) => ({
-          id: l.id,
-          user_email: l.user_email || l.user?.email || 'System / Automated',
-          action: l.action || 'SECURITY_AUDIT',
-          module: l.module || 'System',
-          ip_address: l.ip_address || '—',
-          timestamp: l.created_at ? new Date(l.created_at).toLocaleString() : new Date().toLocaleString()
-        }));
-        setLogs(mapped);
-      })
-      .finally(() => setLoading(false));
+    fetchData();
   }, []);
 
-  const filtered = logs.filter(l => {
-    const matchesSearch = (l.user_email || '').toLowerCase().includes(search.toLowerCase()) || 
-                          (l.action || '').toLowerCase().includes(search.toLowerCase()) ||
-                          (l.ip_address || '').includes(search);
-    const matchesModule = moduleFilter === 'all' || l.module === moduleFilter;
-    return matchesSearch && matchesModule;
-  });
+  // Compute dynamic module list strictly from database data
+  const availableModules = useMemo(() => {
+    if (stats?.modules && stats.modules.length > 0) {
+      return stats.modules;
+    }
+    const set = new Set<string>();
+    logs.forEach(l => {
+      if (l.module) set.add(l.module);
+    });
+    return Array.from(set).sort();
+  }, [stats, logs]);
+
+  // Compute dynamic action list strictly from database data
+  const availableActions = useMemo(() => {
+    if (stats?.actions && stats.actions.length > 0) {
+      return stats.actions;
+    }
+    const set = new Set<string>();
+    logs.forEach(l => {
+      if (l.action) set.add(l.action);
+    });
+    return Array.from(set).sort();
+  }, [stats, logs]);
+
+  // 100% Database-driven KPI metric calculations
+  const totalEventsCount = stats?.total_events ?? logs.length;
+
+  const uniqueActorsCount = useMemo(() => {
+    if (stats?.unique_actors !== undefined) return stats.unique_actors;
+    const actorEmails = new Set(logs.map(l => l.user_email || 'System').filter(Boolean));
+    return actorEmails.size;
+  }, [stats, logs]);
+
+  const recent24hEventsCount = useMemo(() => {
+    if (stats?.events_today !== undefined) return stats.events_today;
+    const oneDayAgo = Date.now() - 24 * 60 * 60 * 1000;
+    return logs.filter(l => {
+      const t = l.created_at ? new Date(l.created_at).getTime() : 0;
+      return t >= oneDayAgo;
+    }).length;
+  }, [stats, logs]);
+
+  const anomalousEventsCount = useMemo(() => {
+    if (stats?.anomalous_events !== undefined) return stats.anomalous_events;
+    return logs.filter(l => {
+      const act = (l.action || '').toUpperCase();
+      return act.includes('FAIL') || act.includes('DENIED') || act.includes('ALERT') || act.includes('BLOCKED');
+    }).length;
+  }, [stats, logs]);
+
+  // Dynamic filtering based on search, module, and action
+  const filtered = useMemo(() => {
+    return logs.filter(l => {
+      const q = search.toLowerCase().trim();
+      const matchesSearch = !q || 
+        (l.user_email || '').toLowerCase().includes(q) ||
+        (l.user_name || '').toLowerCase().includes(q) ||
+        (l.action || '').toLowerCase().includes(q) ||
+        (l.module || '').toLowerCase().includes(q) ||
+        (l.object_type || '').toLowerCase().includes(q) ||
+        (l.object_id || '').toLowerCase().includes(q) ||
+        (l.ip_address || '').includes(q);
+
+      const matchesModule = moduleFilter === 'all' || l.module.toLowerCase() === moduleFilter.toLowerCase();
+      const matchesAction = actionFilter === 'all' || l.action.toLowerCase() === actionFilter.toLowerCase();
+
+      return matchesSearch && matchesModule && matchesAction;
+    });
+  }, [logs, search, moduleFilter, actionFilter]);
+
+  // Dynamic pagination
+  const totalPages = Math.max(1, Math.ceil(filtered.length / itemsPerPage));
+  const paginatedLogs = useMemo(() => {
+    const start = (currentPage - 1) * itemsPerPage;
+    return filtered.slice(start, start + itemsPerPage);
+  }, [filtered, currentPage, itemsPerPage]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, moduleFilter, actionFilter, itemsPerPage]);
+
+  // Real CSV Export handler
+  const handleExportCsv = async () => {
+    setExporting(true);
+    try {
+      const blob = await api.exportAuditLogsCsv({
+        module: moduleFilter !== 'all' ? moduleFilter : undefined,
+        search: search.trim() || undefined,
+      });
+
+      if (blob && blob.size > 0) {
+        const url = window.URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `audit_logs_${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        window.URL.revokeObjectURL(url);
+      } else {
+        generateClientCsv(filtered);
+      }
+    } catch {
+      generateClientCsv(filtered);
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const generateClientCsv = (dataList: AuditLogEntry[]) => {
+    const headers = ['Log ID', 'Timestamp (ISO)', 'Actor Email', 'Actor Name', 'Actor Role', 'Action', 'Module', 'Target Object Type', 'Target Object ID', 'Origin IP', 'New Values Payload', 'Old Values Payload'];
+    const rows = dataList.map(l => [
+      l.id,
+      l.created_at || l.timestamp,
+      `"${(l.user_email || 'System').replace(/"/g, '""')}"`,
+      `"${(l.user_name || '').replace(/"/g, '""')}"`,
+      l.user_role || 'SYSTEM',
+      l.action,
+      l.module,
+      l.object_type || '',
+      l.object_id || '',
+      l.ip_address,
+      `"${JSON.stringify(l.new_values || {}).replace(/"/g, '""')}"`,
+      `"${JSON.stringify(l.old_values || {}).replace(/"/g, '""')}"`
+    ]);
+
+    const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `audit_logs_${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  };
+
+  const handleCopyPayload = (log: AuditLogEntry) => {
+    const payload = JSON.stringify({
+      id: log.id,
+      timestamp: log.created_at || log.timestamp,
+      actor: {
+        email: log.user_email,
+        name: log.user_name,
+        role: log.user_role,
+        id: log.user
+      },
+      action: log.action,
+      module: log.module,
+      target: {
+        object_type: log.object_type,
+        object_id: log.object_id
+      },
+      ip_address: log.ip_address,
+      new_values: log.new_values,
+      old_values: log.old_values
+    }, null, 2);
+
+    navigator.clipboard.writeText(payload);
+    setCopiedPayload(true);
+    setTimeout(() => setCopiedPayload(false), 2000);
+  };
 
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold mb-2">
-            <ShieldAlert className="w-3.5 h-3.5" />
-            <span>Compliance & Tamper-Evident History</span>
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-semibold mb-2 shadow-2xs">
+            <ShieldAlert className="w-3.5 h-3.5 text-emerald-600" />
+            <span>Tamper-Evident Database History</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-            Security & Audit Logs
+            Security & Activity Audit Logs
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Immutable log of high-privilege administrative actions, configuration mutations, and financial approvals.
+            Immutable database records of administrative operations, identity events, and system mutations.
           </p>
         </div>
 
-        <button className="px-4 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-2xs flex items-center gap-2 self-start sm:self-auto cursor-pointer">
-          <Download className="w-4 h-4 text-indigo-600" />
-          <span>Export Forensic Audit (.CSV)</span>
-        </button>
-      </div>
-
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-xs text-slate-500">Security Events Logged</span>
-          <p className="text-2xl font-black text-slate-900 mt-1">{logs.length}</p>
-          <span className="text-[11px] text-emerald-600 font-semibold mt-1 block">100% Write-once immutable</span>
-        </div>
-        <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-xs text-slate-500">Administrative Actors</span>
-          <p className="text-2xl font-black text-indigo-600 mt-1">
-            {new Set(logs.map(l => l.user_email)).size}
-          </p>
-          <span className="text-[11px] text-slate-400 mt-1 block">Active recorded accounts</span>
-        </div>
-        <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-xs text-slate-500">Anomalous Access Spikes</span>
-          <p className="text-2xl font-black text-emerald-600 mt-1">0</p>
-          <span className="text-[11px] text-emerald-600 font-semibold mt-1 block">WAF rate-limits active</span>
-        </div>
-        <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-xs text-slate-500">Log Retention Window</span>
-          <p className="text-2xl font-black text-slate-900 mt-1">365 Days</p>
-          <span className="text-[11px] text-slate-400 mt-1 block">SOC 2 / GDPR compliant</span>
-        </div>
-      </div>
-
-      {/* Search & Filter */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
-        <div className="w-full sm:w-80 relative">
-          <input
-            type="text"
-            placeholder="Search by email, action, IP..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none"
-          />
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-        </div>
-
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <span className="text-xs text-slate-500 font-medium">Module:</span>
-          <select
-            value={moduleFilter}
-            onChange={(e) => setModuleFilter(e.target.value)}
-            className="text-xs bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 font-semibold text-slate-700 outline-none"
+        <div className="flex items-center gap-2.5 self-start sm:self-auto">
+          <button
+            onClick={fetchData}
+            disabled={loading}
+            title="Refresh logs from database"
+            className="px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-emerald-50/50 hover:border-emerald-300 text-slate-700 text-xs font-bold shadow-2xs flex items-center gap-2 cursor-pointer transition-all disabled:opacity-50"
           >
-            <option value="all">All Modules</option>
-            <option value="courses">Courses</option>
-            <option value="roles_permissions">Roles & Permissions</option>
-            <option value="assignments">Assignments</option>
-            <option value="settings">Settings</option>
-          </select>
+            <RefreshCw className={`w-3.5 h-3.5 text-emerald-600 ${loading ? 'animate-spin' : ''}`} />
+            <span className="hidden sm:inline">Refresh</span>
+          </button>
+
+          <button 
+            onClick={handleExportCsv}
+            disabled={exporting || logs.length === 0}
+            className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center gap-2 cursor-pointer transition-all disabled:opacity-50"
+          >
+            <Download className={`w-4 h-4 ${exporting ? 'animate-bounce' : ''}`} />
+            <span>{exporting ? 'Exporting...' : 'Export Audit Log (.CSV)'}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* KPI Cards (100% Database-Driven) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* Total Events */}
+        <div className="p-4 bg-white rounded-2xl border border-slate-200 hover:border-emerald-300 shadow-2xs transition-colors">
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-slate-500 font-medium">Total Events Recorded</span>
+            <Activity className="w-4 h-4 text-emerald-600" />
+          </div>
+          <p className="text-2xl font-black text-slate-900 mt-1">
+            {loading ? '—' : totalEventsCount.toLocaleString()}
+          </p>
+          <span className="text-[11px] text-emerald-600 font-semibold mt-1 flex items-center gap-1">
+            <Check className="w-3 h-3 inline text-emerald-600" /> Database ledger active
+          </span>
+        </div>
+
+        {/* Distinct Actors */}
+        <div className="p-4 bg-white rounded-2xl border border-slate-200 hover:border-emerald-300 shadow-2xs transition-colors">
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-slate-500 font-medium">Distinct Actors</span>
+            <User className="w-4 h-4 text-emerald-600" />
+          </div>
+          <p className="text-2xl font-black text-emerald-700 mt-1">
+            {loading ? '—' : uniqueActorsCount.toLocaleString()}
+          </p>
+          <span className="text-[11px] text-slate-500 font-medium mt-1 block">
+            {uniqueActorsCount > 0 ? `${uniqueActorsCount} distinct accounts tracked` : 'No accounts recorded'}
+          </span>
+        </div>
+
+        {/* Recent 24h Activity */}
+        <div className="p-4 bg-white rounded-2xl border border-slate-200 hover:border-emerald-300 shadow-2xs transition-colors">
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-slate-500 font-medium">Activity (Past 24h)</span>
+            <Clock className="w-4 h-4 text-teal-600" />
+          </div>
+          <p className="text-2xl font-black text-teal-700 mt-1">
+            {loading ? '—' : recent24hEventsCount.toLocaleString()}
+          </p>
+          <span className="text-[11px] text-teal-700 font-medium mt-1 block">
+            {recent24hEventsCount > 0 ? `${recent24hEventsCount} events in last 24 hours` : 'No events in last 24 hours'}
+          </span>
+        </div>
+
+        {/* Anomalous / Security Events */}
+        <div className="p-4 bg-white rounded-2xl border border-slate-200 hover:border-emerald-300 shadow-2xs transition-colors">
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-slate-500 font-medium">Security Alerts</span>
+            <Lock className={`w-4 h-4 ${anomalousEventsCount > 0 ? 'text-amber-500' : 'text-emerald-600'}`} />
+          </div>
+          <p className={`text-2xl font-black mt-1 ${anomalousEventsCount > 0 ? 'text-amber-600' : 'text-emerald-700'}`}>
+            {loading ? '—' : anomalousEventsCount.toLocaleString()}
+          </p>
+          <span className={`text-[11px] font-semibold mt-1 block ${anomalousEventsCount > 0 ? 'text-amber-600' : 'text-emerald-600'}`}>
+            {anomalousEventsCount > 0 ? `${anomalousEventsCount} alerts requiring inspection` : 'Zero intrusion alerts'}
+          </span>
+        </div>
+      </div>
+
+      {/* Dynamic Search & Filters */}
+      <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
+          {/* Search Box */}
+          <div className="relative flex-1 max-w-md">
+            <input
+              type="text"
+              placeholder="Search by actor email, name, action, IP, target ID..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none transition-colors"
+            />
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+            {search && (
+              <button 
+                onClick={() => setSearch('')}
+                className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          {/* Module Filter (100% Dynamic from Database) */}
+          <div className="flex items-center gap-1.5">
+            <Filter className="w-3.5 h-3.5 text-slate-400 hidden sm:inline" />
+            <select
+              value={moduleFilter}
+              onChange={(e) => setModuleFilter(e.target.value)}
+              className="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-slate-700 outline-none hover:bg-white focus:border-emerald-500 transition-colors"
+            >
+              <option value="all">All Modules ({logs.length})</option>
+              {availableModules.map((mod) => {
+                const count = logs.filter(l => l.module.toLowerCase() === mod.toLowerCase()).length;
+                return (
+                  <option key={mod} value={mod}>
+                    {formatModuleName(mod)} ({count})
+                  </option>
+                );
+              })}
+            </select>
+          </div>
+
+          {/* Action Filter (100% Dynamic from Database Actions) */}
+          <div className="flex items-center gap-1.5">
+            <select
+              value={actionFilter}
+              onChange={(e) => setActionFilter(e.target.value)}
+              className="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-slate-700 outline-none hover:bg-white focus:border-emerald-500 transition-colors"
+            >
+              <option value="all">All Actions ({logs.length})</option>
+              {availableActions.map((action) => {
+                const count = logs.filter(l => l.action.toLowerCase() === action.toLowerCase()).length;
+                return (
+                  <option key={action} value={action}>
+                    {action} ({count})
+                  </option>
+                );
+              })}
+            </select>
+          </div>
+        </div>
+
+        {/* Clear Filters & Counter */}
+        <div className="flex items-center justify-between lg:justify-end gap-3 text-xs text-slate-500">
+          {(search || moduleFilter !== 'all' || actionFilter !== 'all') && (
+            <button
+              onClick={() => {
+                setSearch('');
+                setModuleFilter('all');
+                setActionFilter('all');
+              }}
+              className="text-emerald-700 hover:text-emerald-900 font-bold flex items-center gap-1 hover:underline cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+              <span>Reset filters</span>
+            </button>
+          )}
+
+          <div className="text-slate-600 font-medium">
+            Showing <strong className="text-slate-900">{filtered.length}</strong> of {logs.length} events
+          </div>
         </div>
       </div>
 
       {/* Logs Table */}
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-2xs overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-100">
+            <thead className="bg-slate-50/80 text-slate-600 font-bold uppercase tracking-wider border-b border-slate-200 text-[11px]">
               <tr>
-                <th className="px-6 py-3.5">Timestamp</th>
-                <th className="px-6 py-3.5">Actor Identity</th>
-                <th className="px-6 py-3.5">Security Action</th>
-                <th className="px-6 py-3.5">Target Module</th>
-                <th className="px-6 py-3.5 text-right">Origin IP</th>
+                <th className="px-5 py-3.5">Timestamp</th>
+                <th className="px-5 py-3.5">Actor Identity</th>
+                <th className="px-5 py-3.5">Action & Target</th>
+                <th className="px-5 py-3.5">Module</th>
+                <th className="px-5 py-3.5">Origin IP</th>
+                <th className="px-5 py-3.5 text-right">Payload</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 font-medium text-slate-700 font-mono">
+            <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
               {loading ? (
                 <tr>
-                  <td colSpan={5} className="px-6 py-8 text-center text-slate-400 font-sans">Loading audit logs from database...</td>
+                  <td colSpan={6} className="px-6 py-14 text-center">
+                    <div className="flex flex-col items-center justify-center gap-3 text-slate-400">
+                      <RefreshCw className="w-6 h-6 animate-spin text-emerald-600" />
+                      <p className="text-sm font-semibold text-slate-600">Loading audit records from database...</p>
+                    </div>
+                  </td>
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-6 py-8 text-center text-slate-400 font-sans">No audit events found.</td>
+                  <td colSpan={6} className="px-6 py-14 text-center">
+                    <div className="flex flex-col items-center justify-center gap-2 text-slate-400">
+                      <ShieldAlert className="w-8 h-8 text-slate-300" />
+                      <p className="text-sm font-bold text-slate-700">No audit events found</p>
+                      <p className="text-xs text-slate-500 max-w-sm">
+                        {search || moduleFilter !== 'all' || actionFilter !== 'all'
+                          ? 'No events match the active search filters. Try clearing your filters.'
+                          : 'Real platform activity logs will be recorded here automatically as users interact with the system.'}
+                      </p>
+                    </div>
+                  </td>
                 </tr>
               ) : (
-                filtered.map((log) => (
-                  <tr key={log.id} className="hover:bg-slate-50/70 transition-colors">
-                    <td className="px-6 py-4 text-slate-500 whitespace-nowrap">
-                      {log.timestamp}
-                    </td>
+                paginatedLogs.map((log) => {
+                  const time = formatTimestamp(log.created_at || log.timestamp);
+                  const actorEmail = log.user_email || 'System';
+                  const actorName = log.user_name || actorEmail;
+                  const actorInitials = actorName ? actorName.charAt(0).toUpperCase() : 'S';
 
-                    <td className="px-6 py-4 font-bold text-slate-900 font-sans">
-                      {log.user_email}
-                    </td>
+                  return (
+                    <tr 
+                      key={log.id} 
+                      className="hover:bg-emerald-50/40 transition-colors group cursor-pointer"
+                      onClick={() => setSelectedLog(log)}
+                    >
+                      {/* Timestamp */}
+                      <td className="px-5 py-4 whitespace-nowrap">
+                        <div className="flex flex-col">
+                          <span className="font-bold text-slate-900 text-xs">{time.relative}</span>
+                          <span className="text-[11px] text-slate-400 font-mono" title={time.full}>
+                            {time.full}
+                          </span>
+                        </div>
+                      </td>
 
-                    <td className="px-6 py-4 text-slate-800 font-sans">
-                      {log.action}
-                    </td>
+                      {/* Actor Identity */}
+                      <td className="px-5 py-4">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-8 h-8 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 font-black text-xs flex items-center justify-center shrink-0 shadow-2xs">
+                            {actorInitials}
+                          </div>
+                          <div className="flex flex-col min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-bold text-slate-900 text-xs truncate max-w-[150px]">
+                                {actorName}
+                              </span>
+                              <span className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider ${getRoleBadgeStyle(log.user_role)}`}>
+                                {log.user_role || (log.user ? 'USER' : 'SYSTEM')}
+                              </span>
+                            </div>
+                            {log.user_email && (
+                              <span className="text-[11px] text-slate-400 font-mono truncate max-w-[200px]">
+                                {log.user_email}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </td>
 
-                    <td className="px-6 py-4 font-sans">
-                      <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-bold text-[10px]">
-                        {log.module}
-                      </span>
-                    </td>
+                      {/* Action & Target */}
+                      <td className="px-5 py-4">
+                        <div className="flex flex-col gap-1">
+                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-bold w-fit ${getActionBadgeStyle(log.action)}`}>
+                            <span className="w-1.5 h-1.5 rounded-full bg-current shrink-0" />
+                            <span>{log.action}</span>
+                          </span>
+                          {log.object_type && (
+                            <span className="text-[11px] text-slate-500 font-mono flex items-center gap-1 mt-0.5">
+                              <span className="text-slate-400">Target:</span>
+                              <span className="font-semibold text-slate-700">{log.object_type}</span>
+                              {log.object_id && <span className="text-emerald-700 font-bold">#{log.object_id}</span>}
+                            </span>
+                          )}
+                        </div>
+                      </td>
 
-                    <td className="px-6 py-4 text-right text-indigo-600 font-bold">
-                      {log.ip_address}
-                    </td>
-                  </tr>
-                ))
+                      {/* Module */}
+                      <td className="px-5 py-4 whitespace-nowrap">
+                        <span className="px-2.5 py-1 rounded-lg bg-emerald-50/60 text-emerald-900 font-semibold text-[11px] border border-emerald-200/80 inline-block">
+                          {formatModuleName(log.module)}
+                        </span>
+                      </td>
+
+                      {/* Origin IP */}
+                      <td className="px-5 py-4 whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-slate-50 border border-slate-200 text-slate-600 font-mono text-[11px]">
+                          <Globe className="w-3 h-3 text-slate-400" />
+                          <span>{log.ip_address || '—'}</span>
+                        </span>
+                      </td>
+
+                      {/* Forensic Payload CTA */}
+                      <td className="px-5 py-4 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                        <button
+                          onClick={() => setSelectedLog(log)}
+                          className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-emerald-50 hover:border-emerald-300 text-slate-700 hover:text-emerald-800 font-bold text-xs inline-flex items-center gap-1.5 transition-all shadow-2xs cursor-pointer"
+                        >
+                          <Eye className="w-3.5 h-3.5 text-emerald-600" />
+                          <span>Inspect</span>
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
         </div>
+
+        {/* Dynamic Pagination Controls */}
+        {!loading && filtered.length > 0 && (
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-6 py-4 border-t border-slate-200 bg-slate-50/50">
+            <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
+              <span>Show</span>
+              <select
+                value={itemsPerPage}
+                onChange={(e) => setItemsPerPage(Number(e.target.value))}
+                className="bg-white border border-slate-200 rounded-lg px-2 py-1 font-bold text-slate-700 outline-none text-xs"
+              >
+                <option value={10}>10</option>
+                <option value={15}>15</option>
+                <option value={25}>25</option>
+                <option value={50}>50</option>
+              </select>
+              <span>per page</span>
+              <span className="text-slate-300">|</span>
+              <span>
+                Page <strong className="text-slate-900">{currentPage}</strong> of <strong className="text-slate-900">{totalPages}</strong>
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <button
+                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                disabled={currentPage === 1}
+                className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-emerald-50 disabled:opacity-40 disabled:hover:bg-white text-xs font-bold text-slate-700 flex items-center gap-1 shadow-2xs cursor-pointer transition-all"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+                <span>Prev</span>
+              </button>
+
+              <div className="flex items-center gap-1 px-1">
+                {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                  let pageNum = i + 1;
+                  if (totalPages > 5 && currentPage > 3) {
+                    pageNum = Math.min(currentPage - 2 + i, totalPages - (4 - i));
+                  }
+                  return (
+                    <button
+                      key={pageNum}
+                      onClick={() => setCurrentPage(pageNum)}
+                      className={`w-7 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                        currentPage === pageNum 
+                          ? 'bg-emerald-600 text-white shadow-2xs' 
+                          : 'bg-white hover:bg-emerald-50 text-slate-700 border border-slate-200'
+                      }`}
+                    >
+                      {pageNum}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                disabled={currentPage === totalPages}
+                className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-emerald-50 disabled:opacity-40 disabled:hover:bg-white text-xs font-bold text-slate-700 flex items-center gap-1 shadow-2xs cursor-pointer transition-all"
+              >
+                <span>Next</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
+
+      {/* Forensic Inspection Modal */}
+      {selectedLog && (
+        <div 
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6"
+          onClick={() => setSelectedLog(null)}
+        >
+          <div 
+            className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Modal Header */}
+            <div className="flex items-center justify-between p-6 border-b border-slate-100 bg-slate-50/70">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 shadow-2xs">
+                  <ShieldAlert className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-base font-black text-slate-900">
+                      Audit Record #{selectedLog.id}
+                    </h3>
+                    <span className={`px-2 py-0.5 rounded-full border text-[10px] font-black ${getActionBadgeStyle(selectedLog.action)}`}>
+                      {selectedLog.action}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Recorded at {formatTimestamp(selectedLog.created_at || selectedLog.timestamp).full}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                onClick={() => setSelectedLog(null)}
+                className="w-8 h-8 rounded-full bg-white hover:bg-slate-100 border border-slate-200 text-slate-400 hover:text-slate-600 flex items-center justify-center cursor-pointer transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-6 overflow-y-auto space-y-5 text-xs">
+              {/* Meta grid */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                  <span className="text-[10px] text-slate-400 font-semibold block uppercase tracking-wider">Module</span>
+                  <span className="font-bold text-slate-900 mt-0.5 block">{formatModuleName(selectedLog.module)}</span>
+                </div>
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                  <span className="text-[10px] text-slate-400 font-semibold block uppercase tracking-wider">Origin IP</span>
+                  <span className="font-mono font-bold text-emerald-700 mt-0.5 block">{selectedLog.ip_address || '—'}</span>
+                </div>
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                  <span className="text-[10px] text-slate-400 font-semibold block uppercase tracking-wider">Actor Role</span>
+                  <span className="font-bold text-slate-900 mt-0.5 block">{selectedLog.user_role || (selectedLog.user ? 'USER' : 'SYSTEM')}</span>
+                </div>
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                  <span className="text-[10px] text-slate-400 font-semibold block uppercase tracking-wider">Target Object</span>
+                  <span className="font-bold text-slate-900 mt-0.5 block">
+                    {selectedLog.object_type || '—'} {selectedLog.object_id ? `#${selectedLog.object_id}` : ''}
+                  </span>
+                </div>
+              </div>
+
+              {/* Actor details card */}
+              <div className="p-3.5 rounded-xl border border-slate-200 bg-white shadow-2xs flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 font-black text-xs flex items-center justify-center shadow-2xs">
+                    {selectedLog.user_name ? selectedLog.user_name.charAt(0).toUpperCase() : (selectedLog.user_email ? selectedLog.user_email.charAt(0).toUpperCase() : 'S')}
+                  </div>
+                  <div>
+                    <span className="text-xs font-bold text-slate-900 block">{selectedLog.user_name || selectedLog.user_email || 'System / Automated'}</span>
+                    {selectedLog.user_email && <span className="text-[11px] text-slate-500 font-mono block">{selectedLog.user_email}</span>}
+                  </div>
+                </div>
+                <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                  User ID: {selectedLog.user ?? 'System'}
+                </span>
+              </div>
+
+              {/* Mutation Payloads */}
+              <div className="space-y-4">
+                {/* Post-mutation values */}
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <span className="font-bold text-slate-800 text-xs flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                      Post-Mutation State (new_values)
+                    </span>
+                    <span className="text-[10px] text-slate-400 font-mono">
+                      {Object.keys(selectedLog.new_values || {}).length} recorded
+                    </span>
+                  </div>
+                  <pre className="p-3.5 rounded-xl bg-slate-900 text-emerald-400 font-mono text-[11px] overflow-x-auto max-h-48 border border-slate-800">
+                    {Object.keys(selectedLog.new_values || {}).length > 0 
+                      ? JSON.stringify(selectedLog.new_values, null, 2)
+                      : '// No post-mutation payload recorded'}
+                  </pre>
+                </div>
+
+                {/* Pre-mutation values */}
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <span className="font-bold text-slate-800 text-xs flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-slate-400" />
+                      Pre-Mutation Baseline (old_values)
+                    </span>
+                    <span className="text-[10px] text-slate-400 font-mono">
+                      {Object.keys(selectedLog.old_values || {}).length} recorded
+                    </span>
+                  </div>
+                  <pre className="p-3.5 rounded-xl bg-slate-900 text-slate-300 font-mono text-[11px] overflow-x-auto max-h-36 border border-slate-800">
+                    {Object.keys(selectedLog.old_values || {}).length > 0 
+                      ? JSON.stringify(selectedLog.old_values, null, 2)
+                      : '// No preceding baseline state captured'}
+                  </pre>
+                </div>
+              </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="flex items-center justify-between p-4 px-6 border-t border-slate-100 bg-slate-50/70">
+              <button
+                onClick={() => handleCopyPayload(selectedLog)}
+                className="px-3 py-2 rounded-xl border border-emerald-200 bg-white hover:bg-emerald-50 text-emerald-800 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
+              >
+                {copiedPayload ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                    <span className="text-emerald-700">Copied Payload!</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Copy Record</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                onClick={() => setSelectedLog(null)}
+                className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs transition-colors cursor-pointer shadow-2xs"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
