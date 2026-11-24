@@ -20,6 +20,25 @@ class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
     def get_queryset(self):
         qs = AuditLog.objects.all().select_related('user').order_by('-created_at')
 
+        role_param = self.request.query_params.get('role', '').strip().lower()
+        if role_param and role_param != 'all':
+            if role_param in ['client', 'student', 'user']:
+                qs = qs.filter(
+                    Q(user__is_staff=False, user__is_superuser=False, user__isnull=False) |
+                    Q(user__user_roles__role__code__in=['student', 'client', 'user', 'STUDENT', 'CLIENT', 'USER'])
+                ).distinct()
+            elif role_param in ['staff', 'instructor', 'teacher']:
+                qs = qs.filter(
+                    Q(user__is_staff=True, user__is_superuser=False) |
+                    Q(user__user_roles__role__code__in=['staff', 'instructor', 'teacher', 'support_staff', 'STAFF', 'INSTRUCTOR', 'TEACHER', 'SUPPORT_STAFF'])
+                ).distinct()
+            elif role_param in ['admin', 'system', 'superuser']:
+                qs = qs.filter(
+                    Q(user__isnull=True) |
+                    Q(user__is_superuser=True) |
+                    Q(user__user_roles__role__code__in=['admin', 'super_admin', 'ADMIN', 'SUPER_ADMIN', 'administrator'])
+                ).distinct()
+
         search = self.request.query_params.get('search', '').strip()
         if search:
             qs = qs.filter(
@@ -89,6 +108,20 @@ class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
         days_active = (now - oldest.created_at).days if oldest else 1
         retention_window = max(365, days_active)
 
+        client_count = AuditLog.objects.filter(
+            Q(user__is_staff=False, user__is_superuser=False, user__isnull=False) |
+            Q(user__user_roles__role__code__in=['student', 'client', 'user', 'STUDENT', 'CLIENT', 'USER'])
+        ).distinct().count()
+        staff_count = AuditLog.objects.filter(
+            Q(user__is_staff=True, user__is_superuser=False) |
+            Q(user__user_roles__role__code__in=['staff', 'instructor', 'teacher', 'support_staff', 'STAFF', 'INSTRUCTOR', 'TEACHER', 'SUPPORT_STAFF'])
+        ).distinct().count()
+        admin_count = AuditLog.objects.filter(
+            Q(user__isnull=True) |
+            Q(user__is_superuser=True) |
+            Q(user__user_roles__role__code__in=['admin', 'super_admin', 'ADMIN', 'SUPER_ADMIN', 'administrator'])
+        ).distinct().count()
+
         return Response({
             'total_events': total_events,
             'unique_actors': unique_actors,
@@ -96,6 +129,9 @@ class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
             'events_week': events_week,
             'anomalous_events': anomalous_events,
             'retention_window_days': retention_window,
+            'client_count': client_count,
+            'staff_count': staff_count,
+            'admin_count': admin_count,
             'modules': distinct_modules,
             'actions': distinct_actions,
         })
@@ -105,7 +141,9 @@ class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
         queryset = self.filter_queryset(self.get_queryset())
 
         response = HttpResponse(content_type='text/csv; charset=utf-8')
-        filename = f"lms_audit_logs_{timezone.now().strftime('%Y%m%d_%H%M%S')}.csv"
+        role_param = request.query_params.get('role', '').strip().lower()
+        role_suffix = f"_{role_param}" if role_param and role_param != 'all' else ""
+        filename = f"lms_audit_logs{role_suffix}_{timezone.now().strftime('%Y%m%d_%H%M%S')}.csv"
         response['Content-Disposition'] = f'attachment; filename="{filename}"'
 
         writer = csv.writer(response)
@@ -134,12 +172,20 @@ class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
             if log.user:
                 if hasattr(log.user, 'role') and log.user.role:
                     user_role = getattr(log.user.role, 'code', str(log.user.role))
-                elif getattr(log.user, 'is_superuser', False):
-                    user_role = 'SUPER_ADMIN'
-                elif getattr(log.user, 'is_staff', False):
-                    user_role = 'STAFF'
                 else:
-                    user_role = 'USER'
+                    try:
+                        first_ur = log.user.user_roles.select_related('role').first()
+                        if first_ur and first_ur.role:
+                            user_role = first_ur.role.code or first_ur.role.name
+                    except Exception:
+                        pass
+                if user_role == 'SYSTEM':
+                    if getattr(log.user, 'is_superuser', False):
+                        user_role = 'SUPER_ADMIN'
+                    elif getattr(log.user, 'is_staff', False):
+                        user_role = 'STAFF'
+                    else:
+                        user_role = 'USER'
 
             writer.writerow([
                 log.id,

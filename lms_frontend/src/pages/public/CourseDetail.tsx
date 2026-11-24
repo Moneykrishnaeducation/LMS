@@ -234,6 +234,30 @@ export const CourseDetail: React.FC = () => {
     );
   }
 
+  const isStaffOrAdmin = Boolean(user && (user.role === 'admin' || user.role === 'staff' || user.is_staff || user.is_superuser));
+  const isInstructorOwner = Boolean(user && course && (user.id === course.instructor_id));
+  const isApproved = course.approval_status === 'approved';
+
+  if (!isApproved && !isStaffOrAdmin && !isInstructorOwner) {
+    return (
+      <div className="max-w-2xl mx-auto px-4 py-20 text-center space-y-4 font-sans">
+        <div className="w-16 h-16 rounded-3xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto border border-amber-200">
+          <Clock className="w-8 h-8" />
+        </div>
+        <h2 className="text-2xl font-black text-slate-900 tracking-tight">Course Pending Approval</h2>
+        <p className="text-xs text-slate-500 max-w-sm mx-auto leading-relaxed">
+          This course is currently awaiting administrator review and approval. It will be publicly accessible once approved by an administrator.
+        </p>
+        <div className="pt-2">
+          <Link to="/courses" className="inline-flex items-center gap-2 px-6 py-3 bg-indigo-600 text-white rounded-xl text-xs font-bold hover:bg-indigo-700 transition-colors shadow-md shadow-indigo-600/20">
+            <span>Explore Approved Courses</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="pb-24 font-sans bg-slate-50/50">
       
@@ -245,12 +269,21 @@ export const CourseDetail: React.FC = () => {
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           
+          {!isApproved && (
+            <div className="bg-amber-500/20 border border-amber-500/40 text-amber-300 px-4 py-3 rounded-2xl text-xs font-semibold flex items-center gap-2 mb-6 backdrop-blur-md">
+              <Clock className="w-4 h-4 text-amber-400 shrink-0" />
+              <span>
+                <strong>Administrator Preview:</strong> This course is currently <strong>{course.approval_status.toUpperCase()}</strong>. It is not visible to students or the public until an administrator approves it.
+              </span>
+            </div>
+          )}
+
           {/* Breadcrumb Trail */}
           <div className="flex items-center gap-2 text-xs text-slate-400 mb-6 flex-wrap">
             <Link to="/" className="hover:text-white transition-colors">Home</Link>
             <span>/</span>
             <Link to="/courses" className="hover:text-white transition-colors">Courses</Link>
-            {course.category?.name && (
+            {course.category?.name && course.category.is_active !== false && (
               <>
                 <span>/</span>
                 <span className="text-indigo-400 font-semibold">{course.category.name}</span>
@@ -267,7 +300,7 @@ export const CourseDetail: React.FC = () => {
               
               {/* Badges Pill Row */}
               <div className="flex flex-wrap items-center gap-2.5">
-                {course.category?.name && (
+                {course.category?.name && course.category.is_active !== false && (
                   <span className="px-3.5 py-1 text-xs font-bold rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 backdrop-blur-md">
                     {course.category.name}
                   </span>

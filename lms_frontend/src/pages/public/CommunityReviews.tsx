@@ -54,11 +54,11 @@ export const CommunityReviews: React.FC = () => {
         const [rList, pList, cList] = await Promise.all([
           api.getReviews().catch(() => []),
           api.getCommunityPosts().catch(() => []),
-          api.getCourses().catch(() => []),
+          api.getCourses({ approval_status: 'approved' }).catch(() => []),
         ]);
         setReviews(rList);
         setCommunityPosts(pList);
-        setCourses(cList);
+        setCourses((cList || []).filter((c: any) => c && c.approval_status === 'approved'));
       } finally {
         setLoading(false);
       }

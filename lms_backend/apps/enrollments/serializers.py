@@ -13,8 +13,10 @@ class EnrollmentSerializer(serializers.ModelSerializer):
         required=False
     )
     student = serializers.PrimaryKeyRelatedField(read_only=True)
+    student_id = serializers.IntegerField(source='student.id', read_only=True)
     student_name = serializers.SerializerMethodField()
     student_email = serializers.EmailField(source='student.email', read_only=True)
+    student_avatar = serializers.SerializerMethodField()
 
     class Meta:
         model = Enrollment
@@ -32,6 +34,11 @@ class EnrollmentSerializer(serializers.ModelSerializer):
             name = f"{obj.student.first_name} {obj.student.last_name}".strip()
             return name or obj.student.username or obj.student.email
         return 'Student'
+
+    def get_student_avatar(self, obj):
+        if obj.student and getattr(obj.student, 'profile_image', None):
+            return obj.student.profile_image
+        return None
 
     def to_representation(self, instance):
         data = super().to_representation(instance)

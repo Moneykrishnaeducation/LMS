@@ -12,6 +12,12 @@ class AssignmentSubmissionSerializer(serializers.ModelSerializer):
     student_name = serializers.SerializerMethodField()
     student_email = serializers.EmailField(source='student.email', read_only=True)
     assignment_title = serializers.CharField(source='assignment.title', read_only=True)
+    course_id = serializers.IntegerField(source='assignment.course.id', read_only=True)
+    course_title = serializers.CharField(source='assignment.course.title', read_only=True)
+    total_marks = serializers.DecimalField(source='assignment.total_marks', max_digits=8, decimal_places=2, read_only=True)
+    passing_marks = serializers.DecimalField(source='assignment.passing_marks', max_digits=8, decimal_places=2, read_only=True)
+    graded_by_name = serializers.SerializerMethodField()
+    files = AssignmentSubmissionFileSerializer(many=True, read_only=True)
 
     class Meta:
         model = AssignmentSubmission
@@ -23,13 +29,24 @@ class AssignmentSubmissionSerializer(serializers.ModelSerializer):
             return name or obj.student.username or obj.student.email
         return 'Student'
 
+    def get_graded_by_name(self, obj):
+        if obj.graded_by:
+            name = f"{obj.graded_by.first_name} {obj.graded_by.last_name}".strip()
+            return name or obj.graded_by.username or obj.graded_by.email
+        return None
+
 
 class AssignmentSerializer(serializers.ModelSerializer):
     course_id = serializers.IntegerField(source='course.id', read_only=True)
     course_title = serializers.CharField(source='course.title', read_only=True)
     instructor = serializers.PrimaryKeyRelatedField(read_only=True)
+    instructor_id = serializers.IntegerField(source='instructor.id', read_only=True)
+    instructor_name = serializers.SerializerMethodField()
+    instructor_email = serializers.EmailField(source='instructor.email', read_only=True)
     total_points = serializers.SerializerMethodField()
     submissions_count = serializers.SerializerMethodField()
+    graded_count = serializers.SerializerMethodField()
+    pending_count = serializers.SerializerMethodField()
     submission_status = serializers.SerializerMethodField()
     grade = serializers.SerializerMethodField()
     feedback = serializers.SerializerMethodField()
@@ -37,11 +54,24 @@ class AssignmentSerializer(serializers.ModelSerializer):
     submitted_file = serializers.SerializerMethodField()
     submission_text = serializers.SerializerMethodField()
     submitted_at = serializers.SerializerMethodField()
+    submission_files = serializers.SerializerMethodField()
 
     class Meta:
         model = Assignment
         fields = '__all__'
-        read_only_fields = ['instructor', 'created_at']
+        read_only_fields = ['created_at']
+
+    def get_instructor_name(self, obj):
+        if obj.instructor:
+            name = f"{obj.instructor.first_name} {obj.instructor.last_name}".strip()
+            return name or obj.instructor.username or obj.instructor.email
+        return 'Assigned Staff'
+
+    def get_graded_count(self, obj):
+        return obj.submissions.filter(status='graded').count()
+
+    def get_pending_count(self, obj):
+        return obj.submissions.filter(status='submitted').count()
 
     def _get_submission(self, obj):
         request = self.context.get('request')
@@ -95,6 +125,12 @@ class AssignmentSerializer(serializers.ModelSerializer):
     def get_submitted_at(self, obj):
         sub = self._get_submission(obj)
         return sub.submitted_at if sub else None
+
+    def get_submission_files(self, obj):
+        sub = self._get_submission(obj)
+        if sub and hasattr(sub, 'files'):
+            return AssignmentSubmissionFileSerializer(sub.files.all().order_by('-uploaded_at'), many=True).data
+        return []
 
 
 __all__ = ['AssignmentSerializer', 'AssignmentSubmissionSerializer', 'AssignmentSubmissionFileSerializer']

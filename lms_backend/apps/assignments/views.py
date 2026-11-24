@@ -1,6 +1,10 @@
+import os
+import re
 from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
+from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from rest_framework.response import Response
+from django.core.files.storage import default_storage
 from django.db.models import Q
 from django.utils import timezone
 from .models import Assignment, AssignmentSubmission, AssignmentSubmissionFile
@@ -15,23 +19,89 @@ class AssignmentViewSet(viewsets.ModelViewSet):
     queryset = Assignment.objects.all().order_by('-created_at')
     serializer_class = AssignmentSerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def get_serializer_context(self):
         context = super().get_serializer_context()
         context['request'] = self.request
         return context
 
+    def create(self, request, *args, **kwargs):
+        data = request.data.copy() if hasattr(request.data, 'copy') else dict(request.data)
+        if 'course_id' in data and 'course' not in data:
+            data['course'] = data['course_id']
+        if 'total_points' in data and 'total_marks' not in data:
+            data['total_marks'] = data['total_points']
+        serializer = self.get_serializer(data=data)
+        serializer.is_valid(raise_exception=True)
+        self.perform_create(serializer)
+        headers = self.get_success_headers(serializer.data)
+        return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
+
     def perform_create(self, serializer):
-        serializer.save(instructor=self.request.user)
+        instructor_id = self.request.data.get('instructor_id') or self.request.data.get('instructor')
+        if instructor_id:
+            from django.contrib.auth import get_user_model
+            User = get_user_model()
+            try:
+                instructor = User.objects.get(id=instructor_id)
+                serializer.save(instructor=instructor)
+                return
+            except User.DoesNotExist:
+                pass
+        if self.request.user.is_authenticated:
+            serializer.save(instructor=self.request.user)
+        else:
+            serializer.save()
+
+    def update(self, request, *args, **kwargs):
+        partial = kwargs.pop('partial', False)
+        instance = self.get_object()
+        data = request.data.copy() if hasattr(request.data, 'copy') else dict(request.data)
+        if 'course_id' in data and 'course' not in data:
+            data['course'] = data['course_id']
+        if 'total_points' in data and 'total_marks' not in data:
+            data['total_marks'] = data['total_points']
+        serializer = self.get_serializer(instance, data=data, partial=partial)
+        serializer.is_valid(raise_exception=True)
+        self.perform_update(serializer)
+        return Response(serializer.data)
+
+    def perform_update(self, serializer):
+        instructor_id = self.request.data.get('instructor_id') or self.request.data.get('instructor')
+        if instructor_id:
+            from django.contrib.auth import get_user_model
+            User = get_user_model()
+            try:
+                instructor = User.objects.get(id=instructor_id)
+                serializer.save(instructor=instructor)
+                return
+            except User.DoesNotExist:
+                pass
+        serializer.save()
 
     def get_queryset(self):
         user = self.request.user
-        qs = Assignment.objects.filter(status='published').select_related('course', 'instructor')
+        qs = Assignment.objects.all().select_related('course', 'instructor').prefetch_related('submissions')
+
+        is_staff_or_admin = user.is_authenticated and (user.is_staff or getattr(user, 'role', '') in ['admin', 'staff', 'instructor'])
+        if not is_staff_or_admin:
+            qs = qs.filter(status='published')
+
+        # Status filter for admin/staff
+        status_param = self.request.query_params.get('status')
+        if status_param and status_param != 'all':
+            qs = qs.filter(status=status_param)
+
+        # Instructor/staff filter
+        instructor_param = self.request.query_params.get('instructor') or self.request.query_params.get('instructor_id')
+        if instructor_param:
+            qs = qs.filter(instructor_id=instructor_param)
 
         # Active tab filtering (?tab=all | ?tab=pending | ?tab=submitted | ?tab=graded)
         tab = self.request.query_params.get('tab', 'all').lower()
 
-        if user and user.is_authenticated:
+        if user and user.is_authenticated and not is_staff_or_admin:
             if tab == 'pending':
                 # No submission yet from this user
                 submitted_ids = AssignmentSubmission.objects.filter(
@@ -53,8 +123,7 @@ class AssignmentViewSet(viewsets.ModelViewSet):
                     Q(status='graded') | Q(marks_obtained__isnull=False)
                 ).values_list('assignment_id', flat=True)
                 qs = qs.filter(id__in=graded_ids)
-        elif tab in ['submitted', 'graded']:
-            # Unauthenticated user has no submitted or graded assignments
+        elif not is_staff_or_admin and tab in ['submitted', 'graded']:
             return Assignment.objects.none()
 
         # Course filtering (?course=1 or ?course_id=1)
@@ -68,10 +137,13 @@ class AssignmentViewSet(viewsets.ModelViewSet):
             qs = qs.filter(
                 Q(title__icontains=search) |
                 Q(description__icontains=search) |
-                Q(course__title__icontains=search)
+                Q(course__title__icontains=search) |
+                Q(instructor__first_name__icontains=search) |
+                Q(instructor__last_name__icontains=search) |
+                Q(instructor__email__icontains=search)
             )
 
-        return qs.order_by('due_date', '-created_at')
+        return qs.order_by('-created_at')
 
     @action(detail=False, methods=['get'], url_path='tab-summary', permission_classes=[permissions.AllowAny])
     def tab_summary(self, request):
@@ -110,10 +182,18 @@ class AssignmentViewSet(viewsets.ModelViewSet):
     def tab_summary_alias(self, request):
         return self.tab_summary(request)
 
-    @action(detail=True, methods=['post'], url_path='submit', permission_classes=[permissions.IsAuthenticated])
+    @action(
+        detail=True, 
+        methods=['post'], 
+        url_path='submit', 
+        permission_classes=[permissions.IsAuthenticated],
+        parser_classes=[MultiPartParser, FormParser, JSONParser]
+    )
     def submit_assignment(self, request, pk=None):
         """
         Submit or update an assignment response.
+        Supports uploading documents (Word .doc/.docx, PDF .pdf, Excel .xls/.xlsx, etc.)
+        as well as repository URLs and submission text notes.
         POST /api/v1/assignments/assignments/{id}/submit/
         """
         assignment = self.get_object()
@@ -122,29 +202,75 @@ class AssignmentViewSet(viewsets.ModelViewSet):
             return Response({'error': 'Authentication required'}, status=status.HTTP_401_UNAUTHORIZED)
 
         repo_url = request.data.get('repo_url') or request.data.get('submitted_file') or ''
-        notes = request.data.get('notes') or request.data.get('submission_text') or ''
+        if isinstance(repo_url, str):
+            repo_url = repo_url.strip()
+        else:
+            repo_url = ''
 
+        notes = request.data.get('notes') or request.data.get('submission_text') or ''
+        if isinstance(notes, str):
+            notes = notes.strip()
+
+        # Handle uploaded document files (Word .doc/.docx, PDF, Excel .xls/.xlsx, etc.)
+        primary_uploaded_url = None
+        primary_file_obj = (
+            request.FILES.get('file') or 
+            request.FILES.get('document') or 
+            request.FILES.get('attachment') or 
+            request.FILES.get('submitted_file')
+        )
+
+        # Get existing submission or create new
         submission, created = AssignmentSubmission.objects.get_or_create(
             assignment=assignment,
             student=user,
             defaults={
-                'submitted_file': repo_url,
-                'submission_text': notes,
+                'submitted_file': repo_url or '',
+                'submission_text': notes or '',
                 'status': 'submitted',
             }
         )
 
-        if not created:
-            submission.submitted_file = repo_url or submission.submitted_file
-            submission.submission_text = notes or submission.submission_text
-            submission.status = 'submitted'
-            submission.submitted_at = timezone.now()
-            submission.save()
+        # If files were uploaded, save them
+        if request.FILES:
+            saved_file_records = []
+            for field_name, file_item in request.FILES.items():
+                for file_obj in request.FILES.getlist(field_name):
+                    clean_name = re.sub(r'[^a-zA-Z0-9_.-]', '_', file_obj.name)
+                    storage_path = f"assignments/submissions/{user.id}_{int(timezone.now().timestamp())}_{clean_name}"
+                    saved_path = default_storage.save(storage_path, file_obj)
+                    media_url = default_storage.url(saved_path)
+                    if not media_url.startswith('http') and not media_url.startswith('/'):
+                        media_url = '/' + media_url
+
+                    if not primary_uploaded_url:
+                        primary_uploaded_url = media_url
+
+                    # Save record in AssignmentSubmissionFile
+                    sub_file = AssignmentSubmissionFile.objects.create(
+                        submission=submission,
+                        file_name=file_obj.name,
+                        file_url=media_url,
+                        file_size=file_obj.size
+                    )
+                    saved_file_records.append(sub_file)
+
+        # Determine what to store in submitted_file field:
+        # Prioritize uploaded document URL if provided; otherwise repo_url
+        effective_file = primary_uploaded_url or repo_url or submission.submitted_file or ''
+
+        submission.submitted_file = effective_file
+        if notes or not submission.submission_text:
+            submission.submission_text = notes
+        submission.status = 'submitted'
+        submission.submitted_at = timezone.now()
+        submission.save()
 
         serializer = self.get_serializer(assignment)
         return Response({
-            'message': 'Assignment submitted successfully',
-            'assignment': serializer.data
+            'message': 'Assignment and document submitted successfully',
+            'assignment': serializer.data,
+            'submitted_file': submission.submitted_file
         }, status=status.HTTP_200_OK)
 
 
@@ -152,6 +278,7 @@ class AssignmentSubmissionViewSet(viewsets.ModelViewSet):
     queryset = AssignmentSubmission.objects.all().order_by('-submitted_at')
     serializer_class = AssignmentSubmissionSerializer
     permission_classes = [permissions.IsAuthenticated]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def get_queryset(self):
         user = self.request.user
@@ -159,8 +286,29 @@ class AssignmentSubmissionViewSet(viewsets.ModelViewSet):
             return AssignmentSubmission.objects.none()
 
         if user.is_staff or getattr(user, 'role', '') in ['admin', 'staff', 'instructor']:
-            return AssignmentSubmission.objects.all().select_related('assignment', 'student', 'graded_by')
-        return AssignmentSubmission.objects.filter(student=user).select_related('assignment', 'student', 'graded_by')
+            qs = AssignmentSubmission.objects.all().select_related('assignment', 'student', 'graded_by', 'assignment__course')
+        else:
+            qs = AssignmentSubmission.objects.filter(student=user).select_related('assignment', 'student', 'graded_by', 'assignment__course')
+
+        assignment_id = self.request.query_params.get('assignment') or self.request.query_params.get('assignment_id')
+        if assignment_id:
+            qs = qs.filter(assignment_id=assignment_id)
+
+        student_id = self.request.query_params.get('student') or self.request.query_params.get('student_id')
+        if student_id:
+            qs = qs.filter(student_id=student_id)
+
+        return qs
+
+    def perform_update(self, serializer):
+        if 'marks_obtained' in self.request.data:
+            serializer.save(
+                graded_by=self.request.user,
+                graded_at=timezone.now(),
+                status='graded' if self.request.data.get('status') != 'resubmit' else 'resubmit'
+            )
+        else:
+            serializer.save()
 
 
 class AssignmentSubmissionFileViewSet(viewsets.ModelViewSet):

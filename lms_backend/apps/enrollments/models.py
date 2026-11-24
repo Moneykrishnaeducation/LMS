@@ -34,7 +34,10 @@ class Enrollment(models.Model):
         ]
 
     def save(self, *args, **kwargs):
-        if self.status == 'completed' and (self.progress_percentage is None or float(self.progress_percentage) < 100):
+        if self.progress_percentage is not None and float(self.progress_percentage) < 100 and self.status == 'completed':
+            self.status = 'active'
+            self.completed_at = None
+        elif self.status == 'completed' and (self.progress_percentage is None or float(self.progress_percentage) < 100):
             self.progress_percentage = 100.00
         elif self.progress_percentage is not None and float(self.progress_percentage) >= 100 and self.status in ['active', 'in_progress']:
             self.status = 'completed'

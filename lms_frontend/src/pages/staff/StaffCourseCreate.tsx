@@ -112,10 +112,11 @@ export const StaffCourseCreate: React.FC = () => {
   useEffect(() => {
     const loadCategories = async () => {
       try {
-        const list = await api.getCategories();
-        setCategories(list);
-        if (list.length > 0) {
-          setCategoryId(list[0].id);
+        const list = await api.getCategories({ is_active: true });
+        const activeList = list.filter(c => c && c.is_active);
+        setCategories(activeList);
+        if (activeList.length > 0) {
+          setCategoryId(activeList[0].id);
         }
       } catch (err) {
         console.error('Failed to load categories:', err);

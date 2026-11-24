@@ -10,8 +10,10 @@ import {
   Enrollment, 
   Quiz, 
   LiveClass, 
+  LiveClassParticipant,
   Certificate, 
   Assignment, 
+  AssignmentSubmission,
   PlatformStats,
   Order,
   Coupon,
@@ -492,9 +494,9 @@ export const api = {
   },
 
   // Course Categories
-  async getCategories(): Promise<CourseCategory[]> {
+  async getCategories(params?: { is_active?: boolean }): Promise<CourseCategory[]> {
     try {
-      const res = await apiClient.get('/courses/categories/');
+      const res = await apiClient.get('/courses/categories/', { params });
       return safeArray<CourseCategory>(res.data);
     } catch {
       return [];
@@ -529,7 +531,7 @@ export const api = {
   },
 
   // Courses
-  async getCourses(params?: { category?: string; level?: string; search?: string }): Promise<Course[]> {
+  async getCourses(params?: { category?: string; level?: string; search?: string; approval_status?: string; instructor?: string | number }): Promise<Course[]> {
     try {
       const res = await apiClient.get('/courses/courses/', { params });
       const rawList = safeArray<any>(res.data);
@@ -899,8 +901,12 @@ export const api = {
     }
   },
 
-  async enroll(courseId: number): Promise<Enrollment> {
-    const res = await apiClient.post('/enrollments/enrollments/', { course: courseId });
+  async enroll(courseId: number, studentId?: number): Promise<Enrollment> {
+    const payload: { course: number; student_id?: number } = { course: courseId };
+    if (studentId) {
+      payload.student_id = studentId;
+    }
+    const res = await apiClient.post('/enrollments/enrollments/', payload);
     return res.data;
   },
 
@@ -924,16 +930,49 @@ export const api = {
 
   async revokeEnrollment(id: number): Promise<boolean> {
     try {
-      await apiClient.patch(`/enrollments/enrollments/${id}/`, { status: 'cancelled' });
-      return true;
+      const res = await apiClient.post(`/enrollments/enrollments/${id}/revoke/`);
+      return !!res.data;
     } catch {
-      return false;
+      try {
+        await apiClient.patch(`/enrollments/enrollments/${id}/`, { status: 'cancelled' });
+        return true;
+      } catch {
+        return false;
+      }
     }
   },
 
   async resetEnrollmentProgress(id: number): Promise<boolean> {
     try {
-      await apiClient.patch(`/enrollments/enrollments/${id}/`, { progress_percentage: 0 });
+      const res = await apiClient.post(`/enrollments/enrollments/${id}/reset-progress/`);
+      return !!res.data;
+    } catch {
+      try {
+        await apiClient.patch(`/enrollments/enrollments/${id}/`, { progress_percentage: 0, status: 'active' });
+        return true;
+      } catch {
+        return false;
+      }
+    }
+  },
+
+  async reactivateEnrollment(id: number): Promise<boolean> {
+    try {
+      const res = await apiClient.post(`/enrollments/enrollments/${id}/reactivate/`);
+      return !!res.data;
+    } catch {
+      try {
+        await apiClient.patch(`/enrollments/enrollments/${id}/`, { status: 'active' });
+        return true;
+      } catch {
+        return false;
+      }
+    }
+  },
+
+  async deleteEnrollment(id: number): Promise<boolean> {
+    try {
+      await apiClient.delete(`/enrollments/enrollments/${id}/`);
       return true;
     } catch {
       return false;
@@ -1060,12 +1099,42 @@ export const api = {
     }
   },
 
-  async createLiveClass(data: Partial<LiveClass>): Promise<LiveClass | null> {
+  async createLiveClass(data: Partial<LiveClass> & { course?: number; instructor?: number }): Promise<LiveClass | null> {
     try {
       const res = await apiClient.post('/live-classes/live-classes/', data);
       return res.data;
     } catch {
       return null;
+    }
+  },
+
+  async updateLiveClass(id: number, data: Partial<LiveClass> & { course?: number; instructor?: number }): Promise<LiveClass | null> {
+    try {
+      const res = await apiClient.patch(`/live-classes/live-classes/${id}/`, data);
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
+  async deleteLiveClass(id: number): Promise<boolean> {
+    try {
+      await apiClient.delete(`/live-classes/live-classes/${id}/`);
+      return true;
+    } catch {
+      return false;
+    }
+  },
+
+  async getLiveClassParticipants(classId?: number): Promise<LiveClassParticipant[]> {
+    try {
+      const url = classId 
+        ? `/live-classes/live-class-participants/?live_class=${classId}`
+        : '/live-classes/live-class-participants/';
+      const res = await apiClient.get(url);
+      return safeArray<LiveClassParticipant>(res.data);
+    } catch {
+      return [];
     }
   },
 
@@ -1135,12 +1204,44 @@ export const api = {
   },
 
   // Assignments & Grading
-  async getAssignments(): Promise<Assignment[]> {
+  async getAssignments(params?: {
+    course?: number | string;
+    instructor?: number | string;
+    search?: string;
+    status?: string;
+  }): Promise<Assignment[]> {
     try {
-      const res = await apiClient.get('/assignments/assignments/');
+      const res = await apiClient.get('/assignments/assignments/', { params });
       return safeArray<Assignment>(res.data);
     } catch {
       return [];
+    }
+  },
+
+  async createAssignment(data: Partial<Assignment> & { course?: number; instructor?: number; instructor_id?: number }): Promise<Assignment | null> {
+    try {
+      const res = await apiClient.post('/assignments/assignments/', data);
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
+  async updateAssignment(id: number, data: Partial<Assignment> & { course?: number; instructor?: number; instructor_id?: number }): Promise<Assignment | null> {
+    try {
+      const res = await apiClient.patch(`/assignments/assignments/${id}/`, data);
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
+  async deleteAssignment(id: number): Promise<boolean> {
+    try {
+      await apiClient.delete(`/assignments/assignments/${id}/`);
+      return true;
+    } catch {
+      return false;
     }
   },
 
@@ -1177,28 +1278,47 @@ export const api = {
     }
   },
 
-  async submitAssignment(id: number, data: { repo_url: string; notes?: string }): Promise<Assignment | null> {
+  async submitAssignment(
+    id: number, 
+    data: FormData | { repo_url?: string; notes?: string; file?: File | null }
+  ): Promise<Assignment | null> {
     try {
-      const res = await apiClient.post(`/assignments/assignments/${id}/submit/`, data);
+      let payload: FormData | any = data;
+      const isFormData = data instanceof FormData;
+      if (!isFormData) {
+        payload = new FormData();
+        if (data.repo_url) payload.append('repo_url', data.repo_url);
+        if (data.notes) payload.append('notes', data.notes);
+        if (data.file) payload.append('file', data.file);
+      }
+      const res = await apiClient.post(`/assignments/assignments/${id}/submit/`, payload, {
+        headers: { 'Content-Type': undefined },
+      });
       return res.data?.assignment || res.data || null;
     } catch {
       return null;
     }
   },
 
-  async getStaffAssignments(): Promise<Assignment[]> {
+  async getStaffAssignments(params?: {
+    instructor?: number | string;
+    course?: number | string;
+    status?: string;
+    search?: string;
+  }): Promise<Assignment[]> {
     try {
-      const res = await apiClient.get('/assignments/assignments/');
+      const res = await apiClient.get('/assignments/assignments/', { params });
       return safeArray<Assignment>(res.data);
     } catch {
       return [];
     }
   },
 
-  async getAssignmentSubmissions(): Promise<any[]> {
+  async getAssignmentSubmissions(assignmentId?: number): Promise<AssignmentSubmission[]> {
     try {
-      const res = await apiClient.get('/assignments/assignment-submissions/');
-      return safeArray<any>(res.data);
+      const params = assignmentId ? { assignment: assignmentId } : undefined;
+      const res = await apiClient.get('/assignments/assignment-submissions/', { params });
+      return safeArray<AssignmentSubmission>(res.data);
     } catch {
       return [];
     }
@@ -1668,10 +1788,11 @@ export const api = {
   },
 
   // Audit Logs
-  async getAuditLogs(params?: { module?: string; search?: string; all?: boolean }): Promise<AuditLogEntry[]> {
+  async getAuditLogs(params?: { module?: string; search?: string; role?: string; all?: boolean }): Promise<AuditLogEntry[]> {
     try {
       const query = new URLSearchParams();
       if (params?.all !== false) query.append('all', 'true'); // Fetch complete log set by default for full audit review
+      if (params?.role && params.role !== 'all') query.append('role', params.role);
       if (params?.module && params.module !== 'all') query.append('module', params.module);
       if (params?.search) query.append('search', params.search);
 
@@ -1692,9 +1813,10 @@ export const api = {
     }
   },
 
-  async exportAuditLogsCsv(params?: { module?: string; search?: string }): Promise<Blob | null> {
+  async exportAuditLogsCsv(params?: { module?: string; search?: string; role?: string }): Promise<Blob | null> {
     try {
       const query = new URLSearchParams();
+      if (params?.role && params.role !== 'all') query.append('role', params.role);
       if (params?.module && params.module !== 'all') query.append('module', params.module);
       if (params?.search) query.append('search', params.search);
       const qs = query.toString();

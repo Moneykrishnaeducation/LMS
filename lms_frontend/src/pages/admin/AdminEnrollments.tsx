@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { 
   UserCheck, 
   Search, 
@@ -9,10 +9,32 @@ import {
   AlertCircle, 
   RotateCcw, 
   Trash2, 
-  TrendingUp 
+  TrendingUp,
+  X,
+  RefreshCw,
+  User as UserIcon,
+  Ban,
+  PlayCircle,
+  Eye,
+  Calendar,
+  Award,
+  Mail,
+  Shield,
+  Layers,
+  ChevronLeft,
+  ChevronRight,
+  Sparkles,
+  SlidersHorizontal
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { Enrollment, Course, User } from '../../types';
+
+interface ConfirmAction {
+  type: 'reset' | 'revoke' | 'reactivate' | 'delete';
+  enrollment: Enrollment;
+  title: string;
+  message: string;
+}
 
 export const AdminEnrollments: React.FC = () => {
   const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
@@ -20,239 +42,744 @@ export const AdminEnrollments: React.FC = () => {
   const [students, setStudents] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'completed' | 'cancelled'>('all');
+  const [courseFilter, setCourseFilter] = useState<string>('all');
+  const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'progress-high' | 'progress-low' | 'student'>('newest');
+
+  // Pagination
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
+  
+  // Modals & Details
   const [showManualModal, setShowManualModal] = useState(false);
+  const [confirmModal, setConfirmModal] = useState<ConfirmAction | null>(null);
+  const [viewDetailsEnrollment, setViewDetailsEnrollment] = useState<Enrollment | null>(null);
+  const [submittingAction, setSubmittingAction] = useState(false);
+  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+
+  // Manual admission form
   const [selectedStudent, setSelectedStudent] = useState<number>(0);
   const [selectedCourse, setSelectedCourse] = useState<number>(0);
 
-  const loadAll = () => {
-    Promise.all([
-      api.getEnrollments(),
-      api.getCourses(),
-      api.getUsers()
-    ]).then(([enrollmentData, courseData, userData]) => {
+  const showNotification = (type: 'success' | 'error', message: string) => {
+    setFeedback({ type, message });
+    setTimeout(() => setFeedback(null), 4000);
+  };
+
+  const loadAll = async () => {
+    try {
+      setLoading(true);
+      const [enrollmentData, courseData, userData] = await Promise.all([
+        api.getEnrollments(),
+        api.getCourses(),
+        api.getUsers()
+      ]);
       setEnrollments(enrollmentData);
       setCourses(courseData);
       setStudents(userData);
       if (userData.length > 0 && !selectedStudent) setSelectedStudent(userData[0].id);
       if (courseData.length > 0 && !selectedCourse) setSelectedCourse(courseData[0].id);
-    }).finally(() => setLoading(false));
+    } catch (err) {
+      console.error('Failed to load enrollments data', err);
+      showNotification('error', 'Failed to retrieve enrollments data.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
     loadAll();
   }, []);
 
-  const handleRevoke = async (id: number) => {
-    setEnrollments(prev => prev.map(e => e.id === id ? { ...e, status: 'cancelled' } : e));
-    await api.revokeEnrollment(id);
+  // Action: Reset Progress
+  const handleResetProgress = async (enrollment: Enrollment) => {
+    setSubmittingAction(true);
+    try {
+      const ok = await api.resetEnrollmentProgress(enrollment.id);
+      if (ok) {
+        setEnrollments(prev => prev.map(e => e.id === enrollment.id ? { 
+          ...e, 
+          progress_percentage: 0, 
+          status: 'active',
+          completed_at: undefined 
+        } : e));
+        if (viewDetailsEnrollment?.id === enrollment.id) {
+          setViewDetailsEnrollment(prev => prev ? { ...prev, progress_percentage: 0, status: 'active', completed_at: undefined } : null);
+        }
+        showNotification('success', `Learning progress reset to 0% for "${enrollment.student_name || 'student'}".`);
+        setConfirmModal(null);
+      } else {
+        showNotification('error', 'Failed to reset learning progress.');
+      }
+    } catch (err) {
+      console.error('Error resetting progress', err);
+      showNotification('error', 'Error resetting learning progress.');
+    } finally {
+      setSubmittingAction(false);
+    }
   };
 
-  const handleResetProgress = async (id: number) => {
-    setEnrollments(prev => prev.map(e => e.id === id ? { ...e, progress_percentage: 0 } : e));
-    await api.resetEnrollmentProgress(id);
+  // Action: Revoke Access
+  const handleRevoke = async (enrollment: Enrollment) => {
+    setSubmittingAction(true);
+    try {
+      const ok = await api.revokeEnrollment(enrollment.id);
+      if (ok) {
+        setEnrollments(prev => prev.map(e => e.id === enrollment.id ? { ...e, status: 'cancelled' } : e));
+        if (viewDetailsEnrollment?.id === enrollment.id) {
+          setViewDetailsEnrollment(prev => prev ? { ...prev, status: 'cancelled' } : null);
+        }
+        showNotification('success', `Course access revoked for "${enrollment.student_name || 'student'}".`);
+        setConfirmModal(null);
+      } else {
+        showNotification('error', 'Failed to revoke enrollment.');
+      }
+    } catch (err) {
+      console.error('Error revoking enrollment', err);
+      showNotification('error', 'Error revoking enrollment.');
+    } finally {
+      setSubmittingAction(false);
+    }
   };
 
+  // Action: Reactivate / Restore Access
+  const handleReactivate = async (enrollment: Enrollment) => {
+    setSubmittingAction(true);
+    try {
+      const ok = await api.reactivateEnrollment(enrollment.id);
+      if (ok) {
+        setEnrollments(prev => prev.map(e => e.id === enrollment.id ? { ...e, status: 'active' } : e));
+        if (viewDetailsEnrollment?.id === enrollment.id) {
+          setViewDetailsEnrollment(prev => prev ? { ...prev, status: 'active' } : null);
+        }
+        showNotification('success', `Course access restored for "${enrollment.student_name || 'student'}".`);
+        setConfirmModal(null);
+      } else {
+        showNotification('error', 'Failed to reactivate enrollment.');
+      }
+    } catch (err) {
+      console.error('Error reactivating enrollment', err);
+      showNotification('error', 'Error reactivating enrollment.');
+    } finally {
+      setSubmittingAction(false);
+    }
+  };
+
+  // Action: Delete Enrollment
+  const handleDelete = async (enrollment: Enrollment) => {
+    setSubmittingAction(true);
+    try {
+      const ok = await api.deleteEnrollment(enrollment.id);
+      if (ok) {
+        setEnrollments(prev => prev.filter(e => e.id !== enrollment.id));
+        if (viewDetailsEnrollment?.id === enrollment.id) {
+          setViewDetailsEnrollment(null);
+        }
+        showNotification('success', `Enrollment record removed successfully.`);
+        setConfirmModal(null);
+      } else {
+        showNotification('error', 'Failed to delete enrollment record.');
+      }
+    } catch (err) {
+      console.error('Error deleting enrollment', err);
+      showNotification('error', 'Error deleting enrollment.');
+    } finally {
+      setSubmittingAction(false);
+    }
+  };
+
+  // Confirm Modal Dispatcher
+  const handleExecuteConfirmedAction = () => {
+    if (!confirmModal) return;
+    if (confirmModal.type === 'reset') {
+      handleResetProgress(confirmModal.enrollment);
+    } else if (confirmModal.type === 'revoke') {
+      handleRevoke(confirmModal.enrollment);
+    } else if (confirmModal.type === 'reactivate') {
+      handleReactivate(confirmModal.enrollment);
+    } else if (confirmModal.type === 'delete') {
+      handleDelete(confirmModal.enrollment);
+    }
+  };
+
+  // Manual Admission Form Submission
   const handleManualEnroll = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedCourse) return;
+    if (!selectedCourse || !selectedStudent) return;
 
-    await api.enroll(Number(selectedCourse));
-    loadAll();
-    setShowManualModal(false);
+    setSubmittingAction(true);
+    try {
+      await api.enroll(Number(selectedCourse), Number(selectedStudent));
+      showNotification('success', 'Student successfully enrolled into course.');
+      await loadAll();
+      setShowManualModal(false);
+    } catch (err) {
+      console.error('Failed to manually enroll student', err);
+      showNotification('error', 'Failed to grant student admission.');
+    } finally {
+      setSubmittingAction(false);
+    }
   };
 
-  const filtered = enrollments.filter(e => {
-    const courseTitle = (e.course?.title || '').toLowerCase();
-    const matchesSearch = courseTitle.includes(search.toLowerCase());
-    const matchesStatus = statusFilter === 'all' || e.status === statusFilter;
-    return matchesSearch && matchesStatus;
-  });
+  // Dynamic KPI Metrics
+  const totalCount = enrollments.length;
+  const activeCount = useMemo(() => enrollments.filter(e => e.status === 'active').length, [enrollments]);
+  const completedCount = useMemo(() => enrollments.filter(e => e.status === 'completed' || Number(e.progress_percentage || 0) >= 100).length, [enrollments]);
+  const cancelledCount = useMemo(() => enrollments.filter(e => e.status === 'cancelled').length, [enrollments]);
+  const avgProgress = useMemo(() => {
+    if (enrollments.length === 0) return 0;
+    const totalProg = enrollments.reduce((acc, e) => acc + Number(e.progress_percentage || 0), 0);
+    return Math.round(totalProg / enrollments.length);
+  }, [enrollments]);
+
+  // Filtered & Sorted List
+  const filtered = useMemo(() => {
+    const list = enrollments.filter(e => {
+      const courseTitle = (e.course?.title || '').toLowerCase();
+      const studentName = (e.student_name || '').toLowerCase();
+      const studentEmail = (e.student_email || '').toLowerCase();
+      const studentIdStr = (e.student_id || e.student || '').toString();
+      const q = search.toLowerCase();
+
+      const matchesSearch = 
+        courseTitle.includes(q) || 
+        studentName.includes(q) || 
+        studentEmail.includes(q) ||
+        studentIdStr.includes(q);
+
+      const matchesStatus = statusFilter === 'all' || e.status === statusFilter;
+      const matchesCourse = courseFilter === 'all' || (e.course?.id && String(e.course.id) === courseFilter);
+
+      return matchesSearch && matchesStatus && matchesCourse;
+    });
+
+    // Sorting
+    return list.sort((a, b) => {
+      if (sortBy === 'newest') {
+        return new Date(b.enrolled_at || 0).getTime() - new Date(a.enrolled_at || 0).getTime();
+      }
+      if (sortBy === 'oldest') {
+        return new Date(a.enrolled_at || 0).getTime() - new Date(b.enrolled_at || 0).getTime();
+      }
+      if (sortBy === 'progress-high') {
+        return Number(b.progress_percentage || 0) - Number(a.progress_percentage || 0);
+      }
+      if (sortBy === 'progress-low') {
+        return Number(a.progress_percentage || 0) - Number(b.progress_percentage || 0);
+      }
+      if (sortBy === 'student') {
+        return (a.student_name || '').localeCompare(b.student_name || '');
+      }
+      return 0;
+    });
+  }, [enrollments, search, statusFilter, courseFilter, sortBy]);
+
+  // Pagination calculation
+  const totalPages = Math.ceil(filtered.length / itemsPerPage) || 1;
+  const paginatedList = useMemo(() => {
+    const start = (currentPage - 1) * itemsPerPage;
+    return filtered.slice(start, start + itemsPerPage);
+  }, [filtered, currentPage]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, statusFilter, courseFilter, sortBy]);
 
   return (
     <div className="space-y-6">
+      {/* Toast Notification */}
+      {feedback && (
+        <div 
+          className={`p-4 rounded-2xl border flex items-center justify-between shadow-xl transition-all animate-in fade-in slide-in-from-top-2 ${
+            feedback.type === 'success' 
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-800' 
+              : 'bg-rose-50 border-rose-200 text-rose-800'
+          }`}
+        >
+          <div className="flex items-center gap-2.5">
+            {feedback.type === 'success' ? (
+              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+            ) : (
+              <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
+            )}
+            <span className="text-xs font-semibold">{feedback.message}</span>
+          </div>
+          <button 
+            onClick={() => setFeedback(null)} 
+            className="p-1 hover:bg-black/5 rounded-lg text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold mb-2">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-100/60 text-indigo-700 text-xs font-semibold mb-2">
             <UserCheck className="w-3.5 h-3.5" />
             <span>Learner Admission & Registrations</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight flex items-center gap-2.5">
             Platform Enrollments Ledger
           </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Audit student seat assignments, course access windows, learning milestones, and manual admission grants.
+          <p className="text-xs text-slate-500 mt-1 max-w-2xl">
+            Real-time learner database: monitor course milestones, inspect client seat assignments, reset progress records, and manage admissions.
           </p>
         </div>
 
-        <button
-          onClick={() => setShowManualModal(true)}
-          className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-200 flex items-center gap-2 self-start sm:self-auto cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Manual Student Enrollment</span>
-        </button>
-      </div>
-
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-xs text-slate-500">Active Enrollments</span>
-          <p className="text-2xl font-black text-slate-900 mt-1">{enrollments.length}</p>
-          <span className="text-[11px] text-emerald-600 font-semibold mt-1 block">Active curriculum seats</span>
-        </div>
-        <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-xs text-slate-500">Avg Completion Pace</span>
-          <p className="text-2xl font-black text-indigo-600 mt-1">42.5%</p>
-          <span className="text-[11px] text-slate-400 mt-1 block">Healthy progression</span>
-        </div>
-        <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-xs text-slate-500">Completed Diplomas</span>
-          <p className="text-2xl font-black text-emerald-600 mt-1">1,280</p>
-          <span className="text-[11px] text-slate-400 mt-1 block">Certified alumni</span>
-        </div>
-        <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-xs text-slate-500">Churn / Drops</span>
-          <p className="text-2xl font-black text-slate-900 mt-1">2.1%</p>
-          <span className="text-[11px] text-emerald-600 font-semibold mt-1 block">Below industry average</span>
-        </div>
-      </div>
-
-      {/* Search & Filter */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
-        <div className="w-full sm:w-80 relative">
-          <input
-            type="text"
-            placeholder="Search enrollment by course..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none"
-          />
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-        </div>
-
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <span className="text-xs text-slate-500 font-medium">Status:</span>
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="text-xs bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 font-semibold text-slate-700 outline-none"
+        <div className="flex items-center gap-2.5 self-start sm:self-auto">
+          <button
+            onClick={loadAll}
+            title="Refresh Ledger"
+            className="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 transition-colors cursor-pointer shadow-2xs"
           >
-            <option value="all">All Statuses</option>
-            <option value="active">Active</option>
-            <option value="completed">Completed</option>
-            <option value="cancelled">Cancelled</option>
-          </select>
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-indigo-600' : ''}`} />
+          </button>
+          <button
+            onClick={() => setShowManualModal(true)}
+            className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white text-xs font-bold shadow-md shadow-indigo-200 flex items-center gap-2 cursor-pointer transition-all hover:shadow-lg"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Manual Student Enrollment</span>
+          </button>
         </div>
       </div>
 
-      {/* Table */}
+      {/* Enhanced KPI Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* Card 1: Active Seats */}
+        <div className="p-4 bg-white rounded-3xl border border-slate-200 shadow-2xs hover:shadow-md transition-all">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500">Active Seats</span>
+            <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100">
+              <UserCheck className="w-4 h-4" />
+            </div>
+          </div>
+          <p className="text-2xl font-black text-slate-900 mt-2">{activeCount}</p>
+          <div className="flex items-center justify-between text-[11px] mt-1 text-slate-400">
+            <span className="text-emerald-600 font-bold">{totalCount} total registered</span>
+            <span>{totalCount > 0 ? Math.round((activeCount / totalCount) * 100) : 0}% active</span>
+          </div>
+        </div>
+
+        {/* Card 2: Average Completion */}
+        <div className="p-4 bg-white rounded-3xl border border-slate-200 shadow-2xs hover:shadow-md transition-all">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500">Avg Completion</span>
+            <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center border border-indigo-100">
+              <TrendingUp className="w-4 h-4" />
+            </div>
+          </div>
+          <p className="text-2xl font-black text-indigo-600 mt-2">{avgProgress}%</p>
+          <div className="w-full bg-slate-100 h-1.5 rounded-full mt-2 overflow-hidden">
+            <div 
+              className="bg-indigo-600 h-full rounded-full transition-all duration-500" 
+              style={{ width: `${avgProgress}%` }}
+            />
+          </div>
+        </div>
+
+        {/* Card 3: Completed Courses */}
+        <div className="p-4 bg-white rounded-3xl border border-slate-200 shadow-2xs hover:shadow-md transition-all">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500">Completed Courses</span>
+            <div className="w-8 h-8 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center border border-violet-100">
+              <Award className="w-4 h-4" />
+            </div>
+          </div>
+          <p className="text-2xl font-black text-slate-900 mt-2">{completedCount}</p>
+          <span className="text-[11px] text-violet-600 font-bold mt-1 block">
+            Certificates qualified
+          </span>
+        </div>
+
+        {/* Card 4: Revoked / Dropped */}
+        <div className="p-4 bg-white rounded-3xl border border-slate-200 shadow-2xs hover:shadow-md transition-all">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500">Revoked / Dropped</span>
+            <div className="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center border border-rose-100">
+              <Ban className="w-4 h-4" />
+            </div>
+          </div>
+          <p className="text-2xl font-black text-rose-600 mt-2">{cancelledCount}</p>
+          <span className="text-[11px] text-slate-400 mt-1 block">
+            {totalCount > 0 ? ((cancelledCount / totalCount) * 100).toFixed(1) : '0.0'}% churn rate
+          </span>
+        </div>
+      </div>
+
+      {/* Modern Filter Toolbar */}
+      <div className="space-y-3 bg-white p-4 rounded-3xl border border-slate-200 shadow-2xs">
+        <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+          {/* Search Box */}
+          <div className="flex-1 relative">
+            <input
+              type="text"
+              placeholder="Search by student name, email, client ID, or course title..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none transition-all placeholder:text-slate-400"
+            />
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+            {search && (
+              <button 
+                onClick={() => setSearch('')}
+                className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          {/* Course Filter Dropdown */}
+          <div className="flex items-center gap-2">
+            <select
+              value={courseFilter}
+              onChange={(e) => setCourseFilter(e.target.value)}
+              className="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-slate-700 outline-none focus:border-indigo-500 max-w-[200px] truncate"
+            >
+              <option value="all">All Courses ({courses.length})</option>
+              {courses.map(c => (
+                <option key={c.id} value={String(c.id)}>
+                  {c.title}
+                </option>
+              ))}
+            </select>
+
+            {/* Sort Dropdown */}
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as any)}
+              className="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-slate-700 outline-none focus:border-indigo-500"
+            >
+              <option value="newest">Sort: Newest First</option>
+              <option value="oldest">Sort: Oldest First</option>
+              <option value="progress-high">Sort: Highest Progress</option>
+              <option value="progress-low">Sort: Lowest Progress</option>
+              <option value="student">Sort: Student Name</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Status Pill Tabs */}
+        <div className="flex items-center justify-between border-t border-slate-100 pt-3">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full">
+            <button
+              onClick={() => setStatusFilter('all')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                statusFilter === 'all' 
+                  ? 'bg-slate-900 text-white shadow-xs' 
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              }`}
+            >
+              All Enrollments ({totalCount})
+            </button>
+            <button
+              onClick={() => setStatusFilter('active')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
+                statusFilter === 'active' 
+                  ? 'bg-emerald-600 text-white shadow-xs' 
+                  : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+              }`}
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              Active ({activeCount})
+            </button>
+            <button
+              onClick={() => setStatusFilter('completed')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
+                statusFilter === 'completed' 
+                  ? 'bg-indigo-600 text-white shadow-xs' 
+                  : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
+              }`}
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              Completed ({completedCount})
+            </button>
+            <button
+              onClick={() => setStatusFilter('cancelled')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
+                statusFilter === 'cancelled' 
+                  ? 'bg-rose-600 text-white shadow-xs' 
+                  : 'bg-rose-50 text-rose-700 hover:bg-rose-100'
+              }`}
+            >
+              <Ban className="w-3.5 h-3.5" />
+              Revoked / Dropped ({cancelledCount})
+            </button>
+          </div>
+
+          <span className="text-xs text-slate-400 font-medium hidden sm:inline">
+            Showing <span className="font-bold text-slate-700">{filtered.length}</span> records
+          </span>
+        </div>
+      </div>
+
+      {/* Enhanced Table */}
       <div className="bg-white rounded-3xl border border-slate-200 shadow-2xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-100">
+            <thead className="bg-slate-50/80 text-slate-500 font-bold uppercase tracking-wider border-b border-slate-100 select-none">
               <tr>
-                <th className="px-6 py-3.5">Enrolled Course</th>
-                <th className="px-6 py-3.5">Student ID</th>
-                <th className="px-6 py-3.5">Enrollment Date</th>
-                <th className="px-6 py-3.5">Learning Progress</th>
-                <th className="px-6 py-3.5">Status</th>
-                <th className="px-6 py-3.5 text-right">Actions</th>
+                <th className="px-6 py-4">Student / Client Details</th>
+                <th className="px-6 py-4">Enrolled Course Track</th>
+                <th className="px-6 py-4">Admission Timeline</th>
+                <th className="px-6 py-4">Curriculum Progress</th>
+                <th className="px-6 py-4">Seat Status</th>
+                <th className="px-6 py-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-8 text-center text-slate-400">Loading enrollments from database...</td>
+                  <td colSpan={6} className="px-6 py-16 text-center text-slate-400">
+                    <div className="flex flex-col items-center justify-center gap-3">
+                      <RefreshCw className="w-6 h-6 animate-spin text-indigo-600" />
+                      <span className="text-xs font-semibold">Synchronizing enrollments ledger from database...</span>
+                    </div>
+                  </td>
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-8 text-center text-slate-400">No enrollments recorded.</td>
+                  <td colSpan={6} className="px-6 py-16 text-center text-slate-400">
+                    <div className="flex flex-col items-center justify-center gap-2 max-w-sm mx-auto">
+                      <div className="w-12 h-12 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-center text-xl text-slate-400 mb-1">
+                        🎓
+                      </div>
+                      <p className="text-sm font-bold text-slate-700">No matching enrollments</p>
+                      <p className="text-xs text-slate-400">
+                        {search || statusFilter !== 'all' || courseFilter !== 'all'
+                          ? 'Try adjusting your search query or reset your filters.' 
+                          : 'No students are currently enrolled. Click "Manual Student Enrollment" to register seats.'}
+                      </p>
+                      {(search || statusFilter !== 'all' || courseFilter !== 'all') && (
+                        <button
+                          onClick={() => { setSearch(''); setStatusFilter('all'); setCourseFilter('all'); }}
+                          className="mt-2 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-600 cursor-pointer"
+                        >
+                          Clear Filters
+                        </button>
+                      )}
+                    </div>
+                  </td>
                 </tr>
               ) : (
-                filtered.map((enrollment) => (
-                  <tr key={enrollment.id} className="hover:bg-slate-50/70 transition-colors">
-                    <td className="px-6 py-4 flex items-center gap-3">
-                      {enrollment.course?.thumbnail ? (
-                        <img
-                          src={enrollment.course.thumbnail}
-                          alt={enrollment.course?.title || 'Course'}
-                          className="w-12 h-8 rounded-lg object-cover shrink-0 border border-slate-200"
-                        />
-                      ) : (
-                        <div className="w-12 h-8 rounded-lg bg-indigo-950 flex items-center justify-center shrink-0 border border-slate-200 text-indigo-400">
-                          <BookOpen className="w-4 h-4" />
+                paginatedList.map((enrollment) => (
+                  <tr 
+                    key={enrollment.id} 
+                    className="hover:bg-slate-50/70 transition-colors group cursor-default"
+                  >
+                    {/* Column 1: Student / Client Name & Email */}
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-3.5">
+                        {enrollment.student_avatar ? (
+                          <img
+                            src={enrollment.student_avatar}
+                            alt={enrollment.student_name || 'Student'}
+                            className="w-10 h-10 rounded-full object-cover shrink-0 border border-slate-200 shadow-2xs"
+                          />
+                        ) : (
+                          <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-indigo-500 to-violet-600 flex items-center justify-center text-white text-xs font-bold shrink-0 shadow-2xs">
+                            {(enrollment.student_name || 'U').charAt(0).toUpperCase()}
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <p className="font-bold text-slate-900 text-xs leading-snug truncate">
+                              {enrollment.student_name || 'Student Learner'}
+                            </p>
+                            <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 border border-slate-200">
+                              USR-{(enrollment.student_id || enrollment.student || 1).toString().padStart(4, '0')}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1.5 text-[11px] text-slate-500 font-normal mt-0.5 truncate">
+                            <Mail className="w-3 h-3 text-slate-400 shrink-0" />
+                            <a 
+                              href={`mailto:${enrollment.student_email}`} 
+                              className="hover:text-indigo-600 truncate transition-colors"
+                              title={enrollment.student_email}
+                            >
+                              {enrollment.student_email || 'No email registered'}
+                            </a>
+                          </div>
                         </div>
-                      )}
-                      <div>
-                        <p className="font-bold text-slate-900 line-clamp-1">{enrollment.course?.title || 'Enrolled Course'}</p>
-                        <p className="text-[11px] text-slate-400 font-normal">
-                          Instructor: {enrollment.course?.instructor_name || 'Instructor'}
-                        </p>
                       </div>
                     </td>
 
-                    <td className="px-6 py-4 font-mono font-bold text-slate-700">
-                      USR-{(enrollment.student_id || 1).toString().padStart(4, '0')}
-                    </td>
-
-                    <td className="px-6 py-4 text-slate-500 text-[11px]">
-                      {new Date(enrollment.enrolled_at || Date.now()).toLocaleDateString()}
-                    </td>
-
+                    {/* Column 2: Enrolled Course */}
                     <td className="px-6 py-4">
-                      <div className="w-36">
-                        <div className="flex justify-between text-[11px] font-bold text-slate-700 mb-1">
-                          <span>Progress</span>
-                          <span>{Math.round(enrollment.progress_percentage || 0)}%</span>
+                      <div className="flex items-center gap-3 max-w-xs">
+                        {enrollment.course?.thumbnail ? (
+                          <img
+                            src={enrollment.course.thumbnail}
+                            alt={enrollment.course?.title || 'Course'}
+                            className="w-14 h-9 rounded-xl object-cover shrink-0 border border-slate-200 shadow-2xs"
+                          />
+                        ) : (
+                          <div className="w-14 h-9 rounded-xl bg-slate-900 flex items-center justify-center shrink-0 border border-slate-800 text-indigo-400">
+                            <BookOpen className="w-4 h-4" />
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <p className="font-bold text-slate-900 text-xs leading-snug line-clamp-1" title={enrollment.course?.title}>
+                            {enrollment.course?.title || 'Enrolled Course'}
+                          </p>
+                          <p className="text-[11px] text-slate-400 font-normal truncate mt-0.5">
+                            By {enrollment.course?.instructor_name || 'Enterprise Faculty'}
+                          </p>
                         </div>
-                        <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                      </div>
+                    </td>
+
+                    {/* Column 3: Admission Timeline */}
+                    <td className="px-6 py-4 text-slate-500 text-[11px] whitespace-nowrap">
+                      <div className="space-y-0.5">
+                        <div className="flex items-center gap-1.5 text-slate-700 font-medium">
+                          <Calendar className="w-3 h-3 text-slate-400" />
+                          <span>
+                            {new Date(enrollment.enrolled_at || Date.now()).toLocaleDateString(undefined, {
+                              year: 'numeric',
+                              month: 'short',
+                              day: 'numeric'
+                            })}
+                          </span>
+                        </div>
+                        {enrollment.completed_at ? (
+                          <span className="text-[10px] text-emerald-600 font-bold block">
+                            Finished: {new Date(enrollment.completed_at).toLocaleDateString()}
+                          </span>
+                        ) : (
+                          <span className="text-[10px] text-slate-400 block">
+                            Lifetime Access
+                          </span>
+                        )}
+                      </div>
+                    </td>
+
+                    {/* Column 4: Learning Progress */}
+                    <td className="px-6 py-4">
+                      <div className="w-36 space-y-1">
+                        <div className="flex justify-between items-center text-[11px] font-bold">
+                          <span className="text-slate-500 text-[10px] uppercase">Progress</span>
+                          <span className={Math.round(enrollment.progress_percentage || 0) >= 100 ? 'text-emerald-600 font-black' : 'text-slate-900'}>
+                            {Math.round(enrollment.progress_percentage || 0)}%
+                          </span>
+                        </div>
+                        <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden p-0.5 border border-slate-200/50">
                           <div
-                            className="bg-indigo-600 h-full rounded-full"
-                            style={{ width: `${enrollment.progress_percentage || 0}%` }}
+                            className={`h-full rounded-full transition-all duration-300 ${
+                              Math.round(enrollment.progress_percentage || 0) >= 100 
+                                ? 'bg-gradient-to-r from-emerald-500 to-teal-500' 
+                                : 'bg-gradient-to-r from-indigo-500 to-indigo-600'
+                            }`}
+                            style={{ width: `${Math.min(100, enrollment.progress_percentage || 0)}%` }}
                           />
                         </div>
                       </div>
                     </td>
 
-                    <td className="px-6 py-4">
+                    {/* Column 5: Status Badge */}
+                    <td className="px-6 py-4 whitespace-nowrap">
                       {enrollment.status === 'active' && (
-                        <span className="inline-flex items-center gap-1 text-emerald-600 font-bold">
-                          <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-2xs">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                           Active
                         </span>
                       )}
                       {enrollment.status === 'completed' && (
-                        <span className="inline-flex items-center gap-1 text-indigo-600 font-bold">
-                          <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 shadow-2xs">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-indigo-600" />
                           Completed
                         </span>
                       )}
                       {enrollment.status === 'cancelled' && (
-                        <span className="inline-flex items-center gap-1 text-rose-500 font-bold">
-                          Cancelled
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 shadow-2xs">
+                          <Ban className="w-3 h-3 text-rose-500" />
+                          Revoked
+                        </span>
+                      )}
+                      {enrollment.status === 'expired' && (
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200 shadow-2xs">
+                          <Clock className="w-3 h-3 text-amber-500" />
+                          Expired
                         </span>
                       )}
                     </td>
 
-                    <td className="px-6 py-4 text-right space-x-2">
-                      <button
-                        onClick={() => handleResetProgress(enrollment.id)}
-                        className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold inline-flex items-center gap-1 transition-colors cursor-pointer"
-                        title="Reset Progress"
-                      >
-                        <RotateCcw className="w-3 h-3" />
-                        <span>Reset</span>
-                      </button>
-                      {enrollment.status === 'active' && (
+                    {/* Column 6: Actions */}
+                    <td className="px-6 py-4 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1.5 justify-end">
+                        {/* View Details Button */}
                         <button
-                          onClick={() => handleRevoke(enrollment.id)}
-                          className="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                          onClick={() => setViewDetailsEnrollment(enrollment)}
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors cursor-pointer"
+                          title="View Complete Enrollment Details"
                         >
-                          <span>Revoke</span>
+                          <Eye className="w-4 h-4" />
                         </button>
-                      )}
+
+                        {/* Reset Progress Action */}
+                        <button
+                          onClick={() => setConfirmModal({
+                            type: 'reset',
+                            enrollment,
+                            title: 'Reset Learning Progress',
+                            message: `Are you sure you want to reset learning progress for "${enrollment.student_name || 'this student'}" on "${enrollment.course?.title || 'this course'}" back to 0%? All completed lessons for this course will be cleared.`
+                          })}
+                          className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold inline-flex items-center gap-1 transition-colors cursor-pointer text-[11px]"
+                          title="Reset progress to 0%"
+                        >
+                          <RotateCcw className="w-3 h-3 text-slate-500" />
+                          <span>Reset</span>
+                        </button>
+
+                        {/* Revoke Action (if active or completed) */}
+                        {enrollment.status !== 'cancelled' ? (
+                          <button
+                            onClick={() => setConfirmModal({
+                              type: 'revoke',
+                              enrollment,
+                              title: 'Revoke Course Access',
+                              message: `Are you sure you want to revoke course access for "${enrollment.student_name || 'this student'}" from "${enrollment.course?.title || 'this course'}"? The student will immediately lose access to curriculum materials.`
+                            })}
+                            className="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold inline-flex items-center gap-1 transition-colors cursor-pointer text-[11px]"
+                            title="Revoke course access"
+                          >
+                            <Ban className="w-3 h-3" />
+                            <span>Revoke</span>
+                          </button>
+                        ) : (
+                          /* Restore / Reactivate Action (if revoked/cancelled) */
+                          <button
+                            onClick={() => setConfirmModal({
+                              type: 'reactivate',
+                              enrollment,
+                              title: 'Reactivate Course Access',
+                              message: `Are you sure you want to restore course access for "${enrollment.student_name || 'this student'}" to "${enrollment.course?.title || 'this course'}"?`
+                            })}
+                            className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold inline-flex items-center gap-1 transition-colors cursor-pointer text-[11px]"
+                            title="Restore course access"
+                          >
+                            <PlayCircle className="w-3 h-3" />
+                            <span>Restore</span>
+                          </button>
+                        )}
+
+                        {/* Delete Action Button */}
+                        <button
+                          onClick={() => setConfirmModal({
+                            type: 'delete',
+                            enrollment,
+                            title: 'Delete Enrollment Record',
+                            message: `Are you sure you want to permanently delete the enrollment record for "${enrollment.student_name || 'this student'}"? This action cannot be undone.`
+                          })}
+                          className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                          title="Delete enrollment record"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -260,61 +787,582 @@ export const AdminEnrollments: React.FC = () => {
             </tbody>
           </table>
         </div>
+
+        {/* Pagination Footer */}
+        {filtered.length > itemsPerPage && (
+          <div className="flex items-center justify-between px-6 py-4 border-t border-slate-100 bg-slate-50/50">
+            <span className="text-xs text-slate-500">
+              Showing page <span className="font-bold text-slate-900">{currentPage}</span> of{' '}
+              <span className="font-bold text-slate-900">{totalPages}</span> ({filtered.length} total records)
+            </span>
+
+            <div className="flex items-center gap-1.5">
+              <button
+                disabled={currentPage <= 1}
+                onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                className="px-3 py-1.5 text-xs font-bold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer flex items-center gap-1"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+                <span>Previous</span>
+              </button>
+              <div className="px-2 text-xs font-bold text-slate-600">
+                {currentPage} / {totalPages}
+              </div>
+              <button
+                disabled={currentPage >= totalPages}
+                onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                className="px-3 py-1.5 text-xs font-bold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer flex items-center gap-1"
+              >
+                <span>Next</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* Manual Enrollment Modal */}
-      {showManualModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-slate-100">
-            <h3 className="text-lg font-bold text-slate-900">Manual Student Admission</h3>
-            <p className="text-xs text-slate-500 mt-1 mb-5">
-              Grant immediate course access bypass (scholarship, administrative override).
-            </p>
+      {/* View Enrollment Details Modal */}
+      {viewDetailsEnrollment && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-[26px] max-w-lg w-full shadow-2xl overflow-hidden relative border border-slate-100 animate-in fade-in zoom-in-95">
+            {/* Top Wavy Header */}
+            <div className="relative px-6 py-5 bg-gradient-to-r from-[#0f172a] via-[#1e1b4b] to-[#312e81] text-white overflow-hidden flex items-center justify-between">
+              <svg 
+                className="absolute inset-0 w-full h-full object-cover pointer-events-none opacity-20" 
+                viewBox="0 0 600 120" 
+                preserveAspectRatio="none"
+              >
+                <path d="M0,0 L600,0 L600,60 Q450,110 300,65 Q150,20 0,80 Z" fill="rgba(255,255,255,0.18)" />
+                <path d="M0,30 Q180,95 360,55 Q480,25 600,75 L600,120 L0,120 Z" fill="rgba(255,255,255,0.10)" />
+              </svg>
 
-            <form onSubmit={handleManualEnroll} className="space-y-4">
+              <div className="relative z-10 flex items-center gap-3.5 min-w-0">
+                <div className="relative flex items-center justify-center shrink-0">
+                  <div className="absolute inset-0 rounded-full bg-indigo-400/30 blur-md scale-125" />
+                  <div className="w-12 h-12 rounded-full bg-indigo-500/20 border-2 border-indigo-400/50 p-1 flex items-center justify-center shadow-[0_0_20px_rgba(99,102,241,0.5)]">
+                    <div className="w-full h-full rounded-full bg-indigo-600/70 border border-white/40 flex items-center justify-center text-white">
+                      <BookOpen className="w-5 h-5 text-white" />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="h-9 w-px bg-white/20 shrink-0" />
+
+                <div className="min-w-0">
+                  <h3 className="text-lg font-bold text-white tracking-tight leading-tight truncate">
+                    Enrollment Dossier #{viewDetailsEnrollment.id}
+                  </h3>
+                  <p className="text-xs text-indigo-200/80 font-normal mt-0.5 truncate">
+                    Complete learner seat audit details
+                  </p>
+                </div>
+              </div>
+
+              <button
+                onClick={() => setViewDetailsEnrollment(null)}
+                className="relative z-10 text-white/70 hover:text-white p-1 rounded-lg transition-colors cursor-pointer shrink-0 ml-2"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-6 sm:p-7 space-y-4 bg-white relative">
+              {/* Student Card */}
+              <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/70 flex items-center gap-3.5 shadow-2xs">
+                {viewDetailsEnrollment.student_avatar ? (
+                  <img
+                    src={viewDetailsEnrollment.student_avatar}
+                    alt={viewDetailsEnrollment.student_name || 'Student'}
+                    className="w-12 h-12 rounded-full object-cover border border-slate-200 shadow-xs"
+                  />
+                ) : (
+                  <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-indigo-500 to-violet-600 flex items-center justify-center text-white text-base font-bold shadow-xs">
+                    {(viewDetailsEnrollment.student_name || 'U').charAt(0).toUpperCase()}
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between">
+                    <h4 className="font-bold text-slate-900 text-sm truncate">
+                      {viewDetailsEnrollment.student_name || 'Student Learner'}
+                    </h4>
+                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-white text-slate-600 border border-slate-200">
+                      USR-{(viewDetailsEnrollment.student_id || viewDetailsEnrollment.student || 1).toString().padStart(4, '0')}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-0.5 truncate">{viewDetailsEnrollment.student_email}</p>
+                </div>
+              </div>
+
+              {/* Course Card */}
+              <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/70 flex items-center gap-3.5 shadow-2xs">
+                {viewDetailsEnrollment.course?.thumbnail ? (
+                  <img
+                    src={viewDetailsEnrollment.course.thumbnail}
+                    alt={viewDetailsEnrollment.course.title}
+                    className="w-16 h-11 rounded-xl object-cover border border-slate-200 shrink-0 shadow-2xs"
+                  />
+                ) : (
+                  <div className="w-16 h-11 rounded-xl bg-slate-900 text-indigo-400 flex items-center justify-center shrink-0">
+                    <BookOpen className="w-5 h-5" />
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <h4 className="font-bold text-slate-900 text-xs leading-snug line-clamp-1">
+                    {viewDetailsEnrollment.course?.title || 'Enrolled Course'}
+                  </h4>
+                  <p className="text-[11px] text-slate-400 mt-0.5">
+                    Instructor: {viewDetailsEnrollment.course?.instructor_name || 'Faculty Member'}
+                  </p>
+                </div>
+              </div>
+
+              {/* Progress & Milestones */}
+              <div className="space-y-2 p-4 rounded-2xl bg-indigo-50/40 border border-indigo-100/60">
+                <div className="flex justify-between items-center text-xs">
+                  <span className="font-bold text-indigo-900">Curriculum Progress</span>
+                  <span className="font-black text-indigo-600">
+                    {Math.round(viewDetailsEnrollment.progress_percentage || 0)}% Completed
+                  </span>
+                </div>
+                <div className="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden">
+                  <div
+                    className="bg-gradient-to-r from-indigo-500 to-indigo-600 h-full rounded-full transition-all duration-300"
+                    style={{ width: `${Math.min(100, viewDetailsEnrollment.progress_percentage || 0)}%` }}
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2 text-[11px] pt-2 text-slate-500">
+                  <div>
+                    <span className="text-[10px] uppercase text-slate-400 font-bold block">Admitted On</span>
+                    <span className="font-semibold text-slate-700">
+                      {new Date(viewDetailsEnrollment.enrolled_at || Date.now()).toLocaleDateString()}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] uppercase text-slate-400 font-bold block">Status</span>
+                    <span className="font-bold capitalize text-slate-800">
+                      {viewDetailsEnrollment.status}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Actions Bar inside details modal */}
+              <div className="flex items-center justify-between pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setConfirmModal({
+                    type: 'reset',
+                    enrollment: viewDetailsEnrollment,
+                    title: 'Reset Learning Progress',
+                    message: `Reset progress for ${viewDetailsEnrollment.student_name} back to 0%?`
+                  })}
+                  className="px-3.5 py-2 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors cursor-pointer flex items-center gap-1.5"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Reset to 0%</span>
+                </button>
+
+                <div className="flex items-center gap-2">
+                  {viewDetailsEnrollment.status !== 'cancelled' ? (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmModal({
+                        type: 'revoke',
+                        enrollment: viewDetailsEnrollment,
+                        title: 'Revoke Course Access',
+                        message: `Revoke course access for ${viewDetailsEnrollment.student_name}?`
+                      })}
+                      className="px-3.5 py-2 text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-xl transition-colors cursor-pointer flex items-center gap-1.5"
+                    >
+                      <Ban className="w-3.5 h-3.5" />
+                      <span>Revoke Access</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmModal({
+                        type: 'reactivate',
+                        enrollment: viewDetailsEnrollment,
+                        title: 'Reactivate Course Access',
+                        message: `Restore course access for ${viewDetailsEnrollment.student_name}?`
+                      })}
+                      className="px-3.5 py-2 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-xl transition-colors cursor-pointer flex items-center gap-1.5"
+                    >
+                      <PlayCircle className="w-3.5 h-3.5" />
+                      <span>Restore Access</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setViewDetailsEnrollment(null)}
+                    className="border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold px-4 py-2 rounded-xl cursor-pointer text-xs"
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirmation Modal - Exact Match to image.png UI */}
+      {confirmModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-[26px] max-w-xl w-full shadow-2xl overflow-hidden relative border border-slate-100 animate-in fade-in zoom-in-95">
+            {/* Top Wavy Gradient Header */}
+            <div 
+              className={`relative px-6 py-5 overflow-hidden flex items-center justify-between ${
+                confirmModal.type === 'revoke' || confirmModal.type === 'delete'
+                  ? 'bg-gradient-to-r from-[#3b0712] via-[#4c0519] to-[#881337]'
+                  : confirmModal.type === 'reset'
+                  ? 'bg-gradient-to-r from-[#451a03] via-[#78350f] to-[#92400e]'
+                  : 'bg-gradient-to-r from-[#032e22] via-[#054e38] to-[#047857]'
+              }`}
+            >
+              {/* Organic wave background overlay */}
+              <svg 
+                className="absolute inset-0 w-full h-full object-cover pointer-events-none opacity-25" 
+                viewBox="0 0 600 120" 
+                preserveAspectRatio="none"
+              >
+                <path d="M0,0 L600,0 L600,60 Q450,110 300,65 Q150,20 0,80 Z" fill="rgba(255,255,255,0.18)" />
+                <path d="M0,30 Q180,95 360,55 Q480,25 600,75 L600,120 L0,120 Z" fill="rgba(255,255,255,0.10)" />
+              </svg>
+
+              <div className="relative z-10 flex items-center gap-3.5 min-w-0">
+                {/* Glowing Halo Circular Icon */}
+                <div className="relative flex items-center justify-center shrink-0">
+                  <div 
+                    className={`absolute inset-0 rounded-full blur-md scale-125 ${
+                      confirmModal.type === 'revoke' || confirmModal.type === 'delete'
+                        ? 'bg-rose-400/30'
+                        : confirmModal.type === 'reset'
+                        ? 'bg-amber-400/30'
+                        : 'bg-emerald-400/30'
+                    }`} 
+                  />
+                  <div 
+                    className={`w-13 h-13 rounded-full border-2 p-1 flex items-center justify-center ${
+                      confirmModal.type === 'revoke' || confirmModal.type === 'delete'
+                        ? 'bg-rose-500/20 border-rose-400/50 shadow-[0_0_20px_rgba(244,63,94,0.5)]'
+                        : confirmModal.type === 'reset'
+                        ? 'bg-amber-500/20 border-amber-400/50 shadow-[0_0_20px_rgba(245,158,11,0.5)]'
+                        : 'bg-emerald-500/20 border-emerald-400/50 shadow-[0_0_20px_rgba(52,211,153,0.5)]'
+                    }`}
+                  >
+                    <div 
+                      className={`w-full h-full rounded-full border border-white/40 flex items-center justify-center text-white ${
+                        confirmModal.type === 'revoke' || confirmModal.type === 'delete'
+                          ? 'bg-rose-600/70'
+                          : confirmModal.type === 'reset'
+                          ? 'bg-amber-600/70'
+                          : 'bg-emerald-600/70'
+                      }`}
+                    >
+                      {confirmModal.type === 'reset' && <RotateCcw className="w-5 h-5 text-white" />}
+                      {confirmModal.type === 'revoke' && <Ban className="w-5 h-5 text-white" />}
+                      {confirmModal.type === 'reactivate' && (
+                        <svg className="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                          <circle cx="12" cy="12" r="9" />
+                          <polygon points="10 8 16 12 10 16 10 8" fill="currentColor" />
+                        </svg>
+                      )}
+                      {confirmModal.type === 'delete' && <Trash2 className="w-5 h-5 text-white" />}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Vertical Divider Line */}
+                <div className="h-9 w-px bg-white/20 shrink-0" />
+
+                {/* Header Title & Subtitle */}
+                <div className="min-w-0">
+                  <h3 className="text-xl font-bold text-white tracking-tight leading-tight truncate">
+                    {confirmModal.title}
+                  </h3>
+                  <p className="text-xs text-emerald-100/80 font-normal mt-0.5 truncate">
+                    Learner seat management action
+                  </p>
+                </div>
+              </div>
+
+              {/* Close Button */}
+              <button
+                onClick={() => setConfirmModal(null)}
+                className="relative z-10 text-white/70 hover:text-white p-1 rounded-lg transition-colors cursor-pointer shrink-0 ml-2"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-6 sm:p-7 space-y-4 relative bg-white">
+              {/* Bottom-left faint wave glow */}
+              <div 
+                className={`absolute -bottom-10 -left-10 w-44 h-44 rounded-full blur-2xl pointer-events-none ${
+                  confirmModal.type === 'revoke' || confirmModal.type === 'delete'
+                    ? 'bg-gradient-to-tr from-rose-100/40 via-rose-50/20 to-transparent'
+                    : confirmModal.type === 'reset'
+                    ? 'bg-gradient-to-tr from-amber-100/40 via-amber-50/20 to-transparent'
+                    : 'bg-gradient-to-tr from-emerald-100/40 via-emerald-50/20 to-transparent'
+                }`} 
+              />
+
+              {/* Card 1: Student Avatar & Course Badge */}
+              <div className="bg-slate-50/80 border border-slate-200/70 rounded-2xl p-4 flex items-center relative z-10 shadow-2xs">
+                <div 
+                  className={`w-14 h-14 rounded-full flex items-center justify-center shrink-0 border shadow-2xs ${
+                    confirmModal.type === 'revoke' || confirmModal.type === 'delete'
+                      ? 'bg-rose-100 text-rose-900 border-rose-200/70'
+                      : confirmModal.type === 'reset'
+                      ? 'bg-amber-100 text-amber-900 border-amber-200/70'
+                      : 'bg-emerald-100 text-emerald-900 border-emerald-200/70'
+                  }`}
+                >
+                  {confirmModal.enrollment.student_avatar ? (
+                    <img
+                      src={confirmModal.enrollment.student_avatar}
+                      alt={confirmModal.enrollment.student_name || 'Student'}
+                      className="w-full h-full rounded-full object-cover"
+                    />
+                  ) : (
+                    <UserIcon className="w-7 h-7 text-slate-800 fill-slate-800" />
+                  )}
+                </div>
+
+                {/* Vertical Divider */}
+                <div className="h-10 w-px bg-slate-200 mx-4 shrink-0" />
+
+                {/* Name & Course Pill */}
+                <div className="min-w-0 flex-1">
+                  <h4 className="text-lg font-black text-slate-900 leading-tight truncate">
+                    {confirmModal.enrollment.student_name || 'Student Learner'}
+                  </h4>
+                  <div className="mt-1">
+                    <span 
+                      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${
+                        confirmModal.type === 'revoke' || confirmModal.type === 'delete'
+                          ? 'bg-rose-100/90 text-rose-900 border-rose-200/70'
+                          : confirmModal.type === 'reset'
+                          ? 'bg-amber-100/90 text-amber-900 border-amber-200/70'
+                          : 'bg-emerald-100/90 text-emerald-900 border-emerald-200/70'
+                      }`}
+                    >
+                      <span>🎓</span>
+                      <span className="truncate max-w-[260px]">
+                        {confirmModal.enrollment.course?.title || 'Target Course'}
+                      </span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Card 2: Question / Info Confirmation Alert */}
+              <div 
+                className={`rounded-2xl p-4 flex items-center gap-3.5 relative z-10 border ${
+                  confirmModal.type === 'revoke' || confirmModal.type === 'delete'
+                    ? 'bg-rose-50/80 border-rose-200/80'
+                    : confirmModal.type === 'reset'
+                    ? 'bg-amber-50/80 border-amber-200/80'
+                    : 'bg-emerald-50/80 border-emerald-200/80'
+                }`}
+              >
+                <div 
+                  className={`w-8 h-8 rounded-full text-white flex items-center justify-center font-bold text-sm shrink-0 shadow-xs ${
+                    confirmModal.type === 'revoke' || confirmModal.type === 'delete'
+                      ? 'bg-rose-600'
+                      : confirmModal.type === 'reset'
+                      ? 'bg-amber-600'
+                      : 'bg-emerald-600'
+                  }`}
+                >
+                  i
+                </div>
+                <p className="text-xs sm:text-sm text-slate-800 font-medium leading-relaxed">
+                  {confirmModal.type === 'reactivate' ? (
+                    <>
+                      Are you sure you want to restore course access for{' '}
+                      <span className="font-bold text-slate-900">"{confirmModal.enrollment.student_name || 'this student'}"</span> to{' '}
+                      <span className="font-bold text-slate-900">"{confirmModal.enrollment.course?.title || 'the course'}"</span>?
+                    </>
+                  ) : confirmModal.type === 'revoke' ? (
+                    <>
+                      Are you sure you want to revoke course access for{' '}
+                      <span className="font-bold text-slate-900">"{confirmModal.enrollment.student_name || 'this student'}"</span> from{' '}
+                      <span className="font-bold text-slate-900">"{confirmModal.enrollment.course?.title || 'the course'}"</span>?
+                    </>
+                  ) : confirmModal.type === 'reset' ? (
+                    <>
+                      Are you sure you want to reset learning progress for{' '}
+                      <span className="font-bold text-slate-900">"{confirmModal.enrollment.student_name || 'this student'}"</span> on{' '}
+                      <span className="font-bold text-slate-900">"{confirmModal.enrollment.course?.title || 'the course'}"</span> back to{' '}
+                      <span className="font-bold text-slate-900">0%</span>?
+                    </>
+                  ) : (
+                    <>
+                      Are you sure you want to permanently delete the enrollment record for{' '}
+                      <span className="font-bold text-slate-900">"{confirmModal.enrollment.student_name || 'this student'}"</span>?
+                    </>
+                  )}
+                </p>
+              </div>
+
+              {/* Bottom Action Buttons */}
+              <div className="flex items-center justify-end gap-3 pt-3 relative z-10">
+                <button
+                  type="button"
+                  disabled={submittingAction}
+                  onClick={() => setConfirmModal(null)}
+                  className="border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold px-5 py-2.5 rounded-2xl flex items-center gap-2 shadow-2xs transition-all cursor-pointer text-xs sm:text-sm disabled:opacity-50"
+                >
+                  <X className="w-4 h-4 text-slate-600" />
+                  <span>Cancel</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={submittingAction}
+                  onClick={handleExecuteConfirmedAction}
+                  className={`text-white font-bold px-6 py-2.5 rounded-2xl flex items-center gap-2.5 shadow-lg transition-all cursor-pointer text-xs sm:text-sm disabled:opacity-50 ${
+                    confirmModal.type === 'revoke' || confirmModal.type === 'delete'
+                      ? 'bg-rose-800 hover:bg-rose-900 shadow-rose-900/30'
+                      : confirmModal.type === 'reset'
+                      ? 'bg-amber-800 hover:bg-amber-900 shadow-amber-900/30'
+                      : 'bg-emerald-800 hover:bg-emerald-900 shadow-emerald-800/30'
+                  }`}
+                >
+                  <div className="w-4 h-4 rounded-full bg-white flex items-center justify-center text-[10px] font-black shrink-0 text-slate-900">
+                    ✓
+                  </div>
+                  <span>
+                    {submittingAction 
+                      ? 'Processing...' 
+                      : confirmModal.type === 'reset'
+                      ? 'Confirm Reset'
+                      : confirmModal.type === 'revoke'
+                      ? 'Confirm Revocation'
+                      : confirmModal.type === 'reactivate'
+                      ? 'Confirm Restoration'
+                      : 'Confirm Delete'}
+                  </span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Enhanced Manual Student Enrollment Modal */}
+      {showManualModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-[26px] max-w-lg w-full shadow-2xl overflow-hidden relative border border-slate-100 animate-in fade-in zoom-in-95">
+            {/* Top Wavy Header */}
+            <div className="relative px-6 py-5 bg-gradient-to-r from-[#1e1b4b] via-[#312e81] to-[#4338ca] text-white overflow-hidden flex items-center justify-between">
+              <svg 
+                className="absolute inset-0 w-full h-full object-cover pointer-events-none opacity-25" 
+                viewBox="0 0 600 120" 
+                preserveAspectRatio="none"
+              >
+                <path d="M0,0 L600,0 L600,60 Q450,110 300,65 Q150,20 0,80 Z" fill="rgba(255,255,255,0.18)" />
+                <path d="M0,30 Q180,95 360,55 Q480,25 600,75 L600,120 L0,120 Z" fill="rgba(255,255,255,0.10)" />
+              </svg>
+
+              <div className="relative z-10 flex items-center gap-3.5 min-w-0">
+                <div className="relative flex items-center justify-center shrink-0">
+                  <div className="absolute inset-0 rounded-full bg-indigo-400/30 blur-md scale-125" />
+                  <div className="w-13 h-13 rounded-full bg-indigo-500/20 border-2 border-indigo-400/50 p-1 flex items-center justify-center shadow-[0_0_20px_rgba(99,102,241,0.5)]">
+                    <div className="w-full h-full rounded-full bg-indigo-600/70 border border-white/40 flex items-center justify-center text-white">
+                      <UserCheck className="w-6 h-6 text-white" />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="h-9 w-px bg-white/20 shrink-0" />
+
+                <div className="min-w-0">
+                  <h3 className="text-xl font-bold text-white tracking-tight leading-tight truncate">
+                    Manual Student Admission
+                  </h3>
+                  <p className="text-xs text-indigo-200/80 font-normal mt-0.5 truncate">
+                    Administrative catalog seat bypass
+                  </p>
+                </div>
+              </div>
+
+              <button
+                onClick={() => setShowManualModal(false)}
+                className="relative z-10 text-white/70 hover:text-white p-1 rounded-lg transition-colors cursor-pointer shrink-0 ml-2"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleManualEnroll} className="p-6 sm:p-7 space-y-4 bg-white relative">
               <div>
-                <label className="text-[11px] font-bold text-slate-700 uppercase">Select Student</label>
+                <label className="text-[11px] font-bold text-slate-700 uppercase flex items-center gap-1.5">
+                  <UserIcon className="w-3.5 h-3.5 text-indigo-600" />
+                  <span>Select Student / Client</span>
+                </label>
                 <select
                   value={selectedStudent}
                   onChange={(e) => setSelectedStudent(Number(e.target.value))}
-                  className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-indigo-500 font-semibold text-slate-700"
+                  required
+                  className="w-full mt-1.5 px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-indigo-500 font-semibold text-slate-700 transition-colors shadow-2xs"
                 >
                   {students.map(u => (
                     <option key={u.id} value={u.id}>
-                      {u.first_name} {u.last_name} ({u.email})
+                      {u.first_name || u.last_name ? `${u.first_name} ${u.last_name}`.trim() : u.username} ({u.email})
                     </option>
                   ))}
                 </select>
               </div>
 
               <div>
-                <label className="text-[11px] font-bold text-slate-700 uppercase">Select Target Course</label>
+                <label className="text-[11px] font-bold text-slate-700 uppercase flex items-center gap-1.5">
+                  <BookOpen className="w-3.5 h-3.5 text-indigo-600" />
+                  <span>Select Target Course Track</span>
+                </label>
                 <select
                   value={selectedCourse}
                   onChange={(e) => setSelectedCourse(Number(e.target.value))}
-                  className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-indigo-500 font-semibold text-slate-700"
+                  required
+                  className="w-full mt-1.5 px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-indigo-500 font-semibold text-slate-700 transition-colors shadow-2xs"
                 >
                   {courses.map(c => (
                     <option key={c.id} value={c.id}>
-                      {c.title} (${c.price})
+                      {c.title}
                     </option>
                   ))}
                 </select>
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+              <div className="p-3.5 bg-indigo-50/70 rounded-2xl border border-indigo-100 flex items-start gap-2.5">
+                <Sparkles className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
+                <p className="text-[11px] text-indigo-950 leading-relaxed font-medium">
+                  Direct admission immediately activates curriculum learning modules, allows progress logging, and provisions diploma verification upon 100% completion.
+                </p>
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
                 <button
                   type="button"
+                  disabled={submittingAction}
                   onClick={() => setShowManualModal(false)}
-                  className="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer"
+                  className="border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold px-5 py-2.5 rounded-2xl flex items-center gap-2 shadow-2xs transition-all cursor-pointer text-xs sm:text-sm disabled:opacity-50"
                 >
-                  Cancel
+                  <X className="w-4 h-4 text-slate-600" />
+                  <span>Cancel</span>
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-md shadow-indigo-200 cursor-pointer"
+                  disabled={submittingAction || !selectedCourse || !selectedStudent}
+                  className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-2.5 rounded-2xl flex items-center gap-2.5 shadow-lg shadow-indigo-600/30 transition-all cursor-pointer text-xs sm:text-sm disabled:opacity-50"
                 >
-                  Grant Course Access
+                  <div className="w-4 h-4 rounded-full bg-white flex items-center justify-center text-[10px] font-black shrink-0 text-indigo-800">
+                    ✓
+                  </div>
+                  <span>{submittingAction ? 'Enrolling...' : 'Grant Course Access'}</span>
                 </button>
               </div>
             </form>

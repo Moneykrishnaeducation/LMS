@@ -9,9 +9,16 @@ User = get_user_model()
 
 
 class CourseCategorySerializer(serializers.ModelSerializer):
+    course_count = serializers.SerializerMethodField()
+
     class Meta:
         model = CourseCategory
         fields = '__all__'
+
+    def get_course_count(self, obj):
+        if hasattr(obj, 'courses_count'):
+            return obj.courses_count
+        return obj.courses.count()
 
 
 class SimpleLessonSerializer(serializers.ModelSerializer):
@@ -47,8 +54,12 @@ class CourseSerializer(serializers.ModelSerializer):
         allow_null=True
     )
     instructor_name = serializers.SerializerMethodField()
+    instructor_email = serializers.SerializerMethodField()
     instructor_avatar = serializers.SerializerMethodField()
     instructor_title = serializers.SerializerMethodField()
+    updated_by_name = serializers.SerializerMethodField()
+    updated_by_email = serializers.SerializerMethodField()
+    updated_by_avatar = serializers.SerializerMethodField()
     rating = serializers.SerializerMethodField()
     reviews_count = serializers.SerializerMethodField()
     students_count = serializers.SerializerMethodField()
@@ -59,6 +70,7 @@ class CourseSerializer(serializers.ModelSerializer):
         fields = '__all__'
         extra_kwargs = {
             'instructor': {'required': False},
+            'updated_by': {'required': False},
             'slug': {'required': False},
         }
 
@@ -67,6 +79,51 @@ class CourseSerializer(serializers.ModelSerializer):
             full_name = f"{obj.instructor.first_name} {obj.instructor.last_name}".strip()
             return full_name or obj.instructor.username or obj.instructor.email
         return 'Course Instructor'
+
+    def get_instructor_email(self, obj):
+        if obj.instructor:
+            return obj.instructor.email
+        return None
+
+    def get_updated_by_name(self, obj):
+        updater = getattr(obj, 'updated_by', None)
+        if not updater and hasattr(obj, 'id'):
+            from apps.audit_logs.models import AuditLog
+            last_log = AuditLog.objects.filter(module='courses', object_type='Course', object_id=str(obj.id), user__isnull=False).order_by('-created_at').first()
+            if last_log and last_log.user:
+                updater = last_log.user
+        if not updater:
+            updater = obj.instructor
+        if updater:
+            name = f"{getattr(updater, 'first_name', '')} {getattr(updater, 'last_name', '')}".strip()
+            return name or updater.username or updater.email
+        return 'Staff Member'
+
+    def get_updated_by_email(self, obj):
+        updater = getattr(obj, 'updated_by', None)
+        if not updater and hasattr(obj, 'id'):
+            from apps.audit_logs.models import AuditLog
+            last_log = AuditLog.objects.filter(module='courses', object_type='Course', object_id=str(obj.id), user__isnull=False).order_by('-created_at').first()
+            if last_log and last_log.user:
+                updater = last_log.user
+        if not updater:
+            updater = obj.instructor
+        if updater:
+            return updater.email
+        return None
+
+    def get_updated_by_avatar(self, obj):
+        updater = getattr(obj, 'updated_by', None)
+        if not updater and hasattr(obj, 'id'):
+            from apps.audit_logs.models import AuditLog
+            last_log = AuditLog.objects.filter(module='courses', object_type='Course', object_id=str(obj.id), user__isnull=False).order_by('-created_at').first()
+            if last_log and last_log.user:
+                updater = last_log.user
+        if not updater:
+            updater = obj.instructor
+        if updater:
+            return getattr(updater, 'profile_image', None) or None
+        return None
 
     def get_instructor_avatar(self, obj):
         if obj.instructor:

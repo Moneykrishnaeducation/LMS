@@ -24,11 +24,16 @@ export const CourseCatalog: React.FC = () => {
             category: selectedCategory || undefined,
             level: selectedLevel !== 'all' ? selectedLevel : undefined,
             search: searchQuery || undefined,
+            approval_status: 'approved',
           }),
-          api.getCategories(),
+          api.getCategories({ is_active: true }),
         ]);
-        setCourses(cList);
-        setCategories(catList);
+        const approvedCourses = (cList || []).filter(c => 
+          c && c.approval_status === 'approved' && (!c.category || c.category.is_active !== false)
+        );
+        const activeCategories = (catList || []).filter(c => c && c.is_active);
+        setCourses(approvedCourses);
+        setCategories(activeCategories);
       } finally {
         setLoading(false);
       }
@@ -102,7 +107,7 @@ export const CourseCatalog: React.FC = () => {
           >
             All Categories
           </button>
-          {categories.map((cat) => (
+          {categories.filter(cat => cat.is_active).map((cat) => (
             <button
               key={cat.id}
               onClick={() => updateParam('category', cat.slug)}

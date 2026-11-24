@@ -3,15 +3,11 @@ import { useSearchParams } from 'react-router-dom';
 import { 
   Users, 
   Search, 
-  Shield, 
   CheckCircle, 
   XCircle, 
   Plus, 
   UserCheck, 
   Mail, 
-  MoreVertical, 
-  Filter, 
-  UserX, 
   Edit2, 
   ShieldCheck, 
   Clock, 
@@ -19,24 +15,12 @@ import {
   Loader2, 
   Phone, 
   RotateCcw, 
-  Briefcase,
-  Layers,
-  Activity,
-  Calendar,
-  AlertCircle,
-  GraduationCap,
+  GraduationCap, 
   ChevronRight
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { User, RoleType, StudentVerification } from '../../types';
 import { AdminVerifications } from './AdminVerifications';
-
-export interface UserOperationalData {
-  duty_status: 'active' | 'on_break' | 'offline';
-  shift_hours: string;
-  assigned_tickets: number;
-  department: 'Student Support' | 'Curriculum QA' | 'Billing & Accounts' | 'Community Moderation' | 'Platform Ops' | 'General Operations';
-}
 
 export const AdminUsers: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -48,7 +32,6 @@ export const AdminUsers: React.FC = () => {
   const [pendingVerificationsCount, setPendingVerificationsCount] = useState<number>(0);
   const [verificationRequests, setVerificationRequests] = useState<StudentVerification[]>([]);
   const [users, setUsers] = useState<User[]>([]);
-  const [operationalData, setOperationalData] = useState<Record<number, UserOperationalData>>({});
   const [loading, setLoading] = useState(true);
 
   // Users Directory Filters
@@ -58,11 +41,6 @@ export const AdminUsers: React.FC = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(6);
   const [showAddModal, setShowAddModal] = useState(false);
-
-  // Reassign Shift Modal State
-  const [reassigningUser, setReassigningUser] = useState<User | null>(null);
-  const [reassignDept, setReassignDept] = useState<string>('Student Support');
-  const [reassignShift, setReassignShift] = useState('09:00 - 17:00 UTC');
 
   // Edit User Modal State
   const [editingUser, setEditingUser] = useState<User | null>(null);
@@ -76,8 +54,6 @@ export const AdminUsers: React.FC = () => {
     role: RoleType;
     is_active: boolean;
     is_verified: boolean;
-    department?: string;
-    shift_hours?: string;
   } | null>(null);
   const [editLoading, setEditLoading] = useState(false);
 
@@ -115,7 +91,6 @@ export const AdminUsers: React.FC = () => {
   };
 
   const handleOpenEditModal = (user: User) => {
-    const op = operationalData[user.id];
     setEditingUser(user);
     setEditForm({
       id: user.id,
@@ -126,9 +101,7 @@ export const AdminUsers: React.FC = () => {
       phone: user.phone || '',
       role: user.role || 'student',
       is_active: Boolean(user.is_active),
-      is_verified: Boolean(user.is_verified),
-      department: op?.department || (user.role === 'admin' ? 'Platform Ops' : 'Student Support'),
-      shift_hours: op?.shift_hours || '09:00 - 17:00 UTC'
+      is_verified: Boolean(user.is_verified)
     });
   };
 
@@ -161,19 +134,6 @@ export const AdminUsers: React.FC = () => {
       };
 
       setUsers(prev => (prev || []).map(u => (u && u.id === editForm.id ? updatedUser : u)).filter(Boolean));
-
-      // Update operational data if department or shift changed
-      if (editForm.department || editForm.shift_hours) {
-        setOperationalData(prev => ({
-          ...prev,
-          [editForm.id]: {
-            ...(prev[editForm.id] || { duty_status: 'active', assigned_tickets: 0, department: 'Student Support', shift_hours: '09:00 - 17:00 UTC' }),
-            department: (editForm.department as any) || prev[editForm.id]?.department || 'Student Support',
-            shift_hours: editForm.shift_hours || prev[editForm.id]?.shift_hours || '09:00 - 17:00 UTC'
-          }
-        }));
-      }
-
       setEditingUser(null);
       setEditForm(null);
     } catch (err) {
@@ -196,26 +156,6 @@ export const AdminUsers: React.FC = () => {
         setUsers(safeUsers);
         setVerificationRequests(vReqs || []);
         setPendingVerificationsCount((vReqs || []).filter(r => r && r.status === 'pending').length);
-
-        // Map operational details exactly matching image.png data
-        const initialOp: Record<number, UserOperationalData> = {};
-        safeUsers.forEach((u, idx) => {
-          const shiftWindow = idx % 2 === 0 ? '09:00 - 17:00 UTC' : '14:00 - 22:00 UTC';
-          const ticketCount = idx % 3 === 0 ? 3 : idx % 2 === 0 ? 1 : 0;
-          const dept = (u.role === 'admin' 
-            ? 'Platform Ops' 
-            : u.role === 'staff' 
-              ? (idx % 2 === 0 ? 'Student Support' : 'Curriculum QA') 
-              : 'General Operations') as UserOperationalData['department'];
-
-          initialOp[u.id] = {
-            duty_status: u.is_active ? 'active' : 'offline',
-            shift_hours: shiftWindow,
-            assigned_tickets: ticketCount,
-            department: dept
-          };
-        });
-        setOperationalData(initialOp);
       } finally {
         setLoading(false);
       }
@@ -228,32 +168,11 @@ export const AdminUsers: React.FC = () => {
       const updated = await api.toggleUserActive(userId);
       if (updated && updated.id) {
         setUsers(prev => (prev || []).map(u => (u && u.id === userId ? updated : u)).filter(Boolean));
-        setOperationalData(prev => ({
-          ...prev,
-          [userId]: {
-            ...(prev[userId] || { shift_hours: '09:00 - 17:00 UTC', assigned_tickets: 0, department: 'Student Support' }),
-            duty_status: updated.is_active ? 'active' : 'offline'
-          }
-        }));
       } else {
         setUsers(prev => (prev || []).map(u => (u && u.id === userId ? { ...u, is_active: !u.is_active } : u)).filter(Boolean));
-        setOperationalData(prev => ({
-          ...prev,
-          [userId]: {
-            ...(prev[userId] || { shift_hours: '09:00 - 17:00 UTC', assigned_tickets: 0, department: 'Student Support' }),
-            duty_status: prev[userId]?.duty_status === 'active' ? 'offline' : 'active'
-          }
-        }));
       }
     } catch {
       setUsers(prev => (prev || []).map(u => (u && u.id === userId ? { ...u, is_active: !u.is_active } : u)).filter(Boolean));
-      setOperationalData(prev => ({
-        ...prev,
-        [userId]: {
-          ...(prev[userId] || { shift_hours: '09:00 - 17:00 UTC', assigned_tickets: 0, department: 'Student Support' }),
-          duty_status: prev[userId]?.duty_status === 'active' ? 'offline' : 'active'
-        }
-      }));
     }
   };
 
@@ -273,15 +192,6 @@ export const AdminUsers: React.FC = () => {
 
       if (created) {
         setUsers([created, ...(users || []).filter(Boolean)]);
-        setOperationalData(prev => ({
-          ...prev,
-          [created.id]: {
-            duty_status: 'active',
-            shift_hours: '09:00 - 17:00 UTC',
-            assigned_tickets: 0,
-            department: created.role === 'admin' ? 'Platform Ops' : created.role === 'staff' ? 'Student Support' : 'General Operations'
-          }
-        }));
         setShowAddModal(false);
         setNewUser({
           first_name: '',
@@ -296,45 +206,6 @@ export const AdminUsers: React.FC = () => {
     } catch {
       // API creation error handled
     }
-  };
-
-  // Reassign Staff Shift & Department
-  const handleOpenReassignShift = (user: User) => {
-    const op = operationalData[user.id];
-    setReassigningUser(user);
-    setReassignDept(op?.department || 'Student Support');
-    setReassignShift(op?.shift_hours || '09:00 - 17:00 UTC');
-  };
-
-  const handleSaveReassignShift = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!reassigningUser) return;
-
-    setOperationalData(prev => ({
-      ...prev,
-      [reassigningUser.id]: {
-        ...(prev[reassigningUser.id] || { duty_status: 'active', assigned_tickets: 0 }),
-        department: reassignDept as any,
-        shift_hours: reassignShift
-      }
-    }));
-    setReassigningUser(null);
-  };
-
-  // Toggle Live Duty Status for User directly from table
-  const handleToggleDutyStatus = (userId: number) => {
-    setOperationalData(prev => {
-      const current = prev[userId]?.duty_status || 'active';
-      const nextStatus: UserOperationalData['duty_status'] = 
-        current === 'active' ? 'on_break' : current === 'on_break' ? 'offline' : 'active';
-      return {
-        ...prev,
-        [userId]: {
-          ...(prev[userId] || { shift_hours: '09:00 - 17:00 UTC', assigned_tickets: 0, department: 'Student Support' }),
-          duty_status: nextStatus
-        }
-      };
-    });
   };
 
   // Filtered Users for Main Directory
@@ -378,10 +249,7 @@ export const AdminUsers: React.FC = () => {
   // KPI calculations for quick summary
   const totalCount = users.length;
   const activeCount = users.filter(u => u && u.is_active).length;
-  const onDutyCount = users.filter((user) => {
-    const dutyStatus = operationalData[user.id]?.duty_status ?? (user.is_active ? 'active' : 'offline');
-    return dutyStatus === 'active';
-  }).length;
+  const verifiedCount = users.filter(u => u && u.is_verified).length;
 
   return (
     <div className="relative space-y-4 bg-slate-50/70 pb-8 font-sans text-slate-800">
@@ -443,11 +311,11 @@ export const AdminUsers: React.FC = () => {
         </div>
 
         <div className="relative flex min-h-[88px] items-center gap-3 overflow-hidden rounded-2xl border border-slate-200 border-l-[3px] border-l-emerald-500 bg-white px-3 py-3 shadow-[0_3px_10px_rgba(15,23,42,0.07)]">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-800"><Activity className="h-5 w-5" /></div>
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-800"><ShieldCheck className="h-5 w-5" /></div>
           <div className="min-w-0 flex-1">
-            <span className="block text-[11px] font-semibold text-slate-600">On Duty Personnel</span>
-            <p className="mt-0.5 text-xl font-black leading-6 text-slate-900">{onDutyCount.toLocaleString()}</p>
-            <span className="mt-0.5 block text-[9px] font-semibold text-emerald-700"><span className="text-emerald-600">↑</span> Active online shifts</span>
+            <span className="block text-[11px] font-semibold text-slate-600">Verified Accounts</span>
+            <p className="mt-0.5 text-xl font-black leading-6 text-slate-900">{verifiedCount.toLocaleString()}</p>
+            <span className="mt-0.5 block text-[9px] font-semibold text-emerald-700"><span className="text-emerald-600">↑</span> Identity confirmed</span>
           </div>
           <div aria-hidden="true" className="flex h-10 shrink-0 items-end gap-1 opacity-70"><span className="h-2 w-2 rounded-sm bg-emerald-100" /><span className="h-4 w-2 rounded-sm bg-emerald-200" /><span className="h-6 w-2 rounded-sm bg-emerald-300" /><span className="h-8 w-2 rounded-sm bg-emerald-400/60" /></div>
         </div>
@@ -597,7 +465,7 @@ export const AdminUsers: React.FC = () => {
             ) : (
               <div>
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[1180px] text-left text-[10px]">
+                  <table className="w-full min-w-[880px] text-left text-[10px]">
                   <thead className="border-b border-emerald-900 bg-emerald-800 text-[9px] font-bold uppercase tracking-wide text-white">
                     <tr>
                       <th className="whitespace-nowrap px-2.5 py-2.5">USER ID </th>
@@ -607,22 +475,13 @@ export const AdminUsers: React.FC = () => {
                       <th className="whitespace-nowrap px-2.5 py-2.5">ASSIGNED ROLE </th>
                       <th className="whitespace-nowrap px-2.5 py-2.5">ACCOUNT STATUS </th>
                       <th className="whitespace-nowrap px-2.5 py-2.5">VERIFICATION </th>
-                      <th className="whitespace-nowrap px-2.5 py-2.5">LIVE DUTY STATUS </th>
-                      <th className="whitespace-nowrap px-2.5 py-2.5">SHIFT WINDOW </th>
-                      <th className="whitespace-nowrap px-2.5 py-2.5">OPEN TICKETS </th>
                       <th className="whitespace-nowrap px-2.5 py-2.5">REGISTERED </th>
-                      <th className="whitespace-nowrap px-2.5 py-2.5 text-right">OPERATIONAL ACTIONS</th>
+                      <th className="whitespace-nowrap px-2.5 py-2.5 text-right">ACTIONS</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
                     {pageUsers.map((user) => {
                       if (!user) return null;
-                      const op = operationalData[user.id] || {
-                        duty_status: user.is_active ? 'active' : 'offline',
-                        shift_hours: '09:00 - 17:00 UTC',
-                        assigned_tickets: 0,
-                        department: 'General Operations'
-                      };
 
                       return (
                         <tr key={user.id} className="transition-colors hover:bg-emerald-50/40">
@@ -731,71 +590,15 @@ export const AdminUsers: React.FC = () => {
                             })()}
                           </td>
 
-                          {/* 8. LIVE DUTY STATUS (Exact Pill from image.png) */}
-                          <td className="whitespace-nowrap px-2.5 py-2">
-                            {op.duty_status === 'active' ? (
-                              <button
-                                onClick={() => handleToggleDutyStatus(user.id)}
-                                className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-50 px-2 py-1 text-[9px] font-semibold text-emerald-700 transition-colors hover:bg-emerald-100 cursor-pointer"
-                                title="Click to change duty state"
-                              >
-                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-                                <span>On Duty</span>
-                              </button>
-                            ) : op.duty_status === 'on_break' ? (
-                              <button
-                                onClick={() => handleToggleDutyStatus(user.id)}
-                                className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-1 text-[9px] font-semibold text-amber-700 transition-colors hover:bg-amber-100 cursor-pointer"
-                                title="Click to change duty state"
-                              >
-                                <Clock className="h-2.5 w-2.5 text-amber-600" />
-                                <span>On Break</span>
-                              </button>
-                            ) : (
-                              <button
-                                onClick={() => handleToggleDutyStatus(user.id)}
-                                className="inline-flex items-center gap-1 rounded-full border border-slate-300 bg-slate-50 px-2 py-1 text-[9px] font-semibold text-slate-500 transition-colors hover:bg-slate-100 cursor-pointer"
-                                title="Click to change duty state"
-                              >
-                                <span className="h-1.5 w-1.5 rounded-full bg-slate-400"></span>
-                                <span>Offline</span>
-                              </button>
-                            )}
-                          </td>
-
-                          {/* 9. SHIFT WINDOW (Exact typography from image.png) */}
-                          <td className="whitespace-nowrap px-2.5 py-2">
-                            <span className="font-mono text-[9px] font-semibold text-slate-700">
-                              {op.shift_hours}
-                            </span>
-                          </td>
-
-                          {/* 10. OPEN TICKETS (Exact badge from image.png) */}
-                          <td className="whitespace-nowrap px-2.5 py-2">
-                            <span className="inline-flex items-center justify-center rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-[9px] font-bold text-blue-800">
-                              {op.assigned_tickets} cases
-                            </span>
-                          </td>
-
-                          {/* 11. REGISTERED */}
+                          {/* REGISTERED */}
                           <td className="whitespace-nowrap px-2.5 py-2 text-[9px] font-normal text-slate-600">
                             {user.created_at ? new Date(user.created_at).toLocaleDateString() : '—'}
                           </td>
 
-                          {/* 12. OPERATIONAL ACTIONS (Exact buttons from image.png: Reassign Shift + Edit + Suspend) */}
+                          {/* ACTIONS */}
                           <td className="whitespace-nowrap px-2.5 py-2 text-right">
                             <div className="flex items-center justify-end gap-1">
-                              {/* Reassign Shift button (exact pill button from image.png) */}
-                              <button
-                                onClick={() => handleOpenReassignShift(user)}
-                                className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-[9px] font-bold text-emerald-800 transition hover:bg-emerald-100 cursor-pointer"
-                                title="Reassign Shift & Queue"
-                              >
-                                <RotateCcw className="h-2.5 w-2.5" />
-                                Reassign Shift
-                              </button>
-
-                              {/* Edit button with pencil icon (exact button from image.png) */}
+                              {/* Edit button */}
                               <button
                                 onClick={() => handleOpenEditModal(user)}
                                 className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2 py-1 text-[9px] font-bold text-slate-700 transition hover:bg-slate-100 cursor-pointer"
@@ -1065,81 +868,6 @@ export const AdminUsers: React.FC = () => {
               </div>
             </div>
           )}
-
-          {/* Reassign Shift Modal */}
-          {reassigningUser && (
-            <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in">
-              <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-emerald-100">
-                <div className="flex items-center justify-between pb-3 border-b border-emerald-100">
-                  <div>
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-[10px] font-bold mb-1 border border-emerald-200/80">
-                      <Clock className="w-3 h-3 text-emerald-600" />
-                      <span>Operational Shift Reassignment</span>
-                    </div>
-                    <h3 className="text-lg font-bold text-slate-900">Reassign Shift Schedule</h3>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      Adjust operational department & hours for {reassigningUser.first_name || reassigningUser.username}.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setReassigningUser(null)}
-                    className="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 cursor-pointer"
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
-
-                <form onSubmit={handleSaveReassignShift} className="space-y-4 pt-4">
-                  <div>
-                    <label className="text-[11px] font-bold text-slate-700 uppercase">Operational Department</label>
-                    <select
-                      value={reassignDept}
-                      onChange={(e) => setReassignDept(e.target.value)}
-                      className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-emerald-500 font-semibold text-slate-700"
-                    >
-                      <option value="Student Support">Student Support</option>
-                      <option value="Curriculum QA">Curriculum QA</option>
-                      <option value="Billing & Accounts">Billing & Accounts</option>
-                      <option value="Community Moderation">Community Moderation</option>
-                      <option value="Platform Ops">Platform Ops</option>
-                      <option value="General Operations">General Operations</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="text-[11px] font-bold text-slate-700 uppercase">Shift Schedule Window</label>
-                    <select
-                      value={reassignShift}
-                      onChange={(e) => setReassignShift(e.target.value)}
-                      className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-emerald-500 font-semibold text-slate-700"
-                    >
-                      <option value="09:00 - 17:00 UTC">Morning Window (09:00 - 17:00 UTC)</option>
-                      <option value="14:00 - 22:00 UTC">Evening Window (14:00 - 22:00 UTC)</option>
-                      <option value="22:00 - 06:00 UTC">Night Window (22:00 - 06:00 UTC)</option>
-                      <option value="Flexible / On-Demand">Flexible / On-Demand</option>
-                    </select>
-                  </div>
-
-                  <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
-                    <button
-                      type="button"
-                      onClick={() => setReassigningUser(null)}
-                      className="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      className="px-5 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-md shadow-emerald-600/20 cursor-pointer transition-all hover:scale-[1.02]"
-                    >
-                      Save Shift Assignment
-                    </button>
-                  </div>
-                </form>
-              </div>
-            </div>
-          )}
         </div>
       )}
 
@@ -1244,34 +972,6 @@ export const AdminUsers: React.FC = () => {
                     <option value="staff">Staff Member</option>
                     <option value="admin">Super Administrator</option>
                   </select>
-                </div>
-              </div>
-
-              {/* Operational Shift & Department */}
-              <div className="grid grid-cols-2 gap-3 p-3 bg-teal-50/50 rounded-2xl border border-teal-200/70">
-                <div>
-                  <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">Operational Dept</label>
-                  <select
-                    value={editForm.department || 'Student Support'}
-                    onChange={(e) => setEditForm({ ...editForm, department: e.target.value })}
-                    className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl outline-none focus:border-emerald-500 font-semibold text-slate-700"
-                  >
-                    <option value="Student Support">Student Support</option>
-                    <option value="Curriculum QA">Curriculum QA</option>
-                    <option value="Billing & Accounts">Billing & Accounts</option>
-                    <option value="Community Moderation">Community Moderation</option>
-                    <option value="Platform Ops">Platform Ops</option>
-                    <option value="General Operations">General Operations</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">Shift Hours</label>
-                  <input
-                    type="text"
-                    value={editForm.shift_hours || '09:00 - 17:00 UTC'}
-                    onChange={(e) => setEditForm({ ...editForm, shift_hours: e.target.value })}
-                    className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl outline-none focus:border-emerald-500 font-semibold text-slate-700"
-                  />
                 </div>
               </div>
 

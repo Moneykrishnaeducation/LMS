@@ -1,7 +1,7 @@
 from rest_framework import viewsets, permissions, filters, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from django.db.models import Q
+from django.db.models import Q, Count
 from .models import Course, CourseCategory, CourseWishlist
 from .serializers import CourseSerializer, CourseCategorySerializer, CourseWishlistSerializer
 from django.contrib.auth import get_user_model
@@ -10,10 +10,41 @@ from apps.audit_logs.utils import log_audit_event
 User = get_user_model()
 
 
+def is_admin_or_staff_user(user):
+    if not user or not user.is_authenticated:
+        return False
+    if getattr(user, 'is_staff', False) or getattr(user, 'is_superuser', False):
+        return True
+    if hasattr(user, 'user_roles'):
+        codes = list(user.user_roles.values_list('role__code', flat=True))
+        for c in codes:
+            c_low = c.lower()
+            if 'admin' in c_low or 'staff' in c_low or 'support' in c_low:
+                return True
+    return False
+
+
 class CourseCategoryViewSet(viewsets.ModelViewSet):
-    queryset = CourseCategory.objects.all().order_by('name')
+    queryset = CourseCategory.objects.annotate(courses_count=Count('courses')).order_by('name')
     serializer_class = CourseCategorySerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+
+    def get_queryset(self):
+        qs = CourseCategory.objects.annotate(courses_count=Count('courses')).order_by('name')
+        user = getattr(self.request, 'user', None)
+        is_admin_or_staff = is_admin_or_staff_user(user)
+        params = getattr(self.request, 'query_params', None) or getattr(self.request, 'GET', {})
+
+        is_active_param = params.get('is_active')
+        if is_active_param is not None:
+            if str(is_active_param).lower() in ('true', '1'):
+                qs = qs.filter(is_active=True)
+            elif str(is_active_param).lower() in ('false', '0'):
+                qs = qs.filter(is_active=False)
+        elif not is_admin_or_staff:
+            # Public clients, students, and unauthenticated users ONLY see active categories
+            qs = qs.filter(is_active=True)
+        return qs
 
     def destroy(self, request, *args, **kwargs):
         instance = self.get_object()
@@ -37,7 +68,7 @@ class CourseCategoryViewSet(viewsets.ModelViewSet):
 
 
 class CourseViewSet(viewsets.ModelViewSet):
-    queryset = Course.objects.all().select_related('category', 'instructor').prefetch_related('sections__lessons').order_by('-id')
+    queryset = Course.objects.all().select_related('category', 'instructor', 'updated_by').prefetch_related('sections__lessons').order_by('-id')
     serializer_class = CourseSerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
@@ -45,39 +76,65 @@ class CourseViewSet(viewsets.ModelViewSet):
     ordering_fields = ['id', 'title', 'price', 'created_at', 'duration_minutes']
 
     def get_queryset(self):
-        qs = Course.objects.all().select_related('category', 'instructor').prefetch_related('sections__lessons').order_by('-id')
+        qs = Course.objects.all().select_related('category', 'instructor', 'updated_by').prefetch_related('sections__lessons').order_by('-id')
+        user = getattr(self.request, 'user', None)
+        is_admin_or_staff = is_admin_or_staff_user(user)
+        params = getattr(self.request, 'query_params', None) or getattr(self.request, 'GET', {})
+
+        # Approval status filter
+        approval = params.get('approval_status')
+        if approval:
+            if is_admin_or_staff:
+                if approval != 'all':
+                    qs = qs.filter(approval_status=approval)
+            else:
+                # Non-staff/public can only query approved courses
+                qs = qs.filter(approval_status='approved')
+        else:
+            # If no approval query param:
+            # Staff & admin see all courses (moderation queue)
+            # Authenticated instructor sees their own courses + all approved courses
+            # Public clients, guests, students, and landing pages ONLY see approved courses
+            if is_admin_or_staff:
+                pass
+            elif user and user.is_authenticated:
+                qs = qs.filter(Q(approval_status='approved') | Q(instructor=user))
+            else:
+                qs = qs.filter(approval_status='approved')
         
         # Category filter (by id or slug)
-        category = self.request.query_params.get('category')
+        category = params.get('category')
         if category:
             if category.isdigit():
                 qs = qs.filter(category_id=int(category))
             else:
                 qs = qs.filter(Q(category__slug=category) | Q(category__name__iexact=category))
+            if not is_admin_or_staff or approval == 'approved':
+                qs = qs.filter(category__is_active=True)
+
+        # Hidden category filtering:
+        # Non-staff/public visitors or any query for approved catalog courses MUST NOT receive courses from hidden categories
+        if not is_admin_or_staff or approval == 'approved':
+            qs = qs.filter(Q(category__isnull=True) | Q(category__is_active=True))
 
         # Level filter
-        level = self.request.query_params.get('level')
+        level = params.get('level')
         if level:
             qs = qs.filter(course_level=level)
 
         # Status filter
-        status = self.request.query_params.get('status')
-        if status:
-            qs = qs.filter(status=status)
-
-        # Approval status filter
-        approval = self.request.query_params.get('approval_status')
-        if approval:
-            qs = qs.filter(approval_status=approval)
+        status_param = params.get('status')
+        if status_param:
+            qs = qs.filter(status=status_param)
 
         # Instructor filter
-        instructor = self.request.query_params.get('instructor')
+        instructor = params.get('instructor')
         if instructor:
             if instructor.isdigit():
                 qs = qs.filter(instructor_id=int(instructor))
 
         # Search filter
-        search = self.request.query_params.get('search')
+        search = params.get('search')
         if search:
             qs = qs.filter(
                 Q(title__icontains=search) |
@@ -90,11 +147,24 @@ class CourseViewSet(viewsets.ModelViewSet):
 
         return qs
 
+    def retrieve(self, request, *args, **kwargs):
+        instance = self.get_object()
+        user = request.user
+        is_admin_or_staff = is_admin_or_staff_user(user)
+        if instance.approval_status != 'approved':
+            if not is_admin_or_staff and (not user or not user.is_authenticated or instance.instructor_id != user.id):
+                return Response(
+                    {'detail': 'This course is pending administrator review and approval.'},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+        serializer = self.get_serializer(instance)
+        return Response(serializer.data)
+
     def perform_create(self, serializer):
         user = self.request.user
         if not user or not user.is_authenticated:
             user = User.objects.filter(is_staff=True).first() or User.objects.first()
-        course = serializer.save(instructor=user)
+        course = serializer.save(instructor=user, updated_by=user)
         log_audit_event(
             action='COURSE_CREATED',
             module='courses',
@@ -102,19 +172,23 @@ class CourseViewSet(viewsets.ModelViewSet):
             request=self.request,
             object_type='Course',
             object_id=str(course.id),
-            new_values={'title': course.title, 'price': str(course.price), 'is_published': getattr(course, 'is_published', False)}
+            new_values={'title': course.title, 'is_published': getattr(course, 'is_published', False)}
         )
 
     def perform_update(self, serializer):
-        course = serializer.save()
+        user = self.request.user if (self.request.user and self.request.user.is_authenticated) else None
+        if user:
+            course = serializer.save(updated_by=user)
+        else:
+            course = serializer.save()
         log_audit_event(
             action='COURSE_UPDATED',
             module='courses',
-            user=self.request.user if self.request.user.is_authenticated else None,
+            user=user,
             request=self.request,
             object_type='Course',
             object_id=str(course.id),
-            new_values={'title': course.title, 'price': str(course.price), 'is_published': getattr(course, 'is_published', False)}
+            new_values={'title': course.title, 'is_published': getattr(course, 'is_published', False)}
         )
 
     def destroy(self, request, *args, **kwargs):

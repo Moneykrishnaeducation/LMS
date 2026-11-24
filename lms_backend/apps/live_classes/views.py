@@ -19,6 +19,8 @@ class LiveClassViewSet(viewsets.ModelViewSet):
         data = request.data.copy() if hasattr(request.data, 'copy') else dict(request.data)
         if 'course_id' in data and 'course' not in data:
             data['course'] = data['course_id']
+        if 'instructor_id' in data and 'instructor' not in data:
+            data['instructor'] = data['instructor_id']
         if 'instructor' not in data and request.user.is_authenticated:
             data['instructor'] = request.user.id
         serializer = self.get_serializer(data=data)
@@ -26,6 +28,19 @@ class LiveClassViewSet(viewsets.ModelViewSet):
         self.perform_create(serializer)
         headers = self.get_success_headers(serializer.data)
         return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
+
+    def update(self, request, *args, **kwargs):
+        partial = kwargs.pop('partial', False)
+        instance = self.get_object()
+        data = request.data.copy() if hasattr(request.data, 'copy') else dict(request.data)
+        if 'course_id' in data and 'course' not in data:
+            data['course'] = data['course_id']
+        if 'instructor_id' in data and 'instructor' not in data:
+            data['instructor'] = data['instructor_id']
+        serializer = self.get_serializer(instance, data=data, partial=partial)
+        serializer.is_valid(raise_exception=True)
+        self.perform_update(serializer)
+        return Response(serializer.data)
 
     def perform_create(self, serializer):
         instructor = serializer.validated_data.get('instructor')
@@ -69,8 +84,14 @@ class LiveClassParticipantViewSet(viewsets.ModelViewSet):
         if not user.is_authenticated:
             return LiveClassParticipant.objects.none()
         if user.is_staff or getattr(user, 'role', '') in ['admin', 'staff', 'instructor']:
-            return LiveClassParticipant.objects.all().select_related('live_class', 'student')
-        return LiveClassParticipant.objects.filter(student=user).select_related('live_class', 'student')
+            qs = LiveClassParticipant.objects.all().select_related('live_class', 'student')
+        else:
+            qs = LiveClassParticipant.objects.filter(student=user).select_related('live_class', 'student')
+        
+        live_class_id = self.request.query_params.get('live_class')
+        if live_class_id:
+            qs = qs.filter(live_class_id=live_class_id)
+        return qs
 
 
 __all__ = ['LiveClassViewSet', 'LiveClassParticipantViewSet']

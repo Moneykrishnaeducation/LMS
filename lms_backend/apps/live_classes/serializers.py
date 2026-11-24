@@ -21,6 +21,7 @@ class LiveClassSerializer(serializers.ModelSerializer):
     course_id = serializers.IntegerField(source='course.id', read_only=True)
     course_title = serializers.CharField(source='course.title', read_only=True)
     instructor_id = serializers.IntegerField(source='instructor.id', read_only=True)
+    instructor_email = serializers.EmailField(source='instructor.email', read_only=True)
     instructor_name = serializers.SerializerMethodField()
     participants_count = serializers.SerializerMethodField()
     is_registered = serializers.SerializerMethodField()

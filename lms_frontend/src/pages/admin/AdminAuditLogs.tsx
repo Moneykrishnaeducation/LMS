@@ -15,7 +15,11 @@ import {
   Check, 
   ChevronLeft, 
   ChevronRight, 
-  Activity
+  Activity,
+  Users,
+  Briefcase,
+  ShieldCheck,
+  Layers
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { AuditLogEntry, AuditLogStats } from '../../types';
@@ -78,13 +82,57 @@ const getActionBadgeStyle = (action: string) => {
   return 'bg-slate-50 text-slate-700 border-slate-200 ring-slate-500/20';
 };
 
+export type RoleTab = 'all' | 'client' | 'staff' | 'admin';
+
+// Accurately classifies an audit log entry into Client, Staff, or Admin role category
+export const getLogRoleCategory = (log: AuditLogEntry): 'client' | 'staff' | 'admin' => {
+  const role = (log.user_role || '').toUpperCase().trim();
+
+  // 1. Staff / Instructors / Teachers / Support Staff
+  if (
+    role.includes('STAFF') ||
+    role.includes('INSTRUCTOR') ||
+    role.includes('TEACHER')
+  ) {
+    return 'staff';
+  }
+
+  // 2. Admin / Super Admin / Superuser / System (or unassigned/null user)
+  if (
+    role.includes('ADMIN') ||
+    role.includes('SUPER') ||
+    role === 'SYSTEM' ||
+    !log.user
+  ) {
+    return 'admin';
+  }
+
+  // 3. Client / Student / User / Learner
+  if (
+    role.includes('STUDENT') ||
+    role.includes('CLIENT') ||
+    role.includes('USER') ||
+    role.includes('LEARNER')
+  ) {
+    return 'client';
+  }
+
+  // Fallback: If user ID exists -> client, otherwise system -> admin
+  return log.user ? 'client' : 'admin';
+};
+
 // Actor role styling
-const getRoleBadgeStyle = (role: string | undefined) => {
+const getRoleBadgeStyle = (role: string | undefined, category?: 'client' | 'staff' | 'admin') => {
   const r = (role || 'SYSTEM').toUpperCase();
-  if (r.includes('SUPER') || r.includes('ADMIN')) return 'bg-emerald-700 text-white';
-  if (r.includes('INSTRUCTOR')) return 'bg-emerald-100 text-emerald-800 border border-emerald-200';
-  if (r.includes('STAFF')) return 'bg-teal-100 text-teal-800 border border-teal-200';
-  if (r.includes('USER') || r.includes('STUDENT')) return 'bg-slate-100 text-slate-700';
+  if (category === 'admin' || r.includes('SUPER') || r.includes('ADMIN') || r === 'SYSTEM') {
+    return 'bg-emerald-700 text-white shadow-2xs';
+  }
+  if (category === 'staff' || r.includes('STAFF') || r.includes('INSTRUCTOR') || r.includes('TEACHER')) {
+    return 'bg-teal-50 text-teal-800 border border-teal-300';
+  }
+  if (category === 'client' || r.includes('STUDENT') || r.includes('USER') || r.includes('CLIENT')) {
+    return 'bg-sky-50 text-sky-800 border border-sky-300';
+  }
   return 'bg-emerald-50 text-emerald-700 border border-emerald-200';
 };
 
@@ -93,6 +141,7 @@ export const AdminAuditLogs: React.FC = () => {
   const [stats, setStats] = useState<AuditLogStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [exporting, setExporting] = useState(false);
+  const [activeRoleTab, setActiveRoleTab] = useState<RoleTab>('all');
   const [search, setSearch] = useState('');
   const [moduleFilter, setModuleFilter] = useState('all');
   const [actionFilter, setActionFilter] = useState('all');
@@ -189,9 +238,68 @@ export const AdminAuditLogs: React.FC = () => {
     }).length;
   }, [stats, logs]);
 
-  // Dynamic filtering based on search, module, and action
+  // Tab counts dynamically calculated from the audit ledger
+  const tabCounts = useMemo(() => {
+    let clientCount = 0;
+    let staffCount = 0;
+    let adminCount = 0;
+
+    logs.forEach(l => {
+      const cat = getLogRoleCategory(l);
+      if (cat === 'client') clientCount++;
+      else if (cat === 'staff') staffCount++;
+      else if (cat === 'admin') adminCount++;
+    });
+
+    return {
+      all: logs.length,
+      client: stats?.client_count ?? clientCount,
+      staff: stats?.staff_count ?? staffCount,
+      admin: stats?.admin_count ?? adminCount,
+    };
+  }, [logs, stats]);
+
+  const roleTabs = useMemo(() => [
+    {
+      id: 'all' as const,
+      label: 'All Logs',
+      count: tabCounts.all,
+      icon: Layers,
+      description: 'Unified database audit log across all system actors'
+    },
+    {
+      id: 'client' as const,
+      label: 'Client',
+      count: tabCounts.client,
+      icon: Users,
+      description: 'Client & learner enrollments, assignments, sessions & activities'
+    },
+    {
+      id: 'staff' as const,
+      label: 'Staff',
+      count: tabCounts.staff,
+      icon: Briefcase,
+      description: 'Staff & instructor grading, class hosting, courses & syllabus mutations'
+    },
+    {
+      id: 'admin' as const,
+      label: 'Admin',
+      count: tabCounts.admin,
+      icon: ShieldCheck,
+      description: 'Administrator operations, permissions, security policies & system jobs'
+    },
+  ], [tabCounts]);
+
+  // Dynamic filtering based on active role tab, search, module, and action
   const filtered = useMemo(() => {
     return logs.filter(l => {
+      // 1. Filter by Active Role Tab
+      if (activeRoleTab !== 'all') {
+        const cat = getLogRoleCategory(l);
+        if (cat !== activeRoleTab) return false;
+      }
+
+      // 2. Search query filter
       const q = search.toLowerCase().trim();
       const matchesSearch = !q || 
         (l.user_email || '').toLowerCase().includes(q) ||
@@ -202,12 +310,15 @@ export const AdminAuditLogs: React.FC = () => {
         (l.object_id || '').toLowerCase().includes(q) ||
         (l.ip_address || '').includes(q);
 
+      // 3. Module dropdown filter
       const matchesModule = moduleFilter === 'all' || l.module.toLowerCase() === moduleFilter.toLowerCase();
+
+      // 4. Action dropdown filter
       const matchesAction = actionFilter === 'all' || l.action.toLowerCase() === actionFilter.toLowerCase();
 
       return matchesSearch && matchesModule && matchesAction;
     });
-  }, [logs, search, moduleFilter, actionFilter]);
+  }, [logs, activeRoleTab, search, moduleFilter, actionFilter]);
 
   // Dynamic pagination
   const totalPages = Math.max(1, Math.ceil(filtered.length / itemsPerPage));
@@ -218,13 +329,15 @@ export const AdminAuditLogs: React.FC = () => {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [search, moduleFilter, actionFilter, itemsPerPage]);
+  }, [activeRoleTab, search, moduleFilter, actionFilter, itemsPerPage]);
 
-  // Real CSV Export handler
+  // Real CSV Export handler honoring active role tab and filters
   const handleExportCsv = async () => {
     setExporting(true);
+    const roleSuffix = activeRoleTab !== 'all' ? `_${activeRoleTab}` : '';
     try {
       const blob = await api.exportAuditLogsCsv({
+        role: activeRoleTab !== 'all' ? activeRoleTab : undefined,
         module: moduleFilter !== 'all' ? moduleFilter : undefined,
         search: search.trim() || undefined,
       });
@@ -233,7 +346,7 @@ export const AdminAuditLogs: React.FC = () => {
         const url = window.URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
-        link.download = `audit_logs_${new Date().toISOString().slice(0, 10)}.csv`;
+        link.download = `audit_logs${roleSuffix}_${new Date().toISOString().slice(0, 10)}.csv`;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -401,11 +514,51 @@ export const AdminAuditLogs: React.FC = () => {
         </div>
       </div>
 
+      {/* Role Navigation Tabs */}
+      <div className="bg-white p-2 sm:p-2.5 rounded-2xl border border-slate-200 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 scrollbar-none">
+          {roleTabs.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeRoleTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveRoleTab(tab.id)}
+                className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                  isActive
+                    ? 'bg-emerald-600 text-white shadow-sm ring-2 ring-emerald-600/20'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 border border-transparent'
+                }`}
+              >
+                <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-white' : 'text-slate-400'}`} />
+                <span>{tab.label}</span>
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-black transition-colors ${
+                    isActive
+                      ? 'bg-emerald-700/90 text-white'
+                      : 'bg-slate-100 text-slate-600'
+                  }`}
+                >
+                  {tab.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="hidden lg:flex items-center gap-2 pr-3 text-xs text-slate-500 font-medium">
+          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+          <span>
+            {roleTabs.find(t => t.id === activeRoleTab)?.description}
+          </span>
+        </div>
+      </div>
+
       {/* Dynamic Search & Filters */}
       <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1 flex-wrap">
           {/* Search Box */}
-          <div className="relative flex-1 max-w-md">
+          <div className="relative flex-1 min-w-[220px] max-w-md">
             <input
               type="text"
               placeholder="Search by actor email, name, action, IP, target ID..."
@@ -462,13 +615,28 @@ export const AdminAuditLogs: React.FC = () => {
               })}
             </select>
           </div>
+
+          {/* Active Role Filter Chip */}
+          {activeRoleTab !== 'all' && (
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
+              <span>Role: <strong className="capitalize">{activeRoleTab}</strong></span>
+              <button 
+                onClick={() => setActiveRoleTab('all')}
+                className="text-emerald-600 hover:text-emerald-900 cursor-pointer ml-0.5"
+                title="Clear role filter"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Clear Filters & Counter */}
         <div className="flex items-center justify-between lg:justify-end gap-3 text-xs text-slate-500">
-          {(search || moduleFilter !== 'all' || actionFilter !== 'all') && (
+          {(search || moduleFilter !== 'all' || actionFilter !== 'all' || activeRoleTab !== 'all') && (
             <button
               onClick={() => {
+                setActiveRoleTab('all');
                 setSearch('');
                 setModuleFilter('all');
                 setActionFilter('all');
@@ -482,6 +650,11 @@ export const AdminAuditLogs: React.FC = () => {
 
           <div className="text-slate-600 font-medium">
             Showing <strong className="text-slate-900">{filtered.length}</strong> of {logs.length} events
+            {activeRoleTab !== 'all' && (
+              <span className="text-emerald-700 font-semibold ml-1">
+                ({activeRoleTab.toUpperCase()})
+              </span>
+            )}
           </div>
         </div>
       </div>
@@ -515,12 +688,33 @@ export const AdminAuditLogs: React.FC = () => {
                   <td colSpan={6} className="px-6 py-14 text-center">
                     <div className="flex flex-col items-center justify-center gap-2 text-slate-400">
                       <ShieldAlert className="w-8 h-8 text-slate-300" />
-                      <p className="text-sm font-bold text-slate-700">No audit events found</p>
+                      <p className="text-sm font-bold text-slate-700">
+                        {activeRoleTab === 'client'
+                          ? 'No client / student audit events found'
+                          : activeRoleTab === 'staff'
+                          ? 'No staff / instructor audit events found'
+                          : activeRoleTab === 'admin'
+                          ? 'No admin or system audit events found'
+                          : 'No audit events found'}
+                      </p>
                       <p className="text-xs text-slate-500 max-w-sm">
-                        {search || moduleFilter !== 'all' || actionFilter !== 'all'
-                          ? 'No events match the active search filters. Try clearing your filters.'
+                        {search || moduleFilter !== 'all' || actionFilter !== 'all' || activeRoleTab !== 'all'
+                          ? 'No events match the active search or role criteria. Try adjusting your search query or reset your filters.'
                           : 'Real platform activity logs will be recorded here automatically as users interact with the system.'}
                       </p>
+                      {(search || moduleFilter !== 'all' || actionFilter !== 'all' || activeRoleTab !== 'all') && (
+                        <button
+                          onClick={() => {
+                            setActiveRoleTab('all');
+                            setSearch('');
+                            setModuleFilter('all');
+                            setActionFilter('all');
+                          }}
+                          className="mt-2 px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-bold transition-colors cursor-pointer"
+                        >
+                          Clear all filters
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -530,6 +724,7 @@ export const AdminAuditLogs: React.FC = () => {
                   const actorEmail = log.user_email || 'System';
                   const actorName = log.user_name || actorEmail;
                   const actorInitials = actorName ? actorName.charAt(0).toUpperCase() : 'S';
+                  const roleCategory = getLogRoleCategory(log);
 
                   return (
                     <tr 
@@ -550,15 +745,21 @@ export const AdminAuditLogs: React.FC = () => {
                       {/* Actor Identity */}
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 font-black text-xs flex items-center justify-center shrink-0 shadow-2xs">
+                          <div className={`w-8 h-8 rounded-full border text-xs font-black flex items-center justify-center shrink-0 shadow-2xs ${
+                            roleCategory === 'admin'
+                              ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                              : roleCategory === 'staff'
+                              ? 'bg-teal-50 border-teal-300 text-teal-800'
+                              : 'bg-sky-50 border-sky-300 text-sky-800'
+                          }`}>
                             {actorInitials}
                           </div>
                           <div className="flex flex-col min-w-0">
-                            <div className="flex items-center gap-1.5">
+                            <div className="flex items-center gap-1.5 flex-wrap">
                               <span className="font-bold text-slate-900 text-xs truncate max-w-[150px]">
                                 {actorName}
                               </span>
-                              <span className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider ${getRoleBadgeStyle(log.user_role)}`}>
+                              <span className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider ${getRoleBadgeStyle(log.user_role, roleCategory)}`}>
                                 {log.user_role || (log.user ? 'USER' : 'SYSTEM')}
                               </span>
                             </div>
@@ -741,7 +942,10 @@ export const AdminAuditLogs: React.FC = () => {
                 </div>
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
                   <span className="text-[10px] text-slate-400 font-semibold block uppercase tracking-wider">Actor Role</span>
-                  <span className="font-bold text-slate-900 mt-0.5 block">{selectedLog.user_role || (selectedLog.user ? 'USER' : 'SYSTEM')}</span>
+                  <div className="flex items-center gap-1.5 mt-0.5">
+                    <span className="font-bold text-slate-900 block">{selectedLog.user_role || (selectedLog.user ? 'USER' : 'SYSTEM')}</span>
+                    <span className="text-[10px] text-emerald-700 font-semibold uppercase">({getLogRoleCategory(selectedLog)})</span>
+                  </div>
                 </div>
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
                   <span className="text-[10px] text-slate-400 font-semibold block uppercase tracking-wider">Target Object</span>

@@ -13,6 +13,7 @@ from django.views.generic import RedirectView
 from django.http import HttpResponse, FileResponse
 import mimetypes
 from django.views.static import serve
+from django.views.decorators.clickjacking import xframe_options_exempt
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny
@@ -26,6 +27,22 @@ from apps.accounts.views import RegisterView
 FRONTEND_DIST = settings.BASE_DIR.parent / 'lms_frontend' / 'dist'
 
 
+@xframe_options_exempt
+def serve_media(request, path=''):
+    """
+    Serves uploaded media files (PDFs, Word documents, Excel sheets, videos, images)
+    with X-Frame-Options exempted so they can be smoothly previewed inside modals and iframes.
+    """
+    response = serve(request, path, document_root=settings.MEDIA_ROOT)
+    if 'X-Frame-Options' in response:
+        del response['X-Frame-Options']
+    if path.lower().endswith('.pdf'):
+        filename = path.split('/')[-1]
+        response['Content-Disposition'] = f'inline; filename="{filename}"'
+    return response
+
+
+@xframe_options_exempt
 def serve_frontend_app(request, path=''):
     """
     Serves the React frontend single-page application (SPA) build from lms_frontend/dist.
@@ -150,11 +167,10 @@ urlpatterns = [
     path('api/v1/', include((api_v1_patterns, 'v1'), namespace='v1')),
     path('api/', RedirectView.as_view(url='/api/v1/', permanent=False)),
     path('api-root/', APIRootView.as_view(), name='api-root-discovery'),
-    re_path(r'^media/(?P<path>.*)$', serve, {'document_root': settings.MEDIA_ROOT}),
+    re_path(r'^media/(?P<path>.*)$', serve_media, name='serve-media'),
 ]
 
 if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
     urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
 
 # React Frontend SPA catch-all (serves React app at http://localhost:8000/)

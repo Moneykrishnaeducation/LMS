@@ -25,36 +25,52 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
                 'course', 'course__category', 'course__instructor', 'student'
             )
 
+        params = getattr(self.request, 'query_params', None) or getattr(self.request, 'GET', {})
+
         # Tab-based filtering (?tab=all | ?tab=in_progress | ?tab=completed)
-        tab = self.request.query_params.get('tab', 'all').lower()
+        tab = str(params.get('tab', 'all')).lower()
         if tab == 'in_progress':
             qs = qs.filter(progress_percentage__lt=100).exclude(status__in=['cancelled', 'completed'])
         elif tab == 'completed':
             qs = qs.filter(Q(progress_percentage__gte=100) | Q(status='completed'))
 
         # Course filtering (?course=1 or ?course_id=1)
-        course_id = self.request.query_params.get('course') or self.request.query_params.get('course_id')
+        course_id = params.get('course') or params.get('course_id')
         if course_id:
             qs = qs.filter(course_id=course_id)
 
         # Status filtering (?status=active)
-        status_param = self.request.query_params.get('status')
+        status_param = params.get('status')
         if status_param:
             qs = qs.filter(status=status_param)
 
         # Search filtering (?search=react)
-        search = self.request.query_params.get('search')
+        search = params.get('search')
         if search:
             qs = qs.filter(
                 Q(course__title__icontains=search) |
                 Q(course__subtitle__icontains=search) |
-                Q(course__category__name__icontains=search)
+                Q(course__category__name__icontains=search) |
+                Q(student__first_name__icontains=search) |
+                Q(student__last_name__icontains=search) |
+                Q(student__email__icontains=search) |
+                Q(student__username__icontains=search)
             )
 
         return qs.order_by('-enrolled_at')
 
     def perform_create(self, serializer):
-        serializer.save(student=self.request.user)
+        user = self.request.user
+        student = user
+        if user.is_staff or getattr(user, 'role', '') in ['admin', 'staff', 'instructor']:
+            student_id = self.request.data.get('student_id') or self.request.data.get('student')
+            if student_id:
+                from django.contrib.auth import get_user_model
+                UserModel = get_user_model()
+                target_student = UserModel.objects.filter(id=student_id).first()
+                if target_student:
+                    student = target_student
+        serializer.save(student=student)
 
     def perform_update(self, serializer):
         instance = serializer.save()
@@ -64,6 +80,43 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
                 generate_certificate_for_enrollment(instance)
             except Exception:
                 pass
+
+    @action(detail=True, methods=['post', 'patch'], url_path='reset-progress')
+    def reset_progress(self, request, pk=None):
+        enrollment = Enrollment.objects.filter(pk=pk).first() if pk else self.get_object()
+        if not enrollment:
+            return Response({'error': 'Enrollment not found'}, status=status.HTTP_404_NOT_FOUND)
+        enrollment.progress_percentage = 0.00
+        enrollment.status = 'active'
+        enrollment.completed_at = None
+        enrollment.save()
+        try:
+            from apps.learning_progress.models import LessonProgress
+            LessonProgress.objects.filter(
+                student=enrollment.student,
+                lesson__section__course=enrollment.course
+            ).delete()
+        except Exception:
+            pass
+        return Response(EnrollmentSerializer(enrollment).data, status=status.HTTP_200_OK)
+
+    @action(detail=True, methods=['post', 'patch'], url_path='revoke')
+    def revoke(self, request, pk=None):
+        enrollment = Enrollment.objects.filter(pk=pk).first() if pk else self.get_object()
+        if not enrollment:
+            return Response({'error': 'Enrollment not found'}, status=status.HTTP_404_NOT_FOUND)
+        enrollment.status = 'cancelled'
+        enrollment.save()
+        return Response(EnrollmentSerializer(enrollment).data, status=status.HTTP_200_OK)
+
+    @action(detail=True, methods=['post', 'patch'], url_path='reactivate')
+    def reactivate(self, request, pk=None):
+        enrollment = Enrollment.objects.filter(pk=pk).first() if pk else self.get_object()
+        if not enrollment:
+            return Response({'error': 'Enrollment not found'}, status=status.HTTP_404_NOT_FOUND)
+        enrollment.status = 'active'
+        enrollment.save()
+        return Response(EnrollmentSerializer(enrollment).data, status=status.HTTP_200_OK)
 
     @action(detail=False, methods=['get'], url_path='tab-summary', permission_classes=[permissions.AllowAny])
     def tab_summary(self, request):

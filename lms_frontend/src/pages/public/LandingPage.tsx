@@ -35,17 +35,21 @@ export const LandingPage: React.FC = () => {
     const fetchData = async () => {
       try {
         const [cList, catList, pStats, rList, pList] = await Promise.all([
-          api.getCourses(),
-          api.getCategories(),
+          api.getCourses({ approval_status: 'approved' }),
+          api.getCategories({ is_active: true }),
           api.getPlatformStats(),
           api.getReviews().catch(() => []),
           api.getCommunityPosts().catch(() => []),
         ]);
-        setFeaturedCourses(cList.slice(0, 4));
-        setCategories(catList);
+        const approvedCourses = (cList || []).filter(c => 
+          c && c.approval_status === 'approved' && (!c.category || c.category.is_active !== false)
+        );
+        const activeCategories = (catList || []).filter(c => c && c.is_active);
+        setFeaturedCourses(approvedCourses.slice(0, 4));
+        setCategories(activeCategories);
         setStats(pStats);
-        setAllCoursesCount(cList.length);
-        setTotalStudentsCount(cList.reduce((sum, c) => sum + (c.students_count || 0), 0));
+        setAllCoursesCount(approvedCourses.length);
+        setTotalStudentsCount(approvedCourses.reduce((sum, c) => sum + (c.students_count || 0), 0));
         setReviews(rList);
         setCommunityPosts(pList);
       } finally {
@@ -161,7 +165,7 @@ export const LandingPage: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-          {categories.map((cat) => (
+          {categories.filter(cat => cat.is_active).map((cat) => (
             <Link
               key={cat.id}
               to={`/courses?category=${cat.slug}`}

@@ -158,34 +158,34 @@ export const App: React.FC = () => {
             <Route path="users" element={<AdminUsers />} />
             <Route path="verifications" element={<AdminVerifications />} />
             <Route path="staff" element={<Navigate to="/admin/users" replace />} />
-            <Route path="instructors" element={<AdminInstructors />} />
-            <Route path="roles-permissions" element={<AdminRolesPermissions />} />
+            {/* <Route path="instructors" element={<AdminInstructors />} />
+            <Route path="roles-permissions" element={<AdminRolesPermissions />} /> */}
             <Route path="courses" element={<AdminCourses />} />
             <Route path="course-create" element={<StaffCourseCreate />} />
             <Route path="course-edit/:id" element={<StaffCourseEdit />} />
             <Route path="lessons" element={<StaffLessons />} />
             <Route path="categories" element={<AdminCategories />} />
             <Route path="enrollments" element={<AdminEnrollments />} />
-            <Route path="memberships" element={<AdminMemberships />} />
+            {/* <Route path="memberships" element={<AdminMemberships />} />
             <Route path="subscriptions" element={<AdminSubscriptions />} />
             <Route path="payments" element={<AdminPayments />} />
-            <Route path="transactions" element={<AdminTransactions />} />
+            <Route path="transactions" element={<AdminTransactions />} /> */}
             <Route path="live-classes" element={<AdminLiveClasses />} />
             <Route path="assignments" element={<AdminAssignments />} />
             <Route path="quizzes" element={<AdminQuizzes />} />
             <Route path="certificates" element={<AdminCertificates />} />
             <Route path="community" element={<AdminCommunity />} />
-            <Route path="email-marketing" element={<AdminEmailMarketing />} />
+            {/* <Route path="email-marketing" element={<AdminEmailMarketing />} />
             <Route path="notifications" element={<AdminNotifications />} />
-            <Route path="coupons" element={<AdminCoupons />} />
+            <Route path="coupons" element={<AdminCoupons />} /> */}
             <Route path="reviews" element={<AdminReviews />} />
             <Route path="reports-analytics" element={<AdminReportsAnalytics />} />
-            <Route path="cms" element={<AdminCMS />} />
-            <Route path="settings" element={<AdminSettings />} />
+            {/* <Route path="cms" element={<AdminCMS />} />
+            <Route path="settings" element={<AdminSettings />} /> */}
             <Route path="audit-logs" element={<AdminAuditLogs />} />
 
             {/* Backward-Compatible Aliases */}
-            <Route path="financials" element={<Navigate to="/admin/transactions" replace />} />
+            {/* <Route path="financials" element={<Navigate to="/admin/transactions" replace />} /> */}
           </Route>
 
           {/* Fallback */}

@@ -129,8 +129,12 @@ export interface Course {
   category_id?: number;
   instructor_id: number;
   instructor_name: string;
+  instructor_email?: string;
   instructor_avatar?: string;
   instructor_title?: string;
+  updated_by_name?: string;
+  updated_by_email?: string;
+  updated_by_avatar?: string;
   title: string;
   slug: string;
   subtitle?: string;
@@ -159,6 +163,10 @@ export interface Course {
 export interface Enrollment {
   id: number;
   student_id: number;
+  student?: number;
+  student_name?: string;
+  student_email?: string;
+  student_avatar?: string;
   course_id: number;
   course: Course;
   enrolled_at: string;
@@ -225,6 +233,7 @@ export interface LiveClass {
   course_title: string;
   instructor_id: number;
   instructor_name: string;
+  instructor_email?: string;
   title: string;
   description?: string;
   meeting_provider: 'zoom' | 'google_meet' | 'teams' | 'builtin';
@@ -235,6 +244,18 @@ export interface LiveClass {
   status: 'scheduled' | 'live' | 'completed' | 'cancelled';
   participants_count: number;
   is_registered?: boolean;
+}
+
+export interface LiveClassParticipant {
+  id: number;
+  live_class: number;
+  student: number;
+  student_name?: string;
+  student_email?: string;
+  joined_at?: string | null;
+  left_at?: string | null;
+  attendance_minutes?: number;
+  status: 'registered' | 'attended' | 'cancelled';
 }
 
 export interface Certificate {
@@ -255,11 +276,21 @@ export interface Assignment {
   id: number;
   course_id: number;
   course_title: string;
+  lesson_id?: number | null;
+  instructor_id?: number;
+  instructor_name?: string;
+  instructor_email?: string;
   title: string;
   description: string;
+  attachment_url?: string;
   due_date: string;
   total_points: number;
+  total_marks?: number;
+  passing_marks?: number;
+  status?: 'published' | 'draft' | 'archived' | string;
   submissions_count?: number;
+  graded_count?: number;
+  pending_count?: number;
   submission_status?: 'pending' | 'submitted' | 'graded';
   grade?: number;
   feedback?: string;
@@ -267,6 +298,40 @@ export interface Assignment {
   submitted_file?: string;
   submission_text?: string;
   submitted_at?: string;
+  submission_files?: AssignmentSubmissionFile[];
+  created_at?: string;
+}
+
+export interface AssignmentSubmissionFile {
+  id: number;
+  submission: number;
+  file_name: string;
+  file_url: string;
+  file_size?: number;
+  uploaded_at?: string;
+}
+
+export interface AssignmentSubmission {
+  id: number;
+  assignment: number;
+  assignment_title?: string;
+  course_id?: number;
+  course_title?: string;
+  student: number;
+  student_name?: string;
+  student_email?: string;
+  submission_text?: string;
+  submitted_file?: string;
+  submitted_at: string;
+  marks_obtained?: number | null;
+  feedback?: string | null;
+  graded_by?: number | null;
+  graded_by_name?: string;
+  graded_at?: string | null;
+  status: 'submitted' | 'graded' | 'late' | 'resubmit';
+  total_marks?: number;
+  passing_marks?: number;
+  files?: AssignmentSubmissionFile[];
 }
 
 export interface AssignmentTabSummary {
@@ -657,6 +722,9 @@ export interface AuditLogStats {
   events_week: number;
   anomalous_events: number;
   retention_window_days: number;
+  client_count?: number;
+  staff_count?: number;
+  admin_count?: number;
   modules: string[];
   actions: string[];
 }

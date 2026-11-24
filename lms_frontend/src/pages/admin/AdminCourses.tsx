@@ -9,19 +9,19 @@ import {
   Clock, 
   Users, 
   Star, 
-  Sparkles, 
   CheckCircle, 
   XCircle,
-  Filter,
-  DollarSign,
-  Plus,
-  Video,
-  UploadCloud
+  Plus, 
+  Video, 
+  Mail, 
+  UserCheck 
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { Course } from '../../types';
+import { useAuth } from '../../context/AuthContext';
 
 export const AdminCourses: React.FC = () => {
+  const { user: currentUser } = useAuth();
   const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -39,13 +39,27 @@ export const AdminCourses: React.FC = () => {
 
   const handleUpdateApproval = async (courseId: number, status: 'approved' | 'rejected') => {
     await api.updateCourse(courseId, { approval_status: status });
-    setCourses(prev => prev.map(c => c.id === courseId ? { ...c, approval_status: status } : c));
+    const currentStaffName = currentUser 
+      ? (`${currentUser.first_name || ''} ${currentUser.last_name || ''}`.trim() || currentUser.username || currentUser.email)
+      : 'Staff Member';
+    const currentStaffEmail = currentUser?.email || 'admin@lmsplatform.com';
+
+    setCourses(prev => prev.map(c => c.id === courseId ? { 
+      ...c, 
+      approval_status: status,
+      updated_by_name: currentStaffName,
+      updated_by_email: currentStaffEmail,
+      updated_at: new Date().toISOString()
+    } : c));
   };
 
   const filtered = courses.filter(c => {
     const q = (search || '').toLowerCase();
     const matchesSearch = (c.title || '').toLowerCase().includes(q) || 
                           (c.instructor_name || '').toLowerCase().includes(q) ||
+                          (c.instructor_email || '').toLowerCase().includes(q) ||
+                          (c.updated_by_name || '').toLowerCase().includes(q) ||
+                          (c.updated_by_email || '').toLowerCase().includes(q) ||
                           ((c.category?.name || '').toLowerCase().includes(q));
     const matchesApproval = approvalFilter === 'all' || c.approval_status === approvalFilter;
     const matchesStatus = statusFilter === 'all' || c.status === statusFilter;
@@ -65,7 +79,7 @@ export const AdminCourses: React.FC = () => {
             Course Catalog & Moderation
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Audit instructor curriculum submissions, verify video compliance, set pricing tiers, and approve public catalog listings.
+            Audit instructor curriculum submissions, verify video compliance, track staff updates, and approve public catalog listings.
           </p>
         </div>
 
@@ -116,7 +130,7 @@ export const AdminCourses: React.FC = () => {
         <div className="w-full sm:w-80 relative">
           <input
             type="text"
-            placeholder="Search by title, instructor, category..."
+            placeholder="Search by title, instructor, staff, category..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none"
@@ -171,7 +185,7 @@ export const AdminCourses: React.FC = () => {
                   <th className="px-6 py-3.5">Course Program</th>
                   <th className="px-6 py-3.5">Instructor</th>
                   <th className="px-6 py-3.5">Category & Tier</th>
-                  <th className="px-6 py-3.5">Pricing</th>
+                  <th className="px-6 py-3.5">Updated By Staff</th>
                   <th className="px-6 py-3.5">QA Status</th>
                   <th className="px-6 py-3.5 text-right">Moderation Actions</th>
                 </tr>
@@ -200,14 +214,23 @@ export const AdminCourses: React.FC = () => {
 
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-2">
-                        {course.instructor_avatar && (
+                        {course.instructor_avatar ? (
                           <img
                             src={course.instructor_avatar}
                             alt={course.instructor_name}
-                            className="w-6 h-6 rounded-full object-cover shrink-0"
+                            className="w-7 h-7 rounded-full object-cover shrink-0 border border-slate-200"
                           />
+                        ) : (
+                          <div className="w-7 h-7 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 flex items-center justify-center text-[10px] font-bold shrink-0">
+                            {(course.instructor_name || 'I').charAt(0).toUpperCase()}
+                          </div>
                         )}
-                        <span className="font-bold text-slate-800">{course.instructor_name}</span>
+                        <div className="min-w-0">
+                          <span className="font-bold text-slate-800 block truncate">{course.instructor_name}</span>
+                          {course.instructor_email && (
+                            <span className="text-[10px] text-slate-400 block truncate">{course.instructor_email}</span>
+                          )}
+                        </div>
                       </div>
                     </td>
 
@@ -217,13 +240,36 @@ export const AdminCourses: React.FC = () => {
                       </span>
                     </td>
 
-                    <td className="px-6 py-4 font-mono font-bold text-slate-900">
-                      ${Number(course.price || 0).toFixed(2)}
-                      {course.discount_price && (
-                        <span className="block text-[10px] text-emerald-600 font-semibold font-sans">
-                          Promo: ${Number(course.discount_price).toFixed(2)}
-                        </span>
-                      )}
+                    <td className="px-6 py-4">
+                      <div className="flex flex-col gap-1 min-w-[170px]">
+                        <div className="flex items-center gap-1.5">
+                          <UserCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                          <span className="font-bold text-slate-900 leading-tight truncate">
+                            {course.updated_by_name || course.instructor_name || 'Staff Member'}
+                          </span>
+                        </div>
+                        {(course.updated_by_email || course.instructor_email) ? (
+                          <div className="flex items-center gap-1 text-[11px] text-slate-500 font-normal">
+                            <Mail className="w-3 h-3 text-slate-400 shrink-0" />
+                            <a
+                              href={`mailto:${course.updated_by_email || course.instructor_email}`}
+                              className="hover:text-indigo-600 transition-colors truncate max-w-[190px]"
+                              title={course.updated_by_email || course.instructor_email}
+                            >
+                              {course.updated_by_email || course.instructor_email}
+                            </a>
+                          </div>
+                        ) : null}
+                        {course.updated_at && (
+                          <span className="text-[10px] text-slate-400 font-mono">
+                            Updated: {new Date(course.updated_at).toLocaleDateString(undefined, { 
+                              month: 'short', 
+                              day: 'numeric', 
+                              year: 'numeric' 
+                            })}
+                          </span>
+                        )}
+                      </div>
                     </td>
 
                     <td className="px-6 py-4">

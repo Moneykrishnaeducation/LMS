@@ -44,6 +44,7 @@ class Course(models.Model):
     id = models.BigAutoField(primary_key=True)
     category = models.ForeignKey(CourseCategory, on_delete=models.SET_NULL, null=True, blank=True, related_name='courses')
     instructor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='courses_instructed')
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='courses_updated')
     title = models.CharField(max_length=255)
     slug = models.SlugField(max_length=255, unique=True)
     subtitle = models.CharField(max_length=500, blank=True, null=True)

@@ -43,6 +43,12 @@ class AuditLogSerializer(serializers.ModelSerializer):
         if obj.user:
             if hasattr(obj.user, 'role') and obj.user.role:
                 return getattr(obj.user.role, 'code', None) or getattr(obj.user.role, 'name', None) or str(obj.user.role)
+            try:
+                first_ur = obj.user.user_roles.select_related('role').first()
+                if first_ur and first_ur.role:
+                    return first_ur.role.code or first_ur.role.name
+            except Exception:
+                pass
             if getattr(obj.user, 'is_superuser', False):
                 return 'SUPER_ADMIN'
             if getattr(obj.user, 'is_staff', False):
