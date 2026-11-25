@@ -1,10 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { PlusCircle, Search, Edit2, Trash2, Eye, BookOpen, AlertCircle } from 'lucide-react';
+import { PlusCircle, Search, Edit2, Trash2, Eye, BookOpen, Lock } from 'lucide-react';
 import { api } from '../../services/api';
 import { Course } from '../../types';
+import { useAuth } from '../../context/AuthContext';
 
 export const CourseManager: React.FC = () => {
+  const { user, role } = useAuth();
+  const isAdmin = role === 'admin' || Boolean(user?.is_superuser);
   const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -39,20 +42,29 @@ export const CourseManager: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
         <div>
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-            Course Management Studio
+            {isAdmin ? 'Course Management Studio' : 'Course Catalog (View Only)'}
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Create, update curriculum, set pricing tiers, and publish your courses.
+            {isAdmin
+              ? 'Create, update curriculum, and publish your courses.'
+              : 'Browse course listings and preview curriculum details. Only Administrators can upload course videos and contents.'}
           </p>
         </div>
 
-        <Link
-          to="/instructor/courses/new"
-          className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-200 flex items-center gap-2 self-start sm:self-auto"
-        >
-          <PlusCircle className="w-4 h-4" />
-          <span>Create New Course</span>
-        </Link>
+        {isAdmin ? (
+          <Link
+            to="/admin/course-create"
+            className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-200 flex items-center gap-2 self-start sm:self-auto"
+          >
+            <PlusCircle className="w-4 h-4" />
+            <span>Create New Course</span>
+          </Link>
+        ) : (
+          <div className="px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold flex items-center gap-2 self-start sm:self-auto">
+            <Lock className="w-3.5 h-3.5 text-amber-600" />
+            <span>View Only • Admin Manages Uploads</span>
+          </div>
+        )}
       </div>
 
       {/* Search Bar */}
@@ -84,7 +96,6 @@ export const CourseManager: React.FC = () => {
                   <th className="px-6 py-3.5">Course Info</th>
                   <th className="px-6 py-3.5">Level</th>
                   <th className="px-6 py-3.5">Students</th>
-                  <th className="px-6 py-3.5">Price</th>
                   <th className="px-6 py-3.5">Status</th>
                   <th className="px-6 py-3.5 text-right">Actions</th>
                 </tr>
@@ -113,9 +124,6 @@ export const CourseManager: React.FC = () => {
                     <td className="px-6 py-4 font-bold text-slate-900">
                       {(course.students_count || 0).toLocaleString()}
                     </td>
-                    <td className="px-6 py-4 font-bold">
-                      ${course.discount_price ?? course.price ?? 0}
-                    </td>
                     <td className="px-6 py-4">
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 uppercase">
                         {course.status}
@@ -130,21 +138,34 @@ export const CourseManager: React.FC = () => {
                         >
                           <Eye className="w-4 h-4" />
                         </Link>
-                        <Link
-                          to={`/instructor/courses/edit/${course.id}`}
-                          className="p-1.5 rounded-lg text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50 transition-colors"
-                          title="Edit Course"
-                        >
-                          <Edit2 className="w-4 h-4" />
-                        </Link>
-                        <button
-                          onClick={() => handleDelete(course.id)}
-                          disabled={deletingId === course.id}
-                          className="p-1.5 rounded-lg text-rose-500 hover:text-rose-700 hover:bg-rose-50 transition-colors"
-                          title="Delete Course"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        {!isAdmin && (
+                          <Link
+                            to={`/staff/course-edit/${course.id}`}
+                            className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition-colors"
+                            title="View Course Curriculum & Videos"
+                          >
+                            View Content
+                          </Link>
+                        )}
+                        {isAdmin && (
+                          <>
+                            <Link
+                              to={`/admin/course-edit/${course.id}`}
+                              className="p-1.5 rounded-lg text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50 transition-colors"
+                              title="Edit Course"
+                            >
+                              <Edit2 className="w-4 h-4" />
+                            </Link>
+                            <button
+                              onClick={() => handleDelete(course.id)}
+                              disabled={deletingId === course.id}
+                              className="p-1.5 rounded-lg text-rose-500 hover:text-rose-700 hover:bg-rose-50 transition-colors"
+                              title="Delete Course"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </>
+                        )}
                       </div>
                     </td>
                   </tr>

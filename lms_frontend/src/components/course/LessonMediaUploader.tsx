@@ -20,12 +20,14 @@ interface LessonMediaUploaderProps {
   lesson: CourseLesson;
   onUpdate: (updates: Partial<CourseLesson>) => void;
   onDelete: () => void;
+  readOnly?: boolean;
 }
 
 export const LessonMediaUploader: React.FC<LessonMediaUploaderProps> = ({
   lesson,
   onUpdate,
   onDelete,
+  readOnly = false,
 }) => {
   const [uploadingField, setUploadingField] = useState<'video' | 'pdf' | 'ppt' | 'attachment' | null>(null);
   const [uploadProgressMsg, setUploadProgressMsg] = useState<string>('');
@@ -114,6 +116,173 @@ export const LessonMediaUploader: React.FC<LessonMediaUploaderProps> = ({
   };
 
   const currentType = lesson.lesson_type || 'video';
+  const [showVideoPlayer, setShowVideoPlayer] = useState(false);
+
+  if (readOnly) {
+    const durationMins = Math.round((lesson.duration_seconds || 0) / 60);
+    const pdfHref = lesson.attachment_url || lesson.video_url;
+
+    return (
+      <div className="bg-slate-50/80 rounded-2xl border border-slate-200/90 p-4 text-xs space-y-3 shadow-2xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 flex-1 min-w-0">
+            <div className="p-1.5 rounded-lg bg-white border border-slate-200 shrink-0">
+              {currentType === 'pdf' ? (
+                <FileText className="w-4 h-4 text-rose-500" />
+              ) : currentType === 'ppt' ? (
+                <Presentation className="w-4 h-4 text-amber-600" />
+              ) : currentType === 'quiz' ? (
+                <HelpCircle className="w-4 h-4 text-purple-600" />
+              ) : (
+                <Video className="w-4 h-4 text-emerald-600" />
+              )}
+            </div>
+            <span className="font-bold text-slate-900 truncate">{lesson.title || 'Untitled Lesson'}</span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {getFormatBadge(currentType)}
+            <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-bold text-slate-700 text-[11px]">
+              {durationMins > 0 ? `${durationMins} mins` : 'Self-paced'}
+            </span>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-xl border border-slate-200/90 p-3.5 space-y-2.5">
+          {currentType === 'video' && (
+            <div className="space-y-2.5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <span className="text-[11px] font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                  <Video className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Lecture Video</span>
+                </span>
+                {lesson.video_url ? (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowVideoPlayer((prev) => !prev)}
+                      className="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <PlayCircle className="w-3.5 h-3.5" />
+                      <span>{showVideoPlayer ? 'Hide Video' : 'Watch Video'}</span>
+                    </button>
+                    <a
+                      href={lesson.video_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>Open Source</span>
+                    </a>
+                  </div>
+                ) : (
+                  <span className="text-[11px] text-slate-400 italic">No video uploaded by Admin yet</span>
+                )}
+              </div>
+
+              {showVideoPlayer && lesson.video_url && (
+                <div className="max-w-lg aspect-video rounded-xl overflow-hidden bg-black border border-slate-200">
+                  <video src={lesson.video_url} controls className="w-full h-full object-contain" />
+                </div>
+              )}
+
+              {lesson.attachment_url && (
+                <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Paperclip className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    <span className="text-[11px] text-slate-600 font-medium truncate">
+                      Attached Resource: {lesson.attachment_url.split('/').pop()}
+                    </span>
+                  </div>
+                  <a
+                    href={lesson.attachment_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold flex items-center gap-1 shrink-0"
+                  >
+                    <Eye className="w-3 h-3" />
+                    <span>View File</span>
+                  </a>
+                </div>
+              )}
+            </div>
+          )}
+
+          {currentType === 'pdf' && (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <span className="text-[11px] font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                <FileText className="w-3.5 h-3.5 text-rose-500" />
+                <span>PDF Document Lecture</span>
+              </span>
+              {pdfHref ? (
+                <a
+                  href={pdfHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold flex items-center gap-1.5 self-start sm:self-auto"
+                >
+                  <Eye className="w-3.5 h-3.5" />
+                  <span>View PDF</span>
+                </a>
+              ) : (
+                <span className="text-[11px] text-slate-400 italic">No PDF uploaded by Admin yet</span>
+              )}
+            </div>
+          )}
+
+          {currentType === 'ppt' && (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <span className="text-[11px] font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                <Presentation className="w-3.5 h-3.5 text-amber-600" />
+                <span>PowerPoint Presentation</span>
+              </span>
+              {lesson.attachment_url ? (
+                <a
+                  href={lesson.attachment_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  download
+                  className="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-xs font-bold flex items-center gap-1.5 self-start sm:self-auto"
+                >
+                  <Eye className="w-3.5 h-3.5" />
+                  <span>View / Download Slides</span>
+                </a>
+              ) : (
+                <span className="text-[11px] text-slate-400 italic">No slide deck uploaded by Admin yet</span>
+              )}
+            </div>
+          )}
+
+          {currentType !== 'video' && currentType !== 'pdf' && currentType !== 'ppt' && (
+            <div className="text-[11px] text-slate-500">
+              {lesson.description || 'View-only lesson content'}
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 pt-0.5 text-[10px] font-bold">
+          {lesson.is_preview && (
+            <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
+              Free Preview
+            </span>
+          )}
+          <span className={`px-2 py-0.5 rounded-md border ${
+            lesson.is_published
+              ? 'bg-slate-100 text-slate-700 border-slate-200'
+              : 'bg-amber-50 text-amber-700 border-amber-200'
+          }`}>
+            {lesson.is_published ? 'Published' : 'Draft'}
+          </span>
+          {lesson.is_downloadable && (
+            <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200">
+              Downloadable Resource
+            </span>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-slate-50/80 rounded-2xl border border-slate-200/90 p-4 text-xs space-y-3.5 transition-all hover:bg-slate-50 shadow-2xs">

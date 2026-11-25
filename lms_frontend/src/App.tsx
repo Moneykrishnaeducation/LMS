@@ -29,8 +29,6 @@ import {
   StudentLiveClasses,
   StudentCommunity,
   StudentMessages,
-  StudentPayments,
-  StudentSubscriptions,
   StudentWishlist,
   StudentProfile,
   StudentSettings,
@@ -120,8 +118,6 @@ export const App: React.FC = () => {
             <Route path="live-classes" element={<StudentLiveClasses />} />
             <Route path="community" element={<StudentCommunity />} />
             <Route path="messages" element={<StudentMessages />} />
-            <Route path="payments" element={<StudentPayments />} />
-            <Route path="subscriptions" element={<StudentSubscriptions />} />
             <Route path="wishlist" element={<StudentWishlist />} />
             <Route path="profile" element={<StudentProfile />} />
             <Route path="settings" element={<StudentSettings />} />

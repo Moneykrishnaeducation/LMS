@@ -1,22 +1,19 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { 
-  DollarSign, 
   Users, 
   BookOpen, 
   Star, 
   PlusCircle, 
-  Video, 
-  ArrowRight,
-  TrendingUp,
-  Clock
+  Video
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { Course } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 
 export const InstructorDashboard: React.FC = () => {
-  const { user } = useAuth();
+  const { user, role } = useAuth();
+  const isAdmin = role === 'admin' || Boolean(user?.is_superuser);
   const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -30,7 +27,6 @@ export const InstructorDashboard: React.FC = () => {
   }, []);
 
   const totalStudents = courses.reduce((acc, c) => acc + c.students_count, 0);
-  const totalRevenue = courses.reduce((acc, c) => acc + (c.students_count * (c.discount_price || c.price)), 0);
   const totalReviews = courses.reduce((acc, c) => acc + (c.reviews_count || 0), 0);
   const avgRating = courses.length > 0 && totalReviews > 0
     ? (courses.reduce((acc, c) => acc + (Number(c.rating || 0) * (c.reviews_count || 1)), 0) / totalReviews).toFixed(1)
@@ -54,39 +50,26 @@ export const InstructorDashboard: React.FC = () => {
 
         <div className="flex items-center gap-3">
           <Link
-            to="/instructor/live-classes"
+            to="/staff/live-classes"
             className="px-4 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-2xs flex items-center gap-2"
           >
             <Video className="w-4 h-4 text-purple-600" />
             <span>Schedule Live Class</span>
           </Link>
-          <Link
-            to="/instructor/courses/new"
-            className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-200 flex items-center gap-2"
-          >
-            <PlusCircle className="w-4 h-4" />
-            <span>Create Course</span>
-          </Link>
+          {isAdmin && (
+            <Link
+              to="/admin/course-create"
+              className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-200 flex items-center gap-2"
+            >
+              <PlusCircle className="w-4 h-4" />
+              <span>Create Course</span>
+            </Link>
+          )}
         </div>
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">Total Revenue</span>
-            <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <DollarSign className="w-4 h-4" />
-            </div>
-          </div>
-          <p className="text-2xl font-black text-slate-900 mt-2">
-            ${totalRevenue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-          </p>
-          <span className="text-[11px] text-slate-400 mt-1 block">
-            Aggregated gross course revenue
-          </span>
-        </div>
-
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-slate-500">Active Students</span>
@@ -145,7 +128,6 @@ export const InstructorDashboard: React.FC = () => {
                 <th className="px-6 py-3.5">Course</th>
                 <th className="px-6 py-3.5">Category</th>
                 <th className="px-6 py-3.5">Enrolled</th>
-                <th className="px-6 py-3.5">Price</th>
                 <th className="px-6 py-3.5">Status</th>
                 <th className="px-6 py-3.5 text-right">Actions</th>
               </tr>
@@ -173,19 +155,16 @@ export const InstructorDashboard: React.FC = () => {
                     {course.students_count.toLocaleString()}
                   </td>
                   <td className="px-6 py-4">
-                    ${course.discount_price || course.price}
-                  </td>
-                  <td className="px-6 py-4">
                     <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 uppercase">
                       {course.status}
                     </span>
                   </td>
                   <td className="px-6 py-4 text-right">
                     <Link
-                      to={`/instructor/courses/edit/${course.id}`}
+                      to={isAdmin ? `/admin/course-edit/${course.id}` : `/staff/course-edit/${course.id}`}
                       className="inline-block px-3 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-bold hover:bg-indigo-100 transition-colors mr-2"
                     >
-                      Edit
+                      {isAdmin ? 'Edit' : 'View Content'}
                     </Link>
                     <Link
                       to={`/courses/${course.id}`}

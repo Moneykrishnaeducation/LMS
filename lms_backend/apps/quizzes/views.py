@@ -22,6 +22,7 @@ from .parser import (
     generate_sample_text,
     docx
 )
+from apps.courses.permissions import IsAdminOrReadOnly, IsAdminOnly
 
 User = get_user_model()
 
@@ -38,13 +39,36 @@ class QuizViewSet(viewsets.ModelViewSet):
     """
     queryset = Quiz.objects.all().select_related('course').prefetch_related('questions__options').order_by('-created_at')
     serializer_class = QuizSerializer
-    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    permission_classes = [IsAdminOrReadOnly]
     parser_classes = [JSONParser, MultiPartParser, FormParser]
 
     def get_permissions(self):
-        if self.action in ['submit_quiz', 'parse_document', 'sample_template']:
+        if self.action in ['submit_quiz', 'sample_template']:
             return [permissions.AllowAny()]
-        return [permissions.IsAuthenticatedOrReadOnly()]
+        if self.action in ['parse_document', 'upload_questions', 'batch_save_questions']:
+            return [IsAdminOnly()]
+        return [IsAdminOrReadOnly()]
+
+    def create(self, request, *args, **kwargs):
+        data = request.data.copy() if hasattr(request.data, 'copy') else dict(request.data)
+        if 'course_id' in data and 'course' not in data:
+            data['course'] = data['course_id']
+        serializer = self.get_serializer(data=data)
+        serializer.is_valid(raise_exception=True)
+        self.perform_create(serializer)
+        headers = self.get_success_headers(serializer.data)
+        return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
+
+    def update(self, request, *args, **kwargs):
+        partial = kwargs.pop('partial', False)
+        instance = self.get_object()
+        data = request.data.copy() if hasattr(request.data, 'copy') else dict(request.data)
+        if 'course_id' in data and 'course' not in data:
+            data['course'] = data['course_id']
+        serializer = self.get_serializer(instance, data=data, partial=partial)
+        serializer.is_valid(raise_exception=True)
+        self.perform_update(serializer)
+        return Response(serializer.data)
 
     @action(detail=False, methods=['post'], parser_classes=[MultiPartParser, FormParser], url_path='parse-document')
     def parse_document(self, request):
@@ -295,13 +319,13 @@ class QuizViewSet(viewsets.ModelViewSet):
 class QuizQuestionViewSet(viewsets.ModelViewSet):
     queryset = QuizQuestion.objects.all().prefetch_related('options')
     serializer_class = QuizQuestionSerializer
-    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    permission_classes = [IsAdminOrReadOnly]
 
 
 class QuizOptionViewSet(viewsets.ModelViewSet):
     queryset = QuizOption.objects.all()
     serializer_class = QuizOptionSerializer
-    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    permission_classes = [IsAdminOrReadOnly]
 
 
 class QuizAttemptViewSet(viewsets.ModelViewSet):

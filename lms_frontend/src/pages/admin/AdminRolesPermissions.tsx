@@ -36,8 +36,6 @@ export const AdminRolesPermissions: React.FC = () => {
     
     { key: 'view_users', label: 'View Platform User Directory', category: 'User Management' },
     { key: 'edit_users', label: 'Suspend, Activate & Alter User Roles', category: 'User Management' },
-    { key: 'manage_financials', label: 'View Gross Revenue, Payouts & Stripe Orders', category: 'Billing' },
-    { key: 'issue_refunds', label: 'Issue Customer Refunds & Disputes', category: 'Billing' },
 
     { key: 'host_live_class', label: 'Host & Broadcast Live Interactive Webinars', category: 'Engagement' },
     { key: 'moderate_community', label: 'Pin, Delete & Moderate Community Posts', category: 'Engagement' },

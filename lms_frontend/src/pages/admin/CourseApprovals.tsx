@@ -44,7 +44,6 @@ export const CourseApprovals: React.FC = () => {
                   <th className="px-6 py-3.5">Course Program</th>
                   <th className="px-6 py-3.5">Instructor</th>
                   <th className="px-6 py-3.5">Duration</th>
-                  <th className="px-6 py-3.5">Price</th>
                   <th className="px-6 py-3.5">Review Status</th>
                   <th className="px-6 py-3.5 text-right">Moderation Actions</th>
                 </tr>
@@ -74,9 +73,6 @@ export const CourseApprovals: React.FC = () => {
                     </td>
                     <td className="px-6 py-4">
                       {Math.round((course.duration_minutes || 0) / 60)} Hours
-                    </td>
-                    <td className="px-6 py-4 font-bold">
-                      ${course.discount_price ?? course.price ?? 0}
                     </td>
                     <td className="px-6 py-4">
                       <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border uppercase ${

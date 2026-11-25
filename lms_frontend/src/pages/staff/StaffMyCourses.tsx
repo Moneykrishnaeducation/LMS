@@ -9,7 +9,6 @@ import {
   BookOpen, 
   Layers,
   Users,
-  DollarSign,
   TrendingUp,
   Star,
   CheckCircle2,
@@ -38,15 +37,19 @@ import {
   Globe,
   Award,
   Loader2,
-  ArrowRight
+  ArrowRight,
+  Lock
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { Course, CourseCategory, CourseLevel, CourseStatus } from '../../types';
+import { useAuth } from '../../context/AuthContext';
 
-type SortOption = 'students' | 'revenue' | 'title' | 'rating' | 'newest';
+type SortOption = 'students' | 'title' | 'rating' | 'newest';
 type ViewMode = 'table' | 'grid';
 
 export const StaffMyCourses: React.FC = () => {
+  const { user, role } = useAuth();
+  const isAdmin = role === 'admin' || Boolean(user?.is_superuser);
   const [courses, setCourses] = useState<Course[]>([]);
   const [categories, setCategories] = useState<CourseCategory[]>([]);
   const [loading, setLoading] = useState(true);
@@ -88,8 +91,6 @@ export const StaffMyCourses: React.FC = () => {
     subtitle: '',
     categoryId: undefined as number | undefined,
     level: 'beginner' as CourseLevel,
-    price: 0,
-    discountPrice: undefined as number | undefined,
     status: 'published' as CourseStatus,
   });
 
@@ -165,8 +166,6 @@ export const StaffMyCourses: React.FC = () => {
       subtitle: course.subtitle || '',
       categoryId: course.category_id || course.category?.id,
       level: course.course_level || 'beginner',
-      price: course.price || 0,
-      discountPrice: course.discount_price,
       status: course.status || 'published',
     });
   };
@@ -187,10 +186,6 @@ export const StaffMyCourses: React.FC = () => {
         subtitle: quickEditForm.subtitle.trim(),
         category_id: quickEditForm.categoryId,
         course_level: quickEditForm.level,
-        price: Number(quickEditForm.price) || 0,
-        discount_price: quickEditForm.discountPrice !== undefined && quickEditForm.discountPrice !== null && !isNaN(Number(quickEditForm.discountPrice))
-          ? Number(quickEditForm.discountPrice)
-          : undefined,
         status: quickEditForm.status,
       };
 
@@ -204,8 +199,6 @@ export const StaffMyCourses: React.FC = () => {
             title: payload.title || c.title,
             subtitle: payload.subtitle,
             course_level: payload.course_level || c.course_level,
-            price: payload.price !== undefined ? payload.price : c.price,
-            discount_price: payload.discount_price,
             status: payload.status || c.status,
             category: categories.find(cat => cat.id === payload.category_id) || c.category,
           };
@@ -268,15 +261,12 @@ export const StaffMyCourses: React.FC = () => {
     const published = courses.filter(c => c.status === 'published').length;
     const drafts = courses.filter(c => c.status === 'draft').length;
     const totalStudents = courses.reduce((acc, c) => acc + (c.students_count || 0), 0);
-    const totalRevenue = courses.reduce((acc, c) => {
-      const price = c.discount_price || c.price || 0;
-      return acc + (c.students_count || 0) * price;
-    }, 0);
-    const avgRating = courses.length > 0 
-      ? (courses.reduce((acc, c) => acc + Number(c.rating || 5), 0) / courses.length).toFixed(1)
-      : '5.0';
+    const ratedCourses = courses.filter(c => Number(c.rating || 0) > 0);
+    const avgRating = ratedCourses.length > 0 
+      ? (ratedCourses.reduce((acc, c) => acc + Number(c.rating || 0), 0) / ratedCourses.length).toFixed(1)
+      : '0.0';
 
-    return { total, published, drafts, totalStudents, totalRevenue, avgRating };
+    return { total, published, drafts, totalStudents, avgRating };
   }, [courses]);
 
   // Filtered Courses
@@ -316,10 +306,6 @@ export const StaffMyCourses: React.FC = () => {
         comparison = (a.title || '').localeCompare(b.title || '');
       } else if (sortBy === 'students') {
         comparison = (a.students_count || 0) - (b.students_count || 0);
-      } else if (sortBy === 'revenue') {
-        const revA = (a.students_count || 0) * (a.discount_price || a.price || 0);
-        const revB = (b.students_count || 0) * (b.discount_price || b.price || 0);
-        comparison = revA - revB;
       } else if (sortBy === 'rating') {
         comparison = Number(a.rating || 0) - Number(b.rating || 0);
       } else if (sortBy === 'newest') {
@@ -374,36 +360,44 @@ export const StaffMyCourses: React.FC = () => {
           <div className="space-y-2.5 max-w-2xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-xs font-semibold backdrop-blur-md">
               <Sparkles className="w-3.5 h-3.5 text-emerald-300 animate-pulse" />
-              <span>Curriculum Management & Publishing Studio</span>
+              <span>{isAdmin ? 'Curriculum Management & Publishing Studio' : 'View-Only Course & Curriculum Directory'}</span>
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
             </div>
 
             <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-white">
-              My Course Offerings
+              {isAdmin ? 'My Course Offerings' : 'Course Offerings (View Only)'}
             </h1>
 
             <p className="text-xs sm:text-sm text-slate-300 font-normal leading-relaxed">
-              Design course structures, edit video lecture modules, set promotional discount pricing, 
-              and inspect real-time student enrollment velocity.
+              {isAdmin
+                ? 'Design course structures, edit video lecture modules, organize curriculum tracks, and inspect real-time student enrollment velocity.'
+                : 'Inspect course structures, view lecture videos and curriculum modules, and monitor student enrollment velocity. Only Administrators can upload course videos and edit contents.'}
             </p>
           </div>
 
           {/* Quick Actions */}
           <div className="flex flex-wrap items-center gap-3 self-start lg:self-center">
-            <Link
-              to="/staff/course-create"
-              className="px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-bold shadow-lg shadow-emerald-900/30 flex items-center gap-2 transition-all cursor-pointer"
-            >
-              <PlusCircle className="w-4 h-4" />
-              <span>Create New Course</span>
-            </Link>
+            {isAdmin ? (
+              <Link
+                to="/admin/course-create"
+                className="px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-bold shadow-lg shadow-emerald-900/30 flex items-center gap-2 transition-all cursor-pointer"
+              >
+                <PlusCircle className="w-4 h-4" />
+                <span>Create New Course</span>
+              </Link>
+            ) : (
+              <div className="px-4 py-2.5 rounded-2xl bg-amber-500/15 border border-amber-400/30 text-amber-200 text-xs font-bold backdrop-blur-md flex items-center gap-2">
+                <Lock className="w-3.5 h-3.5 text-amber-300" />
+                <span>View Only • Admin Manages Uploads</span>
+              </div>
+            )}
 
             <Link
-              to="/staff/lessons"
+              to={isAdmin ? '/admin/lessons' : '/staff/lessons'}
               className="px-4 py-3 rounded-2xl bg-white/10 hover:bg-white/15 active:scale-95 text-white text-xs font-bold border border-white/15 backdrop-blur-md flex items-center gap-2 transition-all cursor-pointer"
             >
               <Layers className="w-4 h-4 text-emerald-300" />
-              <span>Lesson Builder</span>
+              <span>{isAdmin ? 'Lesson Builder' : 'View Lessons'}</span>
             </Link>
 
             <button
@@ -417,8 +411,8 @@ export const StaffMyCourses: React.FC = () => {
         </div>
       </div>
 
-      {/* 4 Telemetry KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* 3 Telemetry KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {/* Total Courses Card */}
         <div className="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-xs hover:shadow-md transition-all group">
           <div className="flex items-center justify-between">
@@ -459,28 +453,6 @@ export const StaffMyCourses: React.FC = () => {
                 Live cohort
               </span>
               <span className="text-[11px] text-slate-400">across catalog</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Cumulative Revenue */}
-        <div className="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-xs hover:shadow-md transition-all group">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Curriculum Gross</span>
-            <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:scale-110 transition-transform shadow-xs">
-              <DollarSign className="w-5 h-5" />
-            </div>
-          </div>
-          <div className="mt-3">
-            <p className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-              ${stats.totalRevenue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            </p>
-            <div className="flex items-center gap-1.5 mt-1.5">
-              <span className="inline-flex items-center text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
-                <Sparkles className="w-3 h-3 mr-1" />
-                Enrollment revenue
-              </span>
-              <span className="text-[11px] text-slate-400">estimated</span>
             </div>
           </div>
         </div>
@@ -538,7 +510,6 @@ export const StaffMyCourses: React.FC = () => {
                   className="bg-transparent text-xs font-bold text-slate-800 border-none outline-hidden cursor-pointer"
                 >
                   <option value="students">Enrollment (Students)</option>
-                  <option value="revenue">Gross Revenue ($)</option>
                   <option value="rating">Student Rating</option>
                   <option value="title">Course Title (A-Z)</option>
                   <option value="newest">Newest Added</option>
@@ -690,15 +661,6 @@ export const StaffMyCourses: React.FC = () => {
                   </th>
                   <th 
                     className="px-6 py-4 cursor-pointer hover:text-emerald-700 transition-colors"
-                    onClick={() => handleSortClick('revenue')}
-                  >
-                    <div className="flex items-center gap-1.5">
-                      <span>Pricing / Gross</span>
-                      <ArrowUpDown className="w-3 h-3 text-slate-400" />
-                    </div>
-                  </th>
-                  <th 
-                    className="px-6 py-4 cursor-pointer hover:text-emerald-700 transition-colors"
                     onClick={() => handleSortClick('rating')}
                   >
                     <div className="flex items-center gap-1.5">
@@ -712,8 +674,6 @@ export const StaffMyCourses: React.FC = () => {
               </thead>
               <tbody className="divide-y divide-slate-100 text-xs">
                 {paginatedCourses.map((course) => {
-                  const courseGross = (course.students_count || 0) * (course.discount_price || course.price || 0);
-
                   return (
                     <tr 
                       key={course.id}
@@ -722,12 +682,16 @@ export const StaffMyCourses: React.FC = () => {
                       {/* Course Title & Cover */}
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-3.5 max-w-md">
-                          <div className="relative w-14 h-14 rounded-2xl overflow-hidden bg-slate-100 shrink-0 border border-slate-200/80 shadow-2xs">
-                            <img
-                              src={course.thumbnail || 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=300'}
-                              alt={course.title}
-                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                            />
+                          <div className="relative w-14 h-14 rounded-2xl overflow-hidden bg-slate-100 shrink-0 border border-slate-200/80 shadow-2xs flex items-center justify-center">
+                            {course.thumbnail ? (
+                              <img
+                                src={course.thumbnail}
+                                alt={course.title}
+                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                              />
+                            ) : (
+                              <BookOpen className="w-5 h-5 text-slate-400" />
+                            )}
                             {course.preview_video && (
                               <div className="absolute inset-0 bg-slate-950/20 flex items-center justify-center">
                                 <Play className="w-3.5 h-3.5 text-white fill-white drop-shadow-sm" />
@@ -768,30 +732,11 @@ export const StaffMyCourses: React.FC = () => {
                         </div>
                       </td>
 
-                      {/* Pricing / Gross */}
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div>
-                          <div className="flex items-baseline gap-1.5">
-                            <span className="font-extrabold text-slate-900">
-                              ${course.discount_price !== undefined ? course.discount_price : course.price}
-                            </span>
-                            {course.discount_price !== undefined && course.discount_price < course.price && (
-                              <span className="text-[11px] text-slate-400 line-through">
-                                ${course.price}
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-[10px] text-slate-400 font-medium mt-0.5">
-                            Gross: ${courseGross.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
-                          </p>
-                        </div>
-                      </td>
-
                       {/* Rating */}
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center gap-1 text-slate-900 font-bold">
                           <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                          <span>{Number(course.rating || 5.0).toFixed(1)}</span>
+                          <span>{Number(course.rating || 0).toFixed(1)}</span>
                           <span className="text-[11px] text-slate-400 font-normal">
                             ({course.reviews_count || 0})
                           </span>
@@ -835,24 +780,38 @@ export const StaffMyCourses: React.FC = () => {
                             <Layers className="w-4 h-4 text-teal-700 group-hover/act:text-teal-900 transition-colors" />
                           </button>
 
-                          {/* 3. Quick Edit Modal Button */}
-                          <button
-                            onClick={() => openQuickEdit(course)}
-                            className="p-2 rounded-xl bg-emerald-50/80 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/60 shadow-2xs transition-all hover:scale-105 active:scale-95 cursor-pointer group/act relative"
-                            title="Quick Edit Course"
-                          >
-                            <Edit2 className="w-4 h-4 text-emerald-700 group-hover/act:text-emerald-900 transition-colors" />
-                          </button>
+                          {!isAdmin && (
+                            <Link
+                              to={`/staff/course-edit/${course.id}`}
+                              className="p-2 rounded-xl bg-emerald-50/80 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/60 shadow-2xs transition-all hover:scale-105 active:scale-95"
+                              title="View Course Videos & Curriculum"
+                            >
+                              <Video className="w-4 h-4 text-emerald-700" />
+                            </Link>
+                          )}
 
-                          {/* 4. Delete Confirmation Modal Button */}
-                          <button
-                            onClick={() => setDeleteModalCourse(course)}
-                            disabled={deletingId === course.id}
-                            className="p-2 rounded-xl bg-rose-50/80 hover:bg-rose-100 text-rose-600 border border-rose-200/60 shadow-2xs transition-all hover:scale-105 active:scale-95 cursor-pointer disabled:opacity-50 group/act relative"
-                            title="Delete Course Program"
-                          >
-                            <Trash2 className="w-4 h-4 text-rose-600 group-hover/act:text-rose-800 transition-colors" />
-                          </button>
+                          {isAdmin && (
+                            <>
+                              {/* 3. Quick Edit Modal Button */}
+                              <button
+                                onClick={() => openQuickEdit(course)}
+                                className="p-2 rounded-xl bg-emerald-50/80 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/60 shadow-2xs transition-all hover:scale-105 active:scale-95 cursor-pointer group/act relative"
+                                title="Quick Edit Course"
+                              >
+                                <Edit2 className="w-4 h-4 text-emerald-700 group-hover/act:text-emerald-900 transition-colors" />
+                              </button>
+
+                              {/* 4. Delete Confirmation Modal Button */}
+                              <button
+                                onClick={() => setDeleteModalCourse(course)}
+                                disabled={deletingId === course.id}
+                                className="p-2 rounded-xl bg-rose-50/80 hover:bg-rose-100 text-rose-600 border border-rose-200/60 shadow-2xs transition-all hover:scale-105 active:scale-95 cursor-pointer disabled:opacity-50 group/act relative"
+                                title="Delete Course Program"
+                              >
+                                <Trash2 className="w-4 h-4 text-rose-600 group-hover/act:text-rose-800 transition-colors" />
+                              </button>
+                            </>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -865,20 +824,22 @@ export const StaffMyCourses: React.FC = () => {
           /* Rich Card Grid View */
           <div className="p-6 sm:p-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {paginatedCourses.map((course) => {
-              const courseGross = (course.students_count || 0) * (course.discount_price || course.price || 0);
-
               return (
                 <div 
                   key={course.id}
                   className="rounded-3xl border border-slate-200/90 bg-white hover:border-emerald-300 hover:shadow-lg transition-all flex flex-col overflow-hidden group"
                 >
                   {/* Media Thumbnail Container */}
-                  <div className="relative aspect-video w-full overflow-hidden bg-slate-100">
-                    <img
-                      src={course.thumbnail || 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=600'}
-                      alt={course.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
+                  <div className="relative aspect-video w-full overflow-hidden bg-slate-100 flex items-center justify-center">
+                    {course.thumbnail ? (
+                      <img
+                        src={course.thumbnail}
+                        alt={course.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                    ) : (
+                      <BookOpen className="w-10 h-10 text-slate-300" />
+                    )}
                     
                     <div className="absolute top-3 left-3 flex items-center gap-1.5">
                       <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider backdrop-blur-md shadow-xs ${
@@ -939,38 +900,30 @@ export const StaffMyCourses: React.FC = () => {
                         <p className="text-[10px] text-slate-400 uppercase font-semibold">Rating</p>
                         <p className="text-xs font-bold text-amber-600 mt-0.5 flex items-center justify-center gap-0.5">
                           <Star className="w-3 h-3 fill-amber-500" />
-                          <span>{Number(course.rating || 5).toFixed(1)}</span>
+                          <span>{Number(course.rating || 0).toFixed(1)}</span>
                         </p>
                       </div>
                     </div>
 
-                    {/* Price and Gross */}
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <span className="text-[11px] text-slate-400 font-medium">Pricing: </span>
-                        <span className="text-sm font-extrabold text-slate-900">
-                          ${course.discount_price !== undefined ? course.discount_price : course.price}
-                        </span>
-                        {course.discount_price !== undefined && course.discount_price < course.price && (
-                          <span className="text-xs text-slate-400 line-through ml-1.5">
-                            ${course.price}
-                          </span>
-                        )}
-                      </div>
-                      <span className="text-[11px] text-emerald-800 font-bold bg-emerald-50 px-2 py-0.5 rounded-md">
-                        Gross: ${courseGross.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
-                      </span>
-                    </div>
-
                     {/* Card Actions Footer Dock */}
                     <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                      <button
-                        onClick={() => openQuickEdit(course)}
-                        className="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-bold text-xs text-center shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-                      >
-                        <Edit2 className="w-3.5 h-3.5" />
-                        <span>Quick Edit</span>
-                      </button>
+                      {isAdmin ? (
+                        <button
+                          onClick={() => openQuickEdit(course)}
+                          className="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-bold text-xs text-center shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                          <span>Quick Edit</span>
+                        </button>
+                      ) : (
+                        <Link
+                          to={`/staff/course-edit/${course.id}`}
+                          className="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-bold text-xs text-center shadow-xs transition-all flex items-center justify-center gap-1.5"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>View Course</span>
+                        </Link>
+                      )}
 
                       {/* Action Dock */}
                       <div className="inline-flex items-center gap-1 p-1 bg-slate-50/90 rounded-2xl border border-slate-200/80">
@@ -990,13 +943,15 @@ export const StaffMyCourses: React.FC = () => {
                           <Layers className="w-3.5 h-3.5 text-teal-700" />
                         </button>
 
-                        <button
-                          onClick={() => setDeleteModalCourse(course)}
-                          className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200/60 shadow-2xs transition-all hover:scale-105 active:scale-95 cursor-pointer"
-                          title="Delete Course"
-                        >
-                          <Trash2 className="w-3.5 h-3.5 text-rose-600" />
-                        </button>
+                        {isAdmin && (
+                          <button
+                            onClick={() => setDeleteModalCourse(course)}
+                            className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200/60 shadow-2xs transition-all hover:scale-105 active:scale-95 cursor-pointer"
+                            title="Delete Course"
+                          >
+                            <Trash2 className="w-3.5 h-3.5 text-rose-600" />
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -1014,7 +969,7 @@ export const StaffMyCourses: React.FC = () => {
                 Showing <span className="font-bold text-slate-900">{filtered.length > 0 ? (page - 1) * COURSES_PER_PAGE + 1 : 0}</span> to <span className="font-bold text-slate-900">{Math.min(page * COURSES_PER_PAGE, filtered.length)}</span> of <span className="font-bold text-slate-900">{filtered.length}</span> courses
               </span>
               <span className="inline-block px-2 py-0.5 rounded-full bg-slate-200/70 text-slate-700 font-bold text-[10px]">
-                10 max / page
+                {COURSES_PER_PAGE} max / page
               </span>
             </div>
 
@@ -1114,11 +1069,13 @@ export const StaffMyCourses: React.FC = () => {
                 </div>
               ) : (
                 <div className="relative aspect-video w-full rounded-2xl overflow-hidden bg-slate-900 border border-slate-800 flex items-center justify-center">
-                  <img
-                    src={previewDetailedCourse.thumbnail || 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800'}
-                    alt={previewDetailedCourse.title}
-                    className="w-full h-full object-cover opacity-60"
-                  />
+                  {previewDetailedCourse.thumbnail && (
+                    <img
+                      src={previewDetailedCourse.thumbnail}
+                      alt={previewDetailedCourse.title}
+                      className="w-full h-full object-cover opacity-60"
+                    />
+                  )}
                   <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent flex flex-col items-center justify-center p-4 text-center">
                     <div className="w-12 h-12 rounded-2xl bg-white/10 backdrop-blur-md text-emerald-400 flex items-center justify-center border border-white/20 mb-2">
                       <Video className="w-6 h-6" />
@@ -1130,7 +1087,7 @@ export const StaffMyCourses: React.FC = () => {
               )}
 
               {/* Course Telemetry Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
                   <span className="text-[10px] text-slate-400 uppercase font-bold">Enrolled Students</span>
                   <p className="text-lg font-black text-slate-900 mt-0.5">
@@ -1144,23 +1101,10 @@ export const StaffMyCourses: React.FC = () => {
                   </p>
                 </div>
                 <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
-                  <span className="text-[10px] text-slate-400 uppercase font-bold">Pricing</span>
-                  <div className="flex items-baseline gap-1 mt-0.5">
-                    <p className="text-lg font-black text-slate-900">
-                      ${previewDetailedCourse.discount_price !== undefined ? previewDetailedCourse.discount_price : previewDetailedCourse.price}
-                    </p>
-                    {previewDetailedCourse.discount_price !== undefined && previewDetailedCourse.discount_price < previewDetailedCourse.price && (
-                      <span className="text-xs text-slate-400 line-through">
-                        ${previewDetailedCourse.price}
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
                   <span className="text-[10px] text-slate-400 uppercase font-bold">Learner Rating</span>
                   <p className="text-lg font-black text-amber-600 mt-0.5 flex items-center gap-1">
                     <Star className="w-4 h-4 fill-amber-500" />
-                    <span>{Number(previewDetailedCourse.rating || 5.0).toFixed(1)}</span>
+                    <span>{Number(previewDetailedCourse.rating || 0).toFixed(1)}</span>
                   </p>
                 </div>
               </div>
@@ -1218,11 +1162,20 @@ export const StaffMyCourses: React.FC = () => {
 
               <div className="flex items-center gap-2">
                 <Link
-                  to={`/staff/course-edit/${previewDetailedCourse.id}`}
+                  to={isAdmin ? `/admin/course-edit/${previewDetailedCourse.id}` : `/staff/course-edit/${previewDetailedCourse.id}`}
                   className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 transition-all"
                 >
-                  <Edit2 className="w-3.5 h-3.5" />
-                  <span>Full Course Editor</span>
+                  {isAdmin ? (
+                    <>
+                      <Edit2 className="w-3.5 h-3.5" />
+                      <span>Full Course Editor</span>
+                    </>
+                  ) : (
+                    <>
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>View Course & Videos</span>
+                    </>
+                  )}
                 </Link>
 
                 <button
@@ -1297,17 +1250,21 @@ export const StaffMyCourses: React.FC = () => {
                   </div>
                   <h4 className="text-sm font-bold text-slate-800">No Curriculum Modules Configured</h4>
                   <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                    This course has no modules or lectures assigned. Use the lesson builder to structure your syllabus.
+                    {isAdmin
+                      ? 'This course has no modules or lectures assigned. Use the lesson builder to structure your syllabus.'
+                      : 'This course has no modules or lectures uploaded by an Administrator yet.'}
                   </p>
-                  <div className="pt-2">
-                    <Link
-                      to="/staff/lessons"
-                      className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-all shadow-xs"
-                    >
-                      <PlusCircle className="w-3.5 h-3.5" />
-                      <span>Launch Lesson Builder</span>
-                    </Link>
-                  </div>
+                  {isAdmin && (
+                    <div className="pt-2">
+                      <Link
+                        to="/admin/lessons"
+                        className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-all shadow-xs"
+                      >
+                        <PlusCircle className="w-3.5 h-3.5" />
+                        <span>Launch Lesson Builder</span>
+                      </Link>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="space-y-4">
@@ -1357,10 +1314,25 @@ export const StaffMyCourses: React.FC = () => {
 
                               <div className="flex items-center gap-3 shrink-0 ml-3">
                                 {lesson.video_url ? (
-                                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md flex items-center gap-1">
+                                  <a
+                                    href={lesson.video_url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-[10px] font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2 py-0.5 rounded-md flex items-center gap-1 transition-colors"
+                                  >
                                     <Play className="w-2.5 h-2.5 fill-emerald-600" />
-                                    <span>Video Ready</span>
-                                  </span>
+                                    <span>Watch Video</span>
+                                  </a>
+                                ) : lesson.attachment_url ? (
+                                  <a
+                                    href={lesson.attachment_url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-[10px] font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-2 py-0.5 rounded-md flex items-center gap-1 transition-colors"
+                                  >
+                                    <ExternalLink className="w-2.5 h-2.5" />
+                                    <span>View File</span>
+                                  </a>
                                 ) : (
                                   <span className="text-[10px] text-slate-400">No media</span>
                                 )}
@@ -1385,20 +1357,29 @@ export const StaffMyCourses: React.FC = () => {
             {/* Footer Actions */}
             <div className="p-4 sm:p-5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-3">
               <Link
-                to="/staff/lessons"
+                to={isAdmin ? '/admin/lessons' : '/staff/lessons'}
                 className="px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-100 transition-colors flex items-center gap-1.5 shadow-2xs"
               >
                 <Layers className="w-3.5 h-3.5 text-teal-600" />
-                <span>Open Lesson Builder</span>
+                <span>{isAdmin ? 'Open Lesson Builder' : 'View All Lessons'}</span>
               </Link>
 
               <div className="flex items-center gap-2">
                 <Link
-                  to={`/staff/course-edit/${curriculumCourse.id}`}
+                  to={isAdmin ? `/admin/course-edit/${curriculumCourse.id}` : `/staff/course-edit/${curriculumCourse.id}`}
                   className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold shadow-xs transition-all flex items-center gap-1.5"
                 >
-                  <Edit2 className="w-3.5 h-3.5" />
-                  <span>Edit in Studio</span>
+                  {isAdmin ? (
+                    <>
+                      <Edit2 className="w-3.5 h-3.5" />
+                      <span>Edit in Studio</span>
+                    </>
+                  ) : (
+                    <>
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>View Full Course</span>
+                    </>
+                  )}
                 </Link>
 
                 <button
@@ -1416,7 +1397,7 @@ export const StaffMyCourses: React.FC = () => {
       {/* ============================================================== */}
       {/* ✏️ MODAL 3: INLINE QUICK EDIT COURSE MODAL */}
       {/* ============================================================== */}
-      {quickEditCourse && (
+      {isAdmin && quickEditCourse && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="bg-white rounded-3xl max-w-xl w-full max-h-[90vh] overflow-hidden flex flex-col shadow-2xl border border-slate-200 animate-in zoom-in-95 duration-200">
             
@@ -1431,7 +1412,7 @@ export const StaffMyCourses: React.FC = () => {
                     Quick Edit Course Program
                   </h3>
                   <p className="text-xs text-slate-500">
-                    Update key metadata and pricing without leaving this page.
+                    Update key course metadata without leaving this page.
                   </p>
                 </div>
               </div>
@@ -1499,43 +1480,6 @@ export const StaffMyCourses: React.FC = () => {
                     <option value="advanced">Advanced</option>
                     <option value="all_levels">All Levels</option>
                   </select>
-                </div>
-              </div>
-
-              {/* Price & Discount Price 2-Column Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Base Price ($)</label>
-                  <div className="relative">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold">$</span>
-                    <input
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      value={quickEditForm.price}
-                      onChange={(e) => setQuickEditForm({ ...quickEditForm, price: parseFloat(e.target.value) || 0 })}
-                      className="w-full pl-7 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 text-xs focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all outline-hidden font-medium"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Discount Price ($) Optional</label>
-                  <div className="relative">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold">$</span>
-                    <input
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      value={quickEditForm.discountPrice !== undefined ? quickEditForm.discountPrice : ''}
-                      onChange={(e) => setQuickEditForm({ 
-                        ...quickEditForm, 
-                        discountPrice: e.target.value !== '' ? parseFloat(e.target.value) : undefined 
-                      })}
-                      className="w-full pl-7 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 text-xs focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all outline-hidden font-medium"
-                      placeholder="Leave blank for none"
-                    />
-                  </div>
                 </div>
               </div>
 
@@ -1626,7 +1570,7 @@ export const StaffMyCourses: React.FC = () => {
       {/* ============================================================== */}
       {/* 🗑️ MODAL 4: ENHANCED DANGER CONFIRMATION MODAL */}
       {/* ============================================================== */}
-      {deleteModalCourse && (
+      {isAdmin && deleteModalCourse && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-200 space-y-5 animate-in zoom-in-95 duration-200">
             
@@ -1647,20 +1591,23 @@ export const StaffMyCourses: React.FC = () => {
 
             {/* Course Snapshot Card */}
             <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center gap-3">
-              <img
-                src={deleteModalCourse.thumbnail || 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=300'}
-                alt={deleteModalCourse.title}
-                className="w-14 h-14 rounded-xl object-cover shrink-0 border border-slate-200"
-              />
+              {deleteModalCourse.thumbnail ? (
+                <img
+                  src={deleteModalCourse.thumbnail}
+                  alt={deleteModalCourse.title}
+                  className="w-14 h-14 rounded-xl object-cover shrink-0 border border-slate-200"
+                />
+              ) : (
+                <div className="w-14 h-14 rounded-xl bg-slate-200/70 flex items-center justify-center shrink-0 border border-slate-200">
+                  <BookOpen className="w-5 h-5 text-slate-400" />
+                </div>
+              )}
               <div className="min-w-0 flex-1">
                 <h4 className="text-xs font-bold text-slate-900 truncate">
                   {deleteModalCourse.title}
                 </h4>
                 <p className="text-[11px] text-slate-500 mt-0.5">
                   {deleteModalCourse.category?.name || 'Curriculum'} • {deleteModalCourse.course_level}
-                </p>
-                <p className="text-[11px] font-bold text-emerald-700 mt-0.5">
-                  ${deleteModalCourse.price || 0}
                 </p>
               </div>
             </div>

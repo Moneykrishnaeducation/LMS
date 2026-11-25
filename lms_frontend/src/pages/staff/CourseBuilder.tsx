@@ -11,15 +11,20 @@ import {
   Check, 
   Layout, 
   Settings, 
-  Layers
+  Layers,
+  Lock,
+  Eye
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { Course, CourseSection, CourseLesson, CourseLevel } from '../../types';
 import { LessonMediaUploader } from '../../components/course/LessonMediaUploader';
+import { useAuth } from '../../context/AuthContext';
 
 export const CourseBuilder: React.FC = () => {
   const { courseId } = useParams<{ courseId: string }>();
   const navigate = useNavigate();
+  const { user, role } = useAuth();
+  const isAdmin = role === 'admin' || Boolean(user?.is_superuser);
   const isEditing = Boolean(courseId);
 
   const [activeTab, setActiveTab] = useState<'details' | 'curriculum' | 'pricing'>('details');
@@ -31,31 +36,8 @@ export const CourseBuilder: React.FC = () => {
   const [description, setDescription] = useState('');
   const [thumbnail, setThumbnail] = useState('');
   const [level, setLevel] = useState<CourseLevel>('beginner');
-  const [price, setPrice] = useState<number>(0);
-  const [discountPrice, setDiscountPrice] = useState<number | undefined>(undefined);
-  const [sections, setSections] = useState<CourseSection[]>([
-    {
-      id: Date.now(),
-      course_id: 0,
-      title: 'Module 1',
-      sort_order: 1,
-      is_published: true,
-      lessons: [
-        {
-          id: Date.now() + 1,
-          section_id: Date.now(),
-          title: 'Lesson 1',
-          lesson_type: 'video',
-          duration_seconds: 0,
-          sort_order: 1,
-          is_preview: true,
-          is_downloadable: false,
-          is_published: true,
-          video_url: ''
-        }
-      ]
-    }
-  ]);
+  const [language, setLanguage] = useState('');
+  const [sections, setSections] = useState<CourseSection[]>([]);
 
   useEffect(() => {
     if (isEditing && courseId) {
@@ -67,8 +49,7 @@ export const CourseBuilder: React.FC = () => {
           setDescription(found.description);
           setThumbnail(found.thumbnail);
           setLevel(found.course_level);
-          setPrice(found.price);
-          setDiscountPrice(found.discount_price);
+          setLanguage(found.language || '');
           if (found.sections && found.sections.length > 0) {
             setSections(found.sections);
           }
@@ -156,6 +137,7 @@ export const CourseBuilder: React.FC = () => {
   };
 
   const handleSaveCourse = async () => {
+    if (!isAdmin) return;
     if (!title.trim()) {
       alert('Please enter a course title');
       return;
@@ -168,8 +150,7 @@ export const CourseBuilder: React.FC = () => {
         description,
         thumbnail,
         course_level: level,
-        price,
-        discount_price: discountPrice,
+        language: language.trim() || undefined,
         sections,
         status: 'published',
       };
@@ -180,26 +161,64 @@ export const CourseBuilder: React.FC = () => {
         await api.createCourse(payload);
       }
 
-      navigate('/instructor/courses');
+      navigate(isAdmin ? '/admin/courses' : '/staff/my-courses');
     } finally {
       setSaving(false);
     }
   };
 
+  if (!isAdmin && !isEditing) {
+    return (
+      <div className="max-w-2xl mx-auto my-12 bg-white rounded-3xl border border-slate-200 p-8 text-center space-y-4 shadow-sm">
+        <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center mx-auto">
+          <Lock className="w-6 h-6" />
+        </div>
+        <h1 className="text-xl font-black text-slate-900">Admin-Only Course Creation</h1>
+        <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
+          Staff accounts have view-only access to courses. Only Administrators can create new courses, upload course videos, and manage course contents.
+        </p>
+        <div className="pt-2">
+          <Link
+            to="/staff/my-courses"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back to Courses</span>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const backLink = isAdmin ? '/admin/courses' : '/staff/my-courses';
+
   return (
     <div className="space-y-6 max-w-5xl mx-auto pb-12">
+      {!isAdmin && (
+        <div className="flex items-center gap-3 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs">
+          <Lock className="w-4 h-4 text-amber-600 shrink-0" />
+          <span>
+            <strong className="font-bold">Staff View-Only Mode:</strong> Course videos and contents can only be uploaded or edited by Administrators.
+          </span>
+        </div>
+      )}
+
       {/* Top Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div className="flex items-center gap-3">
           <Link
-            to="/instructor/courses"
+            to={backLink}
             className="p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />
           </Link>
           <div>
             <h1 className="text-xl sm:text-2xl font-black text-slate-900">
-              {isEditing ? 'Edit Course Curriculum' : 'Create New Course'}
+              {!isAdmin
+                ? 'View Course Curriculum'
+                : isEditing
+                  ? 'Edit Course Curriculum'
+                  : 'Create New Course'}
             </h1>
             <p className="text-xs text-slate-500">
               {title || 'Untitled Draft Program'}
@@ -207,14 +226,21 @@ export const CourseBuilder: React.FC = () => {
           </div>
         </div>
 
-        <button
-          onClick={handleSaveCourse}
-          disabled={saving}
-          className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-200 flex items-center gap-2 transition-all disabled:opacity-50"
-        >
-          <Save className="w-4 h-4" />
-          <span>{saving ? 'Saving...' : 'Publish Course'}</span>
-        </button>
+        {isAdmin ? (
+          <button
+            onClick={handleSaveCourse}
+            disabled={saving}
+            className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-200 flex items-center gap-2 transition-all disabled:opacity-50"
+          >
+            <Save className="w-4 h-4" />
+            <span>{saving ? 'Saving...' : 'Publish Course'}</span>
+          </button>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold border border-slate-200">
+            <Eye className="w-3.5 h-3.5 text-slate-500" />
+            <span>View Only</span>
+          </span>
+        )}
       </div>
 
       {/* Tabs */}
@@ -250,7 +276,7 @@ export const CourseBuilder: React.FC = () => {
           }`}
         >
           <Settings className="w-4 h-4" />
-          <span>3. Pricing & Media</span>
+          <span>3. Thumbnail & Media</span>
         </button>
       </div>
 
@@ -263,8 +289,9 @@ export const CourseBuilder: React.FC = () => {
               type="text"
               placeholder="e.g. Master Microservices Architecture with Django & Docker"
               value={title}
+              disabled={!isAdmin}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none"
+              className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none disabled:opacity-80 disabled:cursor-not-allowed"
             />
           </div>
 
@@ -274,8 +301,9 @@ export const CourseBuilder: React.FC = () => {
               type="text"
               placeholder="A short punchy summary for the catalog card"
               value={subtitle}
+              disabled={!isAdmin}
               onChange={(e) => setSubtitle(e.target.value)}
-              className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none"
+              className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none disabled:opacity-80 disabled:cursor-not-allowed"
             />
           </div>
 
@@ -285,8 +313,9 @@ export const CourseBuilder: React.FC = () => {
               rows={5}
               placeholder="Detailed syllabus overview, what students will build, target audience..."
               value={description}
+              disabled={!isAdmin}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none leading-relaxed"
+              className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none leading-relaxed disabled:opacity-80 disabled:cursor-not-allowed"
             />
           </div>
 
@@ -295,8 +324,9 @@ export const CourseBuilder: React.FC = () => {
               <label className="text-xs font-bold text-slate-800">Experience Level</label>
               <select
                 value={level}
+                disabled={!isAdmin}
                 onChange={(e) => setLevel(e.target.value as CourseLevel)}
-                className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none"
+                className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none disabled:opacity-80 disabled:cursor-not-allowed"
               >
                 <option value="beginner">Beginner</option>
                 <option value="intermediate">Intermediate</option>
@@ -308,8 +338,11 @@ export const CourseBuilder: React.FC = () => {
               <label className="text-xs font-bold text-slate-800">Language</label>
               <input
                 type="text"
-                defaultValue="English"
-                className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl"
+                value={language}
+                placeholder="e.g. English"
+                disabled={!isAdmin}
+                onChange={(e) => setLanguage(e.target.value)}
+                className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl disabled:opacity-80 disabled:cursor-not-allowed"
               />
             </div>
           </div>
@@ -321,15 +354,19 @@ export const CourseBuilder: React.FC = () => {
         <div className="space-y-6">
           <div className="flex items-center justify-between">
             <p className="text-xs text-slate-500 font-medium">
-              Structure your course into modules and add individual video, text, or quiz lessons.
+              {isAdmin
+                ? 'Structure your course into modules and add individual video, text, or quiz lessons.'
+                : 'View course modules, video lectures, and attached study materials.'}
             </p>
-            <button
-              onClick={handleAddSection}
-              className="px-3.5 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-bold hover:bg-indigo-100 flex items-center gap-1.5"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Add Module</span>
-            </button>
+            {isAdmin && (
+              <button
+                onClick={handleAddSection}
+                className="px-3.5 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-bold hover:bg-indigo-100 flex items-center gap-1.5"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Module</span>
+              </button>
+            )}
           </div>
 
           <div className="space-y-4">
@@ -344,33 +381,41 @@ export const CourseBuilder: React.FC = () => {
                     <span className="w-6 h-6 rounded-md bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0">
                       {sIdx + 1}
                     </span>
-                    <input
-                      type="text"
-                      value={section.title}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setSections(sections.map(s => s.id === section.id ? { ...s, title: val } : s));
-                      }}
-                      className="font-bold text-sm text-slate-900 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-indigo-500 outline-none px-1 py-0.5 w-full"
-                    />
+                    {isAdmin ? (
+                      <input
+                        type="text"
+                        value={section.title}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setSections(sections.map(s => s.id === section.id ? { ...s, title: val } : s));
+                        }}
+                        className="font-bold text-sm text-slate-900 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-indigo-500 outline-none px-1 py-0.5 w-full"
+                      />
+                    ) : (
+                      <span className="font-bold text-sm text-slate-900 px-1 py-0.5">
+                        {section.title}
+                      </span>
+                    )}
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => handleAddLesson(section.id)}
-                      className="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold flex items-center gap-1"
-                    >
-                      <Plus className="w-3 h-3" />
-                      <span>Add Lesson</span>
-                    </button>
-                    <button
-                      onClick={() => handleRemoveSection(section.id)}
-                      className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50"
-                      title="Delete Module"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
+                  {isAdmin && (
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => handleAddLesson(section.id)}
+                        className="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold flex items-center gap-1"
+                      >
+                        <Plus className="w-3 h-3" />
+                        <span>Add Lesson</span>
+                      </button>
+                      <button
+                        onClick={() => handleRemoveSection(section.id)}
+                        className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50"
+                        title="Delete Module"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 <div className="space-y-3">
@@ -378,13 +423,16 @@ export const CourseBuilder: React.FC = () => {
                     <LessonMediaUploader
                       key={lesson.id}
                       lesson={lesson}
+                      readOnly={!isAdmin}
                       onUpdate={(updates) => handleUpdateLesson(section.id, lesson.id, updates)}
                       onDelete={() => handleRemoveLesson(section.id, lesson.id)}
                     />
                   ))}
                   {(!section.lessons || section.lessons.length === 0) && (
                     <p className="text-[11px] text-slate-400 italic p-3 text-center bg-slate-50 rounded-xl">
-                      No lectures added to this module yet. Click "Add Lesson" above to upload videos, PDFs, or PPTs.
+                      {isAdmin
+                        ? 'No lectures added to this module yet. Click "Add Lesson" above to upload videos, PDFs, or PPTs.'
+                        : 'No lectures have been added to this module yet.'}
                     </p>
                   )}
                 </div>
@@ -394,40 +442,17 @@ export const CourseBuilder: React.FC = () => {
         </div>
       )}
 
-      {/* Tab 3: Pricing & Media */}
+      {/* Tab 3: Thumbnail & Media */}
       {activeTab === 'pricing' && (
         <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-2xs space-y-5">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-800">Regular Price ($ USD)</label>
-              <input
-                type="number"
-                step="0.01"
-                value={price}
-                onChange={(e) => setPrice(parseFloat(e.target.value) || 0)}
-                className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-800">Discounted Price ($ USD)</label>
-              <input
-                type="number"
-                step="0.01"
-                value={discountPrice || ''}
-                onChange={(e) => setDiscountPrice(parseFloat(e.target.value) || undefined)}
-                placeholder="Optional promotional price"
-                className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none"
-              />
-            </div>
-          </div>
-
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-slate-800">Thumbnail Cover Image URL</label>
             <input
               type="text"
               value={thumbnail}
+              disabled={!isAdmin}
               onChange={(e) => setThumbnail(e.target.value)}
-              className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none font-mono text-[11px]"
+              className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none font-mono text-[11px] disabled:opacity-80 disabled:cursor-not-allowed"
             />
             {thumbnail && (
               <div className="mt-2 w-48 aspect-video rounded-xl overflow-hidden border border-slate-200 shadow-xs">

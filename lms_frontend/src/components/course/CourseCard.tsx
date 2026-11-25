@@ -39,8 +39,6 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, isEnrolled, prog
     ? (course.category as any).name
     : (typeof course.category === 'string' ? course.category : (course as any).category_name || '');
 
-  const priceNum = Number(course.price) || 0;
-  const discountPriceNum = course.discount_price ? Number(course.discount_price) : null;
   const progressNum = progress !== undefined ? Math.round(Number(progress)) : undefined;
 
   let firstLessonId = 1;
@@ -154,24 +152,11 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, isEnrolled, prog
               </div>
             </div>
 
-            {/* Price & Action */}
+            {/* Access & Action */}
             <div className="flex items-center justify-between pt-2">
-              <div>
-                {discountPriceNum !== null ? (
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-lg font-black text-slate-900">
-                      ${discountPriceNum.toFixed(2)}
-                    </span>
-                    <span className="text-xs text-slate-400 line-through">
-                      ${priceNum.toFixed(2)}
-                    </span>
-                  </div>
-                ) : (
-                  <span className="text-lg font-black text-slate-900">
-                    {priceNum === 0 ? 'Free' : `$${priceNum.toFixed(2)}`}
-                  </span>
-                )}
-              </div>
+              <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-bold border border-emerald-200/70">
+                Open Access
+              </span>
 
               <Link
                 to={`/courses/${course.id}`}

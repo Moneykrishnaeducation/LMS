@@ -22,10 +22,13 @@ import {
   Layers,
   Sparkles,
   Search,
-  ExternalLink
+  ExternalLink,
+  Eye,
+  Lock
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { Quiz, Course } from '../../types';
+import { useAuth } from '../../context/AuthContext';
 
 interface ParsedOption {
   char?: string;
@@ -42,6 +45,8 @@ interface ParsedQuestion {
 }
 
 export const StaffQuizManagement: React.FC = () => {
+  const { user, role } = useAuth();
+  const isAdmin = role === 'admin' || Boolean(user?.is_superuser);
   const [quizzes, setQuizzes] = useState<Quiz[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
   const [selectedCourseId, setSelectedCourseId] = useState<number | undefined>(undefined);
@@ -326,33 +331,48 @@ export const StaffQuizManagement: React.FC = () => {
           <div className="max-w-2xl">
             <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-emerald-300/20 bg-emerald-100/10 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.18em] text-emerald-100">
               <span className="h-1.5 w-1.5 rounded-full bg-lime-300 shadow-[0_0_10px_rgba(190,242,100,0.9)]" />
-              Assessment atelier
+              {isAdmin ? 'Assessment atelier' : 'Assessment Directory (View Only)'}
             </div>
             <h1 className="text-3xl font-black leading-tight tracking-tight sm:text-4xl">
-              Make every question<br className="hidden sm:block" /> count.
+              {isAdmin ? (
+                <>Make every question<br className="hidden sm:block" /> count.</>
+              ) : (
+                'Course Quizzes & Question Bank'
+              )}
             </h1>
             <p className="mt-3 max-w-xl text-sm leading-6 text-emerald-50/70">
-              Shape clear assessments, build your question bank, and give every course a meaningful checkpoint.
+              {isAdmin
+                ? 'Shape clear assessments, build your question bank, and give every course a meaningful checkpoint.'
+                : 'Inspect published quizzes, passing criteria, and question banks. Only Administrators can create quizzes or upload questions.'}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            onClick={() => handleDownloadTemplate('docx')}
-            className="flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-xs font-bold text-white transition hover:bg-white/10"
-            title="Download Word (.docx) question format template"
-          >
-            <Download className="h-3.5 w-3.5 text-emerald-200" />
-            <span>Word Template (.docx)</span>
-          </button>
+            {isAdmin ? (
+              <>
+                <button
+                  onClick={() => handleDownloadTemplate('docx')}
+                  className="flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-xs font-bold text-white transition hover:bg-white/10"
+                  title="Download Word (.docx) question format template"
+                >
+                  <Download className="h-3.5 w-3.5 text-emerald-200" />
+                  <span>Word Template (.docx)</span>
+                </button>
 
-          <button
-            onClick={() => setIsCreateModalOpen(true)}
-            className="flex items-center gap-2 rounded-xl bg-lime-300 px-5 py-3 text-xs font-black text-emerald-950 shadow-lg shadow-black/15 transition hover:bg-lime-200 active:scale-[0.98]"
-          >
-            <Plus className="h-4 w-4" />
-            Create assessment
-          </button>
+                <button
+                  onClick={() => setIsCreateModalOpen(true)}
+                  className="flex items-center gap-2 rounded-xl bg-lime-300 px-5 py-3 text-xs font-black text-emerald-950 shadow-lg shadow-black/15 transition hover:bg-lime-200 active:scale-[0.98]"
+                >
+                  <Plus className="h-4 w-4" />
+                  Create assessment
+                </button>
+              </>
+            ) : (
+              <div className="flex items-center gap-2 rounded-xl border border-amber-300/30 bg-amber-500/15 px-4 py-2.5 text-xs font-bold text-amber-100">
+                <Lock className="h-3.5 w-3.5 text-amber-300" />
+                <span>View Only • Admin Manages Quizzes</span>
+              </div>
+            )}
           </div>
         </div>
       </section>
@@ -434,15 +454,19 @@ export const StaffQuizManagement: React.FC = () => {
           </div>
           <h3 className="text-base font-bold text-slate-900">No quizzes found</h3>
           <p className="text-xs text-slate-500 max-w-sm mx-auto">
-            Get started by creating your first course quiz assessment and uploading question files.
+            {isAdmin
+              ? 'Get started by creating your first course quiz assessment and uploading question files.'
+              : 'Administrators have not published any quizzes matching your search yet.'}
           </p>
-          <button
-            onClick={() => setIsCreateModalOpen(true)}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-all shadow-md shadow-emerald-600/25"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Create Quiz</span>
-          </button>
+          {isAdmin && (
+            <button
+              onClick={() => setIsCreateModalOpen(true)}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-all shadow-md shadow-emerald-600/25"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Create Quiz</span>
+            </button>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
@@ -502,8 +526,17 @@ export const StaffQuizManagement: React.FC = () => {
                       onClick={() => handleOpenQuestionManager(quiz)}
                       className="inline-flex items-center gap-2 rounded-xl bg-emerald-800 px-3.5 py-2.5 text-xs font-bold text-white shadow-sm shadow-emerald-950/10 transition hover:bg-emerald-700 active:scale-[0.98]"
                     >
-                      <Upload className="w-3.5 h-3.5" />
-                      <span>Upload / Edit Questions</span>
+                      {isAdmin ? (
+                        <>
+                          <Upload className="w-3.5 h-3.5" />
+                          <span>Upload / Edit Questions</span>
+                        </>
+                      ) : (
+                        <>
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>View Questions</span>
+                        </>
+                      )}
                     </button>
                   </div>
                 </div>
@@ -513,8 +546,94 @@ export const StaffQuizManagement: React.FC = () => {
         </div>
       )}
 
-      {/* 5. UPLOAD & MANAGE QUESTIONS MODAL */}
-      {activeQuizForQuestions && (
+      {/* 5. QUESTION WORKSHOP (ADMIN) / QUESTION VIEWER (STAFF) */}
+      {activeQuizForQuestions && !isAdmin && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-[#071b14]/75 p-2 backdrop-blur-md sm:p-5">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="question-viewer-title"
+            className="mx-auto my-2 flex max-h-[calc(100dvh-1rem)] w-full max-w-3xl animate-in fade-in zoom-in-95 flex-col space-y-5 overflow-hidden rounded-[28px] border border-white/60 bg-white p-5 shadow-[0_30px_100px_rgba(0,0,0,0.35)] sm:my-4 sm:max-h-[calc(100dvh-2rem)] sm:space-y-6 sm:p-7"
+          >
+            <div className="-mx-5 -mt-5 flex shrink-0 items-start justify-between gap-4 border-b border-emerald-800/30 bg-[#123b2b] px-5 py-5 text-white sm:-mx-7 sm:-mt-7 sm:px-7 sm:py-6">
+              <div className="space-y-1">
+                <div className="mb-2 flex flex-wrap items-center gap-2">
+                  <span className="rounded-full border border-emerald-300/20 bg-emerald-100/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-emerald-100">
+                    {activeQuizForQuestions.course_title || 'General curriculum'}
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/30 bg-amber-500/20 px-2.5 py-0.5 text-[10px] font-bold text-amber-100">
+                    <Lock className="h-3 w-3" />
+                    <span>View Only</span>
+                  </span>
+                </div>
+                <h3 id="question-viewer-title" className="text-lg font-black tracking-tight sm:text-xl">
+                  {activeQuizForQuestions.title}
+                </h3>
+                <p className="mt-1 text-xs text-emerald-50/70">
+                  {(activeQuizForQuestions.questions || []).length} questions · {activeQuizForQuestions.duration_minutes} min · {activeQuizForQuestions.pass_percentage}% pass mark
+                </p>
+              </div>
+
+              <button
+                onClick={() => setActiveQuizForQuestions(null)}
+                aria-label="Close question viewer"
+                className="shrink-0 rounded-xl border border-white/10 bg-white/5 p-2 text-emerald-50/70 transition hover:bg-white/10 hover:text-white cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
+              {(activeQuizForQuestions.questions || []).length === 0 ? (
+                <div className="py-12 text-center text-xs text-slate-400 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+                  No questions have been uploaded by an Administrator yet.
+                </div>
+              ) : (
+                (activeQuizForQuestions.questions || []).map((q, idx) => (
+                  <div key={q.id || idx} className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="font-bold text-slate-900 text-xs">
+                        Question {idx + 1}: {q.question_text}
+                      </p>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 shrink-0">
+                        {q.marks} Marks
+                      </span>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      {(q.options || []).map((opt, optIdx) => (
+                        <div
+                          key={opt.id || optIdx}
+                          className={`p-2.5 rounded-xl text-xs border flex items-center justify-between ${
+                            opt.is_correct
+                              ? 'bg-emerald-50 border-emerald-300 font-bold text-emerald-800'
+                              : 'bg-white border-slate-200 text-slate-700'
+                          }`}
+                        >
+                          <span>{opt.option_text}</span>
+                          {opt.is_correct && (
+                            <span className="text-[10px] text-emerald-700 font-black uppercase">
+                              Correct Choice
+                            </span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+
+                    {q.explanation && (
+                      <p className="text-[11px] text-slate-500 bg-white p-2.5 rounded-xl border border-slate-100">
+                        <strong className="text-slate-700">Explanation:</strong> {q.explanation}
+                      </p>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {isAdmin && activeQuizForQuestions && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-[#071b14]/75 p-2 backdrop-blur-md sm:p-5">
           <div
             role="dialog"
@@ -885,7 +1004,7 @@ Marks: 2`}
       )}
 
       {/* 6. CREATE ASSESSMENT MODAL */}
-      {isCreateModalOpen && (
+      {isAdmin && isCreateModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#071b14]/75 p-3 backdrop-blur-md sm:p-5">
           <div
             role="dialog"

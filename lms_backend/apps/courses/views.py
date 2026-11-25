@@ -4,6 +4,7 @@ from rest_framework.response import Response
 from django.db.models import Q, Count
 from .models import Course, CourseCategory, CourseWishlist
 from .serializers import CourseSerializer, CourseCategorySerializer, CourseWishlistSerializer
+from .permissions import IsAdminOrReadOnly
 from django.contrib.auth import get_user_model
 from apps.audit_logs.utils import log_audit_event
 
@@ -27,7 +28,7 @@ def is_admin_or_staff_user(user):
 class CourseCategoryViewSet(viewsets.ModelViewSet):
     queryset = CourseCategory.objects.annotate(courses_count=Count('courses')).order_by('name')
     serializer_class = CourseCategorySerializer
-    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    permission_classes = [IsAdminOrReadOnly]
 
     def get_queryset(self):
         qs = CourseCategory.objects.annotate(courses_count=Count('courses')).order_by('name')
@@ -70,7 +71,7 @@ class CourseCategoryViewSet(viewsets.ModelViewSet):
 class CourseViewSet(viewsets.ModelViewSet):
     queryset = Course.objects.all().select_related('category', 'instructor', 'updated_by').prefetch_related('sections__lessons').order_by('-id')
     serializer_class = CourseSerializer
-    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    permission_classes = [IsAdminOrReadOnly]
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
     search_fields = ['title', 'subtitle', 'description', 'instructor__first_name', 'instructor__last_name', 'instructor__username', 'category__name']
     ordering_fields = ['id', 'title', 'price', 'created_at', 'duration_minutes']

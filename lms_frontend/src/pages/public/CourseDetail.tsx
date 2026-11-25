@@ -432,33 +432,12 @@ export const CourseDetail: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Price Display */}
+                {/* Enrollment Access Info */}
                 <div className="space-y-1">
-                  {course.discount_price && course.price > 0 && course.price > course.discount_price ? (
-                    <div className="flex items-baseline gap-3">
-                      <span className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
-                        ${course.discount_price}
-                      </span>
-                      <span className="text-base text-slate-400 line-through font-semibold">
-                        ${course.price}
-                      </span>
-                      <span className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-                        Save {Math.round(((course.price - course.discount_price) / course.price) * 100)}%
-                      </span>
-                    </div>
-                  ) : (
-                    <div className="flex items-baseline gap-2">
-                      <span className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
-                        {course.discount_price ? `$${course.discount_price}` : (course.price > 0 ? `$${course.price}` : 'Free')}
-                      </span>
-                      {course.price === 0 && !course.discount_price && (
-                        <span className="text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 rounded-full">
-                          100% Free Access
-                        </span>
-                      )}
-                    </div>
-                  )}
-                  <p className="text-[11px] text-slate-400">One-time payment • Lifetime access to all modules</p>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-3 py-1 rounded-full">
+                    Open Classroom Access
+                  </span>
+                  <p className="text-[11px] text-slate-400">Instant enrollment • Full access to all modules</p>
                 </div>
 
                 {/* Primary Action Button */}

@@ -87,16 +87,9 @@ export const StudentWishlist: React.FC = () => {
               </div>
 
               <div className="flex items-center justify-between pt-3 border-t border-slate-100">
-                <div className="flex items-baseline gap-2">
-                  <span className="text-lg font-black text-slate-900">
-                    ${item.course.discount_price || item.course.price}
-                  </span>
-                  {item.course.discount_price && (
-                    <span className="text-xs text-slate-400 line-through">
-                      ${item.course.price}
-                    </span>
-                  )}
-                </div>
+                <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200/70 capitalize">
+                  {item.course.course_level || 'Open Access'}
+                </span>
 
                 <div className="flex items-center gap-2">
                   <button

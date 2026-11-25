@@ -18,7 +18,6 @@ import {
   CheckCircle2,
   Camera,
   RefreshCw,
-  DollarSign,
   Tag,
   Globe,
   Award,
@@ -28,17 +27,21 @@ import {
   AlertCircle,
   HelpCircle,
   BookOpen,
-  ArrowRight
+  ArrowRight,
+  Lock
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { Course, CourseSection, CourseLesson, CourseLevel, CourseCategory } from '../../types';
 import { LessonMediaUploader } from '../../components/course/LessonMediaUploader';
 import { captureVideoFrameToFile, captureVideoFrameToDataUrl } from '../../utils/videoThumbnail';
+import { useAuth } from '../../context/AuthContext';
 
 export const StaffCourseCreate: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const isAdmin = location.pathname.startsWith('/admin');
+  const { user, role } = useAuth();
+  const isAdminRoute = location.pathname.startsWith('/admin');
+  const isAdmin = role === 'admin' || Boolean(user?.is_superuser);
 
   const [activeTab, setActiveTab] = useState<'details' | 'curriculum' | 'pricing'>('details');
   const [saving, setSaving] = useState(false);
@@ -53,8 +56,6 @@ export const StaffCourseCreate: React.FC = () => {
   const [previewVideo, setPreviewVideo] = useState('');
   const [level, setLevel] = useState<CourseLevel>('beginner');
   const [language, setLanguage] = useState('English');
-  const [price, setPrice] = useState<number>(0);
-  const [discountPrice, setDiscountPrice] = useState<number | undefined>(undefined);
 
   // Uploading state indicators
   const [uploadingThumbnail, setUploadingThumbnail] = useState(false);
@@ -66,29 +67,7 @@ export const StaffCourseCreate: React.FC = () => {
   const previewVideoPlayerRef = useRef<HTMLVideoElement>(null);
 
   // Initial curriculum structure
-  const [sections, setSections] = useState<CourseSection[]>([
-    {
-      id: Date.now(),
-      course_id: 0,
-      title: 'Module 1: Introduction & Fundamentals',
-      sort_order: 1,
-      is_published: true,
-      lessons: [
-        {
-          id: Date.now() + 1,
-          section_id: Date.now(),
-          title: 'Lesson 1: Course Overview & Prerequisites',
-          lesson_type: 'video',
-          duration_seconds: 600,
-          sort_order: 1,
-          is_preview: true,
-          is_downloadable: false,
-          is_published: true,
-          video_url: ''
-        }
-      ]
-    }
-  ]);
+  const [sections, setSections] = useState<CourseSection[]>([]);
 
   // Extract all uploaded videos across curriculum lessons
   const allUploadedLessonVideos = useMemo(() => {
@@ -315,8 +294,6 @@ export const StaffCourseCreate: React.FC = () => {
         category_id: categoryId,
         course_level: level,
         language,
-        price: Number(price) || 0,
-        discount_price: discountPrice ? Number(discountPrice) : undefined,
         sections,
         status: 'published',
       };
@@ -335,9 +312,32 @@ export const StaffCourseCreate: React.FC = () => {
     }
   };
 
-  const backLink = isAdmin ? '/admin/courses' : '/staff/my-courses';
+  const backLink = isAdminRoute ? '/admin/courses' : '/staff/my-courses';
   const selectedCategoryObj = categories.find(c => c.id === categoryId);
   const totalLessonsCount = sections.reduce((acc, s) => acc + (s.lessons?.length || 0), 0);
+
+  if (!isAdmin) {
+    return (
+      <div className="max-w-2xl mx-auto my-12 bg-white rounded-3xl border border-slate-200 p-8 text-center space-y-4 shadow-sm">
+        <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center mx-auto">
+          <Lock className="w-6 h-6" />
+        </div>
+        <h1 className="text-xl font-black text-slate-900">Admin-Only Course & Video Upload</h1>
+        <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
+          Staff accounts have view-only access to courses. Only Administrators can create courses, upload course videos, and manage course contents.
+        </p>
+        <div className="pt-2">
+          <Link
+            to="/staff/my-courses"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back to Courses</span>
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-8 max-w-5xl mx-auto pb-16 animate-in fade-in duration-300">
@@ -386,7 +386,7 @@ export const StaffCourseCreate: React.FC = () => {
 
             <p className="text-xs sm:text-sm text-slate-300 font-normal leading-relaxed">
               Design your syllabus, upload video lectures, attach downloadable resources, 
-              and set competitive promotional pricing models.
+              and configure your course trailer and cover thumbnail.
             </p>
           </div>
 
@@ -488,9 +488,9 @@ export const StaffCourseCreate: React.FC = () => {
             </div>
             <div>
               <p className={`text-xs font-bold ${activeTab === 'pricing' ? 'text-slate-900' : 'text-slate-700'}`}>
-                3. Pricing & Trailer
+                3. Trailer & Thumbnail
               </p>
-              <p className="text-[11px] text-slate-400">Cover frame & monetization</p>
+              <p className="text-[11px] text-slate-400">Preview video & cover frame</p>
             </div>
           </div>
           {thumbnail && <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />}
@@ -728,7 +728,7 @@ export const StaffCourseCreate: React.FC = () => {
                 onClick={() => setActiveTab('pricing')}
                 className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md shadow-emerald-900/20 flex items-center gap-2 transition-all cursor-pointer"
               >
-                <span>Continue to Pricing & Media</span>
+                <span>Continue to Trailer & Media</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>
@@ -737,64 +737,19 @@ export const StaffCourseCreate: React.FC = () => {
       )}
 
       {/* ============================================================== */}
-      {/* 💰 TAB 3: PRICING, TRAILER VIDEO & THUMBNAIL STUDIO            */}
+      {/* 🎬 TAB 3: TRAILER VIDEO & THUMBNAIL STUDIO                     */}
       {/* ============================================================== */}
       {activeTab === 'pricing' && (
         <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/90 shadow-xs space-y-6">
           <div className="flex items-center justify-between pb-4 border-b border-slate-100">
             <div>
               <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <DollarSign className="w-4 h-4 text-emerald-600" />
-                <span>Monetization & Media Studio</span>
+                <Video className="w-4 h-4 text-emerald-600" />
+                <span>Trailer & Thumbnail Media Studio</span>
               </h3>
               <p className="text-xs text-slate-400 mt-0.5">
-                Set course pricing, attach promotional video trailers, and capture high-resolution thumbnail images.
+                Attach promotional video trailers and capture high-resolution thumbnail images.
               </p>
-            </div>
-          </div>
-
-          {/* Pricing Controls Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-6 border-b border-slate-100">
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-800 flex items-center justify-between">
-                <span>Regular Enrollment Price ($ USD)</span>
-                <span className="text-[10px] text-slate-400">Enter 0 for Free Course</span>
-              </label>
-              <div className="relative">
-                <span className="absolute left-3.5 top-2.5 text-xs font-bold text-slate-400">$</span>
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={price === 0 ? '' : price}
-                  placeholder="0.00"
-                  onChange={(e) => setPrice(parseFloat(e.target.value) || 0)}
-                  className="w-full pl-8 pr-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none font-bold"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-800 flex items-center justify-between">
-                <span>Promotional Sale Price ($ USD)</span>
-                {discountPrice && price > discountPrice && (
-                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
-                    {Math.round(((price - discountPrice) / price) * 100)}% Discount Applied
-                  </span>
-                )}
-              </label>
-              <div className="relative">
-                <span className="absolute left-3.5 top-2.5 text-xs font-bold text-slate-400">$</span>
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={discountPrice || ''}
-                  onChange={(e) => setDiscountPrice(parseFloat(e.target.value) || undefined)}
-                  placeholder="Optional promotional price"
-                  className="w-full pl-8 pr-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none font-bold"
-                />
-              </div>
             </div>
           </div>
 
@@ -1076,9 +1031,6 @@ export const StaffCourseCreate: React.FC = () => {
                 )}
                 <span className="absolute top-3 left-3 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-900/80 text-white backdrop-blur-md">
                   {selectedCategoryObj?.name || 'General Curriculum'}
-                </span>
-                <span className="absolute bottom-3 right-3 px-2.5 py-1 rounded-xl bg-white text-slate-900 font-black text-xs shadow-md">
-                  ${discountPrice || price || 0}
                 </span>
               </div>
               <div className="p-4 space-y-2">

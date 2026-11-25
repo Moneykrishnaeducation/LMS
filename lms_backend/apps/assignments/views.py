@@ -13,12 +13,13 @@ from .serializers import (
     AssignmentSubmissionSerializer, 
     AssignmentSubmissionFileSerializer
 )
+from apps.courses.permissions import IsAdminOrReadOnly
 
 
 class AssignmentViewSet(viewsets.ModelViewSet):
     queryset = Assignment.objects.all().order_by('-created_at')
     serializer_class = AssignmentSerializer
-    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    permission_classes = [IsAdminOrReadOnly]
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def get_serializer_context(self):

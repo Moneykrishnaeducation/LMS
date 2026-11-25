@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import {
   Users,
   BookOpen,
-  ShoppingCart,
   Check,
   TrendingUp,
   BarChart3,
@@ -12,7 +11,6 @@ import {
   Star,
   Zap,
   UserPlus,
-  Tag,
   Mail,
   Settings,
   Calendar,
@@ -121,7 +119,7 @@ export const AdminDashboard: React.FC = () => {
       return {
         date: pt.date,
         amount: pt.amount,
-        label: `$${pt.amount.toLocaleString()}`,
+        label: `${pt.amount.toLocaleString()}`,
         x,
         y
       };
@@ -132,7 +130,7 @@ export const AdminDashboard: React.FC = () => {
     const defaultHighlight =
       points.length > 0
         ? points[points.length - 1]
-        : { date: 'Today', amount: 0, label: '$0', x: 630, y: 120 };
+        : { date: 'Today', amount: 0, label: '0', x: 630, y: 120 };
 
     return {
       labels: rawSet.labels,
@@ -150,7 +148,7 @@ export const AdminDashboard: React.FC = () => {
   const quickActions = [
     { label: 'Add Course', icon: BookOpen, to: '/admin/courses' },
     { label: 'Add User', icon: UserPlus, to: '/admin/users' },
-    { label: 'Create Coupon', icon: Tag, to: '/admin/coupons' },
+    { label: 'Approvals', icon: Check, to: '/admin/course-approvals' },
     { label: 'Send Email', icon: Mail, to: '/admin/email-marketing' },
     { label: 'View Reports', icon: BarChart3, to: '/admin/reports-analytics' },
     { label: 'System Settings', icon: Settings, to: '/admin/settings' },
@@ -158,27 +156,27 @@ export const AdminDashboard: React.FC = () => {
 
   // Dynamic values or safe fallbacks
   const kpi = dashboardData?.kpi || {
-    total_users: 12580,
-    users_growth: '+12%',
-    total_courses: 842,
-    courses_growth: '+8%',
-    total_revenue: 48750,
-    revenue_growth: '+15%',
-    total_enrollments: 3240,
-    enrollments_growth: '+10%',
+    total_users: 0,
+    users_growth: '0%',
+    total_courses: 0,
+    courses_growth: '0%',
+    total_revenue: 0,
+    revenue_growth: '0%',
+    total_enrollments: 0,
+    enrollments_growth: '0%',
   };
 
   const recentUsers = dashboardData?.recent_users || [];
   const topCourses = dashboardData?.top_courses || [];
   const platformStats = dashboardData?.platform_stats || {
-    total_users: 12580,
-    total_users_formatted: '12.6K',
-    clients_percentage: 65,
-    instructors_percentage: 20,
-    staff_percentage: 15,
-    clients_count: 8177,
-    instructors_count: 2516,
-    staff_count: 1887,
+    total_users: 0,
+    total_users_formatted: '0',
+    clients_percentage: 0,
+    instructors_percentage: 0,
+    staff_percentage: 0,
+    clients_count: 0,
+    instructors_count: 0,
+    staff_count: 0,
   };
 
   // Donut chart arc calculations
@@ -243,8 +241,8 @@ export const AdminDashboard: React.FC = () => {
         </div>
       </div>
 
-      {/* 2. Top 4 KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* 2. Top 3 KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {/* Card 1: Total Users (Vibrant Royal Blue) */}
         <Link
           to="/admin/users"
@@ -305,38 +303,6 @@ export const AdminDashboard: React.FC = () => {
           </div>
         </Link>
 
-        {/* Card 3: Total Revenue (Deep Blue / Cobalt) */}
-        <Link
-          to="/admin/transactions"
-          className="relative overflow-hidden rounded-2xl bg-[#0b3c8c] p-5 text-white shadow-2xs block transition-transform hover:scale-[1.01]"
-        >
-          <div className="absolute right-4 -top-1 w-16 h-16 rounded-full border-2 border-white/[0.12] flex items-center justify-center text-white/[0.12] text-3xl font-black pointer-events-none select-none">
-            $
-          </div>
-
-          <div className="flex items-center justify-between relative z-10">
-            <div className="flex items-center gap-3.5">
-              <div className="w-11 h-11 rounded-xl bg-white/20 flex items-center justify-center text-white shrink-0 shadow-2xs">
-                <ShoppingCart className="w-6 h-6 stroke-[2.2]" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold tracking-tight leading-none text-white">
-                  ${kpi.total_revenue.toLocaleString()}
-                </p>
-                <p className="text-xs text-white/85 font-normal mt-1">
-                  Total Revenue
-                </p>
-              </div>
-            </div>
-
-            <div className="text-right">
-              <span className="text-[#34d399] font-bold text-xs flex items-center gap-0.5 justify-end">
-                <span className="text-[10px]">↑</span> {kpi.revenue_growth.replace('+', '')}
-              </span>
-            </div>
-          </div>
-        </Link>
-
         {/* Card 4: Total Enrollments (White Card) */}
         <Link
           to="/admin/enrollments"
@@ -374,7 +340,7 @@ export const AdminDashboard: React.FC = () => {
             <div className="flex items-center gap-2.5">
               <BarChart3 className="w-5 h-5 text-[#1868f7] stroke-[2.2]" />
               <h2 className="text-base font-bold text-slate-800">
-                Revenue Overview
+                Enrollment & Activity Overview
               </h2>
             </div>
 
@@ -446,18 +412,18 @@ export const AdminDashboard: React.FC = () => {
 
               {/* Y-Axis Value Labels */}
               <text x="22" y="24" fill="#94a3b8" fontSize="11" fontWeight="500" textAnchor="end">
-                {activeDataset ? `$${Math.round(activeDataset.yCeiling / 1000)}k` : '$40k'}
+                {activeDataset ? `${Math.round(activeDataset.yCeiling)}` : '40'}
               </text>
               <text x="22" y="69" fill="#94a3b8" fontSize="11" fontWeight="500" textAnchor="end">
-                {activeDataset ? `$${Math.round((activeDataset.yCeiling * 0.75) / 1000)}k` : '$30k'}
+                {activeDataset ? `${Math.round(activeDataset.yCeiling * 0.75)}` : '30'}
               </text>
               <text x="22" y="114" fill="#94a3b8" fontSize="11" fontWeight="500" textAnchor="end">
-                {activeDataset ? `$${Math.round((activeDataset.yCeiling * 0.5) / 1000)}k` : '$20k'}
+                {activeDataset ? `${Math.round(activeDataset.yCeiling * 0.5)}` : '20'}
               </text>
               <text x="22" y="159" fill="#94a3b8" fontSize="11" fontWeight="500" textAnchor="end">
-                {activeDataset ? `$${Math.round((activeDataset.yCeiling * 0.25) / 1000)}k` : '$10k'}
+                {activeDataset ? `${Math.round(activeDataset.yCeiling * 0.25)}` : '10'}
               </text>
-              <text x="22" y="209" fill="#94a3b8" fontSize="11" fontWeight="500" textAnchor="end">$0</text>
+              <text x="22" y="209" fill="#94a3b8" fontSize="11" fontWeight="500" textAnchor="end">0</text>
 
               {/* Area Gradient Fill */}
               {activeDataset && (
@@ -683,7 +649,7 @@ export const AdminDashboard: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Sparkline wave & Revenue */}
+                  {/* Sparkline wave */}
                   <div className="flex items-center gap-3 shrink-0">
                     <svg
                       className="w-14 h-6 overflow-visible"
@@ -698,9 +664,6 @@ export const AdminDashboard: React.FC = () => {
                         strokeLinejoin="round"
                       />
                     </svg>
-                    <span className="text-xs font-bold text-slate-900 w-14 text-right">
-                      {course.revenue}
-                    </span>
                   </div>
                 </div>
               ))}

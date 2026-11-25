@@ -10,12 +10,13 @@ from rest_framework.response import Response
 from django.db.models import Q
 from .models import CourseSection, CourseLesson, CourseResource
 from .serializers import CourseSectionSerializer, CourseLessonSerializer, CourseResourceSerializer
+from apps.courses.permissions import IsAdminOrReadOnly, IsAdminOnly
 
 
 class CourseSectionViewSet(viewsets.ModelViewSet):
     queryset = CourseSection.objects.all().prefetch_related('lessons').order_by('sort_order', 'id')
     serializer_class = CourseSectionSerializer
-    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    permission_classes = [IsAdminOrReadOnly]
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
     search_fields = ['title', 'description']
     ordering_fields = ['sort_order', 'id', 'created_at']
@@ -42,7 +43,7 @@ class CourseSectionViewSet(viewsets.ModelViewSet):
 class CourseLessonViewSet(viewsets.ModelViewSet):
     queryset = CourseLesson.objects.all().order_by('sort_order', 'id')
     serializer_class = CourseLessonSerializer
-    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    permission_classes = [IsAdminOrReadOnly]
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
     search_fields = ['title', 'description', 'content']
     ordering_fields = ['sort_order', 'id', 'duration_seconds']
@@ -78,7 +79,7 @@ class CourseLessonViewSet(viewsets.ModelViewSet):
 class CourseResourceViewSet(viewsets.ModelViewSet):
     queryset = CourseResource.objects.all().order_by('id')
     serializer_class = CourseResourceSerializer
-    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    permission_classes = [IsAdminOrReadOnly]
 
     def get_queryset(self):
         qs = CourseResource.objects.all().order_by('id')
@@ -89,7 +90,7 @@ class CourseResourceViewSet(viewsets.ModelViewSet):
 
 
 class FileUploadView(APIView):
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [IsAdminOnly]
     parser_classes = [MultiPartParser, FormParser]
 
     def post(self, request, *args, **kwargs):

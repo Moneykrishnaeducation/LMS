@@ -3,7 +3,6 @@ import {
   BarChart3, 
   TrendingUp, 
   Download, 
-  DollarSign, 
   Users, 
   BookOpen, 
   Award, 
@@ -50,7 +49,7 @@ export const AdminReportsAnalytics: React.FC = () => {
             Reports & Platform Analytics
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Holistic telemetry across gross platform merchandise volume, cohort retention, syllabus completion rates, and churn.
+            Holistic telemetry across learner enrollments, cohort retention, and syllabus completion rates.
           </p>
         </div>
 
@@ -74,17 +73,7 @@ export const AdminReportsAnalytics: React.FC = () => {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-5 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-xs text-slate-500">Gross Lifetime GMV</span>
-          <p className="text-2xl font-black text-slate-900 mt-1">
-            ${(stats?.totalRevenue || 0).toLocaleString()}
-          </p>
-          <span className="text-[11px] text-slate-500 font-semibold mt-1 flex items-center gap-1">
-            <TrendingUp className="w-3.5 h-3.5 text-emerald-500" />
-            Verified transactions
-          </span>
-        </div>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="p-5 bg-white rounded-2xl border border-slate-200 shadow-2xs">
           <span className="text-xs text-slate-500">Total Enrolled Learners</span>
           <p className="text-2xl font-black text-indigo-600 mt-1">
@@ -100,7 +89,7 @@ export const AdminReportsAnalytics: React.FC = () => {
           <span className="text-[11px] text-slate-400 mt-1 block">Verified course completion rate</span>
         </div>
         <div className="p-5 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-xs text-slate-500">Published Bootcamps</span>
+          <span className="text-xs text-slate-500">Published Courses</span>
           <p className="text-2xl font-black text-slate-900 mt-1">
             {courses.length}
           </p>
@@ -108,12 +97,12 @@ export const AdminReportsAnalytics: React.FC = () => {
         </div>
       </div>
 
-      {/* Revenue Trajectory Visual */}
+      {/* User & Enrollment Trajectory Visual */}
       <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-2xs space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
           <div>
-            <h3 className="text-base font-bold text-slate-900">Revenue & User Acquisition Trajectory</h3>
-            <p className="text-xs text-slate-500">PostgreSQL payment ledger aggregation</p>
+            <h3 className="text-base font-bold text-slate-900">Enrollment & User Acquisition Trajectory</h3>
+            <p className="text-xs text-slate-500">PostgreSQL daily analytics aggregation</p>
           </div>
           <span className="text-xs font-bold text-slate-600 bg-slate-100 px-3 py-1 rounded-full border border-slate-200">
             Real-time Telemetry
@@ -124,7 +113,7 @@ export const AdminReportsAnalytics: React.FC = () => {
           <div className="py-12 text-center text-slate-400 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
             <BarChart3 className="w-8 h-8 mx-auto mb-2 text-slate-300" />
             <p className="text-xs font-medium text-slate-500">No historical analytics records captured yet.</p>
-            <p className="text-[11px] text-slate-400 mt-0.5">Telemetry aggregates automatically as student enrollments and transactions occur.</p>
+            <p className="text-[11px] text-slate-400 mt-0.5">Telemetry aggregates automatically as student enrollments occur.</p>
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
@@ -133,10 +122,10 @@ export const AdminReportsAnalytics: React.FC = () => {
                 <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
                   {item.analytics_date ? new Date(item.analytics_date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : `Day ${idx + 1}`}
                 </span>
-                <p className="text-lg font-black text-slate-900">${Number(item.total_revenue || 0).toLocaleString()}</p>
+                <p className="text-lg font-black text-slate-900">+{item.total_enrollments || 0}</p>
                 <div className="flex items-center justify-between text-[11px] text-slate-500">
-                  <span>Students:</span>
-                  <span className="font-bold text-indigo-600">+{item.total_enrollments || item.new_users || 0}</span>
+                  <span>New Users:</span>
+                  <span className="font-bold text-indigo-600">+{item.new_users || 0}</span>
                 </div>
               </div>
             ))}
@@ -144,11 +133,11 @@ export const AdminReportsAnalytics: React.FC = () => {
         )}
       </div>
 
-      {/* Top Earning Courses Table */}
+      {/* Top Enrolled Courses Table */}
       <div className="bg-white rounded-3xl border border-slate-200 shadow-2xs overflow-hidden">
         <div className="p-6 border-b border-slate-100">
-          <h3 className="text-base font-bold text-slate-900">Highest Grossing Curriculum Programs</h3>
-          <p className="text-xs text-slate-500">Ranked by revenue generation and student satisfaction</p>
+          <h3 className="text-base font-bold text-slate-900">Top Enrolled Curriculum Programs</h3>
+          <p className="text-xs text-slate-500">Ranked by learner enrollment and student satisfaction</p>
         </div>
 
         <div className="overflow-x-auto">
@@ -157,7 +146,7 @@ export const AdminReportsAnalytics: React.FC = () => {
               <tr>
                 <th className="px-6 py-3.5">Course Program</th>
                 <th className="px-6 py-3.5">Total Learners</th>
-                <th className="px-6 py-3.5">Gross Revenue</th>
+                <th className="px-6 py-3.5">Modules</th>
                 <th className="px-6 py-3.5">Rating</th>
                 <th className="px-6 py-3.5 text-right">Performance Index</th>
               </tr>
@@ -180,8 +169,8 @@ export const AdminReportsAnalytics: React.FC = () => {
                     <td className="px-6 py-4 font-bold text-slate-700">
                       {(c.students_count || 0).toLocaleString()}
                     </td>
-                    <td className="px-6 py-4 font-mono font-bold text-emerald-600">
-                      ${(((c.discount_price ?? c.price) || 0) * (c.students_count || 0)).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    <td className="px-6 py-4 font-bold text-slate-700">
+                      {c.sections?.length || 0}
                     </td>
                     <td className="px-6 py-4 font-bold text-amber-500">
                       ★ {c.rating ? Number(c.rating).toFixed(1) : '—'}

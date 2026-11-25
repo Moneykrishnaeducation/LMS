@@ -23,9 +23,6 @@ interface InstructorRecord {
   courses_count: number;
   students_count: number;
   rating: number;
-  revenue_share: number; // e.g. 70 for 70%
-  total_earned: number;
-  pending_payout: number;
   status: 'verified' | 'pending' | 'suspended';
   joined_at: string;
 }
@@ -62,9 +59,6 @@ export const AdminInstructors: React.FC = () => {
             courses_count: userCourses.length,
             students_count: studentsTotal,
             rating: avgRating,
-            revenue_share: 70,
-            total_earned: 0,
-            pending_payout: 0,
             status: u.is_active ? 'verified' : 'suspended',
             joined_at: (u.created_at || new Date().toISOString()).split('T')[0]
           };
@@ -85,8 +79,7 @@ export const AdminInstructors: React.FC = () => {
   const [newInstructor, setNewInstructor] = useState({
     name: '',
     email: '',
-    title: '',
-    revenue_share: 70
+    title: ''
   });
 
   const handleToggleStatus = (id: number) => {
@@ -111,17 +104,14 @@ export const AdminInstructors: React.FC = () => {
       avatar: '',
       courses_count: 0,
       students_count: 0,
-      rating: 5.0,
-      revenue_share: newInstructor.revenue_share,
-      total_earned: 0,
-      pending_payout: 0,
+      rating: 0,
       status: 'verified',
       joined_at: new Date().toISOString().split('T')[0]
     };
 
     setInstructors([created, ...instructors]);
     setShowInviteModal(false);
-    setNewInstructor({ name: '', email: '', title: '', revenue_share: 70 });
+    setNewInstructor({ name: '', email: '', title: '' });
   };
 
   const filtered = (instructors || []).filter(inst => {
@@ -147,7 +137,7 @@ export const AdminInstructors: React.FC = () => {
             Instructor Management
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Oversee course creators, verify teaching credentials, manage revenue splits, and track faculty payouts.
+            Oversee instructors, verify teaching credentials, and monitor course metrics.
           </p>
         </div>
 
@@ -161,7 +151,7 @@ export const AdminInstructors: React.FC = () => {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
           <span className="text-xs text-slate-500">Total Faculty</span>
           <p className="text-2xl font-black text-slate-900 mt-1">{instructors.length}</p>
@@ -177,19 +167,16 @@ export const AdminInstructors: React.FC = () => {
           <span className="text-[11px] text-slate-400 mt-1 block">Active on catalog</span>
         </div>
         <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-xs text-slate-500">Pending Faculty Payouts</span>
-          <p className="text-2xl font-black text-amber-600 mt-1">
-            ${instructors.reduce((acc, i) => acc + i.pending_payout, 0).toLocaleString()}
-          </p>
-          <span className="text-[11px] text-slate-400 mt-1 block">Scheduled for 15th</span>
-        </div>
-        <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
           <span className="text-xs text-slate-500">Average Student Rating</span>
           <p className="text-2xl font-black text-purple-600 mt-1 flex items-center gap-1">
-            <span>4.85</span>
+            <span>
+              {instructors.length > 0
+                ? (instructors.reduce((acc, i) => acc + i.rating, 0) / instructors.length).toFixed(2)
+                : '0.00'}
+            </span>
             <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
           </p>
-          <span className="text-[11px] text-emerald-600 font-semibold mt-1 block">High educator benchmark</span>
+          <span className="text-[11px] text-emerald-600 font-semibold mt-1 block">Educator benchmark</span>
         </div>
       </div>
 
@@ -229,8 +216,6 @@ export const AdminInstructors: React.FC = () => {
               <tr>
                 <th className="px-6 py-3.5">Instructor</th>
                 <th className="px-6 py-3.5">Metrics</th>
-                <th className="px-6 py-3.5">Rev Split</th>
-                <th className="px-6 py-3.5">Total Paid / Pending</th>
                 <th className="px-6 py-3.5">Vetting Status</th>
                 <th className="px-6 py-3.5 text-right">Actions</th>
               </tr>
@@ -272,19 +257,6 @@ export const AdminInstructors: React.FC = () => {
                         {inst.rating}
                       </span>
                     </div>
-                  </td>
-
-                  <td className="px-6 py-4">
-                    <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-800 font-black text-[11px]">
-                      {inst.revenue_share}% / {100 - inst.revenue_share}%
-                    </span>
-                  </td>
-
-                  <td className="px-6 py-4">
-                    <p className="font-black text-slate-900">${inst.total_earned.toLocaleString()}</p>
-                    <p className="text-[11px] text-amber-600 font-semibold mt-0.5">
-                      ${inst.pending_payout.toLocaleString()} pending
-                    </p>
                   </td>
 
                   <td className="px-6 py-4">
@@ -366,18 +338,6 @@ export const AdminInstructors: React.FC = () => {
                   value={newInstructor.title}
                   onChange={(e) => setNewInstructor({ ...newInstructor, title: e.target.value })}
                   className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-indigo-500"
-                />
-              </div>
-
-              <div>
-                <label className="text-[11px] font-bold text-slate-700 uppercase">Contracted Revenue Share (%)</label>
-                <input
-                  type="number"
-                  min="0"
-                  max="100"
-                  value={newInstructor.revenue_share}
-                  onChange={(e) => setNewInstructor({ ...newInstructor, revenue_share: Number(e.target.value) })}
-                  className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-indigo-500 font-mono font-bold"
                 />
               </div>
 

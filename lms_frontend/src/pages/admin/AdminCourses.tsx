@@ -41,8 +41,8 @@ export const AdminCourses: React.FC = () => {
     await api.updateCourse(courseId, { approval_status: status });
     const currentStaffName = currentUser 
       ? (`${currentUser.first_name || ''} ${currentUser.last_name || ''}`.trim() || currentUser.username || currentUser.email)
-      : 'Staff Member';
-    const currentStaffEmail = currentUser?.email || 'admin@lmsplatform.com';
+      : '';
+    const currentStaffEmail = currentUser?.email || '';
 
     setCourses(prev => prev.map(c => c.id === courseId ? { 
       ...c, 
@@ -118,10 +118,19 @@ export const AdminCourses: React.FC = () => {
         <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
           <span className="text-xs text-slate-500">Avg Program Rating</span>
           <p className="text-2xl font-black text-purple-600 mt-1 flex items-center gap-1">
-            <span>4.90</span>
+            <span>
+              {(() => {
+                const rated = courses.filter(c => Number(c.rating || 0) > 0);
+                return rated.length > 0
+                  ? (rated.reduce((acc, c) => acc + Number(c.rating || 0), 0) / rated.length).toFixed(2)
+                  : '0.00';
+              })()}
+            </span>
             <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
           </p>
-          <span className="text-[11px] text-emerald-600 font-semibold mt-1 block">Excellent feedback</span>
+          <span className="text-[11px] text-emerald-600 font-semibold mt-1 block">
+            {courses.reduce((acc, c) => acc + (c.reviews_count || 0), 0).toLocaleString()} verified reviews
+          </span>
         </div>
       </div>
 
@@ -194,11 +203,17 @@ export const AdminCourses: React.FC = () => {
                 {filtered.map((course) => (
                   <tr key={course.id} className="hover:bg-slate-50/70 transition-colors">
                     <td className="px-6 py-4 flex items-center gap-3">
-                      <img
-                        src={course.thumbnail}
-                        alt={course.title}
-                        className="w-14 h-9 rounded-lg object-cover shrink-0 border border-slate-200 shadow-2xs"
-                      />
+                      {course.thumbnail ? (
+                        <img
+                          src={course.thumbnail}
+                          alt={course.title}
+                          className="w-14 h-9 rounded-lg object-cover shrink-0 border border-slate-200 shadow-2xs"
+                        />
+                      ) : (
+                        <div className="w-14 h-9 rounded-lg bg-slate-100 flex items-center justify-center shrink-0 border border-slate-200">
+                          <BookOpen className="w-4 h-4 text-slate-400" />
+                        </div>
+                      )}
                       <div className="max-w-xs">
                         <Link
                           to={`/courses/${course.id}`}

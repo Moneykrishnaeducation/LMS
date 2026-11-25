@@ -1012,12 +1012,35 @@ export const api = {
     }
   },
 
-  async createQuiz(data: Partial<Quiz>): Promise<Quiz | null> {
+  async createQuiz(data: Partial<Quiz> & { course?: number }): Promise<Quiz | null> {
     try {
-      const res = await apiClient.post('/quizzes/quizzes/', data);
+      const payload = { ...data, course: data.course ?? data.course_id };
+      const res = await apiClient.post('/quizzes/quizzes/', payload);
       return res.data;
     } catch {
       return null;
+    }
+  },
+
+  async updateQuiz(id: number, data: Partial<Quiz> & { course?: number }): Promise<Quiz | null> {
+    try {
+      const payload = { ...data };
+      if (payload.course === undefined && payload.course_id !== undefined) {
+        payload.course = payload.course_id;
+      }
+      const res = await apiClient.patch(`/quizzes/quizzes/${id}/`, payload);
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
+  async deleteQuiz(id: number): Promise<boolean> {
+    try {
+      await apiClient.delete(`/quizzes/quizzes/${id}/`);
+      return true;
+    } catch {
+      return false;
     }
   },
 

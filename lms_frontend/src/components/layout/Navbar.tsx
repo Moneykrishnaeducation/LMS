@@ -140,10 +140,10 @@ export const Navbar: React.FC<NavbarProps> = ({ fluid = false }) => {
               </div>
             )}
 
-            {/* Quick Action Button for Instructor / Staff */}
-            {(role === 'instructor' || role === 'staff') && (
+            {/* Quick Action Button for Admin */}
+            {role === 'admin' && (
               <Link
-                to="/staff/course-create"
+                to="/admin/course-create"
                 className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg shadow-sm shadow-emerald-200 transition-all"
               >
                 <PlusCircle className="w-3.5 h-3.5" />

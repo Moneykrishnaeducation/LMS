@@ -1,7 +1,6 @@
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { 
-  DollarSign, 
   Users, 
   BookOpen, 
   Star, 
@@ -40,11 +39,12 @@ import { api } from '../../services/api';
 import { StaffDashboardResponse } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 
-type ChartMetric = 'enrollments' | 'revenue' | 'completion';
+type ChartMetric = 'enrollments' | 'completion';
 type ChartPeriod = '6m' | '12m';
 
 export const StaffDashboard: React.FC = () => {
-  const { user } = useAuth();
+  const { user, role } = useAuth();
+  const isAdmin = role === 'admin' || Boolean(user?.is_superuser);
   
   // Single Unified API State: /api/v1/staff/dashboard/
   const [dashboardData, setDashboardData] = useState<StaffDashboardResponse | null>(null);
@@ -68,7 +68,7 @@ export const StaffDashboard: React.FC = () => {
   const [courseSearch, setCourseSearch] = useState('');
   const [courseCategoryFilter, setCourseCategoryFilter] = useState<string>('all');
   const [coursePage, setCoursePage] = useState(1);
-  const [courseSortField, setCourseSortField] = useState<'title' | 'students' | 'revenue' | 'rating'>('students');
+  const [courseSortField, setCourseSortField] = useState<'title' | 'students' | 'rating'>('students');
   const [courseSortDir, setCourseSortDir] = useState<'asc' | 'desc'>('desc');
   const COURSES_PER_PAGE = 10;
 
@@ -192,7 +192,7 @@ export const StaffDashboard: React.FC = () => {
     }
   };
 
-  const handleCourseSort = (field: 'title' | 'students' | 'revenue' | 'rating') => {
+  const handleCourseSort = (field: 'title' | 'students' | 'rating') => {
     if (courseSortField === field) {
       setCourseSortDir(d => d === 'asc' ? 'desc' : 'asc');
     } else {
@@ -236,10 +236,6 @@ export const StaffDashboard: React.FC = () => {
         comparison = a.title.localeCompare(b.title);
       } else if (courseSortField === 'students') {
         comparison = (a.students_count || 0) - (b.students_count || 0);
-      } else if (courseSortField === 'revenue') {
-        const revA = (a.students_count || 0) * (a.discount_price || a.price || 0);
-        const revB = (b.students_count || 0) * (b.discount_price || b.price || 0);
-        comparison = revA - revB;
       } else if (courseSortField === 'rating') {
         comparison = Number(a.rating || 0) - Number(b.rating || 0);
       }
@@ -265,7 +261,6 @@ export const StaffDashboard: React.FC = () => {
 
     const values = monthlyData.map(d => {
       if (selectedMetric === 'enrollments') return d.enrollments;
-      if (selectedMetric === 'revenue') return d.revenue;
       return d.completionRate;
     });
 
@@ -293,9 +288,7 @@ export const StaffDashboard: React.FC = () => {
     const points = dataPoints.map((d, index) => {
       const val = selectedMetric === 'enrollments' 
         ? d.enrollments 
-        : selectedMetric === 'revenue' 
-          ? d.revenue 
-          : d.completionRate;
+        : d.completionRate;
 
       const x = padding + (index / Math.max(dataPoints.length - 1, 1)) * (width - padding * 2);
       const y = height - padding - (val / max) * (height - padding * 2);
@@ -368,13 +361,15 @@ export const StaffDashboard: React.FC = () => {
 
           {/* Quick Actions */}
           <div className="flex flex-wrap items-center gap-3 self-start lg:self-center">
-            <Link
-              to="/staff/course-create"
-              className="px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-bold shadow-lg shadow-emerald-900/30 flex items-center gap-2 transition-all cursor-pointer"
-            >
-              <PlusCircle className="w-4 h-4" />
-              <span>Create Course</span>
-            </Link>
+            {isAdmin && (
+              <Link
+                to="/admin/course-create"
+                className="px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-bold shadow-lg shadow-emerald-900/30 flex items-center gap-2 transition-all cursor-pointer"
+              >
+                <PlusCircle className="w-4 h-4" />
+                <span>Create Course</span>
+              </Link>
+            )}
 
             <Link
               to="/staff/live-classes"
@@ -396,29 +391,7 @@ export const StaffDashboard: React.FC = () => {
       </div>
 
       {/* KPI Cards Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Revenue Card */}
-        <div className="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-xs hover:shadow-md transition-all group">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Gross Royalties</span>
-            <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:scale-110 transition-transform shadow-xs">
-              <DollarSign className="w-5 h-5" />
-            </div>
-          </div>
-          <div className="mt-3">
-            <p className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-              ${(kpis?.totalRevenue || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            </p>
-            <div className="flex items-center gap-1.5 mt-1.5">
-              <span className="inline-flex items-center text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md">
-                <TrendingUp className="w-3 h-3 mr-1" />
-                {kpis?.growthRate !== undefined ? `${kpis.growthRate >= 0 ? '+' : ''}${kpis.growthRate}% MoM` : 'Live Revenue'}
-              </span>
-              <span className="text-[11px] text-slate-400">calculated in endpoint</span>
-            </div>
-          </div>
-        </div>
-
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {/* Active Clients & Learners Card */}
         <div className="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-xs hover:shadow-md transition-all group">
           <div className="flex items-center justify-between">
@@ -472,7 +445,7 @@ export const StaffDashboard: React.FC = () => {
           </div>
           <div className="mt-3">
             <p className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-              {kpis?.avgRating || '5.0'} <span className="text-sm font-semibold text-slate-400">/ 5.0</span>
+              {kpis?.avgRating || '0.0'} <span className="text-sm font-semibold text-slate-400">/ 5.0</span>
             </p>
             <div className="flex items-center gap-1.5 mt-1.5">
               <span className="inline-flex items-center text-[11px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md">
@@ -517,16 +490,6 @@ export const StaffDashboard: React.FC = () => {
                 }`}
               >
                 Enrollments
-              </button>
-              <button
-                onClick={() => setSelectedMetric('revenue')}
-                className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-                  selectedMetric === 'revenue'
-                    ? 'bg-white text-emerald-700 shadow-xs font-bold'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Royalties ($)
               </button>
               <button
                 onClick={() => setSelectedMetric('completion')}
@@ -594,14 +557,12 @@ export const StaffDashboard: React.FC = () => {
               <div className="space-y-1 pt-1.5">
                 <div className="flex items-center justify-between">
                   <span className="text-slate-400">
-                    {selectedMetric === 'enrollments' ? 'Course Enrollments:' : selectedMetric === 'revenue' ? 'Monthly Revenue:' : 'Avg Progress:'}
+                    {selectedMetric === 'enrollments' ? 'Course Enrollments:' : 'Avg Progress:'}
                   </span>
                   <span className="font-black text-emerald-400 text-sm">
                     {selectedMetric === 'enrollments' 
                       ? `${monthlyData[activeHoverIndex].enrollments.toLocaleString()} students`
-                      : selectedMetric === 'revenue'
-                        ? `$${monthlyData[activeHoverIndex].revenue.toLocaleString()}`
-                        : `${monthlyData[activeHoverIndex].completionRate}%`}
+                      : `${monthlyData[activeHoverIndex].completionRate}%`}
                   </span>
                 </div>
                 <div className="flex items-center justify-between text-[11px]">
@@ -664,9 +625,7 @@ export const StaffDashboard: React.FC = () => {
               monthlyData.map((item, idx) => {
                 const currentVal = selectedMetric === 'enrollments' 
                   ? item.enrollments 
-                  : selectedMetric === 'revenue' 
-                    ? item.revenue 
-                    : item.completionRate;
+                  : item.completionRate;
 
                 const barHeightPct = Math.max(Math.round((currentVal / chartMetrics.maxVal) * 100), 5);
                 const isHovered = activeHoverIndex === idx;
@@ -681,7 +640,7 @@ export const StaffDashboard: React.FC = () => {
                     <span className={`text-[10px] font-bold mb-1.5 transition-all ${
                       isHovered ? 'text-emerald-600 scale-110 font-black' : 'text-slate-400 group-hover:text-slate-600'
                     }`}>
-                      {selectedMetric === 'revenue' ? `$${currentVal.toFixed(0)}` : currentVal}
+                      {currentVal}
                       {selectedMetric === 'completion' ? '%' : ''}
                     </span>
 
@@ -723,9 +682,7 @@ export const StaffDashboard: React.FC = () => {
           <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100">
             <span className="text-[11px] font-medium text-slate-400 block">Monthly Average</span>
             <span className="text-sm font-bold text-slate-800 mt-0.5 block">
-              {selectedMetric === 'revenue' 
-                ? `$${(monthlySummary?.avg_monthly_revenue ?? chartMetrics.avgVal).toLocaleString()}` 
-                : `${(monthlySummary?.avg_monthly_enrollments ?? chartMetrics.avgVal).toLocaleString()} enrollments`}
+              {`${(monthlySummary?.avg_monthly_enrollments ?? chartMetrics.avgVal).toLocaleString()} enrollments`}
             </span>
             <span className="text-[10px] text-emerald-600 font-semibold">Calculated in API</span>
           </div>
@@ -733,9 +690,7 @@ export const StaffDashboard: React.FC = () => {
           <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100">
             <span className="text-[11px] font-medium text-slate-400 block">Total Volume</span>
             <span className="text-sm font-bold text-slate-800 mt-0.5 block">
-              {selectedMetric === 'revenue' 
-                ? `$${(monthlySummary?.total_revenue ?? chartMetrics.sumVal).toLocaleString()}` 
-                : `${(monthlySummary?.total_enrollments ?? chartMetrics.sumVal).toLocaleString()} enrollments`}
+              {`${(monthlySummary?.total_enrollments ?? chartMetrics.sumVal).toLocaleString()} enrollments`}
             </span>
             <span className="text-[10px] text-purple-600 font-semibold">Over {selectedPeriod === '6m' ? '6' : '12'} months</span>
           </div>
@@ -1139,7 +1094,7 @@ export const StaffDashboard: React.FC = () => {
               Showing <span className="font-bold text-slate-900">{filteredClients.length > 0 ? (clientPage - 1) * CLIENTS_PER_PAGE + 1 : 0}</span> to <span className="font-bold text-slate-900">{Math.min(clientPage * CLIENTS_PER_PAGE, filteredClients.length)}</span> of <span className="font-bold text-slate-900">{filteredClients.length}</span> clients
             </span>
             <span className="inline-block px-2 py-0.5 rounded-full bg-slate-200/70 text-slate-700 font-bold text-[10px]">
-              10 max / page
+              {CLIENTS_PER_PAGE} max / page
             </span>
           </div>
 
@@ -1196,7 +1151,7 @@ export const StaffDashboard: React.FC = () => {
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse ml-0.5" />
               </div>
               <h3 className="text-xl font-black text-slate-900 tracking-tight">
-                Course Portfolio & Monetization Ledger
+                Course Portfolio & Enrollment Ledger
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
                 Inspect enrollment velocity, student satisfaction stars, and curriculum modules across published programs.
@@ -1213,13 +1168,15 @@ export const StaffDashboard: React.FC = () => {
                 </span> Active Learners
               </div>
 
-              <Link
-                to="/staff/course-create"
-                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-bold shadow-xs flex items-center gap-2 transition-all cursor-pointer"
-              >
-                <PlusCircle className="w-4 h-4" />
-                <span>New Course</span>
-              </Link>
+              {isAdmin && (
+                <Link
+                  to="/admin/course-create"
+                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-bold shadow-xs flex items-center gap-2 transition-all cursor-pointer"
+                >
+                  <PlusCircle className="w-4 h-4" />
+                  <span>New Course</span>
+                </Link>
+              )}
               <Link
                 to="/staff/my-courses"
                 className="text-xs font-bold text-emerald-700 hover:text-emerald-900 px-2 py-1"
@@ -1318,20 +1275,6 @@ export const StaffDashboard: React.FC = () => {
                 </th>
                 <th className="px-6 py-3.5">
                   <button 
-                    onClick={() => handleCourseSort('revenue')}
-                    className="flex items-center gap-1.5 hover:text-slate-900 transition-colors cursor-pointer group"
-                    title="Sort by Gross Revenue"
-                  >
-                    <span>Pricing & Royalties</span>
-                    {courseSortField === 'revenue' ? (
-                      courseSortDir === 'asc' ? <ArrowUp className="w-3.5 h-3.5 text-emerald-600" /> : <ArrowDown className="w-3.5 h-3.5 text-emerald-600" />
-                    ) : (
-                      <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 opacity-60 group-hover:opacity-100" />
-                    )}
-                  </button>
-                </th>
-                <th className="px-6 py-3.5">
-                  <button 
                     onClick={() => handleCourseSort('rating')}
                     className="flex items-center gap-1.5 hover:text-slate-900 transition-colors cursor-pointer group"
                     title="Sort by Rating"
@@ -1351,7 +1294,7 @@ export const StaffDashboard: React.FC = () => {
             <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
               {filteredCourses.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-6 py-16 text-center text-slate-400">
+                  <td colSpan={6} className="px-6 py-16 text-center text-slate-400">
                     <div className="w-12 h-12 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-center mx-auto mb-3 text-slate-400 shadow-2xs">
                       <BookOpen className="w-6 h-6" />
                     </div>
@@ -1367,18 +1310,22 @@ export const StaffDashboard: React.FC = () => {
                 </tr>
               ) : (
                 paginatedCourses.map((course) => {
-                  const courseGross = (course.students_count || 0) * (course.discount_price || course.price || 0);
-
                   return (
                     <tr key={course.id} className="hover:bg-emerald-50/25 transition-colors group">
                       {/* Course Curriculum & Media */}
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-3">
-                          <img
-                            src={course.thumbnail || 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=300'}
-                            alt={course.title}
-                            className="w-16 h-10 rounded-xl object-cover shrink-0 shadow-2xs border border-slate-200/80 ring-1 ring-slate-100 group-hover:scale-105 transition-transform"
-                          />
+                          {course.thumbnail ? (
+                            <img
+                              src={course.thumbnail}
+                              alt={course.title}
+                              className="w-16 h-10 rounded-xl object-cover shrink-0 shadow-2xs border border-slate-200/80 ring-1 ring-slate-100 group-hover:scale-105 transition-transform"
+                            />
+                          ) : (
+                            <div className="w-16 h-10 rounded-xl bg-slate-100 flex items-center justify-center shrink-0 border border-slate-200/80">
+                              <BookOpen className="w-4 h-4 text-slate-400" />
+                            </div>
+                          )}
                           <div className="min-w-0 max-w-sm">
                             <p className="font-bold text-slate-900 group-hover:text-emerald-700 transition-colors truncate">
                               {course.title}
@@ -1420,28 +1367,11 @@ export const StaffDashboard: React.FC = () => {
                         </div>
                       </td>
 
-                      {/* Pricing & Gross Royalties */}
-                      <td className="px-6 py-4">
-                        <div className="space-y-1">
-                          <div className="font-bold text-slate-900 flex items-center gap-1.5">
-                            <span>${course.discount_price || course.price || 0}</span>
-                            {course.discount_price && course.price && (
-                              <span className="text-[10px] text-slate-400 line-through">
-                                ${course.price}
-                              </span>
-                            )}
-                          </div>
-                          <span className="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold text-emerald-800 bg-emerald-50 ring-1 ring-inset ring-emerald-600/20">
-                            ${courseGross.toLocaleString()} gross
-                          </span>
-                        </div>
-                      </td>
-
                       {/* Rating */}
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center gap-1 font-bold text-amber-500">
                           <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                          <span className="text-slate-900 font-black">{course.rating ? Number(course.rating).toFixed(1) : '5.0'}</span>
+                          <span className="text-slate-900 font-black">{Number(course.rating || 0).toFixed(1)}</span>
                           <span className="text-slate-400 font-normal text-[10px]">
                             ({course.reviews_count || 0})
                           </span>
@@ -1466,10 +1396,10 @@ export const StaffDashboard: React.FC = () => {
                       <td className="px-6 py-4 text-right">
                         <div className="inline-flex items-center gap-1.5">
                           <Link
-                            to={`/staff/course-edit/${course.id}`}
+                            to={isAdmin ? `/admin/course-edit/${course.id}` : `/staff/course-edit/${course.id}`}
                             className="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 font-bold hover:bg-emerald-100 text-xs transition-all hover:scale-102 shadow-2xs"
                           >
-                            Edit
+                            {isAdmin ? 'Edit' : 'View'}
                           </Link>
                           <Link
                             to={`/courses/${course.id}`}
@@ -1495,7 +1425,7 @@ export const StaffDashboard: React.FC = () => {
               Showing <span className="font-bold text-slate-900">{filteredCourses.length > 0 ? (coursePage - 1) * COURSES_PER_PAGE + 1 : 0}</span> to <span className="font-bold text-slate-900">{Math.min(coursePage * COURSES_PER_PAGE, filteredCourses.length)}</span> of <span className="font-bold text-slate-900">{filteredCourses.length}</span> courses
             </span>
             <span className="inline-block px-2 py-0.5 rounded-full bg-slate-200/70 text-slate-700 font-bold text-[10px]">
-              10 max / page
+              {COURSES_PER_PAGE} max / page
             </span>
           </div>
 
@@ -1555,11 +1485,13 @@ export const StaffDashboard: React.FC = () => {
             <div>
               <h4 className="font-bold text-slate-900 text-sm">Curriculum & Modules</h4>
               <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                Add video lectures, downloadable assets, and organize course sections.
+                {isAdmin
+                  ? 'Add video lectures, downloadable assets, and organize course sections.'
+                  : 'Inspect course modules, watch lecture videos, and view downloadable assets.'}
               </p>
             </div>
             <div className="text-xs font-bold text-emerald-600 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
-              <span>Manage Lessons</span>
+              <span>{isAdmin ? 'Manage Lessons' : 'View Lessons'}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </div>
           </Link>
@@ -1591,13 +1523,13 @@ export const StaffDashboard: React.FC = () => {
               <BarChart3 className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="font-bold text-slate-900 text-sm">Financial Telemetry</h4>
+              <h4 className="font-bold text-slate-900 text-sm">Enrollment Telemetry</h4>
               <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                Examine detailed payout settlements, refund audit logs, and export CSVs.
+                Examine detailed course enrollment activity, module counts, and export CSVs.
               </p>
             </div>
             <div className="text-xs font-bold text-emerald-600 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
-              <span>Export Statements</span>
+              <span>View Reports</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </div>
           </Link>

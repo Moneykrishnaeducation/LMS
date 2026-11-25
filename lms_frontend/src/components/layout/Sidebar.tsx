@@ -8,7 +8,6 @@ import {
   PlusCircle, 
   CheckSquare, 
   Users, 
-  CreditCard, 
   Settings, 
   Sliders, 
   Compass, 
@@ -23,8 +22,6 @@ import {
   Star, 
   BarChart3,
   FolderTree,
-  DollarSign,
-  Tag,
   Mail,
   Bell,
   FileText,
@@ -44,7 +41,6 @@ export const Sidebar: React.FC = () => {
         return [
           { to: '/staff/dashboard', label: 'Dashboard', icon: LayoutDashboard },
           { to: '/staff/my-courses', label: 'My Courses', icon: BookOpen },
-          { to: '/staff/course-create', label: 'Create Course', icon: PlusCircle },
           { to: '/staff/lessons', label: 'Lessons', icon: Layers },
           { to: '/staff/students', label: 'Students', icon: Users },
           { to: '/staff/assignments', label: 'Assignments', icon: CheckSquare },
@@ -66,6 +62,8 @@ export const Sidebar: React.FC = () => {
           // { to: '/admin/instructors', label: 'Instructors', icon: Award },
           // { to: '/admin/roles-permissions', label: 'Roles & Permissions', icon: Key },
           { to: '/admin/courses', label: 'Courses', icon: BookOpen },
+          { to: '/admin/course-create', label: 'Create Course', icon: PlusCircle },
+          { to: '/admin/lessons', label: 'Course Videos & Lessons', icon: Layers },
           { to: '/admin/categories', label: 'Categories', icon: FolderTree },
           { to: '/admin/enrollments', label: 'Enrollments', icon: Users },
           // { to: '/admin/memberships', label: 'Memberships', icon: Sparkles },
@@ -99,8 +97,6 @@ export const Sidebar: React.FC = () => {
           { to: '/student/community', label: 'Community', icon: MessageSquare },
           { to: '/student/messages', label: 'Messages', icon: MessageSquare },
           { to: '/student/wishlist', label: 'Wishlist', icon: Bookmark },
-          { to: '/student/payments', label: 'Payments & Receipts', icon: CreditCard },
-          { to: '/student/subscriptions', label: 'Subscriptions', icon: Sparkles },
           { to: '/student/profile', label: 'My Profile', icon: UserIcon },
           { to: '/student/settings', label: 'Settings', icon: Settings },
         ];
@@ -167,11 +163,7 @@ export const Sidebar: React.FC = () => {
           </span>
         </div>
         <p className="text-[10px] text-slate-500 mt-1 leading-relaxed">
-          {role === 'admin' 
-            ? '25 active admin routes connected.' 
-            : role === 'staff' || role === 'instructor' 
-            ? '15 active staff routes connected.' 
-            : '16 active student routes connected.'}
+          {links.length} active {role} routes connected.
         </p>
       </div>
     </aside>

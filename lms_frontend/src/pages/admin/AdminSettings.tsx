@@ -6,7 +6,6 @@ import {
   Server, 
   Mail, 
   ShieldCheck, 
-  CreditCard, 
   HardDrive, 
   AlertTriangle,
   Lock,
@@ -15,19 +14,13 @@ import {
 
 export const AdminSettings: React.FC = () => {
   const [savedSuccess, setSavedSuccess] = useState(false);
-  const [activeTab, setActiveTab] = useState<'general' | 'payments' | 'smtp' | 'security'>('general');
+  const [activeTab, setActiveTab] = useState<'general' | 'smtp' | 'security'>('general');
 
   const [settings, setSettings] = useState({
     platform_name: 'Money Krishna Education',
     support_email: 'support@moneykrishnaeducation.com',
-    default_currency: 'USD',
     platform_timezone: 'UTC',
     maintenance_mode: false,
-    
-    // Stripe
-    stripe_public_key: '',
-    stripe_secret_key: '',
-    stripe_webhook_secret: '',
 
     // SMTP
     smtp_host: '',
@@ -61,7 +54,7 @@ export const AdminSettings: React.FC = () => {
             System Settings & Integrations
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Global environment parameters, payment processor secrets, mail delivery SMTP servers, and security toggles.
+            Global environment parameters, mail delivery SMTP servers, and security toggles.
           </p>
         </div>
 
@@ -94,18 +87,6 @@ export const AdminSettings: React.FC = () => {
         >
           <Globe className="w-4 h-4" />
           <span>Platform General</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('payments')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-            activeTab === 'payments'
-              ? 'bg-indigo-600 text-white shadow-xs'
-              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-          }`}
-        >
-          <CreditCard className="w-4 h-4" />
-          <span>Stripe & Gateways</span>
         </button>
 
         <button
@@ -150,29 +131,14 @@ export const AdminSettings: React.FC = () => {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="text-[11px] font-bold text-slate-700 uppercase">Support Email</label>
-                  <input
-                    type="email"
-                    value={settings.support_email}
-                    onChange={(e) => setSettings({ ...settings, support_email: e.target.value })}
-                    className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-indigo-500"
-                  />
-                </div>
-                <div>
-                  <label className="text-[11px] font-bold text-slate-700 uppercase">Base Currency</label>
-                  <select
-                    value={settings.default_currency}
-                    onChange={(e) => setSettings({ ...settings, default_currency: e.target.value })}
-                    className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-indigo-500 font-bold text-slate-700"
-                  >
-                    <option value="USD">USD ($) United States Dollar</option>
-                    <option value="EUR">EUR (€) Euro</option>
-                    <option value="GBP">GBP (£) British Pound</option>
-                    <option value="CAD">CAD ($) Canadian Dollar</option>
-                  </select>
-                </div>
+              <div>
+                <label className="text-[11px] font-bold text-slate-700 uppercase">Support Email</label>
+                <input
+                  type="email"
+                  value={settings.support_email}
+                  onChange={(e) => setSettings({ ...settings, support_email: e.target.value })}
+                  className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-indigo-500"
+                />
               </div>
 
               <div>
@@ -202,42 +168,6 @@ export const AdminSettings: React.FC = () => {
                     <span className="text-[11px] text-slate-500">Temporarily returns HTTP 503 to non-admin visitors.</span>
                   </div>
                 </label>
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'payments' && (
-            <div className="space-y-5 max-w-2xl">
-              <h3 className="text-base font-bold text-slate-900">Stripe Gateway API Credentials</h3>
-
-              <div>
-                <label className="text-[11px] font-bold text-slate-700 uppercase">Stripe Publishable Key</label>
-                <input
-                  type="text"
-                  value={settings.stripe_public_key}
-                  onChange={(e) => setSettings({ ...settings, stripe_public_key: e.target.value })}
-                  className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-indigo-500 font-mono"
-                />
-              </div>
-
-              <div>
-                <label className="text-[11px] font-bold text-slate-700 uppercase">Stripe Restricted Secret Key</label>
-                <input
-                  type="password"
-                  value={settings.stripe_secret_key}
-                  onChange={(e) => setSettings({ ...settings, stripe_secret_key: e.target.value })}
-                  className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-indigo-500 font-mono"
-                />
-              </div>
-
-              <div>
-                <label className="text-[11px] font-bold text-slate-700 uppercase">Webhook Signing Secret</label>
-                <input
-                  type="password"
-                  value={settings.stripe_webhook_secret}
-                  onChange={(e) => setSettings({ ...settings, stripe_webhook_secret: e.target.value })}
-                  className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-indigo-500 font-mono"
-                />
               </div>
             </div>
           )}

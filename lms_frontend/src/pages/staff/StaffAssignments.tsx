@@ -22,11 +22,13 @@ import {
   Paperclip,
   FileSpreadsheet,
   File,
-  Eye
+  Eye,
+  Lock
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { Assignment, AssignmentSubmission, Course } from '../../types';
 import { DocumentPreviewModal } from '../../components/common/DocumentPreviewModal';
+import { useAuth } from '../../context/AuthContext';
 
 const getFileMetadata = (urlOrName: string) => {
   const clean = (urlOrName || '').toLowerCase();
@@ -90,6 +92,8 @@ const isDirectDocument = (url?: string) => {
 };
 
 export const StaffAssignments: React.FC = () => {
+  const { user, role } = useAuth();
+  const isAdmin = role === 'admin' || Boolean(user?.is_superuser);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
   const [selectedAssignment, setSelectedAssignment] = useState<Assignment | null>(null);
@@ -321,7 +325,9 @@ export const StaffAssignments: React.FC = () => {
             Assignment & Capstone Gradebook
           </h1>
           <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
-            Review submitted student code repositories, award marks according to evaluation rubrics, provide constructive feedback, and upload new assignments.
+            {isAdmin
+              ? 'Review submitted student code repositories, award marks according to evaluation rubrics, provide constructive feedback, and upload new assignments.'
+              : 'Review submitted student deliverables, award marks according to evaluation rubrics, and provide constructive feedback. Only Administrators can create or edit assignments.'}
           </p>
         </div>
 
@@ -334,13 +340,20 @@ export const StaffAssignments: React.FC = () => {
           >
             <RefreshCw className="w-4 h-4" />
           </button>
-          <button
-            onClick={openCreateModal}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold shadow-md shadow-purple-200 transition-all cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Upload New Assignment</span>
-          </button>
+          {isAdmin ? (
+            <button
+              onClick={openCreateModal}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold shadow-md shadow-purple-200 transition-all cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Upload New Assignment</span>
+            </button>
+          ) : (
+            <div className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">
+              <Lock className="w-3.5 h-3.5 text-amber-600" />
+              <span>Grading Only • Admin Manages Tasks</span>
+            </div>
+          )}
         </div>
       </div>
 
@@ -379,15 +392,19 @@ export const StaffAssignments: React.FC = () => {
           <AlertCircle className="w-10 h-10 text-slate-300 mx-auto" />
           <h3 className="font-bold text-slate-700 text-base">No Assignments Assigned Yet</h3>
           <p className="text-xs text-slate-500 max-w-md mx-auto">
-            Admins have not delegated assignments to your account yet, or you haven't uploaded an assignment for your courses.
+            {isAdmin
+              ? "Admins have not delegated assignments to your account yet, or you haven't uploaded an assignment for your courses."
+              : 'Administrators have not delegated any assignments yet. Check back once an assignment is published.'}
           </p>
-          <button
-            onClick={openCreateModal}
-            className="px-4 py-2 bg-purple-600 text-white rounded-xl text-xs font-bold hover:bg-purple-700 transition-colors inline-flex items-center gap-2 cursor-pointer mt-2"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Upload Your First Assignment</span>
-          </button>
+          {isAdmin && (
+            <button
+              onClick={openCreateModal}
+              className="px-4 py-2 bg-purple-600 text-white rounded-xl text-xs font-bold hover:bg-purple-700 transition-colors inline-flex items-center gap-2 cursor-pointer mt-2"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Upload Your First Assignment</span>
+            </button>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -832,7 +849,7 @@ export const StaffAssignments: React.FC = () => {
       {/* ========================================================================= */}
       {/* MODAL: Upload / Create Assignment for Course (Staff view)                 */}
       {/* ========================================================================= */}
-      {showCreateModal && (
+      {isAdmin && showCreateModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 overflow-y-auto">
           <div className="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-8 space-y-5 shadow-2xl border border-slate-200 my-8 animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between pb-4 border-b border-slate-100">

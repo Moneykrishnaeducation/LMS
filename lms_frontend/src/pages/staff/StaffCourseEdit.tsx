@@ -18,18 +18,23 @@ import {
   UploadCloud,
   Loader2,
   Image as ImageIcon,
-  Camera
+  Camera,
+  Lock,
+  Eye
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { Course, CourseSection, CourseLesson, CourseLevel } from '../../types';
 import { LessonMediaUploader } from '../../components/course/LessonMediaUploader';
 import { captureVideoFrameToFile, captureVideoFrameToDataUrl } from '../../utils/videoThumbnail';
+import { useAuth } from '../../context/AuthContext';
 
 export const StaffCourseEdit: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const location = useLocation();
-  const isAdmin = location.pathname.startsWith('/admin');
+  const { user, role } = useAuth();
+  const isAdminRoute = location.pathname.startsWith('/admin');
+  const isAdmin = role === 'admin' || Boolean(user?.is_superuser);
 
   const [activeTab, setActiveTab] = useState<'details' | 'curriculum' | 'pricing'>('curriculum');
   const [saving, setSaving] = useState(false);
@@ -43,8 +48,6 @@ export const StaffCourseEdit: React.FC = () => {
   const [thumbnail, setThumbnail] = useState('');
   const [previewVideo, setPreviewVideo] = useState('');
   const [level, setLevel] = useState<CourseLevel>('beginner');
-  const [price, setPrice] = useState<number>(0);
-  const [discountPrice, setDiscountPrice] = useState<number | undefined>(undefined);
   const [sections, setSections] = useState<CourseSection[]>([]);
   const [expandedLessons, setExpandedLessons] = useState<Record<number, boolean>>({});
 
@@ -67,8 +70,6 @@ export const StaffCourseEdit: React.FC = () => {
         setThumbnail(course.thumbnail || '');
         setPreviewVideo(course.preview_video || '');
         setLevel(course.course_level || 'beginner');
-        setPrice(course.price || 0);
-        setDiscountPrice(course.discount_price);
         setSections(course.sections || []);
       }
       setLoading(false);
@@ -239,7 +240,7 @@ export const StaffCourseEdit: React.FC = () => {
   };
 
   const handleSave = async () => {
-    if (!id) return;
+    if (!id || !isAdmin) return;
     setSaving(true);
     setSaveSuccess(false);
     try {
@@ -262,8 +263,6 @@ export const StaffCourseEdit: React.FC = () => {
         thumbnail: finalThumbnail,
         preview_video: finalPreviewVideo || undefined,
         course_level: level,
-        price,
-        discount_price: discountPrice,
         sections,
       });
 
@@ -286,7 +285,7 @@ export const StaffCourseEdit: React.FC = () => {
     }
   };
 
-  const backLink = isAdmin ? '/admin/courses' : '/staff/my-courses';
+  const backLink = isAdminRoute ? '/admin/courses' : '/staff/my-courses';
 
   if (loading) {
     return (
@@ -299,20 +298,33 @@ export const StaffCourseEdit: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto pb-12">
-      <input
-        type="file"
-        ref={thumbnailInputRef}
-        onChange={handleThumbnailUpload}
-        accept="image/*"
-        className="hidden"
-      />
-      <input
-        type="file"
-        ref={previewVideoInputRef}
-        onChange={handlePreviewVideoUpload}
-        accept="video/mp4,video/webm,video/ogg,video/quicktime,.mp4,.webm,.mov,.mkv"
-        className="hidden"
-      />
+      {isAdmin && (
+        <>
+          <input
+            type="file"
+            ref={thumbnailInputRef}
+            onChange={handleThumbnailUpload}
+            accept="image/*"
+            className="hidden"
+          />
+          <input
+            type="file"
+            ref={previewVideoInputRef}
+            onChange={handlePreviewVideoUpload}
+            accept="video/mp4,video/webm,video/ogg,video/quicktime,.mp4,.webm,.mov,.mkv"
+            className="hidden"
+          />
+        </>
+      )}
+
+      {!isAdmin && (
+        <div className="flex items-center gap-3 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs">
+          <Lock className="w-4 h-4 text-amber-600 shrink-0" />
+          <span>
+            <strong className="font-bold">Staff View-Only Mode:</strong> Staff can view course videos, documents, and curriculum details. Only Administrators can upload course videos or edit contents.
+          </span>
+        </div>
+      )}
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div className="flex items-center gap-3">
@@ -324,7 +336,7 @@ export const StaffCourseEdit: React.FC = () => {
           </Link>
           <div>
             <h1 className="text-xl sm:text-2xl font-black text-slate-900">
-              Edit Course Curriculum & Videos
+              {isAdmin ? 'Edit Course Curriculum & Videos' : 'View Course Curriculum & Videos'}
             </h1>
             <p className="text-xs text-slate-500">
               {title}
@@ -339,14 +351,21 @@ export const StaffCourseEdit: React.FC = () => {
               <span>Saved Successfully!</span>
             </div>
           )}
-          <button
-            onClick={handleSave}
-            disabled={saving}
-            className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-200 flex items-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
-          >
-            <Save className="w-4 h-4" />
-            <span>{saving ? 'Saving...' : 'Save Curriculum'}</span>
-          </button>
+          {isAdmin ? (
+            <button
+              onClick={handleSave}
+              disabled={saving}
+              className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-200 flex items-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
+            >
+              <Save className="w-4 h-4" />
+              <span>{saving ? 'Saving...' : 'Save Curriculum'}</span>
+            </button>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold border border-slate-200">
+              <Eye className="w-4 h-4 text-slate-500" />
+              <span>View Only</span>
+            </span>
+          )}
         </div>
       </div>
 
@@ -383,7 +402,7 @@ export const StaffCourseEdit: React.FC = () => {
           }`}
         >
           <Settings className="w-4 h-4" />
-          <span>3. Pricing, Preview Video & Thumbnail</span>
+          <span>3. Preview Video & Thumbnail</span>
         </button>
       </div>
 
@@ -392,15 +411,19 @@ export const StaffCourseEdit: React.FC = () => {
         <div className="space-y-6">
           <div className="flex items-center justify-between">
             <p className="text-xs text-slate-500 font-medium">
-              Manage course modules, upload videos, and organize lecture sequence.
+              {isAdmin
+                ? 'Manage course modules, upload videos, and organize lecture sequence.'
+                : 'View course modules, watch lecture videos, and inspect course resources.'}
             </p>
-            <button
-              onClick={handleAddSection}
-              className="px-3.5 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-bold hover:bg-indigo-100 flex items-center gap-1.5 transition-colors cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Add Module</span>
-            </button>
+            {isAdmin && (
+              <button
+                onClick={handleAddSection}
+                className="px-3.5 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-bold hover:bg-indigo-100 flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Module</span>
+              </button>
+            )}
           </div>
 
           <div className="space-y-4">
@@ -414,34 +437,42 @@ export const StaffCourseEdit: React.FC = () => {
                     <span className="w-6 h-6 rounded-md bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0">
                       {sIdx + 1}
                     </span>
-                    <input
-                      type="text"
-                      value={section.title}
-                      placeholder={`Module ${sIdx + 1}`}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setSections(sections.map(s => s.id === section.id ? { ...s, title: val } : s));
-                      }}
-                      className="font-bold text-sm text-slate-900 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-indigo-500 outline-none px-1 py-0.5 w-full"
-                    />
+                    {isAdmin ? (
+                      <input
+                        type="text"
+                        value={section.title}
+                        placeholder={`Module ${sIdx + 1}`}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setSections(sections.map(s => s.id === section.id ? { ...s, title: val } : s));
+                        }}
+                        className="font-bold text-sm text-slate-900 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-indigo-500 outline-none px-1 py-0.5 w-full"
+                      />
+                    ) : (
+                      <span className="font-bold text-sm text-slate-900 px-1 py-0.5">
+                        {section.title}
+                      </span>
+                    )}
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => handleAddLesson(section.id)}
-                      className="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
-                    >
-                      <Plus className="w-3 h-3" />
-                      <span>Add Lesson</span>
-                    </button>
-                    <button
-                      onClick={() => handleRemoveSection(section.id)}
-                      className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 transition-colors cursor-pointer"
-                      title="Delete Module"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
+                  {isAdmin && (
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => handleAddLesson(section.id)}
+                        className="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                      >
+                        <Plus className="w-3 h-3" />
+                        <span>Add Lesson</span>
+                      </button>
+                      <button
+                        onClick={() => handleRemoveSection(section.id)}
+                        className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 transition-colors cursor-pointer"
+                        title="Delete Module"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 <div className="space-y-3">
@@ -449,13 +480,16 @@ export const StaffCourseEdit: React.FC = () => {
                     <LessonMediaUploader
                       key={lesson.id}
                       lesson={lesson}
+                      readOnly={!isAdmin}
                       onUpdate={(updates) => handleUpdateLesson(section.id, lesson.id, updates)}
                       onDelete={() => handleRemoveLesson(section.id, lesson.id)}
                     />
                   ))}
                   {(!section.lessons || section.lessons.length === 0) && (
                     <p className="text-[11px] text-slate-400 italic p-3 text-center bg-slate-50 rounded-xl">
-                      No lectures added yet. Click "Add Lesson" to upload videos or documents.
+                      {isAdmin
+                        ? 'No lectures added yet. Click "Add Lesson" to upload videos or documents.'
+                        : 'No lectures added to this module yet.'}
                     </p>
                   )}
                 </div>
@@ -473,8 +507,9 @@ export const StaffCourseEdit: React.FC = () => {
             <input
               type="text"
               value={title}
+              disabled={!isAdmin}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none"
+              className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none disabled:opacity-80 disabled:cursor-not-allowed"
             />
           </div>
 
@@ -483,8 +518,9 @@ export const StaffCourseEdit: React.FC = () => {
             <input
               type="text"
               value={subtitle}
+              disabled={!isAdmin}
               onChange={(e) => setSubtitle(e.target.value)}
-              className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none"
+              className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none disabled:opacity-80 disabled:cursor-not-allowed"
             />
           </div>
 
@@ -493,8 +529,9 @@ export const StaffCourseEdit: React.FC = () => {
             <textarea
               rows={5}
               value={description}
+              disabled={!isAdmin}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none leading-relaxed"
+              className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none leading-relaxed disabled:opacity-80 disabled:cursor-not-allowed"
             />
           </div>
 
@@ -502,8 +539,9 @@ export const StaffCourseEdit: React.FC = () => {
             <label className="text-xs font-bold text-slate-800">Skill Level</label>
             <select
               value={level}
+              disabled={!isAdmin}
               onChange={(e) => setLevel(e.target.value as CourseLevel)}
-              className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none"
+              className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none disabled:opacity-80 disabled:cursor-not-allowed"
             >
               <option value="beginner">Beginner</option>
               <option value="intermediate">Intermediate</option>
@@ -514,38 +552,11 @@ export const StaffCourseEdit: React.FC = () => {
         </div>
       )}
 
-      {/* Tab 3: Pricing, Preview Video & Thumbnail */}
+      {/* Tab 3: Preview Video & Thumbnail */}
       {activeTab === 'pricing' && (
         <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-2xs space-y-6">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-6 border-b border-slate-100">
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-800">Regular Price ($ USD)</label>
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                value={price === 0 ? '' : price}
-                placeholder="0.00 (Enter 0 for Free Course)"
-                onChange={(e) => setPrice(parseFloat(e.target.value) || 0)}
-                className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none font-bold"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-800">Discounted Price ($ USD)</label>
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                value={discountPrice || ''}
-                onChange={(e) => setDiscountPrice(parseFloat(e.target.value) || undefined)}
-                placeholder="Optional promotional price"
-                className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none font-bold"
-              />
-            </div>
-          </div>
-
           {/* Uploaded Curriculum Videos Quick Picker */}
-          {allUploadedLessonVideos.length > 0 && (
+          {isAdmin && allUploadedLessonVideos.length > 0 && (
             <div className="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200 space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-indigo-950 uppercase tracking-wider flex items-center gap-1.5">
@@ -623,45 +634,53 @@ export const StaffCourseEdit: React.FC = () => {
                 </p>
               </div>
 
-              <button
-                type="button"
-                onClick={() => previewVideoInputRef.current?.click()}
-                disabled={uploadingPreviewVideo}
-                className="px-4 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold flex items-center gap-2 transition-all cursor-pointer self-start sm:self-auto disabled:opacity-50"
-              >
-                {uploadingPreviewVideo ? (
-                  <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    <span>Uploading Video...</span>
-                  </>
-                ) : (
-                  <>
-                    <UploadCloud className="w-3.5 h-3.5" />
-                    <span>Upload Preview Video (.mp4, .webm)</span>
-                  </>
-                )}
-              </button>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <input
-                type="text"
-                value={previewVideo}
-                onChange={(e) => setPreviewVideo(e.target.value)}
-                placeholder="Or paste video URL..."
-                className="w-full px-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none font-mono text-[11px]"
-              />
-              {previewVideo && (
+              {isAdmin && (
                 <button
                   type="button"
-                  onClick={() => setPreviewVideo('')}
-                  className="px-2.5 py-2 text-xs text-rose-500 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-                  title="Remove Video"
+                  onClick={() => previewVideoInputRef.current?.click()}
+                  disabled={uploadingPreviewVideo}
+                  className="px-4 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold flex items-center gap-2 transition-all cursor-pointer self-start sm:self-auto disabled:opacity-50"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
+                  {uploadingPreviewVideo ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Uploading Video...</span>
+                    </>
+                  ) : (
+                    <>
+                      <UploadCloud className="w-3.5 h-3.5" />
+                      <span>Upload Preview Video (.mp4, .webm)</span>
+                    </>
+                  )}
                 </button>
               )}
             </div>
+
+            {isAdmin && (
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={previewVideo}
+                  onChange={(e) => setPreviewVideo(e.target.value)}
+                  placeholder="Or paste video URL..."
+                  className="w-full px-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none font-mono text-[11px]"
+                />
+                {previewVideo && (
+                  <button
+                    type="button"
+                    onClick={() => setPreviewVideo('')}
+                    className="px-2.5 py-2 text-xs text-rose-500 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                    title="Remove Video"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            )}
+
+            {!isAdmin && !previewVideo && (
+              <p className="text-xs text-slate-400 italic">No preview video uploaded by Admin yet.</p>
+            )}
 
             {previewVideo && (
               <div className="space-y-2 pt-1">
@@ -673,30 +692,32 @@ export const StaffCourseEdit: React.FC = () => {
                     className="w-full h-full object-contain" 
                   />
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (previewVideoPlayerRef.current) {
-                      handleGenerateThumbnailFromVideo(undefined, previewVideoPlayerRef.current);
-                    } else {
-                      handleGenerateThumbnailFromVideo(previewVideo);
-                    }
-                  }}
-                  disabled={generatingThumbnail}
-                  className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-xs disabled:opacity-50"
-                >
-                  {generatingThumbnail ? (
-                    <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      <span>Capturing Frame...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Camera className="w-3.5 h-3.5" />
-                      <span>📸 Capture Frame from this Video as Course Thumbnail</span>
-                    </>
-                  )}
-                </button>
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (previewVideoPlayerRef.current) {
+                        handleGenerateThumbnailFromVideo(undefined, previewVideoPlayerRef.current);
+                      } else {
+                        handleGenerateThumbnailFromVideo(previewVideo);
+                      }
+                    }}
+                    disabled={generatingThumbnail}
+                    className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-xs disabled:opacity-50"
+                  >
+                    {generatingThumbnail ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <span>Capturing Frame...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Camera className="w-3.5 h-3.5" />
+                        <span>📸 Capture Frame from this Video as Course Thumbnail</span>
+                      </>
+                    )}
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -710,70 +731,76 @@ export const StaffCourseEdit: React.FC = () => {
                   <span>Thumbnail Cover Image</span>
                 </label>
                 <p className="text-[11px] text-slate-400">
-                  Generate automatically from your video or upload an image.
+                  {isAdmin
+                    ? 'Generate automatically from your video or upload an image.'
+                    : 'Course cover thumbnail image.'}
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-                <button
-                  type="button"
-                  onClick={() => handleGenerateThumbnailFromVideo()}
-                  disabled={generatingThumbnail || (!previewVideo && allUploadedLessonVideos.length === 0)}
-                  className="px-4 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50 shadow-2xs"
-                >
-                  {generatingThumbnail ? (
-                    <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      <span>Generating Thumbnail...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Camera className="w-3.5 h-3.5" />
-                      <span>📸 Generate from Video</span>
-                    </>
-                  )}
-                </button>
+              {isAdmin && (
+                <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                  <button
+                    type="button"
+                    onClick={() => handleGenerateThumbnailFromVideo()}
+                    disabled={generatingThumbnail || (!previewVideo && allUploadedLessonVideos.length === 0)}
+                    className="px-4 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50 shadow-2xs"
+                  >
+                    {generatingThumbnail ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <span>Generating Thumbnail...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Camera className="w-3.5 h-3.5" />
+                        <span>📸 Generate from Video</span>
+                      </>
+                    )}
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={() => thumbnailInputRef.current?.click()}
-                  disabled={uploadingThumbnail}
-                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50 shadow-2xs"
-                >
-                  {uploadingThumbnail ? (
-                    <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      <span>Uploading Image...</span>
-                    </>
-                  ) : (
-                    <>
-                      <UploadCloud className="w-3.5 h-3.5" />
-                      <span>Upload Image File</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <input
-                type="text"
-                value={thumbnail}
-                onChange={(e) => setThumbnail(e.target.value)}
-                placeholder="Or paste direct image URL..."
-                className="w-full px-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none font-mono text-[11px]"
-              />
-              {thumbnail && (
-                <button
-                  type="button"
-                  onClick={() => setThumbnail('')}
-                  className="px-2.5 py-2 text-xs text-rose-500 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-                  title="Remove Thumbnail"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => thumbnailInputRef.current?.click()}
+                    disabled={uploadingThumbnail}
+                    className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50 shadow-2xs"
+                  >
+                    {uploadingThumbnail ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <span>Uploading Image...</span>
+                      </>
+                    ) : (
+                      <>
+                        <UploadCloud className="w-3.5 h-3.5" />
+                        <span>Upload Image File</span>
+                      </>
+                    )}
+                  </button>
+                </div>
               )}
             </div>
+
+            {isAdmin && (
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={thumbnail}
+                  onChange={(e) => setThumbnail(e.target.value)}
+                  placeholder="Or paste direct image URL..."
+                  className="w-full px-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none font-mono text-[11px]"
+                />
+                {thumbnail && (
+                  <button
+                    type="button"
+                    onClick={() => setThumbnail('')}
+                    className="px-2.5 py-2 text-xs text-rose-500 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                    title="Remove Thumbnail"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            )}
 
             {thumbnail && (
               <div className="mt-3 space-y-1.5">
