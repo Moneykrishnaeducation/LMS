@@ -1177,14 +1177,21 @@ export const CourseDetail: React.FC = () => {
                       </div>
 
                       {enrollment && lc.meeting_url && lc.status !== 'cancelled' && (
-                        <a
-                          href={lc.meeting_url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold self-start sm:self-center shrink-0"
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              const res = await api.joinLiveClass(lc.id);
+                              const url = res?.join_url || lc.meeting_url;
+                              if (url) window.open(url, '_blank', 'noopener,noreferrer');
+                            } catch {
+                              if (lc.meeting_url) window.open(lc.meeting_url, '_blank', 'noopener,noreferrer');
+                            }
+                          }}
+                          className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold self-start sm:self-center shrink-0 cursor-pointer"
                         >
                           Join Session
-                        </a>
+                        </button>
                       )}
                     </div>
                   ))}

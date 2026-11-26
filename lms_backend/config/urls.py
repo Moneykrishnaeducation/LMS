@@ -23,6 +23,8 @@ from rest_framework_simplejwt.views import (
 )
 from apps.authentication.views import AuditTokenObtainPairView
 from apps.accounts.views import RegisterView
+from apps.live_classes.urls import meeting_patterns
+from apps.live_classes.views import ZoomWebhookView
 
 FRONTEND_DIST = settings.BASE_DIR.parent / 'lms_frontend' / 'dist'
 
@@ -143,6 +145,8 @@ api_v1_patterns = [
     path('quizzes/', include('apps.quizzes.urls')),
     path('certificates/', include('apps.certificates.urls')),
     path('live-classes/', include('apps.live_classes.urls')),
+    path('meetings/', include((meeting_patterns, 'meetings'), namespace='v1-meetings')),
+    path('webhooks/zoom/', ZoomWebhookView.as_view(), name='v1-zoom-webhook'),
     path('attendance/', include('apps.attendance.urls')),
     path('community/', include('apps.community.urls')),
     path('messaging/', include('apps.messaging.urls')),
@@ -165,6 +169,8 @@ urlpatterns = [
 
     # Versioned API (v1)
     path('api/v1/', include((api_v1_patterns, 'v1'), namespace='v1')),
+    path('api/meetings/', include((meeting_patterns, 'meetings'), namespace='meetings')),
+    path('api/webhooks/zoom/', ZoomWebhookView.as_view(), name='zoom-webhook'),
     path('api/', RedirectView.as_view(url='/api/v1/', permanent=False)),
     path('api-root/', APIRootView.as_view(), name='api-root-discovery'),
     re_path(r'^media/(?P<path>.*)$', serve_media, name='serve-media'),

@@ -227,6 +227,41 @@ export interface QuizAttempt {
   submitted_at?: string;
 }
 
+export interface ZoomRecording {
+  id: number;
+  live_class: number;
+  zoom_recording_id?: string | null;
+  recording_type?: string;
+  file_type?: string;
+  play_url?: string;
+  download_url?: string;
+  status: string;
+  recording_start?: string | null;
+  recording_end?: string | null;
+  file_size?: number;
+  created_at?: string;
+}
+
+export interface ZoomIntegrationStatus {
+  configured: boolean;
+  webhook_configured: boolean;
+  host_user_id: string;
+  default_timezone: string;
+  join_window_minutes_before: number;
+  api_base_url: string;
+}
+
+export interface ZoomWebhookLog {
+  id: number;
+  event_type: string;
+  event_ts?: number | null;
+  zoom_meeting_id?: string | null;
+  live_class?: number | null;
+  processed: boolean;
+  processing_notes?: string | null;
+  received_at: string;
+}
+
 export interface LiveClass {
   id: number;
   course_id: number;
@@ -240,22 +275,54 @@ export interface LiveClass {
   meeting_url: string;
   scheduled_start: string;
   scheduled_end: string;
+  timezone?: string;
+  duration_minutes?: number;
+  zoom_meeting_id?: string | null;
+  zoom_host_id?: string | null;
+  meeting_password?: string | null;
+  auto_recording?: 'cloud' | 'local' | 'none';
+  waiting_room?: boolean;
+  join_before_host?: boolean;
+  mute_upon_entry?: boolean;
+  registration_required?: boolean;
+  zoom_synced_at?: string | null;
+  has_start_url?: boolean;
+  is_zoom_meeting?: boolean;
+  can_join?: boolean;
+  join_policy_message?: string;
+  join_available_at?: string | null;
+  staff_report?: string | null;
+  recordings?: ZoomRecording[];
   recording_url?: string;
   status: 'scheduled' | 'live' | 'completed' | 'cancelled';
   participants_count: number;
+  attended_count?: number;
   is_registered?: boolean;
+  zoom_synced?: boolean;
+  zoom_ended?: boolean;
+  zoom_message?: string;
 }
 
 export interface LiveClassParticipant {
   id: number;
   live_class: number;
-  student: number;
+  student: number | null;
+  student_id?: number | null;
   student_name?: string;
   student_email?: string;
+  participant_name?: string;
+  participant_email?: string;
+  zoom_registrant_id?: string | null;
+  zoom_join_url?: string | null;
+  zoom_participant_id?: string | null;
+  zoom_user_id?: string | null;
   joined_at?: string | null;
   left_at?: string | null;
   attendance_minutes?: number;
+  join_count?: number;
+  leave_reason?: string;
   status: 'registered' | 'attended' | 'cancelled';
+  registered_at?: string;
 }
 
 export interface Certificate {

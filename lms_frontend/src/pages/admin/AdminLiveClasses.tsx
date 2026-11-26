@@ -37,10 +37,13 @@ import {
   Info,
   ShieldCheck,
   Share2,
-  Zap
+  Zap,
+  PlayCircle,
+  KeyRound,
+  UserPlus
 } from 'lucide-react';
 import { api } from '../../services/api';
-import { LiveClass, Course, User as UserType, LiveClassParticipant } from '../../types';
+import { LiveClass, Course, User as UserType, LiveClassParticipant, ZoomIntegrationStatus, ZoomWebhookLog, ZoomRecording } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 
 // Helper to convert ISO string to YYYY-MM-DDTHH:mm for datetime-local input
@@ -79,9 +82,9 @@ const getDefaultEnd = (startLocal?: string): string => {
 
 // Formatter for MM/DD/YYYY
 const formatDateSlash = (dateStr?: string): string => {
-  if (!dateStr) return '11/25/2026';
+  if (!dateStr) return '—';
   const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return '11/25/2026';
+  if (isNaN(d.getTime())) return '—';
   const month = d.getMonth() + 1;
   const day = d.getDate();
   const year = d.getFullYear();
@@ -90,9 +93,9 @@ const formatDateSlash = (dateStr?: string): string => {
 
 // Formatter for 12-hour AM/PM time
 const formatTimeAmPm = (dateStr?: string): string => {
-  if (!dateStr) return '10:00 AM';
+  if (!dateStr) return '—';
   const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return '10:00 AM';
+  if (isNaN(d.getTime())) return '—';
   return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: true });
 };
 
@@ -117,6 +120,10 @@ export const AdminLiveClasses: React.FC = () => {
   const [classes, setClasses] = useState<LiveClass[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
   const [instructors, setInstructors] = useState<UserType[]>([]);
+  const [students, setStudents] = useState<UserType[]>([]);
+  const [zoomStatus, setZoomStatus] = useState<ZoomIntegrationStatus | null>(null);
+  const [webhookLogs, setWebhookLogs] = useState<ZoomWebhookLog[]>([]);
+  const [showZoomModal, setShowZoomModal] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -145,20 +152,32 @@ export const AdminLiveClasses: React.FC = () => {
   // Agenda Accordion toggle inside View Modal
   const [agendaExpanded, setAgendaExpanded] = useState(false);
 
-  // Participant Roster inside Viewing Modal
+  // Participant Roster & Zoom Sync inside Viewing Modal
   const [participants, setParticipants] = useState<LiveClassParticipant[]>([]);
   const [loadingParticipants, setLoadingParticipants] = useState(false);
   const [rosterSearch, setRosterSearch] = useState('');
+  const [selectedStudentId, setSelectedStudentId] = useState<number>(0);
+  const [syncingZoomData, setSyncingZoomData] = useState(false);
+  const [syncNotice, setSyncNotice] = useState<string | null>(null);
+  const [uploadingRecording, setUploadingRecording] = useState(false);
+  const [recordings, setRecordings] = useState<ZoomRecording[]>([]);
 
   // Form State: Create
   const [createForm, setCreateForm] = useState({
     title: '',
     course_id: 0,
     instructor_id: 0,
-    meeting_provider: 'builtin' as LiveClass['meeting_provider'],
+    meeting_provider: 'zoom' as LiveClass['meeting_provider'],
     meeting_url: '',
     scheduled_start: getDefaultStart(),
     scheduled_end: getDefaultEnd(getDefaultStart()),
+    timezone: 'Asia/Kolkata',
+    auto_recording: 'cloud' as 'cloud' | 'local' | 'none',
+    waiting_room: true,
+    join_before_host: false,
+    mute_upon_entry: true,
+    registration_required: false,
+    auto_create_zoom: true,
     description: '',
     recording_url: ''
   });
@@ -168,10 +187,16 @@ export const AdminLiveClasses: React.FC = () => {
     title: '',
     course_id: 0,
     instructor_id: 0,
-    meeting_provider: 'builtin' as LiveClass['meeting_provider'],
+    meeting_provider: 'zoom' as LiveClass['meeting_provider'],
     meeting_url: '',
     scheduled_start: '',
     scheduled_end: '',
+    timezone: 'Asia/Kolkata',
+    auto_recording: 'cloud' as 'cloud' | 'local' | 'none',
+    waiting_room: true,
+    join_before_host: false,
+    mute_upon_entry: true,
+    registration_required: false,
     description: '',
     recording_url: '',
     status: 'scheduled' as LiveClass['status']
@@ -188,13 +213,22 @@ export const AdminLiveClasses: React.FC = () => {
       if (isRefresh) setRefreshing(true);
       else setLoading(true);
 
-      const [lcData, cData, uData] = await Promise.all([
+      const [lcData, cData, uData, zStatus] = await Promise.all([
         api.getLiveClasses(),
         api.getCourses().catch(() => []),
-        api.getUsers().catch(() => [])
+        api.getUsers().catch(() => []),
+        api.getZoomIntegrationStatus().catch(() => null)
       ]);
+      setZoomStatus(zStatus);
+      if (zStatus && !zStatus.configured) {
+        setCreateForm(prev => ({ ...prev, auto_create_zoom: false }));
+      }
+      if (zStatus?.default_timezone) {
+        setCreateForm(prev => ({ ...prev, timezone: zStatus.default_timezone }));
+      }
 
       const mapped = lcData.map((c: any) => ({
+        ...c,
         id: c.id,
         course_id: c.course?.id || c.course_id || 0,
         course_title: c.course?.title || c.course_title || 'Untitled Course',
@@ -203,7 +237,7 @@ export const AdminLiveClasses: React.FC = () => {
         instructor_email: c.instructor_email || c.instructor?.email || '',
         title: c.title,
         description: c.description || '',
-        meeting_provider: c.meeting_provider || 'builtin',
+        meeting_provider: c.meeting_provider || 'zoom',
         meeting_url: c.meeting_url || '',
         scheduled_start: c.scheduled_start || new Date().toISOString(),
         scheduled_end: c.scheduled_end || new Date().toISOString(),
@@ -221,6 +255,12 @@ export const AdminLiveClasses: React.FC = () => {
         (u: UserType) => u.role === 'instructor' || u.role === 'staff' || u.role === 'admin' || u.is_staff
       );
       setInstructors(eligibleHosts.length > 0 ? eligibleHosts : uData);
+
+      const studentUsers = uData.filter((u: UserType) => u.role === 'student' || (!u.is_staff && !u.is_superuser));
+      setStudents(studentUsers);
+      if (studentUsers.length > 0 && !selectedStudentId) {
+        setSelectedStudentId(studentUsers[0].id);
+      }
 
       // Populate default selections for creation form
       if (cData.length > 0 && !createForm.course_id) {
@@ -252,20 +292,179 @@ export const AdminLiveClasses: React.FC = () => {
     loadAll();
   }, []);
 
-  // Fetch participants when viewing a class
+  // Fetch participants & recordings when viewing a class
   const handleOpenDetails = async (item: LiveClass) => {
     setViewingClass(item);
     setAgendaExpanded(false);
     setRosterSearch('');
+    setSyncNotice(null);
     setLoadingParticipants(true);
     setParticipants([]);
+    setRecordings(item.recordings || []);
     try {
-      const list = await api.getLiveClassParticipants(item.id);
+      const [list, recRes] = await Promise.all([
+        api.getLiveClassParticipants(item.id),
+        api.getLiveClassRecordings(item.id, false).catch(() => null),
+      ]);
       setParticipants(list);
+      if (recRes?.recordings) {
+        setRecordings(recRes.recordings);
+      }
     } catch (err) {
       console.error('Failed to fetch participants', err);
     } finally {
       setLoadingParticipants(false);
+    }
+  };
+
+  const handleStartAsHost = async (item: LiveClass) => {
+    try {
+      const res = await api.startLiveClass(item.id, true);
+      if (res?.start_url) {
+        setClasses(prev => prev.map(c => (c.id === item.id ? { ...c, status: 'live' } : c)));
+        if (viewingClass?.id === item.id) {
+          setViewingClass(prev => (prev ? { ...prev, status: 'live' } : null));
+        }
+        window.open(res.start_url, '_blank', 'noopener,noreferrer');
+        showNotification('success', 'Host session started! Launching Zoom host link.');
+      } else if (item.meeting_url) {
+        window.open(item.meeting_url, '_blank', 'noopener,noreferrer');
+      } else {
+        showNotification('error', 'No host start link available for this session.');
+      }
+    } catch {
+      showNotification('error', 'Failed to start host meeting.');
+    }
+  };
+
+  const handleSyncZoomParticipants = async (item: LiveClass) => {
+    setSyncingZoomData(true);
+    setSyncNotice(null);
+    try {
+      const res = await api.syncLiveClassParticipants(item.id);
+      setParticipants(res.results);
+      setClasses(prev =>
+        prev.map(c =>
+          c.id === item.id
+            ? { ...c, attended_count: res.attended_count, participants_count: res.registered_count }
+            : c
+        )
+      );
+      if (viewingClass?.id === item.id) {
+        setViewingClass(prev =>
+          prev ? { ...prev, attended_count: res.attended_count, participants_count: res.registered_count } : null
+        );
+      }
+      if (res.sync_error) {
+        setSyncNotice(res.sync_error);
+        showNotification('info', res.sync_error);
+      } else {
+        showNotification('success', `Synced Zoom attendance (${res.attended_count} attended).`);
+      }
+    } catch {
+      showNotification('error', 'Could not sync participants from Zoom.');
+    } finally {
+      setSyncingZoomData(false);
+    }
+  };
+
+  const handleMarkAttended = async (item: LiveClass, p: LiveClassParticipant) => {
+    const res = await api.markLiveClassAttended(item.id, {
+      student_id: (p.student_id || p.student) ?? undefined,
+      participant_name: p.student_name || p.participant_name,
+      participant_email: p.student_email || p.participant_email,
+    });
+    if (res) {
+      const list = await api.getLiveClassParticipants(item.id);
+      setParticipants(list);
+      setClasses(prev =>
+        prev.map(c => (c.id === item.id ? { ...c, attended_count: res.attended_count } : c))
+      );
+      if (viewingClass?.id === item.id) {
+        setViewingClass(prev => (prev ? { ...prev, attended_count: res.attended_count } : null));
+      }
+      showNotification('success', `Marked ${res.participant.student_name || 'attendee'} as attended.`);
+    } else {
+      showNotification('error', 'Could not mark attendee.');
+    }
+  };
+
+  const handleSyncZoomRecordings = async (item: LiveClass) => {
+    setSyncingZoomData(true);
+    try {
+      const res = await api.getLiveClassRecordings(item.id, true);
+      if (res) {
+        setRecordings(res.recordings || []);
+        if (res.recording_url) {
+          setClasses(prev => prev.map(c => (c.id === item.id ? { ...c, recording_url: res.recording_url, recordings: res.recordings } : c)));
+          if (viewingClass?.id === item.id) {
+            setViewingClass(prev => (prev ? { ...prev, recording_url: res.recording_url, recordings: res.recordings } : null));
+          }
+          showNotification('success', 'Cloud recording synced from Zoom!');
+        } else {
+          showNotification('info', res.sync_error || 'No cloud recording files found on Zoom yet.');
+        }
+      }
+    } finally {
+      setSyncingZoomData(false);
+    }
+  };
+
+  const handleAssignStudent = async (item: LiveClass) => {
+    if (!selectedStudentId) return;
+    const updated = await api.toggleRegisterLiveClass(item.id, selectedStudentId);
+    if (updated) {
+      setClasses(prev => prev.map(c => (c.id === item.id ? { ...c, ...updated } : c)));
+      if (viewingClass?.id === item.id) {
+        setViewingClass(prev => (prev ? { ...prev, ...updated } : null));
+      }
+      const list = await api.getLiveClassParticipants(item.id);
+      setParticipants(list);
+      showNotification('success', 'Student assigned to live meeting.');
+    } else {
+      showNotification('error', 'Failed to assign student to meeting.');
+    }
+  };
+
+  const handleRemoveRegistrant = async (item: LiveClass, userId: number) => {
+    const ok = await api.removeLiveClassRegistrant(item.id, userId);
+    if (ok) {
+      const list = await api.getLiveClassParticipants(item.id);
+      setParticipants(list);
+      setClasses(prev =>
+        prev.map(c => (c.id === item.id ? { ...c, participants_count: Math.max(0, (c.participants_count || 1) - 1) } : c))
+      );
+      showNotification('success', 'Student removed from meeting.');
+    } else {
+      showNotification('error', 'Failed to remove registrant.');
+    }
+  };
+
+  const handleOpenZoomSetup = async () => {
+    setShowZoomModal(true);
+    const logs = await api.getZoomWebhookLogs();
+    setWebhookLogs(logs);
+  };
+
+  const handleUploadRecording = async (file: File, isEdit = false) => {
+    setUploadingRecording(true);
+    try {
+      const res = await api.uploadFile(file, 'recordings');
+      const uploadedUrl = res?.full_url || res?.url || '';
+      if (uploadedUrl) {
+        if (isEdit) {
+          setEditForm(prev => ({ ...prev, recording_url: uploadedUrl }));
+        } else {
+          setCreateForm(prev => ({ ...prev, recording_url: uploadedUrl }));
+        }
+        showNotification('success', 'Recording video uploaded successfully.');
+      } else {
+        showNotification('error', 'Failed to upload recording file.');
+      }
+    } catch {
+      showNotification('error', 'Error uploading recording video.');
+    } finally {
+      setUploadingRecording(false);
     }
   };
 
@@ -276,10 +475,16 @@ export const AdminLiveClasses: React.FC = () => {
       title: item.title || '',
       course_id: item.course_id || (courses.length > 0 ? courses[0].id : 0),
       instructor_id: item.instructor_id || (instructors.length > 0 ? instructors[0].id : 0),
-      meeting_provider: item.meeting_provider || 'builtin',
+      meeting_provider: item.meeting_provider || 'zoom',
       meeting_url: item.meeting_url || '',
       scheduled_start: toDatetimeLocal(item.scheduled_start),
       scheduled_end: toDatetimeLocal(item.scheduled_end),
+      timezone: item.timezone || zoomStatus?.default_timezone || 'Asia/Kolkata',
+      auto_recording: item.auto_recording || 'cloud',
+      waiting_room: item.waiting_room ?? true,
+      join_before_host: item.join_before_host ?? false,
+      mute_upon_entry: item.mute_upon_entry ?? true,
+      registration_required: item.registration_required ?? false,
       description: item.description || '',
       recording_url: item.recording_url || '',
       status: item.status || 'scheduled'
@@ -371,6 +576,11 @@ export const AdminLiveClasses: React.FC = () => {
 
     setSubmitting(true);
     try {
+      const shouldAutoZoom =
+        createForm.meeting_provider === 'zoom' &&
+        createForm.auto_create_zoom &&
+        Boolean(zoomStatus?.configured);
+
       const payload: any = {
         course_id: targetCourseId,
         course: targetCourseId,
@@ -379,9 +589,18 @@ export const AdminLiveClasses: React.FC = () => {
         title: createForm.title.trim(),
         description: createForm.description.trim(),
         meeting_provider: createForm.meeting_provider,
-        meeting_url: createForm.meeting_url.trim() || `https://meet.lmsplatform.com/room/live-${Date.now()}`,
+        meeting_url: shouldAutoZoom
+          ? ''
+          : createForm.meeting_url.trim() || `https://meet.lmsplatform.com/room/live-${Date.now()}`,
         scheduled_start: startDate.toISOString(),
         scheduled_end: endDate.toISOString(),
+        timezone: createForm.timezone,
+        auto_recording: createForm.auto_recording,
+        waiting_room: createForm.waiting_room,
+        join_before_host: createForm.join_before_host,
+        mute_upon_entry: createForm.mute_upon_entry,
+        registration_required: createForm.registration_required,
+        auto_create_zoom: shouldAutoZoom,
         recording_url: createForm.recording_url.trim() || undefined,
         status: 'scheduled'
       };
@@ -406,20 +625,32 @@ export const AdminLiveClasses: React.FC = () => {
           title: '',
           course_id: courses.length > 0 ? courses[0].id : 0,
           instructor_id: currentUser ? currentUser.id : 0,
-          meeting_provider: 'builtin',
+          meeting_provider: 'zoom',
           meeting_url: '',
           scheduled_start: getDefaultStart(),
           scheduled_end: getDefaultEnd(getDefaultStart()),
+          timezone: zoomStatus?.default_timezone || 'Asia/Kolkata',
+          auto_recording: 'cloud',
+          waiting_room: true,
+          join_before_host: false,
+          mute_upon_entry: true,
+          registration_required: false,
+          auto_create_zoom: Boolean(zoomStatus?.configured),
           description: '',
           recording_url: ''
         });
-        showNotification('success', `Live stream "${enriched.title}" successfully scheduled!`);
+        showNotification(
+          'success',
+          created.zoom_synced
+            ? `Zoom meeting "${enriched.title}" created (ID: ${created.zoom_meeting_id})!`
+            : created.zoom_message || `Live stream "${enriched.title}" successfully scheduled!`
+        );
       } else {
         showNotification('error', 'Failed to schedule live stream. Please check server logs.');
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error creating live class', err);
-      showNotification('error', 'Server error while creating live class.');
+      showNotification('error', err?.message || 'Server error while creating live class.');
     } finally {
       setSubmitting(false);
     }
@@ -451,6 +682,12 @@ export const AdminLiveClasses: React.FC = () => {
         meeting_url: editForm.meeting_url.trim(),
         scheduled_start: startDate.toISOString(),
         scheduled_end: endDate.toISOString(),
+        timezone: editForm.timezone,
+        auto_recording: editForm.auto_recording,
+        waiting_room: editForm.waiting_room,
+        join_before_host: editForm.join_before_host,
+        mute_upon_entry: editForm.mute_upon_entry,
+        registration_required: editForm.registration_required,
         recording_url: editForm.recording_url.trim() || undefined,
         status: editForm.status
       };
@@ -488,15 +725,33 @@ export const AdminLiveClasses: React.FC = () => {
     }
   };
 
-  // Quick Status Transition (e.g. Go Live, Complete, Cancel, Reschedule)
-  const handleQuickStatus = async (item: LiveClass, newStatus: LiveClass['status']) => {
+  // Quick Status Transition (e.g. Go Live, End/Complete, Cancel, Reschedule)
+  const handleQuickStatus = async (item: LiveClass, newStatus: LiveClass['status'], closeDetailsModal = false) => {
     // Optimistic update
     setClasses(prev => prev.map(c => c.id === item.id ? { ...c, status: newStatus } : c));
     if (viewingClass?.id === item.id) {
-      setViewingClass(prev => prev ? { ...prev, status: newStatus } : null);
+      if (closeDetailsModal && newStatus === 'completed') {
+        setViewingClass(null);
+      } else {
+        setViewingClass(prev => prev ? { ...prev, status: newStatus } : null);
+      }
     }
 
     try {
+      if (newStatus === 'completed') {
+        const res = await api.endLiveClass(item.id);
+        if (res) {
+          setClasses(prev => prev.map(c => c.id === item.id ? { ...c, ...res, status: 'completed' } : c));
+          showNotification(
+            'success',
+            res.zoom_ended
+              ? `Live session "${item.title}" ended on Zoom (${res.attended_count ?? 0} attended) and closed.`
+              : res.zoom_message || `Live session "${item.title}" marked as completed (${res.attended_count ?? 0} attended).`
+          );
+          return;
+        }
+      }
+
       const res = await api.updateLiveClass(item.id, { status: newStatus });
       if (res) {
         showNotification('success', `Session status changed to "${newStatus.toUpperCase()}".`);
@@ -547,7 +802,7 @@ export const AdminLiveClasses: React.FC = () => {
       return;
     }
 
-    const headers = ['ID', 'Topic', 'Course', 'Instructor Name', 'Instructor Email', 'Provider', 'Meeting URL', 'Start Time', 'End Time', 'Status', 'Registered Attendees'];
+    const headers = ['ID', 'Topic', 'Course', 'Instructor Name', 'Instructor Email', 'Provider', 'Meeting URL', 'Start Time', 'End Time', 'Status', 'Attended Users', 'Registered Seats'];
     const rows = filteredClasses.map(c => [
       c.id,
       `"${(c.title || '').replace(/"/g, '""')}"`,
@@ -559,6 +814,7 @@ export const AdminLiveClasses: React.FC = () => {
       new Date(c.scheduled_start).toISOString(),
       new Date(c.scheduled_end).toISOString(),
       c.status,
+      c.attended_count || 0,
       c.participants_count || 0
     ]);
 
@@ -813,6 +1069,19 @@ export const AdminLiveClasses: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2.5 self-start sm:self-auto flex-wrap">
+          <button
+            onClick={handleOpenZoomSetup}
+            title="View Zoom Server-to-Server OAuth status & webhook logs"
+            className={`px-3 py-2.5 rounded-xl border text-xs font-bold shadow-2xs flex items-center gap-1.5 transition-colors cursor-pointer ${
+              zoomStatus?.configured
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                : 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
+            }`}
+          >
+            <ShieldCheck className="w-4 h-4" />
+            <span>{zoomStatus?.configured ? 'Zoom API Connected' : 'Zoom Setup'}</span>
+          </button>
+
           <button
             onClick={() => loadAll(true)}
             disabled={refreshing || loading}
@@ -1168,11 +1437,13 @@ export const AdminLiveClasses: React.FC = () => {
                           </div>
                           <div>
                             <p className="font-bold text-slate-900 leading-tight">
-                              {item.instructor_name || 'Assigned Instructor'}
+                              {item.instructor_name || 'Unassigned'}
                             </p>
-                            <p className="text-[11px] text-slate-400 font-mono mt-0.5">
-                              {item.instructor_email || 'instructor@lms.edu'}
-                            </p>
+                            {item.instructor_email && (
+                              <p className="text-[11px] text-slate-400 font-mono mt-0.5">
+                                {item.instructor_email}
+                              </p>
+                            )}
                           </div>
                         </div>
                       </td>
@@ -1206,6 +1477,19 @@ export const AdminLiveClasses: React.FC = () => {
                           <div>
                             {getProviderBadge(item.meeting_provider)}
                           </div>
+                          {item.zoom_meeting_id && (
+                            <div className="flex items-center gap-1.5 text-[10px] font-mono text-slate-600">
+                              <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">
+                                ID: {item.zoom_meeting_id}
+                              </span>
+                              {item.meeting_password && (
+                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                                  <KeyRound className="w-2.5 h-2.5" />
+                                  {item.meeting_password}
+                                </span>
+                              )}
+                            </div>
+                          )}
                           {item.meeting_url ? (
                             <button
                               onClick={() => handleCopyLink(item.meeting_url, item.id)}
@@ -1232,16 +1516,19 @@ export const AdminLiveClasses: React.FC = () => {
 
                       {/* Column 5: Attendees */}
                       <td className="px-6 py-4">
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-col items-start gap-1">
                           <button
                             onClick={() => handleOpenDetails(item)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 font-extrabold text-slate-800 transition-colors cursor-pointer shadow-2xs"
-                            title="View registered attendees roster"
+                            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-extrabold transition-colors cursor-pointer shadow-2xs"
+                            title="View live attended users & registered roster"
                           >
                             <Users className="w-3.5 h-3.5 text-emerald-600" />
-                            <span>{item.participants_count || 0}</span>
-                            <span className="text-[10px] font-medium text-slate-400">seats</span>
+                            <span>{item.attended_count || 0}</span>
+                            <span className="text-[10px] font-bold text-emerald-700">attended</span>
                           </button>
+                          <span className="text-[10px] font-semibold text-slate-400 pl-1">
+                            {item.participants_count || 0} registered
+                          </span>
                         </div>
                       </td>
 
@@ -1275,22 +1562,23 @@ export const AdminLiveClasses: React.FC = () => {
 
                       {/* Column 7: Actions */}
                       <td className="px-6 py-4 text-right">
-                        <div className="inline-flex items-center justify-end gap-1.5 flex-wrap">
-                          {/* Launch Stream Button */}
-                          <a
-                            href={item.meeting_url || '#'}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className={`px-3 py-1.5 rounded-xl font-bold text-xs inline-flex items-center gap-1.5 shadow-xs transition-all ${
-                              isLive 
-                                ? 'bg-rose-600 hover:bg-rose-700 text-white shadow-rose-200 animate-pulse' 
-                                : 'bg-[#00966d] hover:bg-[#00805d] text-white shadow-emerald-100'
-                            }`}
-                            title="Launch conferencing stream"
-                          >
-                            <Play className="w-3 h-3 fill-current" />
-                            <span>{isLive ? 'Join Live' : 'Launch'}</span>
-                          </a>
+                        <div className="inline-flex items-center justify-end gap-1.5 whitespace-nowrap">
+                          {/* Host Start Meeting Button */}
+                          {item.status !== 'completed' && item.status !== 'cancelled' && (
+                            <button
+                              type="button"
+                              onClick={() => handleStartAsHost(item)}
+                              className={`px-3 py-1.5 rounded-xl font-bold text-xs inline-flex items-center gap-1.5 shadow-xs transition-all cursor-pointer ${
+                                isLive 
+                                  ? 'bg-rose-600 hover:bg-rose-700 text-white shadow-rose-200 animate-pulse' 
+                                  : 'bg-[#00966d] hover:bg-[#00805d] text-white shadow-emerald-100'
+                              }`}
+                              title="Start meeting as Host (uses secure start_url)"
+                            >
+                              <Play className="w-3 h-3 fill-current" />
+                              <span>{isLive ? 'Join Host' : 'Start Host'}</span>
+                            </button>
+                          )}
 
                           {/* Quick Go Live / End Button */}
                           {isScheduled && (
@@ -1304,9 +1592,10 @@ export const AdminLiveClasses: React.FC = () => {
                           )}
                           {isLive && (
                             <button
+                              type="button"
                               onClick={() => handleQuickStatus(item, 'completed')}
                               className="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs border border-emerald-200 transition-colors cursor-pointer"
-                              title="Finish session (Set status to Completed)"
+                              title="End live Zoom meeting and close session"
                             >
                               End
                             </button>
@@ -1534,17 +1823,16 @@ export const AdminLiveClasses: React.FC = () => {
 
               {/* Action Buttons in Banner */}
               <div className="relative z-10 flex items-center gap-3 flex-wrap">
-                {/* Launch Conferencing Endpoint (Vibrant Green Button) */}
-                <a
-                  href={viewingClass.meeting_url || '#'}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                {/* Launch Host Start URL (Vibrant Green Button) */}
+                <button
+                  type="button"
+                  onClick={() => handleStartAsHost(viewingClass)}
                   className="px-5 py-2.5 rounded-full bg-[#00c853] hover:bg-[#00b248] text-white font-extrabold text-xs shadow-lg shadow-emerald-950/40 flex items-center gap-2 cursor-pointer transition-all active:scale-98"
                 >
                   <Play className="w-3 h-3 fill-white text-white" />
-                  <span>Launch Conferencing Endpoint</span>
+                  <span>Start Meeting (Host)</span>
                   <ExternalLink className="w-3.5 h-3.5 text-white/90" />
-                </a>
+                </button>
 
                 {/* Copy Invite Link (Frosted Glass Pill) */}
                 {viewingClass.meeting_url && (
@@ -1560,10 +1848,17 @@ export const AdminLiveClasses: React.FC = () => {
                     ) : (
                       <>
                         <Copy className="w-3.5 h-3.5 text-white/90" />
-                        <span>Copy Invite Link</span>
+                        <span>Copy Student Join Link</span>
                       </>
                     )}
                   </button>
+                )}
+
+                {viewingClass.zoom_meeting_id && (
+                  <span className="px-3.5 py-2 rounded-full bg-white/10 border border-white/20 text-white font-mono text-[11px] font-bold backdrop-blur-md">
+                    Zoom ID: {viewingClass.zoom_meeting_id}
+                    {viewingClass.meeting_password ? ` · PW: ${viewingClass.meeting_password}` : ''}
+                  </span>
                 )}
               </div>
             </div>
@@ -1590,12 +1885,14 @@ export const AdminLiveClasses: React.FC = () => {
                       HOST INSTRUCTOR
                     </span>
                     <p className="font-bold text-slate-900 text-xs sm:text-sm mt-0.5 truncate">
-                      {viewingClass.instructor_name || 'Marc3 Coordinator'}
+                      {viewingClass.instructor_name || 'Unassigned'}
                     </p>
-                    <p className="text-[11px] text-slate-500 font-medium mt-0.5 truncate flex items-center gap-1">
-                      <Mail className="w-3 h-3 text-slate-400 shrink-0" />
-                      <span className="truncate">{viewingClass.instructor_email || 'staff@msplatform.com'}</span>
-                    </p>
+                    {viewingClass.instructor_email && (
+                      <p className="text-[11px] text-slate-500 font-medium mt-0.5 truncate flex items-center gap-1">
+                        <Mail className="w-3 h-3 text-slate-400 shrink-0" />
+                        <span className="truncate">{viewingClass.instructor_email}</span>
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -1635,20 +1932,23 @@ export const AdminLiveClasses: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Card 4: REGISTERED SEATS */}
+                {/* Card 4: LIVE ATTENDANCE & SEATS */}
                 <div className="bg-white rounded-2xl p-3.5 border border-slate-100 shadow-[0_2px_12px_rgba(0,0,0,0.03)] hover:shadow-md hover:-translate-y-0.5 transition-all flex items-center gap-3.5">
                   <div className="w-11 h-11 rounded-2xl bg-[#e6f7f0] text-[#00966d] flex items-center justify-center shrink-0 shadow-2xs">
                     <Users className="w-5 h-5 text-[#00966d]" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block">
-                      REGISTERED SEATS
+                      LIVE ATTENDANCE
                     </span>
                     <p className="font-extrabold text-[#00966d] text-sm mt-0.5">
-                      {participants.length || viewingClass.participants_count || 0} learners
+                      {Math.max(
+                        participants.filter(p => p.status === 'attended').length,
+                        viewingClass.attended_count || 0
+                      )} attended
                     </p>
                     <p className="text-[11px] text-slate-500 font-medium mt-0.5">
-                      Confirmed RSVPs
+                      {participants.filter(p => p.status !== 'cancelled').length || viewingClass.participants_count || 0} registered seats
                     </p>
                   </div>
                 </div>
@@ -1672,7 +1972,7 @@ export const AdminLiveClasses: React.FC = () => {
                       AGENDA & SYLLABUS OUTLINE
                     </span>
                     <p className="text-slate-800 text-xs font-semibold mt-0.5 line-clamp-1">
-                      {viewingClass.description || 'dfs fghdfh fdb'}
+                      {viewingClass.description || 'No session outline provided.'}
                     </p>
                   </div>
                 </div>
@@ -1697,7 +1997,7 @@ export const AdminLiveClasses: React.FC = () => {
               {/* REGISTERED STUDENT ROSTER SECTION */}
               <div className="rounded-2xl border border-slate-200 overflow-hidden bg-white shadow-2xs">
                 {/* Section Header */}
-                <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100 bg-white">
+                <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 border-b border-slate-100 bg-white">
                   <div className="flex items-center gap-2">
                     <div className="w-6 h-6 rounded-lg bg-indigo-50 flex items-center justify-center text-indigo-600">
                       <Users className="w-3.5 h-3.5" />
@@ -1707,13 +2007,51 @@ export const AdminLiveClasses: React.FC = () => {
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-2 text-xs font-bold text-[#00966d]">
-                    <BarChart2 className="w-4 h-4 text-[#00966d]" />
-                    <span>Live attendance logs</span>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {students.length > 0 && (
+                      <div className="flex items-center gap-1.5">
+                        <select
+                          value={selectedStudentId}
+                          onChange={(e) => setSelectedStudentId(Number(e.target.value))}
+                          className="bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-[11px] font-semibold text-slate-700 max-w-[160px]"
+                        >
+                          {students.map(st => (
+                            <option key={st.id} value={st.id}>
+                              {st.first_name ? `${st.first_name} ${st.last_name}`.trim() : st.email}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          onClick={() => handleAssignStudent(viewingClass)}
+                          className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <UserPlus className="w-3 h-3" />
+                          Assign
+                        </button>
+                      </div>
+                    )}
+                    {viewingClass.zoom_meeting_id && (
+                      <button
+                        type="button"
+                        disabled={syncingZoomData}
+                        onClick={() => handleSyncZoomParticipants(viewingClass)}
+                        className="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                      >
+                        <RefreshCw className={`w-3 h-3 ${syncingZoomData ? 'animate-spin' : ''}`} />
+                        Sync Zoom Attendance
+                      </button>
+                    )}
                   </div>
                 </div>
 
                 {/* Section Content */}
+                {syncNotice && (
+                  <div className="mx-5 mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[11px] font-semibold text-amber-800 flex items-center gap-2">
+                    <Info className="w-4 h-4 shrink-0 text-amber-600" />
+                    <span>{syncNotice}</span>
+                  </div>
+                )}
                 {loadingParticipants ? (
                   <div className="p-8 text-center text-slate-400 flex flex-col items-center justify-center gap-2">
                     <RefreshCw className="w-5 h-5 animate-spin text-[#00966d]" />
@@ -1791,23 +2129,34 @@ export const AdminLiveClasses: React.FC = () => {
                       <table className="w-full text-left text-xs">
                         <thead className="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider border-b border-slate-100 sticky top-0">
                           <tr>
-                            <th className="px-5 py-2.5">Student Name</th>
+                            <th className="px-5 py-2.5">Attendee Name</th>
                             <th className="px-5 py-2.5">Email</th>
                             <th className="px-5 py-2.5">Status</th>
-                            <th className="px-5 py-2.5 text-right">Attendance</th>
+                            <th className="px-5 py-2.5">Joined / Left</th>
+                            <th className="px-5 py-2.5 text-right">Duration</th>
+                            <th className="px-5 py-2.5 text-right">Action</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
                           {filteredParticipants.map((p) => (
                             <tr key={p.id} className="hover:bg-slate-50/80 transition-colors">
-                              <td className="px-5 py-2.5 font-bold text-slate-900 flex items-center gap-2">
-                                <div className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px] flex items-center justify-center shrink-0">
-                                  {(p.student_name || 'S')[0].toUpperCase()}
+                              <td className="px-5 py-2.5 font-bold text-slate-900">
+                                <div className="flex items-center gap-2">
+                                  <div className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px] flex items-center justify-center shrink-0">
+                                    {(p.student_name || p.participant_name || 'G')[0].toUpperCase()}
+                                  </div>
+                                  <div>
+                                    <span>{p.student_name || p.participant_name || 'Zoom Attendee'}</span>
+                                    {p.zoom_participant_id && (
+                                      <span className="block font-mono text-[10px] text-slate-400">
+                                        Zoom ID: {p.zoom_participant_id}
+                                      </span>
+                                    )}
+                                  </div>
                                 </div>
-                                <span>{p.student_name || 'Enrolled Student'}</span>
                               </td>
                               <td className="px-5 py-2.5 font-mono text-slate-500 text-[11px]">
-                                {p.student_email || 'student@domain.com'}
+                                {p.student_email || p.participant_email || '—'}
                               </td>
                               <td className="px-5 py-2.5">
                                 <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
@@ -1820,14 +2169,104 @@ export const AdminLiveClasses: React.FC = () => {
                                   {p.status}
                                 </span>
                               </td>
+                              <td className="px-5 py-2.5 text-[11px] text-slate-500">
+                                {p.joined_at ? (
+                                  <div>
+                                    <span>In: {formatTimeAmPm(p.joined_at)}</span>
+                                    {p.left_at && <span className="block">Out: {formatTimeAmPm(p.left_at)}</span>}
+                                  </div>
+                                ) : '—'}
+                              </td>
                               <td className="px-5 py-2.5 text-right font-semibold text-slate-700">
                                 {p.attendance_minutes ? `${p.attendance_minutes} mins` : '—'}
+                              </td>
+                              <td className="px-5 py-2.5 text-right space-x-2 whitespace-nowrap">
+                                {p.status !== 'attended' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleMarkAttended(viewingClass, p)}
+                                    className="text-[11px] font-bold text-emerald-700 hover:underline cursor-pointer"
+                                  >
+                                    Mark Attended
+                                  </button>
+                                )}
+                                {p.status !== 'cancelled' && (p.student_id || p.student) && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleRemoveRegistrant(viewingClass, (p.student_id || p.student) as number)}
+                                    className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
+                                  >
+                                    Remove
+                                  </button>
+                                )}
                               </td>
                             </tr>
                           ))}
                         </tbody>
                       </table>
                     </div>
+                  </div>
+                )}
+              </div>
+
+              {/* CLOUD RECORDINGS & STAFF REPORT SECTION */}
+              <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3 shadow-2xs">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-2">
+                    <PlayCircle className="w-4 h-4 text-indigo-600" />
+                    <span className="text-xs font-black uppercase tracking-wider text-slate-900">
+                      Zoom Cloud Recordings & Session Report
+                    </span>
+                  </div>
+                  {viewingClass.zoom_meeting_id && (
+                    <button
+                      type="button"
+                      disabled={syncingZoomData}
+                      onClick={() => handleSyncZoomRecordings(viewingClass)}
+                      className="px-3 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    >
+                      <RefreshCw className={`w-3 h-3 ${syncingZoomData ? 'animate-spin' : ''}`} />
+                      Sync Recordings from Zoom
+                    </button>
+                  )}
+                </div>
+
+                {(viewingClass.recording_url || recordings.length > 0) ? (
+                  <div className="flex flex-wrap gap-2">
+                    {viewingClass.recording_url && (
+                      <a
+                        href={viewingClass.recording_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold"
+                      >
+                        <PlayCircle className="w-3.5 h-3.5" />
+                        Open Primary Recording
+                      </a>
+                    )}
+                    {recordings.map(rec => (
+                      <a
+                        key={rec.id}
+                        href={rec.play_url || rec.download_url || '#'}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        {rec.recording_type || rec.file_type || 'Recording File'}
+                      </a>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-400">No cloud recordings attached yet.</p>
+                )}
+
+                {viewingClass.staff_report && (
+                  <div className="rounded-xl bg-emerald-50/70 border border-emerald-100 p-3 text-xs text-slate-700">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-emerald-800 block mb-1">
+                      Staff Post-Session Report
+                    </span>
+                    <p className="whitespace-pre-wrap">{viewingClass.staff_report}</p>
                   </div>
                 )}
               </div>
@@ -1840,7 +2279,7 @@ export const AdminLiveClasses: React.FC = () => {
               <div>
                 <button
                   type="button"
-                  onClick={() => handleQuickStatus(viewingClass, viewingClass.status === 'live' ? 'completed' : 'live')}
+                  onClick={() => handleQuickStatus(viewingClass, viewingClass.status === 'live' ? 'completed' : 'live', true)}
                   className={`px-6 py-2.5 rounded-full font-extrabold text-xs shadow-md flex items-center gap-2 cursor-pointer transition-all active:scale-98 ${
                     viewingClass.status === 'live'
                       ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-200'
@@ -1999,26 +2438,113 @@ export const AdminLiveClasses: React.FC = () => {
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
-                    Conferencing Bridge Endpoint / URL <span className="text-rose-500">*</span>
+                    Conferencing Bridge Endpoint / URL {!(createForm.meeting_provider === 'zoom' && createForm.auto_create_zoom && zoomStatus?.configured) && <span className="text-rose-500">*</span>}
                   </label>
-                  <button
-                    type="button"
-                    onClick={() => handleGenerateMeetingUrl(createForm.meeting_provider, false)}
-                    className="text-[11px] font-bold text-[#00966d] hover:text-emerald-800 flex items-center gap-1 cursor-pointer"
-                  >
-                    <Sparkles className="w-3 h-3" />
-                    <span>Generate Meeting Room</span>
-                  </button>
+                  <div className="flex items-center gap-3">
+                    {createForm.meeting_provider === 'zoom' && (
+                      <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-800 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={createForm.auto_create_zoom && Boolean(zoomStatus?.configured)}
+                          disabled={!zoomStatus?.configured}
+                          onChange={(e) => setCreateForm({ ...createForm, auto_create_zoom: e.target.checked })}
+                          className="rounded accent-emerald-700"
+                        />
+                        Auto-create via Zoom API
+                      </label>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleGenerateMeetingUrl(createForm.meeting_provider, false)}
+                      className="text-[11px] font-bold text-[#00966d] hover:text-emerald-800 flex items-center gap-1 cursor-pointer"
+                    >
+                      <Sparkles className="w-3 h-3" />
+                      <span>Generate Meeting Room</span>
+                    </button>
+                  </div>
                 </div>
-                <input
-                  type="url"
-                  required
-                  placeholder="https://zoom.us/j/123456789"
-                  value={createForm.meeting_url}
-                  onChange={(e) => setCreateForm({ ...createForm, meeting_url: e.target.value })}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-emerald-500 font-mono text-xs text-slate-900"
-                />
+                {createForm.meeting_provider === 'zoom' && createForm.auto_create_zoom && zoomStatus?.configured ? (
+                  <div className="px-3.5 py-2.5 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 font-semibold text-xs">
+                    Zoom REST API will automatically generate Meeting ID, Join URL, Host Start URL, and Passcode upon scheduling.
+                  </div>
+                ) : (
+                  <input
+                    type="url"
+                    required
+                    placeholder="https://zoom.us/j/123456789"
+                    value={createForm.meeting_url}
+                    onChange={(e) => setCreateForm({ ...createForm, meeting_url: e.target.value })}
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-emerald-500 font-mono text-xs text-slate-900"
+                  />
+                )}
               </div>
+
+              {createForm.meeting_provider === 'zoom' && (
+                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-black uppercase tracking-wider text-slate-700">
+                      Zoom Meeting Settings & Policy
+                    </span>
+                    <select
+                      value={createForm.timezone}
+                      onChange={(e) => setCreateForm({ ...createForm, timezone: e.target.value })}
+                      className="bg-white border border-slate-200 rounded-lg px-2 py-1 text-[11px] font-bold text-slate-700 outline-none"
+                    >
+                      <option value="Asia/Kolkata">Asia/Kolkata (IST)</option>
+                      <option value="UTC">UTC</option>
+                      <option value="America/New_York">America/New_York</option>
+                      <option value="Europe/London">Europe/London</option>
+                    </select>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px] font-semibold text-slate-700">
+                    <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={createForm.waiting_room}
+                        onChange={(e) => setCreateForm({ ...createForm, waiting_room: e.target.checked })}
+                        className="rounded accent-emerald-700"
+                      />
+                      Waiting Room
+                    </label>
+                    <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={createForm.mute_upon_entry}
+                        onChange={(e) => setCreateForm({ ...createForm, mute_upon_entry: e.target.checked })}
+                        className="rounded accent-emerald-700"
+                      />
+                      Mute on Entry
+                    </label>
+                    <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={createForm.join_before_host}
+                        onChange={(e) => setCreateForm({ ...createForm, join_before_host: e.target.checked })}
+                        className="rounded accent-emerald-700"
+                      />
+                      Join Before Host
+                    </label>
+                    <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={createForm.registration_required}
+                        onChange={(e) => setCreateForm({ ...createForm, registration_required: e.target.checked })}
+                        className="rounded accent-emerald-700"
+                      />
+                      Zoom Registration
+                    </label>
+                    <select
+                      value={createForm.auto_recording}
+                      onChange={(e) => setCreateForm({ ...createForm, auto_recording: e.target.value as any })}
+                      className="bg-white border border-slate-200 rounded-lg px-2 py-1 text-[11px] font-bold text-slate-700 outline-none col-span-2 sm:col-span-2"
+                    >
+                      <option value="cloud">Auto Recording: Cloud</option>
+                      <option value="local">Auto Recording: Local</option>
+                      <option value="none">Auto Recording: Disabled</option>
+                    </select>
+                  </div>
+                </div>
+              )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -2087,12 +2613,27 @@ export const AdminLiveClasses: React.FC = () => {
               </div>
 
               <div>
-                <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                  Cloud Recording URL (Optional)
-                </label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
+                    Recording Video / Replay URL (Optional)
+                  </label>
+                  <label className="text-[11px] font-bold text-[#00966d] hover:text-emerald-800 cursor-pointer">
+                    {uploadingRecording ? 'Uploading...' : 'Upload MP4 Video'}
+                    <input
+                      type="file"
+                      accept="video/*"
+                      className="hidden"
+                      disabled={uploadingRecording}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) handleUploadRecording(file, false);
+                      }}
+                    />
+                  </label>
+                </div>
                 <input
                   type="url"
-                  placeholder="https://cdn.lmsplatform.com/replays/session-123.mp4"
+                  placeholder="https://cdn.lmsplatform.com/replays/session.mp4 or /rec/share/..."
                   value={createForm.recording_url}
                   onChange={(e) => setCreateForm({ ...createForm, recording_url: e.target.value })}
                   className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-emerald-500 font-mono text-xs text-slate-900"
@@ -2253,6 +2794,73 @@ export const AdminLiveClasses: React.FC = () => {
                 />
               </div>
 
+              {editForm.meeting_provider === 'zoom' && (
+                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-black uppercase tracking-wider text-slate-700">
+                      Zoom Meeting Settings & Policy
+                    </span>
+                    <select
+                      value={editForm.timezone}
+                      onChange={(e) => setEditForm({ ...editForm, timezone: e.target.value })}
+                      className="bg-white border border-slate-200 rounded-lg px-2 py-1 text-[11px] font-bold text-slate-700 outline-none"
+                    >
+                      <option value="Asia/Kolkata">Asia/Kolkata (IST)</option>
+                      <option value="UTC">UTC</option>
+                      <option value="America/New_York">America/New_York</option>
+                      <option value="Europe/London">Europe/London</option>
+                    </select>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px] font-semibold text-slate-700">
+                    <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={editForm.waiting_room}
+                        onChange={(e) => setEditForm({ ...editForm, waiting_room: e.target.checked })}
+                        className="rounded accent-emerald-700"
+                      />
+                      Waiting Room
+                    </label>
+                    <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={editForm.mute_upon_entry}
+                        onChange={(e) => setEditForm({ ...editForm, mute_upon_entry: e.target.checked })}
+                        className="rounded accent-emerald-700"
+                      />
+                      Mute on Entry
+                    </label>
+                    <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={editForm.join_before_host}
+                        onChange={(e) => setEditForm({ ...editForm, join_before_host: e.target.checked })}
+                        className="rounded accent-emerald-700"
+                      />
+                      Join Before Host
+                    </label>
+                    <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={editForm.registration_required}
+                        onChange={(e) => setEditForm({ ...editForm, registration_required: e.target.checked })}
+                        className="rounded accent-emerald-700"
+                      />
+                      Zoom Registration
+                    </label>
+                    <select
+                      value={editForm.auto_recording}
+                      onChange={(e) => setEditForm({ ...editForm, auto_recording: e.target.value as any })}
+                      className="bg-white border border-slate-200 rounded-lg px-2 py-1 text-[11px] font-bold text-slate-700 outline-none col-span-2"
+                    >
+                      <option value="cloud">Auto Recording: Cloud</option>
+                      <option value="local">Auto Recording: Local</option>
+                      <option value="none">Auto Recording: Disabled</option>
+                    </select>
+                  </div>
+                </div>
+              )}
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
@@ -2312,12 +2920,27 @@ export const AdminLiveClasses: React.FC = () => {
               </div>
 
               <div>
-                <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                  Cloud Recording / Replay URL
-                </label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
+                    Recording Video / Replay URL
+                  </label>
+                  <label className="text-[11px] font-bold text-[#00966d] hover:text-emerald-800 cursor-pointer">
+                    {uploadingRecording ? 'Uploading...' : 'Upload MP4 Video'}
+                    <input
+                      type="file"
+                      accept="video/*"
+                      className="hidden"
+                      disabled={uploadingRecording}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) handleUploadRecording(file, true);
+                      }}
+                    />
+                  </label>
+                </div>
                 <input
                   type="url"
-                  placeholder="https://..."
+                  placeholder="https://... or upload an MP4 video"
                   value={editForm.recording_url}
                   onChange={(e) => setEditForm({ ...editForm, recording_url: e.target.value })}
                   className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-emerald-500 font-mono text-xs text-slate-900"
@@ -2378,6 +3001,91 @@ export const AdminLiveClasses: React.FC = () => {
               >
                 {submitting ? 'Deleting...' : 'Yes, Delete Session'}
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* =========================================================================
+          MODAL 5: ZOOM API & WEBHOOK STATUS MODAL
+          ========================================================================= */}
+      {showZoomModal && (
+        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-[32px] max-w-2xl w-full shadow-2xl border border-white/20 overflow-hidden my-8">
+            <div className="px-6 py-5 bg-gradient-to-r from-[#012d1f] to-[#044431] text-white flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-white/10 flex items-center justify-center text-emerald-300">
+                  <ShieldCheck className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-black tracking-tight">Zoom Server-to-Server OAuth & Webhooks</h3>
+                  <p className="text-xs text-emerald-200/80">Backend credentials, webhook endpoint, and recent Zoom events.</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowZoomModal(false)}
+                className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white/80 hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-5 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className={`p-3.5 rounded-2xl border ${zoomStatus?.configured ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200'}`}>
+                  <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">Server-to-Server OAuth</p>
+                  <p className={`text-sm font-black mt-1 ${zoomStatus?.configured ? 'text-emerald-800' : 'text-amber-800'}`}>
+                    {zoomStatus?.configured ? 'Configured & Ready' : 'Credentials Not Set in .env'}
+                  </p>
+                  <p className="text-[11px] text-slate-500 mt-1">Host User: {zoomStatus?.host_user_id || 'me'}</p>
+                </div>
+                <div className={`p-3.5 rounded-2xl border ${zoomStatus?.webhook_configured ? 'bg-emerald-50 border-emerald-200' : 'bg-slate-50 border-slate-200'}`}>
+                  <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">Webhook Verification</p>
+                  <p className="text-sm font-black mt-1 text-slate-900">
+                    {zoomStatus?.webhook_configured ? 'Secret Token Active' : 'Secret Token Optional'}
+                  </p>
+                  <p className="text-[11px] font-mono text-slate-500 mt-1 truncate">POST /api/webhooks/zoom/</p>
+                </div>
+              </div>
+
+              {!zoomStatus?.configured && (
+                <div className="rounded-2xl bg-slate-900 text-slate-100 p-4 font-mono text-[11px] space-y-1">
+                  <p className="text-emerald-300 font-sans font-bold text-xs mb-1">
+                    Add these keys to lms_backend/.env to enable live Zoom API creation:
+                  </p>
+                  <p>ZOOM_ACCOUNT_ID=your_account_id</p>
+                  <p>ZOOM_CLIENT_ID=your_client_id</p>
+                  <p>ZOOM_CLIENT_SECRET=your_client_secret</p>
+                  <p>ZOOM_WEBHOOK_SECRET_TOKEN=your_webhook_secret_token</p>
+                </div>
+              )}
+
+              <div>
+                <h4 className="text-[11px] font-black uppercase tracking-wider text-slate-700 mb-2">
+                  Recent Zoom Webhook Events ({webhookLogs.length})
+                </h4>
+                {webhookLogs.length === 0 ? (
+                  <p className="text-slate-400 py-4 text-center border border-dashed border-slate-200 rounded-2xl">
+                    No Zoom webhook events received yet.
+                  </p>
+                ) : (
+                  <div className="max-h-56 overflow-y-auto border border-slate-200 rounded-2xl divide-y divide-slate-100">
+                    {webhookLogs.slice(0, 20).map(log => (
+                      <div key={log.id} className="px-4 py-2.5 flex items-center justify-between gap-2">
+                        <div>
+                          <p className="font-bold text-slate-900">{log.event_type}</p>
+                          <p className="text-[11px] text-slate-500">
+                            Meeting: {log.zoom_meeting_id || 'N/A'} · {log.processing_notes || ''}
+                          </p>
+                        </div>
+                        <span className="text-[10px] font-mono text-slate-400 shrink-0">
+                          {new Date(log.received_at).toLocaleString()}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>

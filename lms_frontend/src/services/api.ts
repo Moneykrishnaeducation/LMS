@@ -11,6 +11,9 @@ import {
   Quiz, 
   LiveClass, 
   LiveClassParticipant,
+  ZoomRecording,
+  ZoomIntegrationStatus,
+  ZoomWebhookLog,
   Certificate, 
   Assignment, 
   AssignmentSubmission,
@@ -1104,30 +1107,45 @@ export const api = {
     }
   },
 
-  // Live Classes
-  async getLiveClasses(): Promise<LiveClass[]> {
+  // Live Classes & Zoom Meeting API Integration
+  async getZoomIntegrationStatus(): Promise<ZoomIntegrationStatus | null> {
     try {
-      const res = await apiClient.get('/live-classes/live-classes/');
-      return safeArray<LiveClass>(res.data);
-    } catch {
-      return [];
-    }
-  },
-
-  async toggleRegisterLiveClass(id: number): Promise<LiveClass | null> {
-    try {
-      const res = await apiClient.post(`/live-classes/live-classes/${id}/register/`);
+      const res = await apiClient.get('/live-classes/live-classes/zoom-status/');
       return res.data;
     } catch {
       return null;
     }
   },
 
-  async createLiveClass(data: Partial<LiveClass> & { course?: number; instructor?: number }): Promise<LiveClass | null> {
+  async getLiveClasses(params?: { status?: string; provider?: string; course?: string | number }): Promise<LiveClass[]> {
+    try {
+      const res = await apiClient.get('/live-classes/live-classes/', { params });
+      return safeArray<LiveClass>(res.data);
+    } catch {
+      return [];
+    }
+  },
+
+  async toggleRegisterLiveClass(id: number, studentId?: number): Promise<LiveClass | null> {
+    try {
+      const payload = studentId ? { student_id: studentId } : {};
+      const res = await apiClient.post(`/live-classes/live-classes/${id}/register/`, payload);
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
+  async createLiveClass(
+    data: Partial<LiveClass> & { course?: number; instructor?: number; auto_create_zoom?: boolean }
+  ): Promise<LiveClass | null> {
     try {
       const res = await apiClient.post('/live-classes/live-classes/', data);
       return res.data;
-    } catch {
+    } catch (err: any) {
+      if (err?.response?.data?.detail) {
+        throw new Error(err.response.data.detail);
+      }
       return null;
     }
   },
@@ -1150,13 +1168,118 @@ export const api = {
     }
   },
 
-  async getLiveClassParticipants(classId?: number): Promise<LiveClassParticipant[]> {
+  async startLiveClass(
+    id: number,
+    markLive = true
+  ): Promise<{ id: number; zoom_meeting_id?: string | null; start_url: string; join_url: string; meeting_password?: string; status: string } | null> {
     try {
-      const url = classId 
-        ? `/live-classes/live-class-participants/?live_class=${classId}`
-        : '/live-classes/live-class-participants/';
-      const res = await apiClient.get(url);
+      const res = await apiClient.post(`/live-classes/live-classes/${id}/start/`, { mark_live: markLive });
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
+  async endLiveClass(id: number): Promise<(LiveClass & { zoom_ended?: boolean; zoom_message?: string }) | null> {
+    try {
+      const res = await apiClient.post(`/live-classes/live-classes/${id}/end/`);
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
+  async joinLiveClass(
+    id: number
+  ): Promise<{ id: number; zoom_meeting_id?: string | null; join_url: string; meeting_password?: string; status: string; can_join: boolean }> {
+    const res = await apiClient.post(`/live-classes/live-classes/${id}/join/`);
+    return res.data;
+  },
+
+  async getLiveClassParticipants(classId?: number, syncZoom = false): Promise<LiveClassParticipant[]> {
+    try {
+      if (classId) {
+        const res = await apiClient.get(`/live-classes/live-classes/${classId}/participants/`, {
+          params: syncZoom ? { sync: 'true' } : undefined,
+        });
+        return safeArray<LiveClassParticipant>(res.data?.results || res.data);
+      }
+      const res = await apiClient.get('/live-classes/live-class-participants/');
       return safeArray<LiveClassParticipant>(res.data);
+    } catch {
+      return [];
+    }
+  },
+
+  async syncLiveClassParticipants(classId: number): Promise<{
+    results: LiveClassParticipant[];
+    attended_count: number;
+    registered_count: number;
+    synced_from_zoom: boolean;
+    sync_error: string | null;
+  }> {
+    const res = await apiClient.get(`/live-classes/live-classes/${classId}/participants/`, {
+      params: { sync: 'true' },
+    });
+    return {
+      results: safeArray<LiveClassParticipant>(res.data?.results || res.data),
+      attended_count: Number(res.data?.attended_count) || 0,
+      registered_count: Number(res.data?.registered_count) || 0,
+      synced_from_zoom: Boolean(res.data?.synced_from_zoom),
+      sync_error: res.data?.sync_error || null,
+    };
+  },
+
+  async markLiveClassAttended(
+    classId: number,
+    payload: { student_id?: number; participant_name?: string; participant_email?: string; attendance_minutes?: number }
+  ): Promise<{ participant: LiveClassParticipant; attended_count: number } | null> {
+    try {
+      const res = await apiClient.post(`/live-classes/live-classes/${classId}/mark-attended/`, payload);
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
+  async getLiveClassRecordings(
+    classId: number,
+    syncZoom = false
+  ): Promise<{ recording_url: string; recordings: ZoomRecording[]; synced_from_zoom?: boolean; sync_error?: string | null } | null> {
+    try {
+      const res = await apiClient.get(`/live-classes/live-classes/${classId}/recording/`, {
+        params: syncZoom ? { sync: 'true' } : undefined,
+      });
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
+  async removeLiveClassRegistrant(classId: number, userId: number): Promise<boolean> {
+    try {
+      await apiClient.delete(`/live-classes/live-classes/${classId}/registrants/${userId}/`);
+      return true;
+    } catch {
+      return false;
+    }
+  },
+
+  async submitLiveClassReport(classId: number, staffReport: string): Promise<LiveClass | null> {
+    try {
+      const res = await apiClient.post(`/live-classes/live-classes/${classId}/submit-report/`, {
+        staff_report: staffReport,
+      });
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
+  async getZoomWebhookLogs(): Promise<ZoomWebhookLog[]> {
+    try {
+      const res = await apiClient.get('/live-classes/zoom-webhooks/');
+      return safeArray<ZoomWebhookLog>(res.data);
     } catch {
       return [];
     }

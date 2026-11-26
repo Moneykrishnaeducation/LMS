@@ -224,3 +224,15 @@ CORS_ALLOW_HEADERS = [
     'x-csrftoken',
     'x-requested-with',
 ]
+
+# Zoom Meeting API (Server-to-Server OAuth & Webhooks)
+ZOOM_ACCOUNT_ID = os.getenv('ZOOM_ACCOUNT_ID', '')
+ZOOM_CLIENT_ID = os.getenv('ZOOM_CLIENT_ID', '')
+ZOOM_CLIENT_SECRET = os.getenv('ZOOM_CLIENT_SECRET', '')
+ZOOM_HOST_USER_ID = os.getenv('ZOOM_HOST_USER_ID', 'me')
+ZOOM_WEBHOOK_SECRET_TOKEN = os.getenv('ZOOM_WEBHOOK_SECRET_TOKEN', '')
+ZOOM_API_BASE_URL = os.getenv('ZOOM_API_BASE_URL', 'https://api.zoom.us/v2')
+ZOOM_OAUTH_TOKEN_URL = os.getenv('ZOOM_OAUTH_TOKEN_URL', 'https://zoom.us/oauth/token')
+ZOOM_DEFAULT_TIMEZONE = os.getenv('ZOOM_DEFAULT_TIMEZONE', 'Asia/Kolkata')
+ZOOM_JOIN_WINDOW_MINUTES_BEFORE = int(os.getenv('ZOOM_JOIN_WINDOW_MINUTES_BEFORE', '15'))
+

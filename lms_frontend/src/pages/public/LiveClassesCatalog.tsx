@@ -107,15 +107,22 @@ export const LiveClassesCatalog: React.FC = () => {
                 </button>
 
                 {item.is_registered && (
-                  <a
-                    href={item.meeting_url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs transition-colors"
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        const res = await api.joinLiveClass(item.id);
+                        const url = res?.join_url || item.meeting_url;
+                        if (url) window.open(url, '_blank', 'noopener,noreferrer');
+                      } catch {
+                        if (item.meeting_url) window.open(item.meeting_url, '_blank', 'noopener,noreferrer');
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
                   >
                     <Video className="w-4 h-4" />
                     <span>Join Meeting</span>
-                  </a>
+                  </button>
                 )}
               </div>
             </div>

@@ -337,15 +337,22 @@ export const StudentDashboard: React.FC = () => {
                     <span>Scheduled: {new Date(lc.scheduled_start).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</span>
                   </p>
                 </div>
-                <a
-                  href={lc.meeting_url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 shadow-sm shrink-0 flex items-center gap-1.5 transition-colors"
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      const res = await api.joinLiveClass(lc.id);
+                      const url = res?.join_url || lc.meeting_url;
+                      if (url) window.open(url, '_blank', 'noopener,noreferrer');
+                    } catch {
+                      if (lc.meeting_url) window.open(lc.meeting_url, '_blank', 'noopener,noreferrer');
+                    }
+                  }}
+                  className="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 shadow-sm shrink-0 flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <Video className="w-3.5 h-3.5" />
                   <span>Join Call</span>
-                </a>
+                </button>
               </div>
             ))}
           </div>

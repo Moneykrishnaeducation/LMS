@@ -1,28 +1,23 @@
-from rest_framework import viewsets, permissions
-from .models import *
-from .serializers import *
+from rest_framework import permissions, viewsets
 
-import inspect
-import sys
-from . import models
+from .models import AttendanceRecord, AttendanceSession
+from .serializers import AttendanceRecordSerializer, AttendanceSessionSerializer
 
-# Dynamically export ModelViewSets for all models in the app
-__all__ = []
 
-for name, obj in inspect.getmembers(models, inspect.isclass):
-    if issubclass(obj, models.models.Model) and not obj._meta.abstract:
-        viewset_name = f"{name}ViewSet"
-        serializer_name = f"{name}Serializer"
-        ser_cls = getattr(sys.modules['apps.attendance.serializers'], serializer_name, None)
-        
-        viewset_cls = type(
-            viewset_name,
-            (viewsets.ModelViewSet,),
-            {
-                'queryset': obj.objects.all(),
-                'serializer_class': ser_cls,
-                'permission_classes': [permissions.IsAuthenticatedOrReadOnly],
-            }
-        )
-        setattr(sys.modules[__name__], viewset_name, viewset_cls)
-        __all__.append(viewset_name)
+class AttendanceSessionViewSet(viewsets.ModelViewSet):
+    queryset = AttendanceSession.objects.all().select_related('live_class', 'instructor').order_by('-session_date', '-id')
+    serializer_class = AttendanceSessionSerializer
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+
+
+class AttendanceRecordViewSet(viewsets.ModelViewSet):
+    queryset = (
+        AttendanceRecord.objects.all()
+        .select_related('attendance_session', 'attendance_session__live_class', 'student')
+        .order_by('-marked_at', '-id')
+    )
+    serializer_class = AttendanceRecordSerializer
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+
+
+__all__ = ['AttendanceSessionViewSet', 'AttendanceRecordViewSet']
