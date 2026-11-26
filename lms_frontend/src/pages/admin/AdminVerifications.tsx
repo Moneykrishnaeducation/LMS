@@ -153,7 +153,7 @@ export const AdminVerifications: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-6 max-w-7xl pb-16">
+    <div className="w-full space-y-6 pb-16">
       {/* Toast Alert */}
       {toastMessage && (
         <div className={`fixed bottom-6 right-6 z-50 px-5 py-3.5 rounded-2xl shadow-xl flex items-center gap-3 border text-xs font-bold transition-all animate-bounce ${
@@ -168,7 +168,7 @@ export const AdminVerifications: React.FC = () => {
 
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
-        <div>
+        <div className="min-w-0">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold mb-2">
             <ShieldCheck className="w-3.5 h-3.5" />
             <span>KYC Compliance & Trust Center</span>
@@ -184,7 +184,7 @@ export const AdminVerifications: React.FC = () => {
         <button
           onClick={loadRequests}
           disabled={loading}
-          className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-2 self-start sm:self-auto cursor-pointer transition-colors"
+          className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-2 self-start sm:self-center shrink-0 whitespace-nowrap cursor-pointer transition-colors"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           <span>Refresh Queue</span>
@@ -238,8 +238,8 @@ export const AdminVerifications: React.FC = () => {
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
-        <div className="w-full sm:w-96 relative">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
+        <div className="w-full lg:w-96 relative">
           <input
             type="text"
             placeholder="Search by student name, email, ID number, or address..."
@@ -250,7 +250,7 @@ export const AdminVerifications: React.FC = () => {
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
         </div>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0">
+        <div className="flex flex-wrap items-center justify-start lg:justify-end gap-2 w-full lg:w-auto">
           <span className="text-xs text-slate-500 font-medium shrink-0">Filter Status:</span>
           {(['all', 'pending', 'approved', 'rejected'] as const).map((st) => (
             <button
@@ -304,8 +304,8 @@ export const AdminVerifications: React.FC = () => {
               }`}
             >
               {/* Request Header Bar */}
-              <div className="p-5 sm:p-6 bg-slate-50/70 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
+              <div className="p-5 sm:p-6 bg-slate-50/70 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div className="flex items-center gap-3 min-w-0">
                   {req.user_avatar ? (
                     <img
                       src={req.user_avatar}
@@ -318,17 +318,17 @@ export const AdminVerifications: React.FC = () => {
                     </div>
                   )}
 
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-extrabold text-slate-900 text-sm">{req.user_name || req.user_email || '—'}</h3>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-200/70 text-slate-700">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-extrabold text-slate-900 text-sm truncate">{req.user_name || req.user_email || '—'}</h3>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-200/70 text-slate-700 shrink-0">
                         UID #{req.user}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-500 font-normal mt-0.5 flex items-center gap-2">
-                      <span>{req.user_email}</span>
+                    <p className="text-xs text-slate-500 font-normal mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                      <span className="truncate">{req.user_email}</span>
                       <span>•</span>
-                      <span className="flex items-center gap-1 text-[11px]">
+                      <span className="flex items-center gap-1 text-[11px] whitespace-nowrap">
                         <Calendar className="w-3 h-3 text-slate-400" />
                         Submitted: {new Date(req.submitted_at).toLocaleDateString()} at {new Date(req.submitted_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </span>
@@ -337,7 +337,7 @@ export const AdminVerifications: React.FC = () => {
                 </div>
 
                 {/* Status and Action Buttons */}
-                <div className="flex flex-wrap items-center gap-2.5">
+                <div className="flex flex-wrap items-center justify-start lg:justify-end gap-2.5 shrink-0">
                   {/* Status Badge */}
                   {req.status === 'pending' ? (
                     <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-black bg-amber-100 text-amber-800 border border-amber-300">
@@ -408,37 +408,37 @@ export const AdminVerifications: React.FC = () => {
               {/* Request Documents Grid */}
               <div className="p-5 sm:p-6 grid grid-cols-1 md:grid-cols-2 gap-5">
                 {/* ID Proof Card */}
-                <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 flex flex-col justify-between">
+                <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 flex flex-col justify-between min-w-0">
                   <div>
-                    <div className="flex items-center justify-between pb-2.5 border-b border-slate-200">
-                      <div className="flex items-center gap-2">
-                        <span className="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs">
+                    <div className="flex items-center justify-between gap-3 pb-2.5 border-b border-slate-200">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs shrink-0">
                           1
                         </span>
-                        <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wide">
+                        <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wide truncate">
                           ID Proof Document
                         </h4>
                       </div>
-                      <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 uppercase">
+                      <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 uppercase shrink-0 whitespace-nowrap">
                         {req.id_proof_type_display || req.id_proof_type.replace('_', ' ')}
                       </span>
                     </div>
 
-                    <div className="mt-3 space-y-1.5 text-xs">
-                      <div className="flex justify-between text-slate-600">
-                        <span className="text-slate-400">ID / Document Number:</span>
-                        <span className="font-mono font-bold text-slate-800">{req.id_proof_number || '—'}</span>
+                    <div className="mt-3 space-y-2 text-xs">
+                      <div className="flex items-start justify-between gap-4 text-slate-600">
+                        <span className="text-slate-400 shrink-0">ID / Document Number:</span>
+                        <span className="font-mono font-bold text-slate-800 text-right break-all">{req.id_proof_number || '—'}</span>
                       </div>
-                      <div className="flex justify-between text-slate-600">
-                        <span className="text-slate-400">Document Filename:</span>
-                        <span className="font-medium text-slate-700 truncate max-w-[200px]">{req.id_proof_name || '—'}</span>
+                      <div className="flex items-center justify-between gap-4 text-slate-600">
+                        <span className="text-slate-400 shrink-0">Document Filename:</span>
+                        <span className="font-medium text-slate-700 truncate text-right flex-1 min-w-0" title={req.id_proof_name || ''}>{req.id_proof_name || '—'}</span>
                       </div>
                     </div>
                   </div>
 
                   {/* Thumbnail / Action */}
-                  <div className="mt-4 pt-3 border-t border-slate-200 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
+                  <div className="mt-4 pt-3 border-t border-slate-200 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
                       <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center text-slate-400">
                         {req.id_proof_file_url || req.id_proof_url ? (
                           <img
@@ -454,7 +454,7 @@ export const AdminVerifications: React.FC = () => {
                           <FileText className="w-5 h-5 text-indigo-500" />
                         )}
                       </div>
-                      <span className="text-[11px] text-slate-500 font-medium truncate max-w-[180px]">
+                      <span className="text-[11px] text-slate-500 font-medium truncate min-w-0" title={req.id_proof_name || ''}>
                         {req.id_proof_name || req.id_proof_type_display || req.id_proof_type?.replace(/_/g, ' ') || 'ID Document'}
                       </span>
                     </div>
@@ -467,7 +467,7 @@ export const AdminVerifications: React.FC = () => {
                         filename: req.id_proof_name || '',
                         studentName: req.user_name || req.user_email || '—'
                       })}
-                      className="px-3 py-1.5 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 border border-slate-200 hover:border-indigo-300 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                      className="px-3 py-1.5 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 border border-slate-200 hover:border-indigo-300 text-xs font-bold flex items-center gap-1.5 shrink-0 whitespace-nowrap transition-colors cursor-pointer"
                     >
                       <Eye className="w-3.5 h-3.5" />
                       <span>Inspect Document</span>
@@ -476,26 +476,26 @@ export const AdminVerifications: React.FC = () => {
                 </div>
 
                 {/* Address Proof Card */}
-                <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 flex flex-col justify-between">
+                <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 flex flex-col justify-between min-w-0">
                   <div>
-                    <div className="flex items-center justify-between pb-2.5 border-b border-slate-200">
-                      <div className="flex items-center gap-2">
-                        <span className="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-xs">
+                    <div className="flex items-center justify-between gap-3 pb-2.5 border-b border-slate-200">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0">
                           2
                         </span>
-                        <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wide">
+                        <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wide truncate">
                           Address Proof Document
                         </h4>
                       </div>
-                      <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 uppercase">
+                      <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 uppercase shrink-0 whitespace-nowrap">
                         {req.address_proof_type_display || req.address_proof_type.replace('_', ' ')}
                       </span>
                     </div>
 
-                    <div className="mt-3 space-y-1.5 text-xs">
-                      <div className="flex items-start justify-between text-slate-600 gap-2">
+                    <div className="mt-3 space-y-2 text-xs">
+                      <div className="flex items-start justify-between gap-4 text-slate-600">
                         <span className="text-slate-400 shrink-0">Residential Address:</span>
-                        <span className="font-medium text-slate-800 text-right">
+                        <span className="font-medium text-slate-800 text-right flex-1 min-w-0 break-words">
                           {req.residential_address ? (
                             <>
                               {req.residential_address}
@@ -509,16 +509,16 @@ export const AdminVerifications: React.FC = () => {
                           )}
                         </span>
                       </div>
-                      <div className="flex justify-between text-slate-600">
-                        <span className="text-slate-400">Document Filename:</span>
-                        <span className="font-medium text-slate-700 truncate max-w-[200px]">{req.address_proof_name || '—'}</span>
+                      <div className="flex items-center justify-between gap-4 text-slate-600">
+                        <span className="text-slate-400 shrink-0">Document Filename:</span>
+                        <span className="font-medium text-slate-700 truncate text-right flex-1 min-w-0" title={req.address_proof_name || ''}>{req.address_proof_name || '—'}</span>
                       </div>
                     </div>
                   </div>
 
                   {/* Thumbnail / Action */}
-                  <div className="mt-4 pt-3 border-t border-slate-200 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
+                  <div className="mt-4 pt-3 border-t border-slate-200 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
                       <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center text-slate-400">
                         {req.address_proof_file_url || req.address_proof_url ? (
                           <img
@@ -533,7 +533,7 @@ export const AdminVerifications: React.FC = () => {
                           <FileText className="w-5 h-5 text-emerald-500" />
                         )}
                       </div>
-                      <span className="text-[11px] text-slate-500 font-medium truncate max-w-[180px]">
+                      <span className="text-[11px] text-slate-500 font-medium truncate min-w-0" title={req.address_proof_name || ''}>
                         {req.address_proof_name || req.address_proof_type_display || req.address_proof_type?.replace(/_/g, ' ') || 'Address Document'}
                       </span>
                     </div>
@@ -546,7 +546,7 @@ export const AdminVerifications: React.FC = () => {
                         filename: req.address_proof_name || '',
                         studentName: req.user_name || req.user_email || '—'
                       })}
-                      className="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-emerald-700 border border-slate-200 hover:border-emerald-300 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                      className="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-emerald-700 border border-slate-200 hover:border-emerald-300 text-xs font-bold flex items-center gap-1.5 shrink-0 whitespace-nowrap transition-colors cursor-pointer"
                     >
                       <Eye className="w-3.5 h-3.5" />
                       <span>Inspect Document</span>

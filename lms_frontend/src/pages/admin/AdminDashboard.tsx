@@ -11,8 +11,9 @@ import {
   Star,
   Zap,
   UserPlus,
-  Mail,
-  Settings,
+  Video,
+  Award,
+  MessageSquare,
   Calendar,
   ChevronDown,
   ArrowRight,
@@ -25,9 +26,13 @@ import { AdminDashboardData } from '../../types';
 interface CalculatedPoint {
   date: string;
   amount: number;
+  clients: number;
+  enrollments: number;
   label: string;
   x: number;
   y: number;
+  clientY: number;
+  enrollmentY: number;
 }
 
 // Convert data points to smooth Catmull-Rom cubic bezier SVG spline
@@ -70,6 +75,7 @@ export const AdminDashboard: React.FC = () => {
   const [activeRevenueTab, setActiveRevenueTab] = useState<'Week' | 'Month' | 'Year'>('Month');
   const [hoveredPoint, setHoveredPoint] = useState<CalculatedPoint | null>(null);
   const [avatarErrors, setAvatarErrors] = useState<Record<number, boolean>>({});
+  const [thumbnailErrors, setThumbnailErrors] = useState<Record<number, boolean>>({});
 
   // Fetch real-time data from backend endpoint
   useEffect(() => {
@@ -103,40 +109,71 @@ export const AdminDashboard: React.FC = () => {
     const rawSet = dashboardData.revenue_chart[activeRevenueTab];
     if (!rawSet || !rawSet.points || rawSet.points.length === 0) return null;
 
-    // Determine scale ceiling
-    const maxVal = Math.max(...rawSet.points.map((p) => p.amount), 100);
-    const yCeiling = Math.ceil(maxVal * 1.15);
+    // Determine dynamic integer scale ceiling (multiple of 4 for clean grid ticks)
+    const maxVal = Math.max(
+      ...rawSet.points.map((p) => Math.max(p.clients ?? 0, p.enrollments ?? p.amount ?? 0)),
+      4
+    );
+    const yCeiling = Math.max(4, Math.ceil((maxVal * 1.2) / 4) * 4);
 
     const xStart = 42;
     const xEnd = 630;
     const yTop = 35;
     const yBottom = 205;
 
+    const toY = (val: number) => {
+      const ratio = Math.min(1, Math.max(0, val / yCeiling));
+      return yBottom - ratio * (yBottom - yTop);
+    };
+
     const points: CalculatedPoint[] = rawSet.points.map((pt, idx) => {
       const x = xStart + (idx / Math.max(1, rawSet.points.length - 1)) * (xEnd - xStart);
-      const ratio = Math.min(1, Math.max(0, pt.amount / yCeiling));
-      const y = yBottom - ratio * (yBottom - yTop);
+      const clientsVal = pt.clients ?? 0;
+      const enrollmentsVal = pt.enrollments ?? pt.amount ?? 0;
+      const clientY = toY(clientsVal);
+      const enrollmentY = toY(enrollmentsVal);
       return {
         date: pt.date,
-        amount: pt.amount,
-        label: `${pt.amount.toLocaleString()}`,
+        amount: clientsVal + enrollmentsVal,
+        clients: clientsVal,
+        enrollments: enrollmentsVal,
+        label: `${(clientsVal + enrollmentsVal).toLocaleString()}`,
         x,
-        y
+        y: Math.min(clientY, enrollmentY),
+        clientY,
+        enrollmentY,
       };
     });
 
-    const { curvePath, areaPath } = generateSpline(points);
+    const { curvePath: enrollmentCurvePath, areaPath: enrollmentAreaPath } = generateSpline(
+      points.map((p) => ({ x: p.x, y: p.enrollmentY }))
+    );
+    const { curvePath: clientCurvePath, areaPath: clientAreaPath } = generateSpline(
+      points.map((p) => ({ x: p.x, y: p.clientY }))
+    );
 
     const defaultHighlight =
       points.length > 0
-        ? points[points.length - 1]
-        : { date: 'Today', amount: 0, label: '0', x: 630, y: 120 };
+        ? points.reduce((best, cur) => (cur.amount >= best.amount ? cur : best), points[points.length - 1])
+        : {
+            date: 'Today',
+            amount: 0,
+            clients: 0,
+            enrollments: 0,
+            label: '0',
+            x: 630,
+            y: 205,
+            clientY: 205,
+            enrollmentY: 205,
+          };
 
     return {
       labels: rawSet.labels,
       points,
-      curvePath,
-      areaPath,
+      enrollmentCurvePath,
+      enrollmentAreaPath,
+      clientCurvePath,
+      clientAreaPath,
       yCeiling,
       defaultHighlight
     };
@@ -148,10 +185,10 @@ export const AdminDashboard: React.FC = () => {
   const quickActions = [
     { label: 'Add Course', icon: BookOpen, to: '/admin/courses' },
     { label: 'Add User', icon: UserPlus, to: '/admin/users' },
-    { label: 'Approvals', icon: Check, to: '/admin/course-approvals' },
-    { label: 'Send Email', icon: Mail, to: '/admin/email-marketing' },
-    { label: 'View Reports', icon: BarChart3, to: '/admin/reports-analytics' },
-    { label: 'System Settings', icon: Settings, to: '/admin/settings' },
+    { label: 'Approvals', icon: Check, to: '/admin/courses' },
+    { label: 'Live Classes', icon: Video, to: '/admin/live-classes' },
+    { label: 'Certificates', icon: Award, to: '/admin/certificates' },
+    { label: 'Community', icon: MessageSquare, to: '/admin/community' },
   ];
 
   // Dynamic values or safe fallbacks
@@ -182,9 +219,9 @@ export const AdminDashboard: React.FC = () => {
   // Donut chart arc calculations
   // Circumference for r=46 is 2 * PI * 46 = 289.02
   const circ = 289.02;
-  const clientLen = Math.max(1, (platformStats.clients_percentage / 100) * circ);
-  const instLen = Math.max(1, (platformStats.instructors_percentage / 100) * circ);
-  const staffLen = Math.max(1, (platformStats.staff_percentage / 100) * circ);
+  const clientLen = (platformStats.clients_percentage / 100) * circ;
+  const instLen = (platformStats.instructors_percentage / 100) * circ;
+  const staffLen = (platformStats.staff_percentage / 100) * circ;
 
   const instOffset = -clientLen;
   const staffOffset = -(clientLen + instLen);
@@ -336,52 +373,73 @@ export const AdminDashboard: React.FC = () => {
         {/* Revenue Overview Card */}
         <div className="lg:col-span-8 bg-white border border-slate-100/90 rounded-2xl p-6 shadow-2xs flex flex-col justify-between">
           {/* Card Header */}
-          <div className="flex items-center justify-between pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
             <div className="flex items-center gap-2.5">
               <BarChart3 className="w-5 h-5 text-[#1868f7] stroke-[2.2]" />
               <h2 className="text-base font-bold text-slate-800">
-                Enrollment & Activity Overview
+                Client & Enrollment Overview
               </h2>
             </div>
 
-            {/* Week / Month / Year Segmented Control */}
-            <div className="inline-flex items-center bg-slate-100/80 p-0.5 rounded-full text-xs font-semibold text-slate-600">
-              {(['Week', 'Month', 'Year'] as const).map((tab) => (
-                <button
-                  key={tab}
-                  type="button"
-                  onClick={() => {
-                    setActiveRevenueTab(tab);
-                    setHoveredPoint(null);
-                  }}
-                  className={`px-3.5 py-1 rounded-full transition-all cursor-pointer ${
-                    activeRevenueTab === tab
-                      ? 'bg-[#0f172a] text-white shadow-2xs font-semibold'
-                      : 'text-slate-500 hover:text-slate-900'
-                  }`}
-                >
-                  {tab}
-                </button>
-              ))}
+            <div className="flex items-center gap-3">
+              {/* Series Legend */}
+              <div className="hidden sm:flex items-center gap-3 text-[11px] font-semibold text-slate-600">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#10b981]" />
+                  Clients
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#1868f7]" />
+                  Enrollments
+                </span>
+              </div>
+
+              {/* Week / Month / Year Segmented Control */}
+              <div className="inline-flex items-center bg-slate-100/80 p-0.5 rounded-full text-xs font-semibold text-slate-600">
+                {(['Week', 'Month', 'Year'] as const).map((tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => {
+                      setActiveRevenueTab(tab);
+                      setHoveredPoint(null);
+                    }}
+                    className={`px-3.5 py-1 rounded-full transition-all cursor-pointer ${
+                      activeRevenueTab === tab
+                        ? 'bg-[#0f172a] text-white shadow-2xs font-semibold'
+                        : 'text-slate-500 hover:text-slate-900'
+                    }`}
+                  >
+                    {tab}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
           {/* SVG Line Chart Container */}
           <div className="relative w-full pt-4 select-none">
-            {/* Tooltip Card matching the screenshot */}
+            {/* Tooltip Card */}
             {activeTooltip && (
               <div
                 className="absolute z-10 pointer-events-none transition-all duration-150 ease-out"
                 style={{
-                  left: `${(activeTooltip.x / 650) * 100}%`,
+                  left: `${Math.min(86, Math.max(14, (activeTooltip.x / 650) * 100))}%`,
                   top: `${(activeTooltip.y / 230) * 100}%`,
-                  transform: 'translate(-50%, -120%)'
+                  transform: 'translate(-50%, -118%)'
                 }}
               >
-                <div className="bg-white border border-slate-100 rounded-xl px-3 py-1.5 shadow-md text-center min-w-[76px]">
-                  <p className="text-xs font-bold text-slate-900 leading-none">
-                    {activeTooltip.label}
-                  </p>
+                <div className="bg-white border border-slate-100 rounded-xl px-3 py-1.5 shadow-md text-center min-w-[126px]">
+                  <div className="flex items-center justify-center gap-2.5 text-[11px] font-bold leading-tight whitespace-nowrap">
+                    <span className="inline-flex items-center gap-1 text-[#059669]">
+                      <span className="w-2 h-2 rounded-full bg-[#10b981]" />
+                      {activeTooltip.clients} {activeTooltip.clients === 1 ? 'Client' : 'Clients'}
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[#1868f7]">
+                      <span className="w-2 h-2 rounded-full bg-[#1868f7]" />
+                      {activeTooltip.enrollments} {activeTooltip.enrollments === 1 ? 'Enrollment' : 'Enrollments'}
+                    </span>
+                  </div>
                   <p className="text-[10px] text-slate-400 font-medium mt-0.5">
                     {activeTooltip.date}
                   </p>
@@ -396,10 +454,15 @@ export const AdminDashboard: React.FC = () => {
               preserveAspectRatio="none"
             >
               <defs>
-                <linearGradient id="revenueGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#1868f7" stopOpacity="0.22" />
+                <linearGradient id="enrollmentGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#1868f7" stopOpacity="0.20" />
                   <stop offset="85%" stopColor="#1868f7" stopOpacity="0.03" />
                   <stop offset="100%" stopColor="#1868f7" stopOpacity="0.0" />
+                </linearGradient>
+                <linearGradient id="clientGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#10b981" stopOpacity="0.18" />
+                  <stop offset="85%" stopColor="#10b981" stopOpacity="0.02" />
+                  <stop offset="100%" stopColor="#10b981" stopOpacity="0.0" />
                 </linearGradient>
               </defs>
 
@@ -412,71 +475,88 @@ export const AdminDashboard: React.FC = () => {
 
               {/* Y-Axis Value Labels */}
               <text x="22" y="24" fill="#94a3b8" fontSize="11" fontWeight="500" textAnchor="end">
-                {activeDataset ? `${Math.round(activeDataset.yCeiling)}` : '40'}
+                {activeDataset ? `${Math.round(activeDataset.yCeiling)}` : '0'}
               </text>
               <text x="22" y="69" fill="#94a3b8" fontSize="11" fontWeight="500" textAnchor="end">
-                {activeDataset ? `${Math.round(activeDataset.yCeiling * 0.75)}` : '30'}
+                {activeDataset ? `${Math.round(activeDataset.yCeiling * 0.75)}` : '0'}
               </text>
               <text x="22" y="114" fill="#94a3b8" fontSize="11" fontWeight="500" textAnchor="end">
-                {activeDataset ? `${Math.round(activeDataset.yCeiling * 0.5)}` : '20'}
+                {activeDataset ? `${Math.round(activeDataset.yCeiling * 0.5)}` : '0'}
               </text>
               <text x="22" y="159" fill="#94a3b8" fontSize="11" fontWeight="500" textAnchor="end">
-                {activeDataset ? `${Math.round(activeDataset.yCeiling * 0.25)}` : '10'}
+                {activeDataset ? `${Math.round(activeDataset.yCeiling * 0.25)}` : '0'}
               </text>
               <text x="22" y="209" fill="#94a3b8" fontSize="11" fontWeight="500" textAnchor="end">0</text>
 
-              {/* Area Gradient Fill */}
+              {/* Area Gradient Fills */}
               {activeDataset && (
-                <path
-                  d={activeDataset.areaPath}
-                  fill="url(#revenueGrad)"
-                />
+                <>
+                  <path d={activeDataset.clientAreaPath} fill="url(#clientGrad)" />
+                  <path d={activeDataset.enrollmentAreaPath} fill="url(#enrollmentGrad)" />
+                </>
               )}
 
-              {/* Spline Line */}
+              {/* Clients & Enrollments Spline Lines */}
               {activeDataset && (
-                <path
-                  d={activeDataset.curvePath}
-                  fill="none"
-                  stroke="#1868f7"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
+                <>
+                  <path
+                    d={activeDataset.clientCurvePath}
+                    fill="none"
+                    stroke="#10b981"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d={activeDataset.enrollmentCurvePath}
+                    fill="none"
+                    stroke="#1868f7"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </>
               )}
 
-              {/* Interactive Data Point Circles */}
+              {/* Interactive Data Point Columns & Circles */}
               {activeDataset?.points.map((pt, idx) => {
                 const isSelected = activeTooltip?.date === pt.date;
+                const stepW = (630 - 42) / Math.max(1, activeDataset.points.length - 1);
                 return (
                   <g
                     key={idx}
                     className="cursor-pointer group"
                     onMouseEnter={() => setHoveredPoint(pt)}
                   >
-                    <circle cx={pt.x} cy={pt.y} r="12" fill="transparent" />
+                    <rect
+                      x={pt.x - stepW / 2}
+                      y={20}
+                      width={stepW}
+                      height={190}
+                      fill="transparent"
+                    />
 
-                    {isSelected ? (
-                      <circle
-                        cx={pt.x}
-                        cy={pt.y}
-                        r="6"
-                        fill="#1868f7"
-                        stroke="#ffffff"
-                        strokeWidth="2.5"
-                        className="shadow-md"
-                      />
-                    ) : (
-                      <circle
-                        cx={pt.x}
-                        cy={pt.y}
-                        r="3.5"
-                        fill="#1868f7"
-                        stroke="#ffffff"
-                        strokeWidth="2"
-                        className="transition-transform group-hover:scale-125"
-                      />
-                    )}
+                    {/* Client Dot */}
+                    <circle
+                      cx={pt.x}
+                      cy={pt.clientY}
+                      r={isSelected ? 5.5 : 3.5}
+                      fill="#10b981"
+                      stroke="#ffffff"
+                      strokeWidth={isSelected ? 2.5 : 1.8}
+                      className={isSelected ? 'shadow-md' : 'transition-transform group-hover:scale-125'}
+                    />
+
+                    {/* Enrollment Dot */}
+                    <circle
+                      cx={pt.x}
+                      cy={pt.enrollmentY}
+                      r={isSelected ? 5.5 : 3.5}
+                      fill="#1868f7"
+                      stroke="#ffffff"
+                      strokeWidth={isSelected ? 2.5 : 1.8}
+                      className={isSelected ? 'shadow-md' : 'transition-transform group-hover:scale-125'}
+                    />
                   </g>
                 );
               })}
@@ -601,72 +681,65 @@ export const AdminDashboard: React.FC = () => {
 
             {/* Courses List */}
             <div className="divide-y divide-slate-100/60 mt-1">
-              {topCourses.slice(0, 3).map((course, idx) => (
-                <div
-                  key={course.id || idx}
-                  className="py-3 flex items-center justify-between gap-2 hover:bg-slate-50/50 -mx-2 px-2 rounded-xl transition"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    {course.logo_type === 'python' ? (
-                      <div className="w-10 h-10 rounded-xl bg-[#0b1728] flex items-center justify-center p-1.5 shrink-0 shadow-2xs">
-                        <svg className="w-6 h-6" viewBox="0 0 128 128">
-                          <path
-                            fill="#3776AB"
-                            d="M63.5 13c-27.5 0-25.7 11.9-25.7 11.9l.1 12.4h26.3v3.7H27.5C16.8 41 8 49.3 8 64.6c0 15.3 9.4 23.3 20.9 23.3h7.2v-11.2c0-12.7 10.9-12.7 10.9-12.7h26.2c9.8 0 9.8-9.4 9.8-9.4V24.8c0-2.4-.6-11.8-19.5-11.8zm-14.7 7.4c2.5 0 4.5 2 4.5 4.5s-2 4.5-4.5 4.5-4.5-2-4.5-4.5 2-4.5 4.5-4.5z"
-                          />
-                          <path
-                            fill="#FFD43B"
-                            d="M64.5 115c27.5 0 25.7-11.9 25.7-11.9l-.1-12.4H63.8V87h36.7c10.7 0 19.5-8.3 19.5-23.6 0-15.3-9.4-23.3-20.9-23.3h-7.2v11.2c0 12.7-10.9 12.7-10.9 12.7H54.8c-9.8 0-9.8 9.4-9.8 9.4v30.1c0 2.4.6 11.8 19.5 11.8zm14.7-7.4c-2.5 0-4.5-2-4.5-4.5s2-4.5 4.5-4.5 4.5-4.5 4.5-4.5 4.5-4.5 2-4.5 4.5-4.5z"
-                          />
-                        </svg>
-                      </div>
-                    ) : course.logo_type === 'react' ? (
-                      <div className="w-10 h-10 rounded-xl bg-[#09182b] flex flex-col items-center justify-center p-1 shrink-0 shadow-2xs">
-                        <span className="text-[10px] font-black text-cyan-400 tracking-tighter leading-none">
-                          React JS
-                        </span>
-                        <span className="text-[8px] font-bold text-cyan-300 tracking-tighter leading-none mt-0.5">
-                          Mastery
-                        </span>
-                      </div>
-                    ) : (
-                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-100 to-orange-200 flex items-center justify-center p-1.5 shrink-0 shadow-2xs">
-                        <Zap className="w-5 h-5 text-amber-600 fill-amber-500" />
-                      </div>
-                    )}
+              {topCourses.length === 0 ? (
+                <p className="py-6 text-xs text-slate-400 text-center">
+                  No courses available yet.
+                </p>
+              ) : (
+                topCourses.slice(0, 3).map((course, idx) => (
+                  <div
+                    key={course.id || idx}
+                    className="py-3 flex items-center justify-between gap-2 hover:bg-slate-50/50 -mx-2 px-2 rounded-xl transition"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      {course.thumbnail && !thumbnailErrors[idx] ? (
+                        <img
+                          src={course.thumbnail}
+                          alt={course.title}
+                          onError={() =>
+                            setThumbnailErrors((prev) => ({ ...prev, [idx]: true }))
+                          }
+                          className="w-10 h-10 rounded-xl object-cover shrink-0 border border-slate-100 shadow-2xs"
+                        />
+                      ) : (
+                        <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center shrink-0 border border-slate-200">
+                          <BookOpen className="w-4 h-4 text-slate-400" />
+                        </div>
+                      )}
 
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold text-slate-800 truncate leading-snug">
-                        {course.title}
-                      </p>
-                      <div className="flex items-center gap-1.5 text-[11px] text-slate-400 mt-0.5">
-                        <span>{course.students}</span>
-                        <span className="inline-flex items-center gap-0.5 text-slate-600 font-semibold">
-                          <Star className="w-3 h-3 text-amber-400 fill-amber-400" />
-                          <span>{course.rating}</span>
-                        </span>
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-slate-800 truncate leading-snug">
+                          {course.title}
+                        </p>
+                        <div className="flex items-center gap-1.5 text-[11px] text-slate-400 mt-0.5">
+                          <span>{course.students}</span>
+                          <span className="inline-flex items-center gap-0.5 text-slate-600 font-semibold">
+                            <Star className="w-3 h-3 text-amber-400 fill-amber-400" />
+                            <span>{course.rating}</span>
+                          </span>
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  {/* Sparkline wave */}
-                  <div className="flex items-center gap-3 shrink-0">
-                    <svg
-                      className="w-14 h-6 overflow-visible"
-                      viewBox="0 0 60 22"
-                    >
-                      <path
-                        d={course.spark_path || 'M 2 18 Q 15 12, 30 15 T 58 5'}
-                        fill="none"
-                        stroke={course.spark_color || '#2563eb'}
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
+                    {/* Sparkline wave */}
+                    <div className="flex items-center gap-3 shrink-0">
+                      <svg
+                        className="w-14 h-6 overflow-visible"
+                        viewBox="0 0 60 22"
+                      >
+                        <path
+                          d={course.spark_path || 'M 2 18 L 58 18'}
+                          fill="none"
+                          stroke={course.spark_color || '#2563eb'}
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))
+              )}
             </div>
           </div>
         </div>
@@ -701,43 +774,49 @@ export const AdminDashboard: React.FC = () => {
                   />
 
                   {/* Segment 1: Clients */}
-                  <circle
-                    cx="60"
-                    cy="60"
-                    r="46"
-                    fill="transparent"
-                    stroke="#1868f7"
-                    strokeWidth="14"
-                    strokeDasharray={`${clientLen.toFixed(1)} ${circ.toFixed(1)}`}
-                    strokeDashoffset="0"
-                    strokeLinecap="round"
-                  />
+                  {clientLen > 0 && (
+                    <circle
+                      cx="60"
+                      cy="60"
+                      r="46"
+                      fill="transparent"
+                      stroke="#1868f7"
+                      strokeWidth="14"
+                      strokeDasharray={`${clientLen.toFixed(1)} ${circ.toFixed(1)}`}
+                      strokeDashoffset="0"
+                      strokeLinecap="round"
+                    />
+                  )}
 
                   {/* Segment 2: Instructors */}
-                  <circle
-                    cx="60"
-                    cy="60"
-                    r="46"
-                    fill="transparent"
-                    stroke="#eab308"
-                    strokeWidth="14"
-                    strokeDasharray={`${instLen.toFixed(1)} ${circ.toFixed(1)}`}
-                    strokeDashoffset={`${instOffset.toFixed(1)}`}
-                    strokeLinecap="round"
-                  />
+                  {instLen > 0 && (
+                    <circle
+                      cx="60"
+                      cy="60"
+                      r="46"
+                      fill="transparent"
+                      stroke="#eab308"
+                      strokeWidth="14"
+                      strokeDasharray={`${instLen.toFixed(1)} ${circ.toFixed(1)}`}
+                      strokeDashoffset={`${instOffset.toFixed(1)}`}
+                      strokeLinecap="round"
+                    />
+                  )}
 
                   {/* Segment 3: Staff */}
-                  <circle
-                    cx="60"
-                    cy="60"
-                    r="46"
-                    fill="transparent"
-                    stroke="#8b5cf6"
-                    strokeWidth="14"
-                    strokeDasharray={`${staffLen.toFixed(1)} ${circ.toFixed(1)}`}
-                    strokeDashoffset={`${staffOffset.toFixed(1)}`}
-                    strokeLinecap="round"
-                  />
+                  {staffLen > 0 && (
+                    <circle
+                      cx="60"
+                      cy="60"
+                      r="46"
+                      fill="transparent"
+                      stroke="#8b5cf6"
+                      strokeWidth="14"
+                      strokeDasharray={`${staffLen.toFixed(1)} ${circ.toFixed(1)}`}
+                      strokeDashoffset={`${staffOffset.toFixed(1)}`}
+                      strokeLinecap="round"
+                    />
+                  )}
                 </svg>
 
                 {/* Donut Center Text */}

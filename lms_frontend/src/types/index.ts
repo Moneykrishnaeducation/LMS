@@ -459,6 +459,9 @@ export interface AdminDashboardKPI {
 export interface AdminRevenuePoint {
   date: string;
   amount: number;
+  clients?: number;
+  enrollments?: number;
+  activities?: number;
   label?: string;
   x?: number;
   y?: number;
@@ -490,6 +493,7 @@ export interface AdminRecentUser {
 export interface AdminTopCourse {
   id: number;
   title: string;
+  thumbnail?: string | null;
   students: string;
   students_count: number;
   rating: string;

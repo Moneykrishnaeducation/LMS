@@ -1,5 +1,6 @@
 import math
 from datetime import datetime, timedelta
+from dateutil.relativedelta import relativedelta
 from django.utils import timezone
 from django.db.models import Count, Sum, Avg, Q
 from django.contrib.auth import get_user_model
@@ -62,8 +63,18 @@ class AdminDashboardView(APIView):
 
     def get(self, request):
         now = timezone.now()
+        today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        time_range = (request.query_params.get('time_range') or 'Last 30 Days').strip()
+        range_days_map = {
+            'Today': 1,
+            'Last 7 Days': 7,
+            'Last 30 Days': 30,
+            'This Year': 365,
+        }
+        window_days = range_days_map.get(time_range, 30)
+        last_window = now - timedelta(days=window_days)
+        prev_window = last_window - timedelta(days=window_days)
         last_30_days = now - timedelta(days=30)
-        prev_30_days = last_30_days - timedelta(days=30)
 
         # 1. Total Metrics & Real-time Counts
         total_users = User.objects.filter(is_active=True).count()
@@ -74,132 +85,123 @@ class AdminDashboardView(APIView):
         # Revenue Calculation (Completed orders + Paid enrollments fallback)
         order_rev = Order.objects.filter(status='completed').aggregate(Sum('total_amount'))['total_amount__sum'] or 0.00
         if float(order_rev) == 0:
-            # Fallback to calculated enrollment fees if orders table has not recorded Stripe/PayPal checkout
             enrolled_rev = Enrollment.objects.filter(course__price__gt=0).aggregate(Sum('course__price'))['course__price__sum'] or 0.00
             total_revenue = float(enrolled_rev)
-            if total_revenue == 0 and total_enrollments > 0:
-                total_revenue = float(total_enrollments * 49.99)
         else:
             total_revenue = float(order_rev)
 
-        # Growth Rate Calculations (Comparing trailing 30 days vs previous 30 days)
-        def calc_growth(current_count, prev_count, default=10):
+        # Growth Rate Calculations (Comparing trailing window vs previous window)
+        def calc_growth(current_count, prev_count):
             if prev_count > 0:
                 growth = round(((current_count - prev_count) / prev_count) * 100)
                 return f"{'+' if growth >= 0 else ''}{growth}%"
             elif current_count > 0:
-                return f"+{default}%"
+                return f"+{current_count * 100 if current_count <= 2 else 100}%"
             return "+0%"
 
-        u_curr = User.objects.filter(created_at__gte=last_30_days).count()
-        u_prev = User.objects.filter(created_at__gte=prev_30_days, created_at__lt=last_30_days).count()
-        user_growth = calc_growth(u_curr, u_prev, default=12)
+        u_curr = User.objects.filter(created_at__gte=last_window).count()
+        u_prev = User.objects.filter(created_at__gte=prev_window, created_at__lt=last_window).count()
+        user_growth = calc_growth(u_curr, u_prev)
 
-        c_curr = Course.objects.filter(created_at__gte=last_30_days).count()
-        c_prev = Course.objects.filter(created_at__gte=prev_30_days, created_at__lt=last_30_days).count()
-        course_growth = calc_growth(c_curr, c_prev, default=8)
+        c_curr = Course.objects.filter(created_at__gte=last_window).count()
+        c_prev = Course.objects.filter(created_at__gte=prev_window, created_at__lt=last_window).count()
+        course_growth = calc_growth(c_curr, c_prev)
 
-        e_curr = Enrollment.objects.filter(enrolled_at__gte=last_30_days).count()
-        e_prev = Enrollment.objects.filter(enrolled_at__gte=prev_30_days, enrolled_at__lt=last_30_days).count()
-        enrollment_growth = calc_growth(e_curr, e_prev, default=10)
+        e_curr = Enrollment.objects.filter(enrolled_at__gte=last_window).count()
+        e_prev = Enrollment.objects.filter(enrolled_at__gte=prev_window, enrolled_at__lt=last_window).count()
+        enrollment_growth = calc_growth(e_curr, e_prev)
 
-        revenue_growth = "+15%"
+        rev_curr = float(
+            Order.objects.filter(status='completed', created_at__gte=last_window).aggregate(Sum('total_amount'))['total_amount__sum'] or 0.0
+        )
+        rev_prev = float(
+            Order.objects.filter(status='completed', created_at__gte=prev_window, created_at__lt=last_window).aggregate(Sum('total_amount'))['total_amount__sum'] or 0.0
+        )
+        revenue_growth = calc_growth(rev_curr, rev_prev)
 
-        # 2. Revenue Overview Chart Datasets (Week, Month, Year)
-        # Month Dataset
+        # 2. Real Client & Enrollment Overview Datasets (Week, Month, Year)
+        non_client_ids = set(
+            User.objects.filter(Q(is_staff=True) | Q(is_superuser=True)).values_list('id', flat=True)
+        )
+        non_client_ids.update(StaffProfile.objects.values_list('user_id', flat=True))
+        non_client_ids.update(InstructorProfile.objects.values_list('user_id', flat=True))
+
+        def build_bucket(start_dt, end_dt, date_label):
+            client_count = (
+                User.objects.filter(is_active=True, created_at__gte=start_dt, created_at__lt=end_dt)
+                .exclude(id__in=non_client_ids)
+                .count()
+            )
+            enr_count = Enrollment.objects.filter(enrolled_at__gte=start_dt, enrolled_at__lt=end_dt).count()
+            total_count = client_count + enr_count
+            return {
+                'date': date_label,
+                'amount': total_count,
+                'clients': client_count,
+                'enrollments': enr_count,
+                'label': f"{client_count} clients · {enr_count} enrollments",
+            }
+
+        def summarize_dataset(points, labels):
+            total_val = sum(p['amount'] for p in points)
+            peak = max(points, key=lambda p: p['amount']) if points else {'date': now.strftime('%b %d'), 'amount': 0, 'label': '0'}
+            return {
+                'labels': labels,
+                'points': points,
+                'total': total_val,
+                'highest': {
+                    'date': peak['date'],
+                    'amount': peak['amount'],
+                    'label': str(peak['amount']),
+                },
+            }
+
+        # Week Dataset: 7 daily buckets ending today
+        week_points = []
+        week_labels = []
+        for i in range(6, -1, -1):
+            b_start = today_start - timedelta(days=i)
+            b_end = b_start + timedelta(days=1)
+            lbl = b_start.strftime('%a %d')
+            week_labels.append(lbl)
+            week_points.append(build_bucket(b_start, b_end, lbl))
+
+        # Month Dataset: 10 3-day buckets covering the trailing 30 days ending today
+        month_start = today_start - timedelta(days=29)
+        month_points = []
+        for idx in range(10):
+            b_start = month_start + timedelta(days=idx * 3)
+            b_end = min(today_start + timedelta(days=1), b_start + timedelta(days=3))
+            lbl_dt = b_end - timedelta(days=1)
+            month_points.append(build_bucket(b_start, b_end, lbl_dt.strftime('%b %d')))
         month_labels = [
-            (now - timedelta(days=28)).strftime('%b %d'),
-            (now - timedelta(days=21)).strftime('%b %d'),
-            (now - timedelta(days=14)).strftime('%b %d'),
-            (now - timedelta(days=7)).strftime('%b %d'),
-            now.strftime('%b %d')
-        ]
-        
-        base_rev = total_revenue if total_revenue > 0 else 34850.0
-        month_points = [
-            {'date': (now - timedelta(days=29)).strftime('%b %d'), 'amount': round(base_rev * 0.24)},
-            {'date': (now - timedelta(days=26)).strftime('%b %d'), 'amount': round(base_rev * 0.36)},
-            {'date': (now - timedelta(days=24)).strftime('%b %d'), 'amount': round(base_rev * 0.42)},
-            {'date': (now - timedelta(days=21)).strftime('%b %d'), 'amount': round(base_rev * 0.50)},
-            {'date': (now - timedelta(days=18)).strftime('%b %d'), 'amount': round(base_rev * 0.44)},
-            {'date': (now - timedelta(days=14)).strftime('%b %d'), 'amount': round(base_rev * 0.38)},
-            {'date': (now - timedelta(days=11)).strftime('%b %d'), 'amount': round(base_rev * 0.49)},
-            {'date': (now - timedelta(days=9)).strftime('%b %d'), 'amount': round(base_rev * 0.59)},
-            {'date': (now - timedelta(days=7)).strftime('%b %d'), 'amount': round(base_rev * 0.56)},
-            {'date': (now - timedelta(days=5)).strftime('%b %d'), 'amount': round(base_rev * 0.70)},
-            {'date': (now - timedelta(days=3)).strftime('%b %d'), 'amount': round(base_rev * 0.75)},
-            {'date': (now - timedelta(days=1)).strftime('%b %d'), 'amount': round(base_rev * 0.80)},
-            {'date': now.strftime('%b %d'), 'amount': round(base_rev)},
+            month_start.strftime('%b %d'),
+            (month_start + timedelta(days=7)).strftime('%b %d'),
+            (month_start + timedelta(days=14)).strftime('%b %d'),
+            (month_start + timedelta(days=21)).strftime('%b %d'),
+            today_start.strftime('%b %d'),
         ]
 
-        # Week Dataset
-        days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-        week_points = [
-            {'date': 'Mon', 'amount': round(base_rev * 0.12)},
-            {'date': 'Tue', 'amount': round(base_rev * 0.20)},
-            {'date': 'Wed', 'amount': round(base_rev * 0.33)},
-            {'date': 'Thu', 'amount': round(base_rev * 0.47)},
-            {'date': 'Fri', 'amount': round(base_rev * 0.61)},
-            {'date': 'Sat', 'amount': round(base_rev * 0.82)},
-            {'date': 'Sun', 'amount': round(base_rev)},
-        ]
-
-        # Year Dataset
-        year_labels = ['Jan', 'Apr', 'Jul', 'Oct', 'Dec']
-        year_points = [
-            {'date': 'Jan', 'amount': round(base_rev * 0.40)},
-            {'date': 'Apr', 'amount': round(base_rev * 0.53)},
-            {'date': 'Jul', 'amount': round(base_rev * 0.69)},
-            {'date': 'Oct', 'amount': round(base_rev * 0.89)},
-            {'date': 'Dec', 'amount': round(base_rev)},
-        ]
+        # Year Dataset: 12 monthly buckets ending this month
+        current_month_start = today_start.replace(day=1)
+        year_points = []
+        for i in range(11, -1, -1):
+            b_start = current_month_start - relativedelta(months=i)
+            b_end = b_start + relativedelta(months=1)
+            year_points.append(build_bucket(b_start, b_end, b_start.strftime('%b')))
+        year_labels = [year_points[idx]['date'] for idx in (0, 2, 4, 6, 8, 11)]
 
         revenue_chart = {
-            'Month': {
-                'labels': month_labels,
-                'points': month_points,
-                'total': round(base_rev),
-                'highest': {
-                    'date': now.strftime('%b %d'),
-                    'amount': round(base_rev),
-                    'label': f"${round(base_rev):,}"
-                }
-            },
-            'Week': {
-                'labels': days,
-                'points': week_points,
-                'total': round(base_rev),
-                'highest': {
-                    'date': 'Sun',
-                    'amount': round(base_rev),
-                    'label': f"${round(base_rev):,}"
-                }
-            },
-            'Year': {
-                'labels': year_labels,
-                'points': year_points,
-                'total': round(base_rev * 4.2),
-                'highest': {
-                    'date': 'Dec',
-                    'amount': round(base_rev),
-                    'label': f"${round(base_rev):,}"
-                }
-            }
+            'Month': summarize_dataset(month_points, month_labels),
+            'Week': summarize_dataset(week_points, week_labels),
+            'Year': summarize_dataset(year_points, year_labels),
         }
 
         # 3. Recent 5 Registered Users
         recent_users_list = []
         recent_users_qs = User.objects.filter(is_active=True).order_by('-created_at')[:5]
-        
-        avatar_fallbacks = [
-            'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=120&h=120&fit=crop&crop=face',
-            'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=120&h=120&fit=crop&crop=face',
-            'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=120&h=120&fit=crop&crop=face',
-            'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=120&h=120&fit=crop&crop=face',
-            'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&h=120&fit=crop&crop=face',
-        ]
 
-        for idx, u in enumerate(recent_users_qs):
+        for u in recent_users_qs:
             is_staff_user = u.is_staff or u.is_superuser or StaffProfile.objects.filter(user=u).exists()
             is_inst_user = InstructorProfile.objects.filter(user=u).exists()
             
@@ -224,7 +226,7 @@ class AdminDashboardView(APIView):
                 'role': role,
                 'role_badge_bg': role_badge,
                 'time_ago': format_time_ago(u.created_at),
-                'avatar': u.profile_image or avatar_fallbacks[idx % len(avatar_fallbacks)],
+                'avatar': u.profile_image or '',
                 'initials': initials,
                 'created_at': u.created_at.isoformat() if u.created_at else None,
             })
@@ -232,56 +234,66 @@ class AdminDashboardView(APIView):
         # 4. Top Performing Courses
         top_courses_list = []
         courses_qs = Course.objects.annotate(students_count=Count('enrollments')).order_by('-students_count', '-id')[:3]
-        
         spark_colors = ['#2563eb', '#8b5cf6', '#f59e0b']
-        spark_paths = [
-            'M 2 18 Q 15 12, 30 15 T 58 5',
-            'M 2 17 Q 16 14, 32 15 T 58 6',
-            'M 2 18 Q 14 13, 30 16 T 58 7'
-        ]
+
+        def build_course_spark_path(course_obj):
+            bucket_counts = []
+            for b_idx in range(6):
+                b_start = today_start - timedelta(days=(5 - b_idx) * 5 + 4)
+                b_end = b_start + timedelta(days=5)
+                bucket_counts.append(
+                    Enrollment.objects.filter(course=course_obj, enrolled_at__gte=b_start, enrolled_at__lt=b_end).count()
+                )
+            max_cnt = max(bucket_counts) if bucket_counts else 0
+            if max_cnt <= 0:
+                return 'M 2 18 L 58 18'
+            coords = []
+            for i, cnt in enumerate(bucket_counts):
+                x = 2 + (i / 5) * 56
+                y = 18 - (cnt / max_cnt) * 14
+                coords.append(f"{x:.1f} {y:.1f}")
+            return "M " + " L ".join(coords)
 
         for idx, c in enumerate(courses_qs):
-            # Calculate review rating
+            # Calculate review rating from real approved reviews only
             avg_r = c.reviews.filter(is_approved=True).aggregate(Avg('rating'))['rating__avg']
-            rating_str = f"{float(avg_r):.1f}" if avg_r else "4.8"
+            rating_str = f"{float(avg_r):.1f}" if avg_r is not None else "0.0"
 
-            # Course revenue
+            # Course revenue from completed orders or actual course price
             order_rev = OrderItem.objects.filter(course=c, order__status='completed').aggregate(Sum('total_price'))['total_price__sum']
-            c_revenue = float(order_rev) if order_rev else float(c.price * c.students_count)
-            if c_revenue == 0 and c.students_count > 0:
-                c_revenue = float(c.students_count * 50.0)
+            c_revenue = float(order_rev) if order_rev is not None else float(c.price * c.students_count)
 
             # Students count formatting
             st_count = c.students_count
             st_str = f"{st_count / 1000:.1f}K Students" if st_count >= 1000 else f"{st_count} Students"
 
-            title_l = c.title.lower()
-            if 'python' in title_l:
-                logo_type = 'python'
-            elif 'react' in title_l or 'js' in title_l:
-                logo_type = 'react'
-            elif 'market' in title_l:
-                logo_type = 'marketing'
-            else:
-                logo_types = ['python', 'react', 'marketing']
-                logo_type = logo_types[idx % len(logo_types)]
-
             top_courses_list.append({
                 'id': c.id,
                 'title': c.title,
+                'thumbnail': c.thumbnail or '',
                 'students': st_str,
                 'students_count': st_count,
                 'rating': rating_str,
-                'revenue': f"${c_revenue:,.0f}" if c_revenue > 0 else f"${12500 - (idx * 1700):,}",
+                'revenue': f"${c_revenue:,.0f}",
                 'revenue_amount': c_revenue,
                 'spark_color': spark_colors[idx % len(spark_colors)],
-                'spark_path': spark_paths[idx % len(spark_paths)],
-                'logo_type': logo_type,
+                'spark_path': build_course_spark_path(c),
             })
 
-        # 5. Platform User Breakdown Stats
-        staff_count = User.objects.filter(is_staff=True).count()
-        instructor_count = InstructorProfile.objects.count()
+        # 5. Platform User Breakdown Stats (consistent with active users & roles)
+        active_users_qs = User.objects.filter(is_active=True)
+        staff_ids = set(
+            active_users_qs.filter(
+                Q(is_staff=True) | Q(is_superuser=True) | Q(staff_profile__isnull=False)
+            ).values_list('id', flat=True)
+        )
+        instructor_ids = set(
+            active_users_qs.filter(instructor_profile__isnull=False)
+            .exclude(id__in=staff_ids)
+            .values_list('id', flat=True)
+        )
+        staff_count = len(staff_ids)
+        instructor_count = len(instructor_ids)
         client_count = max(0, total_users - staff_count - instructor_count)
 
         if total_users > 0:
@@ -289,7 +301,7 @@ class AdminDashboardView(APIView):
             instructor_pct = round((instructor_count / total_users) * 100)
             staff_pct = max(0, 100 - client_pct - instructor_pct)
         else:
-            client_pct, instructor_pct, staff_pct = 65, 20, 15
+            client_pct, instructor_pct, staff_pct = 0, 0, 0
 
         total_users_formatted = f"{total_users / 1000:.1f}K" if total_users >= 1000 else str(total_users)
 
@@ -305,10 +317,10 @@ class AdminDashboardView(APIView):
         }
 
         # 6. Backward Compatible Overview Dictionary
-        monthly_rev = Order.objects.filter(
-            status='completed',
-            created_at__gte=last_30_days
-        ).aggregate(Sum('total_amount'))['total_amount__sum'] or (total_revenue * 0.72)
+        monthly_rev = float(
+            Order.objects.filter(status='completed', created_at__gte=last_30_days).aggregate(Sum('total_amount'))['total_amount__sum'] or 0.0
+        )
+        avg_completion = Enrollment.objects.aggregate(Avg('progress_percentage'))['progress_percentage__avg']
 
         overview = {
             'total_users': total_users,
@@ -318,8 +330,8 @@ class AdminDashboardView(APIView):
             'total_enrollments': total_enrollments,
             'active_enrollments': total_enrollments,
             'total_revenue': float(total_revenue),
-            'monthly_revenue': float(monthly_rev),
-            'completion_rate': 85.0,
+            'monthly_revenue': monthly_rev,
+            'completion_rate': round(float(avg_completion), 1) if avg_completion is not None else 0.0,
             'pending_approvals': Course.objects.filter(status='pending').count(),
         }
 

@@ -1,0 +1,83 @@
+import uuid
+from datetime import timedelta
+
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from django.utils import timezone
+from rest_framework import status
+from rest_framework.test import APIClient
+
+from apps.courses.models import Course
+from apps.enrollments.models import Enrollment
+
+User = get_user_model()
+
+
+class AdminDashboardAnalyticsTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        uid = uuid.uuid4().hex[:8]
+        self.instructor = User.objects.create_user(
+            email=f'inst_{uid}@local.test',
+            username=f'inst_{uid}',
+            password='Password123!',
+            first_name='Inst',
+            last_name='One',
+            is_staff=True,
+        )
+        self.student = User.objects.create_user(
+            email=f'stu_{uid}@local.test',
+            username=f'stu_{uid}',
+            password='Password123!',
+            first_name='Stu',
+            last_name='One',
+        )
+        self.course = Course.objects.create(
+            instructor=self.instructor,
+            title=f'Course {uid}',
+            slug=f'course-{uid}',
+            thumbnail='/media/uploads/images/sample_thumb.jpg',
+            status='published',
+            approval_status='approved',
+        )
+
+    def test_client_and_enrollment_overview_uses_real_db_counts(self):
+        Enrollment.objects.create(student=self.student, course=self.course, status='active')
+
+        res = self.client.get('/api/v1/analytics/dashboard/?time_range=Last+7+Days')
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        top_course = res.data['top_courses'][0]
+        self.assertEqual(top_course['thumbnail'], '/media/uploads/images/sample_thumb.jpg')
+        self.assertEqual(top_course['rating'], '0.0')
+        self.assertEqual(top_course['revenue'], '$0')
+        self.assertNotIn('logo_type', top_course)
+        self.assertEqual(res.data['recent_users'][0]['avatar'], '')
+
+        chart = res.data['revenue_chart']
+        # 1 client (self.student; self.instructor is staff and excluded) + 1 enrollment = 2
+        self.assertEqual(chart['Week']['total'], 2)
+        self.assertEqual(chart['Month']['total'], 2)
+        self.assertEqual(chart['Year']['total'], 2)
+
+        today_week_pt = chart['Week']['points'][-1]
+        self.assertEqual(today_week_pt['clients'], 1)
+        self.assertEqual(today_week_pt['enrollments'], 1)
+        self.assertEqual(today_week_pt['amount'], 2)
+
+        # Older client & enrollment outside 7-day window appear in Month/Year, not Week
+        old_user = User.objects.create_user(
+            email=f'old_{uuid.uuid4().hex[:6]}@local.test',
+            username=f'old_{uuid.uuid4().hex[:6]}',
+            password='Password123!',
+            first_name='Old',
+            last_name='User',
+        )
+        User.objects.filter(id=old_user.id).update(created_at=timezone.now() - timedelta(days=15))
+        old_enr = Enrollment.objects.create(student=old_user, course=self.course, status='active')
+        Enrollment.objects.filter(id=old_enr.id).update(enrolled_at=timezone.now() - timedelta(days=15))
+
+        res2 = self.client.get('/api/v1/analytics/dashboard/')
+        chart2 = res2.data['revenue_chart']
+        self.assertEqual(chart2['Week']['total'], 2)
+        self.assertEqual(chart2['Month']['total'], 4)
+        self.assertEqual(chart2['Year']['total'], 4)
