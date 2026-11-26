@@ -95,8 +95,8 @@ export const Sidebar: React.FC = () => {
           { to: '/student/certificates', label: 'Certificates', icon: Award },
           { to: '/student/live-classes', label: 'Live Classes', icon: Video },
           { to: '/student/community', label: 'Community', icon: MessageSquare },
-          { to: '/student/messages', label: 'Messages', icon: MessageSquare },
-          { to: '/student/wishlist', label: 'Wishlist', icon: Bookmark },
+          // { to: '/student/messages', label: 'Messages', icon: MessageSquare },
+          // { to: '/student/wishlist', label: 'Wishlist', icon: Bookmark },
           { to: '/student/profile', label: 'My Profile', icon: UserIcon },
           { to: '/student/settings', label: 'Settings', icon: Settings },
         ];
