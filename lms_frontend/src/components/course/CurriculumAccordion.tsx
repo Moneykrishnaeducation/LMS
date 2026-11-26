@@ -13,6 +13,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import { CourseSection, CourseLesson } from '../../types';
+import { formatClockDuration } from '../../utils/duration';
 
 interface CurriculumAccordionProps {
   sections: CourseSection[];
@@ -43,9 +44,7 @@ export const CurriculumAccordion: React.FC<CurriculumAccordionProps> = ({
   };
 
   const formatDuration = (seconds: number) => {
-    if (!seconds) return '0m';
-    const mins = Math.floor(seconds / 60);
-    return `${mins}m`;
+    return formatClockDuration(seconds);
   };
 
   const getLessonIcon = (type: string, isCompleted: boolean) => {

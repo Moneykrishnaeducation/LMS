@@ -1,11 +1,42 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Users, Search, Mail, MessageSquare, BookOpen, GraduationCap, Clock3, UserCheck } from 'lucide-react';
+import {
+  Users,
+  Search,
+  Mail,
+  MessageSquare,
+  BookOpen,
+  GraduationCap,
+  Clock3,
+  UserCheck,
+  UserPlus,
+  X,
+  Eye,
+  EyeOff,
+  CheckCircle2,
+  Loader2,
+  Lock,
+  Phone,
+  User
+} from 'lucide-react';
 import { api } from '../../services/api';
-import { StaffStudent } from '../../types';
+import { Course, StaffStudent } from '../../types';
+
+const INITIAL_STUDENT_FORM = {
+  first_name: '',
+  last_name: '',
+  email: '',
+  username: '',
+  phone: '',
+  password: '',
+  qualification: '',
+  course_id: '',
+  status: 'active' as 'active' | 'inactive',
+};
 
 export const StaffStudents: React.FC = () => {
   const [students, setStudents] = useState<StaffStudent[]>([]);
+  const [courses, setCourses] = useState<Course[]>([]);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
   const [loading, setLoading] = useState(true);
@@ -20,6 +51,63 @@ export const StaffStudents: React.FC = () => {
     course_enrollment_count: 0,
     average_progress: 0,
   });
+
+  // Staff student creation modal state
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [studentForm, setStudentForm] = useState(INITIAL_STUDENT_FORM);
+  const [showPassword, setShowPassword] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState('');
+  const [createSuccess, setCreateSuccess] = useState('');
+
+  useEffect(() => {
+    api.getCourses().then(setCourses).catch(() => setCourses([]));
+  }, []);
+
+  const handleOpenCreateModal = () => {
+    setCreateError('');
+    setStudentForm(INITIAL_STUDENT_FORM);
+    setShowCreateModal(true);
+  };
+
+  const handleCreateStudent = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCreateError('');
+    if (studentForm.password.length < 8) {
+      setCreateError('Password must be at least 8 characters long.');
+      return;
+    }
+
+    setCreating(true);
+    try {
+      const created = await api.createStaffStudent({
+        first_name: studentForm.first_name.trim(),
+        last_name: studentForm.last_name.trim(),
+        email: studentForm.email.trim(),
+        username: studentForm.username.trim() || undefined,
+        phone: studentForm.phone.trim() || undefined,
+        password: studentForm.password,
+        qualification: studentForm.qualification.trim() || undefined,
+        course_id: studentForm.course_id ? Number(studentForm.course_id) : undefined,
+        status: studentForm.status,
+      });
+
+      setShowCreateModal(false);
+      setStudentForm(INITIAL_STUDENT_FORM);
+      setCreateSuccess(`Student account created for ${created.name} (${created.email}).`);
+      setCurrentPage(1);
+      setReloadKey((key) => key + 1);
+      window.setTimeout(() => setCreateSuccess(''), 7000);
+    } catch (err: any) {
+      const msg =
+        err?.response?.data?.error ||
+        err?.response?.data?.detail ||
+        'Failed to create student. Please verify the entered details.';
+      setCreateError(String(msg));
+    } finally {
+      setCreating(false);
+    }
+  };
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedSearch(search.trim()), 300);
@@ -89,18 +177,46 @@ export const StaffStudents: React.FC = () => {
             </p>
           </div>
 
-          <div className="relative w-full md:w-72">
-            <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-200" />
-            <input
-              type="text"
-              placeholder="Search name or email"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="h-11 w-full rounded-xl border border-white/15 bg-white/10 pl-10 pr-4 text-sm text-white outline-none backdrop-blur placeholder:text-emerald-100/50 focus:border-emerald-300"
-            />
+          <div className="flex w-full flex-col gap-3 sm:flex-row md:w-auto md:items-center">
+            <div className="relative w-full md:w-72">
+              <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-200" />
+              <input
+                type="text"
+                placeholder="Search name or email"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="h-11 w-full rounded-xl border border-white/15 bg-white/10 pl-10 pr-4 text-sm text-white outline-none backdrop-blur placeholder:text-emerald-100/50 focus:border-emerald-300"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={handleOpenCreateModal}
+              className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-5 text-xs font-bold text-white shadow-lg shadow-emerald-950/30 transition hover:bg-emerald-400 active:scale-[0.98] cursor-pointer"
+            >
+              <UserPlus className="h-4 w-4" />
+              <span>Create Student</span>
+            </button>
           </div>
         </div>
       </section>
+
+      {createSuccess && (
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-bold text-emerald-800 shadow-xs">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+            <span>{createSuccess}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setCreateSuccess('')}
+            className="text-emerald-600 hover:text-emerald-900 cursor-pointer"
+            aria-label="Dismiss notification"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
 
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
@@ -373,6 +489,206 @@ export const StaffStudents: React.FC = () => {
             >
               Next
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Create Student Modal */}
+      {showCreateModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
+          <div className="relative max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl sm:p-8">
+            <button
+              type="button"
+              onClick={() => setShowCreateModal(false)}
+              className="absolute right-5 top-5 rounded-full p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+              aria-label="Close modal"
+            >
+              <X className="h-5 w-5" />
+            </button>
+
+            <div className="mb-6 space-y-1">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-700 border border-emerald-200">
+                <UserPlus className="h-3.5 w-3.5" />
+                <span>Staff Student Provisioning</span>
+              </div>
+              <h2 className="text-xl font-black text-slate-900">Create New Student Account</h2>
+              <p className="text-xs text-slate-500">
+                Create student credentials on behalf of the learner. Public self-registration is disabled.
+              </p>
+            </div>
+
+            {createError && (
+              <div role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-700">
+                {createError}
+              </div>
+            )}
+
+            <form onSubmit={handleCreateStudent} autoComplete="off" className="space-y-4 text-xs">
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">First Name *</label>
+                  <input
+                    type="text"
+                    name="student_first_name"
+                    autoComplete="off"
+                    required
+                    value={studentForm.first_name}
+                    onChange={(e) => setStudentForm({ ...studentForm, first_name: e.target.value })}
+                    placeholder="e.g. Priya"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-slate-900 outline-none focus:border-emerald-500 focus:bg-white"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">Last Name *</label>
+                  <input
+                    type="text"
+                    name="student_last_name"
+                    autoComplete="off"
+                    required
+                    value={studentForm.last_name}
+                    onChange={(e) => setStudentForm({ ...studentForm, last_name: e.target.value })}
+                    placeholder="e.g. Sharma"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-slate-900 outline-none focus:border-emerald-500 focus:bg-white"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">Email Address *</label>
+                  <div className="relative">
+                    <Mail className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                    <input
+                      type="email"
+                      name="student_email"
+                      autoComplete="off"
+                      required
+                      value={studentForm.email}
+                      onChange={(e) => setStudentForm({ ...studentForm, email: e.target.value })}
+                      placeholder="student@example.com"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3.5 py-2.5 text-slate-900 outline-none focus:border-emerald-500 focus:bg-white"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">Username (Optional)</label>
+                  <div className="relative">
+                    <User className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                    <input
+                      type="text"
+                      name="student_username"
+                      autoComplete="off"
+                      value={studentForm.username}
+                      onChange={(e) => setStudentForm({ ...studentForm, username: e.target.value })}
+                      placeholder="Auto-generated if blank"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3.5 py-2.5 text-slate-900 outline-none focus:border-emerald-500 focus:bg-white"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">Password *</label>
+                  <div className="relative">
+                    <Lock className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      name="student_password"
+                      autoComplete="new-password"
+                      required
+                      minLength={8}
+                      value={studentForm.password}
+                      onChange={(e) => setStudentForm({ ...studentForm, password: e.target.value })}
+                      placeholder="Min 8 characters"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-10 py-2.5 text-slate-900 outline-none focus:border-emerald-500 focus:bg-white"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-700 cursor-pointer"
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">Phone Number</label>
+                  <div className="relative">
+                    <Phone className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                    <input
+                      type="text"
+                      value={studentForm.phone}
+                      onChange={(e) => setStudentForm({ ...studentForm, phone: e.target.value })}
+                      placeholder="+91 9876543210"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3.5 py-2.5 text-slate-900 outline-none focus:border-emerald-500 focus:bg-white"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">Enroll in Course (Optional)</label>
+                  <select
+                    value={studentForm.course_id}
+                    onChange={(e) => setStudentForm({ ...studentForm, course_id: e.target.value })}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 font-semibold text-slate-800 outline-none focus:border-emerald-500 focus:bg-white"
+                  >
+                    <option value="">No initial course enrollment</option>
+                    {courses.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">Account Status</label>
+                  <select
+                    value={studentForm.status}
+                    onChange={(e) => setStudentForm({ ...studentForm, status: e.target.value as 'active' | 'inactive' })}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 font-semibold text-slate-800 outline-none focus:border-emerald-500 focus:bg-white"
+                  >
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-bold text-slate-700">Qualification / Batch Note (Optional)</label>
+                <input
+                  type="text"
+                  value={studentForm.qualification}
+                  onChange={(e) => setStudentForm({ ...studentForm, qualification: e.target.value })}
+                  placeholder="e.g. B.Tech CSE • Batch 2026"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-slate-900 outline-none focus:border-emerald-500 focus:bg-white"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-3 border-t border-slate-100 pt-4">
+                <button
+                  type="button"
+                  onClick={() => setShowCreateModal(false)}
+                  className="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 transition hover:bg-slate-50 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={creating}
+                  className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-bold text-white shadow-md shadow-emerald-600/20 transition hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
+                >
+                  {creating && <Loader2 className="h-4 w-4 animate-spin" />}
+                  <span>{creating ? 'Creating Student...' : 'Create Student'}</span>
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

@@ -16,17 +16,40 @@ from apps.audit_logs.utils import log_audit_event
 User = get_user_model()
 
 
+def _is_staff_or_admin_user(user):
+    if not user or not user.is_authenticated:
+        return False
+    if user.is_superuser or user.is_staff:
+        return True
+    try:
+        return user.user_roles.filter(
+            role__code__in=['ADMIN', 'STAFF', 'SUPPORT_STAFF', 'INSTRUCTOR', 'CONTENT_MANAGER']
+        ).exists()
+    except Exception:
+        return False
+
+
 class RegisterView(APIView):
-    permission_classes = [permissions.AllowAny]
+    """
+    Public client registration is disabled.
+    Only authenticated Staff/Admin users may provision accounts through this endpoint.
+    """
+    permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request):
+        if not _is_staff_or_admin_user(request.user):
+            return Response(
+                {'detail': 'Public registration is disabled. Only staff or administrators can create accounts.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
         serializer = UserRegistrationSerializer(data=request.data)
         if serializer.is_valid():
             user = serializer.save()
             log_audit_event(
                 action='USER_REGISTERED',
                 module='accounts',
-                user=user,
+                user=request.user,
                 request=request,
                 object_type='User',
                 object_id=str(user.id),
@@ -34,7 +57,7 @@ class RegisterView(APIView):
             )
             refresh = RefreshToken.for_user(user)
             return Response({
-                'message': 'User registered successfully',
+                'message': 'User created successfully',
                 'user': UserSerializer(user).data,
                 'tokens': {
                     'refresh': str(refresh),

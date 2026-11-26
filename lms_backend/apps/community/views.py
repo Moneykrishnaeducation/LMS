@@ -1,3 +1,4 @@
+from django.db.models import Q
 from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -8,23 +9,57 @@ from .serializers import CommunityGroupSerializer, CommunityPostSerializer, Comm
 User = get_user_model()
 
 
+def _is_admin_user(user):
+    if not user or not user.is_authenticated:
+        return False
+    if user.is_superuser:
+        return True
+    try:
+        return user.user_roles.filter(role__code__iexact='ADMIN').exists()
+    except Exception:
+        return False
+
+
+def _is_staff_or_admin_user(user):
+    if _is_admin_user(user):
+        return True
+    if not user or not user.is_authenticated:
+        return False
+    if user.is_staff:
+        return True
+    try:
+        return user.user_roles.filter(
+            role__code__in=['ADMIN', 'STAFF', 'SUPPORT_STAFF', 'INSTRUCTOR', 'CONTENT_MANAGER']
+        ).exists()
+    except Exception:
+        return False
+
+
 class CommunityGroupViewSet(viewsets.ModelViewSet):
     queryset = CommunityGroup.objects.all().order_by('-created_at')
     serializer_class = CommunityGroupSerializer
-    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    permission_classes = [permissions.IsAuthenticated]
 
     def perform_create(self, serializer):
-        user = self.request.user if self.request.user.is_authenticated else (User.objects.filter(is_staff=True).first() or User.objects.first())
-        serializer.save(created_by=user)
+        serializer.save(created_by=self.request.user)
 
 
 class CommunityPostViewSet(viewsets.ModelViewSet):
     queryset = CommunityPost.objects.all().select_related('user', 'group').prefetch_related('comments__user').order_by('-is_pinned', '-created_at')
     serializer_class = CommunityPostSerializer
-    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        user = self.request.user
+        base_qs = CommunityPost.objects.select_related('user', 'group').prefetch_related('comments__user').order_by('-is_pinned', '-created_at')
+        if not user or not user.is_authenticated:
+            return base_qs.none()
+        if _is_staff_or_admin_user(user):
+            return base_qs
+        return base_qs.filter(user=user)
 
     def perform_create(self, serializer):
-        user = self.request.user if self.request.user.is_authenticated else (User.objects.filter(is_staff=True).first() or User.objects.first())
+        user = self.request.user
         group = serializer.validated_data.get('group')
         if not group:
             group = CommunityGroup.objects.first()
@@ -39,11 +74,7 @@ class CommunityPostViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=['post'], permission_classes=[permissions.IsAuthenticated], url_path='reply')
     def reply(self, request, pk=None):
         user = request.user
-        if not (
-            user.is_staff
-            or user.is_superuser
-            or getattr(user, 'role', '') in ['admin', 'staff', 'instructor']
-        ):
+        if not _is_staff_or_admin_user(user):
             return Response(
                 {'detail': 'Only instructors and staff can post official replies.'},
                 status=status.HTTP_403_FORBIDDEN,
@@ -68,7 +99,7 @@ class CommunityPostViewSet(viewsets.ModelViewSet):
             status=status.HTTP_201_CREATED,
         )
 
-    @action(detail=True, methods=['post'], permission_classes=[permissions.AllowAny], url_path='upvote')
+    @action(detail=True, methods=['post'], permission_classes=[permissions.IsAuthenticated], url_path='upvote')
     def upvote(self, request, pk=None):
         post = self.get_object()
         post.upvotes = (post.upvotes or 0) + 1
@@ -79,11 +110,19 @@ class CommunityPostViewSet(viewsets.ModelViewSet):
 class CommunityCommentViewSet(viewsets.ModelViewSet):
     queryset = CommunityComment.objects.all().select_related('user', 'post').order_by('created_at')
     serializer_class = CommunityCommentSerializer
-    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        user = self.request.user
+        base_qs = CommunityComment.objects.select_related('user', 'post').order_by('created_at')
+        if not user or not user.is_authenticated:
+            return base_qs.none()
+        if _is_staff_or_admin_user(user):
+            return base_qs
+        return base_qs.filter(Q(user=user) | Q(post__user=user))
 
     def perform_create(self, serializer):
-        user = self.request.user if self.request.user.is_authenticated else (User.objects.filter(is_staff=True).first() or User.objects.first())
-        serializer.save(user=user)
+        serializer.save(user=self.request.user)
 
 
 __all__ = ['CommunityGroupViewSet', 'CommunityPostViewSet', 'CommunityCommentViewSet']

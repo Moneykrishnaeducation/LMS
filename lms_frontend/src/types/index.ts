@@ -538,6 +538,7 @@ export interface CommunityComment {
 
 export interface CommunityPost {
   id: number;
+  user?: number;
   author_name: string;
   author_avatar?: string;
   author_role: string;

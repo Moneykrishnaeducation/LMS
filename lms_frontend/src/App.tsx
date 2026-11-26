@@ -14,7 +14,6 @@ import { CommunityReviews } from './pages/public/CommunityReviews';
 
 // Auth pages
 import { Login } from './pages/auth/Login';
-import { Register } from './pages/auth/Register';
 
 // Student Panel pages (16 routes)
 import {
@@ -97,7 +96,7 @@ export const App: React.FC = () => {
             <Route path="/reviews" element={<CommunityReviews />} />
             <Route path="/community-reviews" element={<Navigate to="/reviews" replace />} />
             <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
+            <Route path="/register" element={<Navigate to="/login" replace />} />
           </Route>
 
           {/* Fullscreen Video Classroom Players */}

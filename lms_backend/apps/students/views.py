@@ -1,5 +1,8 @@
 from datetime import timedelta
+import re
 from django.utils import timezone
+from django.contrib.auth import get_user_model
+from django.db import transaction
 from rest_framework import viewsets, permissions, status
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
@@ -10,6 +13,9 @@ from django.db.models import Avg, Count, Q
 
 from .models import StudentProfile, StudentNote, StudentVerification
 from .serializers import StudentProfileSerializer, StudentNoteSerializer, StudentVerificationSerializer
+from apps.accounts.models import UserProfile
+from apps.audit_logs.utils import log_audit_event
+from apps.courses.models import Course
 from apps.enrollments.models import Enrollment
 from apps.enrollments.serializers import EnrollmentSerializer
 from apps.live_classes.models import LiveClass
@@ -18,6 +24,22 @@ from apps.certificates.models import Certificate
 from apps.certificates.serializers import CertificateSerializer
 from apps.learning_progress.models import LessonProgress
 from apps.lessons.models import CourseLesson
+from apps.roles_permissions.models import Role, UserRole
+
+User = get_user_model()
+
+
+def _is_staff_or_admin(user):
+    if not user or not user.is_authenticated:
+        return False
+    if user.is_superuser or user.is_staff:
+        return True
+    try:
+        return user.user_roles.filter(
+            role__code__in=['ADMIN', 'STAFF', 'SUPPORT_STAFF', 'INSTRUCTOR', 'CONTENT_MANAGER']
+        ).exists()
+    except Exception:
+        return False
 
 
 class StaffStudentPagination(PageNumberPagination):
@@ -54,7 +76,7 @@ class StudentProfileViewSet(viewsets.ModelViewSet):
         user = self.request.user
         if not user.is_authenticated:
             return StudentProfile.objects.none()
-        if user.is_staff or getattr(user, 'role', '') in ['admin', 'staff']:
+        if _is_staff_or_admin(user):
             queryset = StudentProfile.objects.select_related('user').order_by('-created_at', '-id')
             search = self.request.query_params.get('search', '').strip()
             status_filter = self.request.query_params.get('status', '').strip()
@@ -69,6 +91,101 @@ class StudentProfileViewSet(viewsets.ModelViewSet):
                 queryset = queryset.filter(status=status_filter)
             return queryset
         return StudentProfile.objects.filter(user=user).select_related('user')
+
+    @action(detail=False, methods=['post'], url_path='create-student')
+    def create_student(self, request):
+        if not _is_staff_or_admin(request.user):
+            return Response(
+                {'detail': 'Only staff or administrators can create student accounts.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        data = request.data
+        email = (data.get('email') or '').strip().lower()
+        first_name = (data.get('first_name') or '').strip()
+        last_name = (data.get('last_name') or '').strip()
+        raw_username = (data.get('username') or '').strip()
+        password = data.get('password') or ''
+        phone = (data.get('phone') or '').strip() or None
+        qualification = (data.get('qualification') or '').strip() or None
+        student_status = (data.get('status') or 'active').strip().lower()
+        if student_status not in ['active', 'inactive']:
+            student_status = 'active'
+        course_id = data.get('course_id') or None
+
+        if not email:
+            return Response({'error': 'Email address is required.'}, status=status.HTTP_400_BAD_REQUEST)
+        if not first_name:
+            return Response({'error': 'First name is required.'}, status=status.HTTP_400_BAD_REQUEST)
+        if not last_name:
+            return Response({'error': 'Last name is required.'}, status=status.HTTP_400_BAD_REQUEST)
+        if len(password) < 8:
+            return Response({'error': 'Password must be at least 8 characters long.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if User.objects.filter(email__iexact=email).exists():
+            return Response({'error': 'A user with this email address already exists.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        base_username = re.sub(r'[^a-zA-Z0-9_.-]', '', raw_username or email.split('@')[0]) or 'student'
+        username = base_username
+        suffix = 1
+        while User.objects.filter(username__iexact=username).exists():
+            username = f"{base_username}{suffix}"
+            suffix += 1
+
+        course_obj = None
+        if course_id:
+            course_obj = Course.objects.filter(id=course_id).first()
+            if not course_obj:
+                return Response({'error': 'Selected course could not be found.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        with transaction.atomic():
+            student_user = User.objects.create_user(
+                email=email,
+                username=username,
+                password=password,
+                first_name=first_name,
+                last_name=last_name,
+                phone=phone,
+                is_staff=False,
+                is_superuser=False,
+                is_active=(student_status == 'active'),
+            )
+            UserProfile.objects.get_or_create(user=student_user)
+
+            student_role = Role.objects.filter(code='STUDENT').first()
+            if student_role:
+                UserRole.objects.get_or_create(user=student_user, role=student_role)
+
+            student_profile = StudentProfile.objects.create(
+                user=student_user,
+                student_code=f"STU-{student_user.id:04d}",
+                qualification=qualification,
+                registration_source='staff_created',
+                status=student_status,
+            )
+
+            if course_obj:
+                Enrollment.objects.get_or_create(
+                    student=student_user,
+                    course=course_obj,
+                    defaults={'status': 'active'},
+                )
+
+            log_audit_event(
+                action='STUDENT_CREATED',
+                module='students',
+                user=request.user,
+                request=request,
+                object_type='StudentProfile',
+                object_id=str(student_profile.id),
+                new_values={
+                    'email': student_user.email,
+                    'student_code': student_profile.student_code,
+                    'course_id': course_obj.id if course_obj else None,
+                },
+            )
+
+        return Response(StudentProfileSerializer(student_profile).data, status=status.HTTP_201_CREATED)
 
 
 class StudentNoteViewSet(viewsets.ModelViewSet):

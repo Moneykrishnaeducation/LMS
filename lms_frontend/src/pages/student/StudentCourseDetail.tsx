@@ -3,38 +3,41 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { 
   ArrowLeft, 
   Play, 
-  CheckCircle2, 
   Clock, 
   Award, 
   FileText, 
-  Users, 
   Star, 
   BookOpen, 
   ArrowRight, 
   PlusCircle, 
   Sparkles,
   Layers,
-  ShieldCheck,
   Share2,
-  Calendar,
   Check,
   Video,
-  ExternalLink,
-  ChevronRight
+  Download,
+  HelpCircle,
+  ClipboardList,
+  Radio
 } from 'lucide-react';
 import { api } from '../../services/api';
-import { Course, Enrollment } from '../../types';
+import { Assignment, Course, Enrollment, LiveClass, Quiz } from '../../types';
 import { CurriculumAccordion } from '../../components/course/CurriculumAccordion';
+import { formatClockDuration, isDirectVideoUrl, probeVideoDuration } from '../../utils/duration';
 
 export const StudentCourseDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [course, setCourse] = useState<Course | null>(null);
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
+  const [courseQuizzes, setCourseQuizzes] = useState<Quiz[]>([]);
+  const [courseAssignments, setCourseAssignments] = useState<Assignment[]>([]);
+  const [courseLiveClasses, setCourseLiveClasses] = useState<LiveClass[]>([]);
   const [loading, setLoading] = useState(true);
   const [enrolling, setEnrolling] = useState(false);
   const [enrollError, setEnrollError] = useState<string | null>(null);
   const [completedLessonIds, setCompletedLessonIds] = useState<Set<number>>(new Set());
+  const [probedDurations, setProbedDurations] = useState<Record<number, number>>({});
   const [copiedShare, setCopiedShare] = useState(false);
 
   useEffect(() => {
@@ -43,15 +46,31 @@ export const StudentCourseDetail: React.FC = () => {
       if (!id) return;
       try {
         setLoading(true);
-        // Fetch course, enrollment check, and learning progress concurrently
-        const [c, enrollmentCheck, progressData] = await Promise.all([
+        // Fetch course, enrollment check, learning progress, and related assessments concurrently
+        const [c, enrollmentCheck, progressData, allQuizzes, allAssignments, allLiveClasses] = await Promise.all([
           api.getCourseById(id),
           api.checkEnrollment(id),
-          api.getLessonProgress().catch(() => [])
+          api.getLessonProgress().catch(() => []),
+          api.getQuizzes().catch(() => []),
+          api.getAssignments().catch(() => []),
+          api.getLiveClasses().catch(() => [])
         ]);
 
         if (isMounted) {
           setCourse(c);
+
+          if (c) {
+            const cId = Number(c.id);
+            setCourseQuizzes(
+              allQuizzes.filter((q: any) => Number(q.course_id ?? q.course?.id ?? q.course) === cId)
+            );
+            setCourseAssignments(
+              allAssignments.filter((a: any) => Number(a.course_id ?? a.course?.id ?? a.course) === cId)
+            );
+            setCourseLiveClasses(
+              allLiveClasses.filter((lc: any) => Number(lc.course_id ?? lc.course?.id ?? lc.course) === cId)
+            );
+          }
 
           // Populate completed lesson IDs
           const completedSet = new Set<number>();
@@ -122,35 +141,77 @@ export const StudentCourseDetail: React.FC = () => {
     setTimeout(() => setCopiedShare(false), 2500);
   };
 
-  // Calculations for lessons, runtime, and progress
-  const totalLessons = useMemo(() => {
-    if (!course?.sections) return 0;
-    return course.sections.reduce((sum, sec) => sum + (sec.lessons?.length || 0), 0);
+  // Probe real video durations when unset or legacy 600s default
+  useEffect(() => {
+    if (!course?.sections) return;
+    const candidates: Array<{ id: number; url: string }> = [];
+    course.sections.forEach((sec) => {
+      (sec.lessons || []).forEach((l) => {
+        if (
+          l.lesson_type === 'video' &&
+          l.video_url &&
+          isDirectVideoUrl(l.video_url) &&
+          (!l.duration_seconds || l.duration_seconds === 600)
+        ) {
+          candidates.push({ id: l.id, url: l.video_url });
+        }
+      });
+    });
+    if (candidates.length === 0) return;
+
+    let cancelled = false;
+    Promise.all(
+      candidates.map(async ({ id: lid, url }) => ({ lid, secs: await probeVideoDuration(url) }))
+    ).then((results) => {
+      if (cancelled) return;
+      const next: Record<number, number> = {};
+      results.forEach(({ lid, secs }) => {
+        if (secs && secs > 0) next[lid] = secs;
+      });
+      if (Object.keys(next).length > 0) {
+        setProbedDurations((prev) => ({ ...prev, ...next }));
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [course]);
 
+  const resolvedSections = useMemo(() => {
+    if (!course?.sections) return [];
+    return course.sections.map((sec) => ({
+      ...sec,
+      lessons: (sec.lessons || []).map((l) => ({
+        ...l,
+        duration_seconds: probedDurations[l.id] ?? l.duration_seconds ?? 0,
+      })),
+    }));
+  }, [course, probedDurations]);
+
+  // Calculations for lessons, runtime, and progress
+  const totalLessons = useMemo(() => {
+    return resolvedSections.reduce((sum, sec) => sum + (sec.lessons?.length || 0), 0);
+  }, [resolvedSections]);
+
   const totalRuntimeSeconds = useMemo(() => {
-    if (!course?.sections) return 0;
     let secSum = 0;
-    course.sections.forEach(sec => {
+    resolvedSections.forEach(sec => {
       sec.lessons?.forEach(l => {
         secSum += l.duration_seconds || 0;
       });
     });
     return secSum;
-  }, [course]);
+  }, [resolvedSections]);
 
   const formattedTotalDuration = useMemo(() => {
     if (totalRuntimeSeconds > 0) {
-      const hours = Math.floor(totalRuntimeSeconds / 3600);
-      const mins = Math.floor((totalRuntimeSeconds % 3600) / 60);
-      if (hours > 0) return `${hours}h ${mins > 0 ? `${mins}m` : ''}`;
-      return `${mins}m`;
+      return formatClockDuration(totalRuntimeSeconds);
     }
     const mins = course?.duration_minutes || 0;
-    const hours = Math.floor(mins / 60);
-    const remMins = mins % 60;
-    if (hours > 0) return `${hours}h ${remMins > 0 ? `${remMins}m` : ''}`;
-    return `${mins}m`;
+    if (mins > 0) {
+      return formatClockDuration(mins * 60);
+    }
+    return '0:00';
   }, [totalRuntimeSeconds, course]);
 
   const completedCount = useMemo(() => {
@@ -173,9 +234,20 @@ export const StudentCourseDetail: React.FC = () => {
     return Math.min(100, Math.round(Number(enrollment?.progress_percentage) || 0));
   }, [totalLessons, completedCount, enrollment]);
 
-  // Find first uncompleted lesson to resume, or fallback to first lesson
-  const resumeLessonId = useMemo(() => {
-    if (!course?.sections) return 1;
+  const downloadableLessonsCount = useMemo(() => {
+    if (!course?.sections) return 0;
+    let count = 0;
+    course.sections.forEach(sec => {
+      sec.lessons?.forEach(l => {
+        if (l.is_downloadable || l.attachment_url) count += 1;
+      });
+    });
+    return count;
+  }, [course]);
+
+  // Find first uncompleted lesson to resume, or fallback to first lesson (null if empty)
+  const resumeLessonId = useMemo<number | null>(() => {
+    if (!course?.sections) return null;
     for (const sec of course.sections) {
       for (const l of sec.lessons || []) {
         if (!completedLessonIds.has(l.id) && !l.is_completed) {
@@ -183,7 +255,7 @@ export const StudentCourseDetail: React.FC = () => {
         }
       }
     }
-    return course.sections[0]?.lessons?.[0]?.id || 1;
+    return course.sections[0]?.lessons?.[0]?.id ?? null;
   }, [course, completedLessonIds]);
 
   if (loading) {
@@ -319,9 +391,11 @@ export const StudentCourseDetail: React.FC = () => {
                 {course.title}
               </h1>
 
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-normal max-w-2xl">
-                {course.subtitle || course.description || 'Master this comprehensive training program and verify your skill achievements.'}
-              </p>
+              {(course.subtitle || course.description) && (
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-normal max-w-2xl">
+                  {course.subtitle || course.description}
+                </p>
+              )}
             </div>
 
             {/* Interactive Progress Box */}
@@ -341,39 +415,43 @@ export const StudentCourseDetail: React.FC = () => {
 
                 <div className="w-full h-3 bg-slate-200/80 rounded-full overflow-hidden p-0.5 border border-slate-200 shadow-inner">
                   <div
-                    className={`h-full rounded-full transition-all duration-700 ${
-                      progress >= 100
-                        ? 'bg-gradient-to-r from-emerald-500 to-emerald-600 shadow-xs'
-                        : 'bg-gradient-to-r from-emerald-500 via-emerald-600 to-emerald-700 shadow-xs'
-                    }`}
+                    className="h-full rounded-full transition-all duration-700 bg-gradient-to-r from-emerald-500 via-emerald-600 to-emerald-700 shadow-xs"
                     style={{ width: `${Math.min(100, Math.max(0, progress))}%` }}
                   />
                 </div>
 
                 <div className="flex items-center justify-between text-[11px] text-slate-400 pt-0.5">
-                  <span>{progress >= 100 ? '🎉 All lectures finished!' : `${totalLessons - completedCount} lectures remaining`}</span>
-                  <span>{progress >= 100 ? 'Certificate unlocked' : 'Certificate unlocks at 100%'}</span>
+                  <span>
+                    {totalLessons === 0
+                      ? 'No lessons published yet'
+                      : progress >= 100
+                        ? 'All lectures completed'
+                        : `${Math.max(0, totalLessons - completedCount)} lectures remaining`}
+                  </span>
+                  {enrollment?.enrolled_at && (
+                    <span>Enrolled {new Date(enrollment.enrolled_at).toLocaleDateString()}</span>
+                  )}
                 </div>
               </div>
-            ) : (
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 max-w-xl">
-                <p className="text-xs text-slate-600 leading-relaxed">
-                  Join learners worldwide in this curriculum and earn an accredited, verifiable certificate upon completion.
-                </p>
-              </div>
-            )}
+            ) : null}
 
             {/* Action Buttons */}
             <div className="pt-2 flex flex-wrap items-center gap-3">
               {isEnrolled ? (
                 <>
-                  <Link
-                    to={`/learn/${course.id}/lesson/${resumeLessonId}`}
-                    className="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white font-bold text-xs shadow-lg shadow-emerald-600/30 flex items-center gap-2.5 transition-all hover:scale-[1.02] active:scale-98 cursor-pointer"
-                  >
-                    <Play className="w-4 h-4 fill-white" />
-                    <span>{progress > 0 && progress < 100 ? 'Resume Classroom Player' : progress >= 100 ? 'Review Classroom Lessons' : 'Start Classroom Player'}</span>
-                  </Link>
+                  {resumeLessonId ? (
+                    <Link
+                      to={`/learn/${course.id}/lesson/${resumeLessonId}`}
+                      className="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white font-bold text-xs shadow-lg shadow-emerald-600/30 flex items-center gap-2.5 transition-all hover:scale-[1.02] active:scale-98 cursor-pointer"
+                    >
+                      <Play className="w-4 h-4 fill-white" />
+                      <span>{progress > 0 && progress < 100 ? 'Resume Classroom Player' : progress >= 100 ? 'Review Classroom Lessons' : 'Start Classroom Player'}</span>
+                    </Link>
+                  ) : (
+                    <span className="px-5 py-3 rounded-2xl bg-slate-100 text-slate-500 font-bold text-xs border border-slate-200">
+                      Curriculum lessons coming soon
+                    </span>
+                  )}
 
                   {progress >= 100 && (
                     <Link
@@ -381,7 +459,7 @@ export const StudentCourseDetail: React.FC = () => {
                       className="px-5 py-3.5 rounded-2xl bg-amber-50 border border-amber-200 hover:bg-amber-100 text-amber-900 font-bold text-xs flex items-center gap-2 transition-all shadow-2xs hover:scale-[1.02] active:scale-98"
                     >
                       <Award className="w-4 h-4 text-amber-600" />
-                      <span>View Accredited Certificate</span>
+                      <span>View Certificate</span>
                     </Link>
                   )}
                 </>
@@ -405,11 +483,11 @@ export const StudentCourseDetail: React.FC = () => {
           {/* Right Column: Floating Video Thumbnail Preview Card (5 Cols) */}
           <div className="lg:col-span-5">
             <div 
-              onClick={() => isEnrolled && navigate(`/learn/${course.id}/lesson/${resumeLessonId}`)}
+              onClick={() => isEnrolled && resumeLessonId && navigate(`/learn/${course.id}/lesson/${resumeLessonId}`)}
               className={`relative aspect-video rounded-3xl overflow-hidden border border-slate-200/90 shadow-xl bg-slate-950 group ${
-                isEnrolled ? 'cursor-pointer' : ''
+                isEnrolled && resumeLessonId ? 'cursor-pointer' : ''
               }`}
-              title={isEnrolled ? 'Click to open interactive video classroom player' : course.title}
+              title={isEnrolled && resumeLessonId ? 'Click to open interactive video classroom player' : course.title}
             >
               {course.thumbnail ? (
                 <img
@@ -527,9 +605,9 @@ export const StudentCourseDetail: React.FC = () => {
           </div>
 
           {/* Curriculum Accordion */}
-          {course.sections && course.sections.length > 0 ? (
+          {resolvedSections.length > 0 ? (
             <CurriculumAccordion
-              sections={course.sections}
+              sections={resolvedSections}
               isEnrolled={isEnrolled}
               completedLessonIds={completedLessonIds}
               onSelectLesson={(lesson) => {
@@ -592,29 +670,72 @@ export const StudentCourseDetail: React.FC = () => {
             </div>
           </div>
 
-          {/* Program Inclusions Card */}
+          {/* Dynamic Program Inclusions Card */}
           <div className="bg-white p-6 rounded-3xl border border-slate-200/90 shadow-2xs space-y-4">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              This Course Includes
+              Course Content Summary
             </h3>
 
             <div className="space-y-3 text-xs text-slate-700">
-              <div className="flex items-center gap-3">
-                <Video className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>{formattedTotalDuration} on-demand video lectures</span>
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-2.5">
+                  <Layers className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>Modules & Lectures</span>
+                </span>
+                <span className="font-bold text-slate-900">{course.sections?.length || 0} / {totalLessons}</span>
               </div>
-              <div className="flex items-center gap-3">
-                <Layers className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>Sequential lecture unlocking</span>
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-2.5">
+                  <Video className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>Total Runtime</span>
+                </span>
+                <span className="font-bold text-slate-900">{formattedTotalDuration}</span>
               </div>
-              <div className="flex items-center gap-3">
-                <Award className="w-4 h-4 text-amber-600 shrink-0" />
-                <span>Verifiable certificate of completion</span>
-              </div>
-              <div className="flex items-center gap-3">
-                <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>Full lifetime classroom access</span>
-              </div>
+              {downloadableLessonsCount > 0 && (
+                <div className="flex items-center justify-between">
+                  <span className="flex items-center gap-2.5">
+                    <Download className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span>Downloadable Files</span>
+                  </span>
+                  <span className="font-bold text-slate-900">{downloadableLessonsCount}</span>
+                </div>
+              )}
+              {courseQuizzes.length > 0 && (
+                <div className="flex items-center justify-between">
+                  <span className="flex items-center gap-2.5">
+                    <HelpCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                    <span>Quizzes</span>
+                  </span>
+                  <span className="font-bold text-slate-900">{courseQuizzes.length}</span>
+                </div>
+              )}
+              {courseAssignments.length > 0 && (
+                <div className="flex items-center justify-between">
+                  <span className="flex items-center gap-2.5">
+                    <ClipboardList className="w-4 h-4 text-indigo-600 shrink-0" />
+                    <span>Assignments</span>
+                  </span>
+                  <span className="font-bold text-slate-900">{courseAssignments.length}</span>
+                </div>
+              )}
+              {courseLiveClasses.length > 0 && (
+                <div className="flex items-center justify-between">
+                  <span className="flex items-center gap-2.5">
+                    <Radio className="w-4 h-4 text-rose-500 shrink-0" />
+                    <span>Live Sessions</span>
+                  </span>
+                  <span className="font-bold text-slate-900">{courseLiveClasses.length}</span>
+                </div>
+              )}
+              {course.language && (
+                <div className="flex items-center justify-between">
+                  <span className="flex items-center gap-2.5">
+                    <FileText className="w-4 h-4 text-slate-500 shrink-0" />
+                    <span>Language</span>
+                  </span>
+                  <span className="font-bold text-slate-900">{course.language}</span>
+                </div>
+              )}
             </div>
           </div>
 

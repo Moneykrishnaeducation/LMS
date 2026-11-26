@@ -6,7 +6,8 @@ import {
   Search,
   ShieldCheck,
   MessagesSquare,
-  Sparkles
+  Plus,
+  X
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { CommunityPost } from '../../types';
@@ -19,6 +20,11 @@ export const StaffCommunity: React.FC = () => {
   const [replyingTo, setReplyingTo] = useState<number | null>(null);
   const [pinningPosts, setPinningPosts] = useState<Record<number, boolean>>({});
   const [actionErrors, setActionErrors] = useState<Record<number, string>>({});
+  const [isNewModalOpen, setIsNewModalOpen] = useState(false);
+  const [newTitle, setNewTitle] = useState('');
+  const [newCategory, setNewCategory] = useState('Architecture & Security');
+  const [newContent, setNewContent] = useState('');
+  const [creatingPost, setCreatingPost] = useState(false);
 
   useEffect(() => {
     const load = async () => {
@@ -28,6 +34,27 @@ export const StaffCommunity: React.FC = () => {
     };
     load();
   }, []);
+
+  const handleCreatePost = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newTitle.trim() || !newContent.trim() || creatingPost) return;
+    setCreatingPost(true);
+    try {
+      const created = await api.createCommunityPost({
+        title: newTitle.trim(),
+        content: newContent.trim(),
+        category: newCategory,
+      });
+      if (created) {
+        setPosts((prev) => [created, ...prev]);
+        setNewTitle('');
+        setNewContent('');
+        setIsNewModalOpen(false);
+      }
+    } finally {
+      setCreatingPost(false);
+    }
+  };
 
   const handleTogglePin = async (post: CommunityPost) => {
     const nextPinnedState = !post.is_pinned;
@@ -109,15 +136,26 @@ export const StaffCommunity: React.FC = () => {
             </p>
           </div>
 
-          <div className="relative w-full md:max-w-xs">
-            <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-200/70" />
-            <input
-              type="text"
-              placeholder="Search conversations"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="h-11 w-full rounded-xl border border-white/15 bg-white/10 pl-10 pr-4 text-sm text-white outline-none backdrop-blur placeholder:text-emerald-100/50 focus:border-emerald-300"
-            />
+          <div className="flex w-full flex-col gap-3 sm:flex-row md:w-auto md:items-center">
+            <div className="relative w-full md:w-64">
+              <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-200/70" />
+              <input
+                type="text"
+                placeholder="Search conversations"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="h-11 w-full rounded-xl border border-white/15 bg-white/10 pl-10 pr-4 text-sm text-white outline-none backdrop-blur placeholder:text-emerald-100/50 focus:border-emerald-300"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setIsNewModalOpen(true)}
+              className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 text-xs font-bold text-white shadow-lg shadow-emerald-950/30 transition hover:bg-emerald-400 cursor-pointer"
+            >
+              <Plus className="h-4 w-4" />
+              <span>New Discussion</span>
+            </button>
           </div>
         </div>
       </section>
@@ -311,6 +349,84 @@ export const StaffCommunity: React.FC = () => {
           </div>
         )}
       </section>
+
+      {isNewModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
+          <div className="relative w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl sm:p-8">
+            <button
+              type="button"
+              onClick={() => setIsNewModalOpen(false)}
+              className="absolute right-5 top-5 rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+              aria-label="Close modal"
+            >
+              <X className="h-5 w-5" />
+            </button>
+
+            <h3 className="text-lg font-black text-slate-900">Start a Discussion</h3>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Share guidance or announcements with learners and moderators.
+            </p>
+
+            <form onSubmit={handleCreatePost} className="mt-5 space-y-4 text-xs">
+              <div className="space-y-1">
+                <label className="font-bold text-slate-700">Title *</label>
+                <input
+                  type="text"
+                  required
+                  value={newTitle}
+                  onChange={(e) => setNewTitle(e.target.value)}
+                  placeholder="Enter discussion topic title"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 outline-none focus:border-emerald-500 focus:bg-white"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-bold text-slate-700">Category</label>
+                <select
+                  value={newCategory}
+                  onChange={(e) => setNewCategory(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 outline-none focus:border-emerald-500 focus:bg-white"
+                >
+                  <option value="Architecture & Security">Architecture & Security</option>
+                  <option value="Frontend Engineering">Frontend Engineering</option>
+                  <option value="Generative AI">Generative AI</option>
+                  <option value="Career & Projects">Career & Projects</option>
+                  <option value="General">General</option>
+                </select>
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-bold text-slate-700">Content *</label>
+                <textarea
+                  rows={4}
+                  required
+                  value={newContent}
+                  onChange={(e) => setNewContent(e.target.value)}
+                  placeholder="Write your post details..."
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 outline-none focus:border-emerald-500 focus:bg-white"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsNewModalOpen(false)}
+                  className="rounded-xl px-4 py-2 font-bold text-slate-600 hover:bg-slate-100 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={creatingPost}
+                  className="rounded-xl bg-emerald-700 px-5 py-2.5 font-bold text-white hover:bg-emerald-800 disabled:opacity-50 cursor-pointer"
+                >
+                  {creatingPost ? 'Publishing...' : 'Publish Topic'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

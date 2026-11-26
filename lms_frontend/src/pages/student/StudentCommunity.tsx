@@ -10,8 +10,11 @@ import {
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { CommunityPost } from '../../types';
+import { useAuth } from '../../context/AuthContext';
 
 export const StudentCommunity: React.FC = () => {
+  const { user, role } = useAuth();
+  const isStaffOrAdmin = role === 'admin' || role === 'staff' || role === 'instructor' || Boolean(user?.is_superuser || user?.is_staff);
   const [posts, setPosts] = useState<CommunityPost[]>([]);
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [search, setSearch] = useState('');
@@ -29,7 +32,10 @@ export const StudentCommunity: React.FC = () => {
       try {
         const data = await api.getCommunityPosts({ throwOnError: true });
         if (active) {
-          setPosts(data);
+          const scoped = !isStaffOrAdmin && user?.id
+            ? data.filter((p) => Number(p.user) === Number(user.id))
+            : data;
+          setPosts(scoped);
           setLoadError('');
         }
       } catch (error) {
@@ -55,7 +61,7 @@ export const StudentCommunity: React.FC = () => {
       active = false;
       window.clearInterval(refreshInterval);
     };
-  }, [refreshKey]);
+  }, [refreshKey, isStaffOrAdmin, user?.id]);
 
   const handleUpvote = async (id: number) => {
     setPosts(prev => prev.map(p => p.id === id ? { ...p, upvotes: p.upvotes + 1 } : p));

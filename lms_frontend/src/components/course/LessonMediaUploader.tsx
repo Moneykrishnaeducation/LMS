@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { 
   Video, 
   FileText, 
@@ -6,7 +6,6 @@ import {
   HelpCircle, 
   UploadCloud, 
   Trash2, 
-  CheckCircle2, 
   Loader2, 
   Paperclip, 
   Link as LinkIcon,
@@ -15,6 +14,7 @@ import {
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { CourseLesson } from '../../types';
+import { formatClockDuration, isDirectVideoUrl, probeVideoDuration } from '../../utils/duration';
 
 interface LessonMediaUploaderProps {
   lesson: CourseLesson;
@@ -48,12 +48,16 @@ export const LessonMediaUploader: React.FC<LessonMediaUploaderProps> = ({
     setUploadProgressMsg(`Uploading ${file.name}...`);
 
     try {
-      const res = await api.uploadFile(file);
+      const [res, detectedSeconds] = await Promise.all([
+        api.uploadFile(file),
+        field === 'video' ? probeVideoDuration(file) : Promise.resolve(null),
+      ]);
       if (res && res.url) {
         if (field === 'video') {
           onUpdate({
             video_url: res.url,
             lesson_type: 'video',
+            ...(detectedSeconds && detectedSeconds > 0 ? { duration_seconds: detectedSeconds } : {}),
           });
         } else if (field === 'pdf') {
           onUpdate({
@@ -118,8 +122,25 @@ export const LessonMediaUploader: React.FC<LessonMediaUploaderProps> = ({
   const currentType = lesson.lesson_type || 'video';
   const [showVideoPlayer, setShowVideoPlayer] = useState(false);
 
+  // Sync actual metadata duration for direct video URLs if duration is unset or legacy default 600s
+  useEffect(() => {
+    if (readOnly || currentType !== 'video' || !lesson.video_url) return;
+    if (!isDirectVideoUrl(lesson.video_url)) return;
+    if (lesson.duration_seconds && lesson.duration_seconds !== 600) return;
+
+    let cancelled = false;
+    probeVideoDuration(lesson.video_url).then((secs) => {
+      if (!cancelled && secs && secs > 0 && secs !== lesson.duration_seconds) {
+        onUpdate({ duration_seconds: secs });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [lesson.video_url, currentType, readOnly]);
+
   if (readOnly) {
-    const durationMins = Math.round((lesson.duration_seconds || 0) / 60);
+    const formattedClock = formatClockDuration(lesson.duration_seconds);
     const pdfHref = lesson.attachment_url || lesson.video_url;
 
     return (
@@ -142,8 +163,8 @@ export const LessonMediaUploader: React.FC<LessonMediaUploaderProps> = ({
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             {getFormatBadge(currentType)}
-            <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-bold text-slate-700 text-[11px]">
-              {durationMins > 0 ? `${durationMins} mins` : 'Self-paced'}
+            <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-bold text-slate-700 text-[11px] font-mono">
+              {(lesson.duration_seconds || 0) > 0 ? formattedClock : 'Self-paced'}
             </span>
           </div>
         </div>
@@ -383,16 +404,35 @@ export const LessonMediaUploader: React.FC<LessonMediaUploaderProps> = ({
             </button>
           </div>
 
-          {/* Duration */}
-          <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-xl px-2 py-1 shadow-2xs">
+          {/* Duration (Minutes : Seconds) */}
+          <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-xl px-2 py-1 shadow-2xs" title="Video duration (min:sec)">
             <input
               type="number"
-              min="1"
-              value={Math.round((lesson.duration_seconds || 0) / 60) || 10}
-              onChange={(e) => onUpdate({ duration_seconds: (parseInt(e.target.value) || 1) * 60 })}
-              className="w-10 text-center font-bold text-slate-800 outline-none text-xs"
+              min="0"
+              value={Math.floor((lesson.duration_seconds || 0) / 60)}
+              onChange={(e) => {
+                const mins = Math.max(0, parseInt(e.target.value, 10) || 0);
+                const secs = (lesson.duration_seconds || 0) % 60;
+                onUpdate({ duration_seconds: mins * 60 + secs });
+              }}
+              className="w-9 text-center font-bold text-slate-800 outline-none text-xs font-mono"
+              aria-label="Minutes"
             />
-            <span className="text-[10px] text-slate-400 font-medium">mins</span>
+            <span className="text-[11px] font-bold text-slate-400">:</span>
+            <input
+              type="number"
+              min="0"
+              max="59"
+              value={String((lesson.duration_seconds || 0) % 60).padStart(2, '0')}
+              onChange={(e) => {
+                const mins = Math.floor((lesson.duration_seconds || 0) / 60);
+                const secs = Math.min(59, Math.max(0, parseInt(e.target.value, 10) || 0));
+                onUpdate({ duration_seconds: mins * 60 + secs });
+              }}
+              className="w-8 text-center font-bold text-slate-800 outline-none text-xs font-mono"
+              aria-label="Seconds"
+            />
+            <span className="text-[10px] text-slate-400 font-medium pr-0.5">m:s</span>
           </div>
 
           {/* Delete Button */}

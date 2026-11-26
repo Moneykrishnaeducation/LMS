@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Star, Clock, Users, BookOpen, ArrowRight } from 'lucide-react';
 import { Course } from '../../types';
+import { formatCourseDurationLabel } from '../../utils/duration';
 
 interface CourseCardProps {
   course: Course;
@@ -25,8 +26,11 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, isEnrolled, prog
   const levelStr = String(rawLevel).toLowerCase();
   const levelDisplay = levelStr.replace(/_/g, ' ');
 
-  const duration = Number(course.duration_minutes) || 0;
-  const hours = Math.max(1, Math.round(duration / 60));
+  const sectionSeconds = (course.sections || []).reduce(
+    (sum, s) => sum + (s.lessons || []).reduce((ls, l) => ls + (l.duration_seconds || 0), 0),
+    0
+  );
+  const durationLabel = formatCourseDurationLabel(sectionSeconds, course.duration_minutes);
 
   const ratingNum = Number(course.rating) || 0;
   const reviewsCount = Number(course.reviews_count) || 0;
@@ -144,7 +148,7 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, isEnrolled, prog
               </div>
               <div className="flex items-center gap-1">
                 <Clock className="w-3.5 h-3.5 text-slate-400" />
-                <span>{hours} hrs</span>
+                <span>{durationLabel}</span>
               </div>
               <div className="flex items-center gap-1">
                 <Users className="w-3.5 h-3.5 text-slate-400" />

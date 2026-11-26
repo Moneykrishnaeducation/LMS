@@ -33,6 +33,7 @@ import {
 import { api } from '../../services/api';
 import { Course, CourseLesson, Enrollment } from '../../types';
 import { useAuth } from '../../context/AuthContext';
+import { formatClockDuration } from '../../utils/duration';
 
 function getEmbedUrl(url?: string): { isEmbed: boolean; src: string } {
   if (!url) return { isEmbed: false, src: '' };
@@ -68,6 +69,7 @@ export const StudentLearningPlayer: React.FC = () => {
   const [autoAdvanceCountdown, setAutoAdvanceCountdown] = useState<number | null>(null);
   const [lockedToast, setLockedToast] = useState<string | null>(null);
   const [showCompletionModal, setShowCompletionModal] = useState(false);
+  const [detectedDurations, setDetectedDurations] = useState<Record<number, number>>({});
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const countdownTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -396,7 +398,7 @@ export const StudentLearningPlayer: React.FC = () => {
           <div className="space-y-2">
             <h2 className="text-2xl font-black tracking-tight text-white">Student Login Required</h2>
             <p className="text-xs text-slate-400 leading-relaxed">
-              Course lessons and video classrooms are restricted to registered students. Please sign in or create an account to unlock video playback.
+              Course lessons and video classrooms are restricted to enrolled students. Please sign in with your student account to unlock video playback.
             </p>
           </div>
           <div className="space-y-3 pt-2">
@@ -407,12 +409,9 @@ export const StudentLearningPlayer: React.FC = () => {
               <span>Sign In (Login)</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
-            <Link
-              to={`/register?redirect=${encodeURIComponent(returnUrl)}`}
-              className="w-full py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
-            >
-              <span>Create Account (Register)</span>
-            </Link>
+            <p className="text-[11px] text-slate-500">
+              Need a student account? Contact your staff or administrator.
+            </p>
           </div>
           <div className="pt-2">
             <Link
@@ -698,6 +697,12 @@ export const StudentLearningPlayer: React.FC = () => {
                 controlsList="nodownload"
                 onContextMenu={(e) => e.preventDefault()}
                 autoPlay
+                onLoadedMetadata={(e) => {
+                  const d = e.currentTarget.duration;
+                  if (Number.isFinite(d) && d > 0 && currentLesson?.id) {
+                    setDetectedDurations((prev) => ({ ...prev, [currentLesson.id]: Math.round(d) }));
+                  }
+                }}
                 onEnded={handleVideoEnded}
                 className="w-full h-full object-contain select-none z-10"
                 poster={course.thumbnail}
@@ -787,7 +792,12 @@ export const StudentLearningPlayer: React.FC = () => {
               
               <p className="text-xs text-slate-400 flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5 text-slate-500" />
-                <span>Lecture duration: {currentLesson ? Math.round(currentLesson.duration_seconds / 60) : 10} minutes</span>
+                <span>
+                  Lecture duration:{' '}
+                  {currentLesson
+                    ? formatClockDuration(detectedDurations[currentLesson.id] ?? currentLesson.duration_seconds)
+                    : '0:00'}
+                </span>
               </p>
             </div>
 
@@ -1081,8 +1091,8 @@ export const StudentLearningPlayer: React.FC = () => {
                                     <span>Locked</span>
                                   </span>
                                 )}
-                                <span className="text-[10px] opacity-70">
-                                  {Math.round(lesson.duration_seconds / 60)}m
+                                <span className="text-[10px] opacity-70 font-mono">
+                                  {formatClockDuration(detectedDurations[lesson.id] ?? lesson.duration_seconds)}
                                 </span>
                               </div>
                             </button>

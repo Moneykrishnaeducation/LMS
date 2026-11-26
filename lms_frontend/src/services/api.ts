@@ -23,6 +23,7 @@ import {
   StudentPaymentRecord,
   Review,
   AttendanceRecord,
+  StaffStudent,
   StaffStudentsPage,
   RolePermission,
   EmailCampaign,
@@ -1765,6 +1766,31 @@ export const api = {
         course_enrollment_count: Number(data?.stats?.course_enrollment_count) || 0,
         average_progress: Number(data?.stats?.average_progress) || 0,
       },
+    };
+  },
+
+  async createStaffStudent(data: {
+    first_name: string;
+    last_name: string;
+    email: string;
+    username?: string;
+    phone?: string;
+    password: string;
+    qualification?: string;
+    course_id?: number;
+    status?: 'active' | 'inactive';
+  }): Promise<StaffStudent> {
+    const res = await apiClient.post('/students/student-profiles/create-student/', data);
+    const s = res.data;
+    return {
+      id: s.id,
+      name: s.name || s.user_name || `${data.first_name} ${data.last_name}`.trim(),
+      email: s.email || s.user_email || data.email,
+      avatar: s.avatar || s.profile_image,
+      enrolled_courses: Array.isArray(s.enrolled_courses) ? s.enrolled_courses : [],
+      progress_average: typeof s.progress_average === 'number' ? s.progress_average : 0,
+      last_active: s.last_active || 'Active',
+      status: s.status || data.status || 'active',
     };
   },
 

@@ -169,13 +169,7 @@ export const Login: React.FC = () => {
           </form>
 
           <p className="text-center text-xs text-slate-500 pt-2 border-t border-slate-100">
-            Don't have an account yet?{' '}
-            <Link
-              to={redirect ? `/register?redirect=${encodeURIComponent(redirect)}` : '/register'}
-              className="font-bold text-indigo-600 hover:underline"
-            >
-              Create Account
-            </Link>
+            Student accounts are created by staff or administrators.
           </p>
         </div>
       </div>
