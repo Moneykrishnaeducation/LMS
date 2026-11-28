@@ -248,28 +248,28 @@ export const StudentAssignments: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6 min-w-0">
       {/* Header */}
-      <div className="pb-6 border-b border-slate-200">
+      <div className="pb-4 sm:pb-6 border-b border-slate-200">
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold mb-2">
-          <CheckSquare className="w-3.5 h-3.5" />
+          <CheckSquare className="w-3.5 h-3.5 shrink-0" />
           <span>Practical Capstones</span>
         </div>
-        <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-          Assignments & Project Submissions
+        <h1 className="text-xl sm:text-3xl font-black text-slate-900 tracking-tight">
+          Assignments &amp; Project Submissions
         </h1>
-        <p className="text-xs text-slate-500 mt-0.5">
+        <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
           Attach Word, PDF, or Excel documents, submit code repositories, and track instructor reviews.
         </p>
       </div>
 
       {/* Active Tab Filter & Search Bar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4 bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-2xs">
         {/* Tab Buttons */}
-        <div className="flex items-center gap-2 w-full sm:w-auto overflow-x-auto">
+        <div className="flex items-center gap-2 w-full lg:w-auto overflow-x-auto pb-1 lg:pb-0">
           <button
             onClick={() => setFilter('all')}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+            className={`px-3 sm:px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
               filter === 'all'
                 ? 'bg-emerald-600 text-white shadow-xs'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -287,7 +287,7 @@ export const StudentAssignments: React.FC = () => {
 
           <button
             onClick={() => setFilter('pending')}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+            className={`px-3 sm:px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
               filter === 'pending'
                 ? 'bg-amber-600 text-white shadow-xs'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -305,7 +305,7 @@ export const StudentAssignments: React.FC = () => {
 
           <button
             onClick={() => setFilter('submitted')}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+            className={`px-3 sm:px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
               filter === 'submitted'
                 ? 'bg-teal-600 text-white shadow-xs'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -323,13 +323,13 @@ export const StudentAssignments: React.FC = () => {
 
           <button
             onClick={() => setFilter('graded')}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+            className={`px-3 sm:px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
               filter === 'graded'
                 ? 'bg-emerald-600 text-white shadow-xs'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
           >
-            <span>Graded & Verified</span>
+            <span>Graded &amp; Verified</span>
             <span
               className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
                 filter === 'graded' ? 'bg-emerald-500 text-white' : 'bg-slate-200 text-slate-700'
@@ -341,7 +341,7 @@ export const StudentAssignments: React.FC = () => {
         </div>
 
         {/* Search input with live API query */}
-        <div className="w-full sm:w-72 relative">
+        <div className="w-full lg:w-72 relative shrink-0">
           <input
             type="text"
             placeholder="Search assignments or courses..."
@@ -399,14 +399,14 @@ export const StudentAssignments: React.FC = () => {
             return (
               <div
                 key={assignment.id}
-                className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-2xs space-y-5 hover:border-slate-300 transition-all"
+                className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200 p-4 sm:p-8 shadow-2xs space-y-4 sm:space-y-5 hover:border-slate-300 transition-all"
               >
-                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-                  <div className="space-y-1.5">
-                    <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 uppercase tracking-wider">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4">
+                  <div className="space-y-1.5 min-w-0">
+                    <span className="inline-block text-[10px] font-bold px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 uppercase tracking-wider">
                       {assignment.course_title}
                     </span>
-                    <h3 className="text-lg sm:text-xl font-bold text-slate-900 mt-1">
+                    <h3 className="text-base sm:text-xl font-bold text-slate-900 mt-1 leading-snug">
                       {assignment.title}
                     </h3>
                     <p className="text-xs text-slate-600 max-w-2xl leading-relaxed">
@@ -415,9 +415,9 @@ export const StudentAssignments: React.FC = () => {
                   </div>
 
                   {/* Status Badge */}
-                  <div className="shrink-0">
+                  <div className="shrink-0 self-start">
                     <span
-                      className={`px-3 py-1 rounded-full text-xs font-bold border uppercase flex items-center gap-1.5 ${
+                      className={`px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold border uppercase inline-flex items-center gap-1.5 whitespace-nowrap ${
                         isGraded
                           ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                           : isSubmitted
@@ -446,7 +446,7 @@ export const StudentAssignments: React.FC = () => {
                 </div>
 
                 {/* Due Date, Evaluator, Points & Starter Spec Bar */}
-                <div className="flex flex-wrap items-center gap-5 text-xs text-slate-500 pt-3 border-t border-slate-100">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 text-xs text-slate-500 pt-3 border-t border-slate-100">
                   <div className="flex items-center gap-1.5">
                     <Clock className="w-4 h-4 text-slate-400" />
                     <span>
@@ -576,10 +576,10 @@ export const StudentAssignments: React.FC = () => {
                 )}
 
                 {/* Action buttons */}
-                <div className="flex items-center justify-end gap-3 pt-2">
+                <div className="flex items-center justify-end gap-3 pt-1 sm:pt-2">
                   <button
                     onClick={() => handleOpenModal(assignment)}
-                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-colors flex items-center gap-2 cursor-pointer"
+                    className="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <Send className="w-3.5 h-3.5" />
                     <span>{isSubmitted || isGraded ? 'Update Submission' : 'Submit Assignment'}</span>
@@ -593,15 +593,15 @@ export const StudentAssignments: React.FC = () => {
 
       {/* Submission Modal */}
       {activeModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 space-y-5 shadow-2xl border border-slate-200 my-8 animate-in fade-in zoom-in-95">
-            <div className="flex items-start justify-between">
-              <div>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl sm:rounded-3xl max-w-lg w-full p-5 sm:p-8 space-y-5 shadow-2xl border border-slate-200 my-auto max-h-[92vh] overflow-y-auto animate-in fade-in zoom-in-95">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
                 <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold uppercase mb-1">
                   {activeModal.course_title}
                 </div>
-                <h3 className="text-lg font-bold text-slate-900">
-                  Submit Deliverable & Documents
+                <h3 className="text-base sm:text-lg font-bold text-slate-900">
+                  Submit Deliverable &amp; Documents
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
                   {activeModal.title}
@@ -717,7 +717,7 @@ export const StudentAssignments: React.FC = () => {
 
                   {/* Previous submission reminder if document already uploaded */}
                   {activeModal.submitted_file && isDirectDocument(activeModal.submitted_file) && !selectedFile && (
-                    <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px]">
                       <span className="text-slate-600 flex items-center gap-1.5">
                         <Paperclip className="w-3.5 h-3.5 text-slate-400" />
                         <span>Previously attached file exists.</span>
@@ -779,22 +779,22 @@ export const StudentAssignments: React.FC = () => {
                   />
                 </div>
 
-                <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
+                <div className="flex items-center justify-end gap-2.5 sm:gap-3 pt-2 border-t border-slate-100">
                   <button
                     type="button"
                     onClick={() => setActiveModal(null)}
                     disabled={isSubmitting}
-                    className="px-4 py-2 rounded-xl text-slate-600 font-bold hover:bg-slate-100 transition-colors cursor-pointer"
+                    className="flex-1 sm:flex-initial px-4 py-2.5 sm:py-2 rounded-xl text-slate-600 font-bold bg-slate-100 sm:bg-transparent hover:bg-slate-100 transition-colors cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold shadow-md shadow-emerald-200 transition-all flex items-center gap-1.5 cursor-pointer"
+                    className="flex-1 sm:flex-initial px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold shadow-md shadow-emerald-200 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <Send className="w-3.5 h-3.5" />
-                    <span>{isSubmitting ? 'Uploading Deliverable...' : 'Confirm & Submit'}</span>
+                    <span>{isSubmitting ? 'Uploading...' : 'Confirm & Submit'}</span>
                   </button>
                 </div>
               </form>

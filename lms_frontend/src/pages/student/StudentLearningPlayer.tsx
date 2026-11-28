@@ -66,7 +66,12 @@ export const StudentLearningPlayer: React.FC = () => {
   const [course, setCourse] = useState<Course | null>(null);
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
   const [currentLesson, setCurrentLesson] = useState<CourseLesson | null>(null);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      return window.innerWidth >= 1024;
+    }
+    return true;
+  });
   const [activeTab, setActiveTab] = useState<'overview' | 'notes' | 'discussion'>('overview');
   const [loading, setLoading] = useState(true);
   const [completedLessons, setCompletedLessons] = useState<Set<number>>(new Set());
@@ -284,6 +289,10 @@ export const StudentLearningPlayer: React.FC = () => {
 
     if (lesson.section_id) {
       setOpenSections(prev => ({ ...prev, [lesson.section_id]: true }));
+    }
+
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      setSidebarOpen(false);
     }
 
     if (course) {
@@ -506,13 +515,13 @@ export const StudentLearningPlayer: React.FC = () => {
       {/* ============================================================== */}
       {/* 1. TOP CLASSROOM NAVIGATION BAR                                */}
       {/* ============================================================== */}
-      <header className="h-16 bg-slate-900/95 backdrop-blur-md border-b border-slate-800/80 px-4 sm:px-6 flex items-center justify-between z-30 shrink-0">
+      <header className="h-14 sm:h-16 bg-slate-900/95 backdrop-blur-md border-b border-slate-800/80 px-3 sm:px-6 flex items-center justify-between gap-2 z-30 shrink-0">
         
         {/* Left: Return & Course Title */}
-        <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+        <div className="flex items-center gap-2 sm:gap-4 min-w-0 flex-1">
           <Link
             to="/student/my-courses"
-            className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-800/70 hover:bg-slate-800 text-xs font-bold text-slate-300 hover:text-white transition-all border border-slate-700/60 shrink-0 cursor-pointer"
+            className="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800/70 hover:bg-slate-800 text-xs font-bold text-slate-300 hover:text-white transition-all border border-slate-700/60 shrink-0 cursor-pointer"
             title="Return to My Courses"
           >
             <ArrowLeft className="w-4 h-4 text-slate-400 group-hover:text-white" />
@@ -521,12 +530,12 @@ export const StudentLearningPlayer: React.FC = () => {
 
           <div className="h-4 w-px bg-slate-800 hidden sm:block shrink-0" />
 
-          <div className="flex items-center gap-2 truncate">
-            <h1 className="text-xs sm:text-sm font-bold text-white truncate max-w-[200px] sm:max-w-xs md:max-w-md">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <h1 className="text-xs sm:text-sm font-bold text-white truncate">
               {course.title}
             </h1>
             {course.category?.name && (
-              <span className="hidden md:inline-block px-2 py-0.5 rounded-md bg-slate-800 text-emerald-300 text-[10px] font-bold border border-emerald-500/20">
+              <span className="hidden md:inline-block px-2 py-0.5 rounded-md bg-slate-800 text-emerald-300 text-[10px] font-bold border border-emerald-500/20 shrink-0">
                 {course.category.name}
               </span>
             )}
@@ -534,7 +543,7 @@ export const StudentLearningPlayer: React.FC = () => {
         </div>
 
         {/* Right: Progress Meter, Certificate & Drawer Toggle */}
-        <div className="flex items-center gap-2.5 sm:gap-4 shrink-0">
+        <div className="flex items-center gap-2 sm:gap-4 shrink-0">
           
           {/* Progress Pill Bar */}
           <div className="hidden sm:flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-slate-800/60 border border-slate-700/60 text-xs">
@@ -552,10 +561,11 @@ export const StudentLearningPlayer: React.FC = () => {
           {progressPercent >= 100 ? (
             <Link
               to="/student/certificates"
-              className="flex items-center gap-1.5 px-3.5 py-1.5 bg-gradient-to-r from-amber-400 via-amber-500 to-yellow-500 text-slate-950 rounded-xl text-xs font-black shadow-lg shadow-amber-500/20 hover:brightness-110 transition-all cursor-pointer"
+              className="flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 bg-gradient-to-r from-amber-400 via-amber-500 to-yellow-500 text-slate-950 rounded-xl text-[11px] sm:text-xs font-black shadow-lg shadow-amber-500/20 hover:brightness-110 transition-all cursor-pointer whitespace-nowrap"
             >
-              <Award className="w-4 h-4" />
-              <span>Claim Certificate</span>
+              <Award className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              <span className="hidden sm:inline">Claim Certificate</span>
+              <span className="sm:hidden">Certificate</span>
             </Link>
           ) : (
             <div className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800/40 border border-slate-800 text-slate-500 text-xs font-semibold">
@@ -566,13 +576,15 @@ export const StudentLearningPlayer: React.FC = () => {
 
           {/* Syllabus Drawer Toggle Button */}
           <button
+            type="button"
             onClick={() => setSidebarOpen(!sidebarOpen)}
-            className={`p-2 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 text-xs font-bold ${
+            className={`p-2 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 text-xs font-bold shrink-0 ${
               sidebarOpen
                 ? 'bg-emerald-600/20 text-emerald-300 border border-emerald-500/30'
                 : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700'
             }`}
             title="Toggle Course Syllabus Drawer"
+            aria-label="Toggle Course Syllabus Drawer"
           >
             {sidebarOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             <span className="hidden xl:inline">{sidebarOpen ? 'Hide Syllabus' : 'Curriculum'}</span>
@@ -583,10 +595,10 @@ export const StudentLearningPlayer: React.FC = () => {
       {/* ============================================================== */}
       {/* 2. MAIN CLASSROOM WORKSPACE                                    */}
       {/* ============================================================== */}
-      <div className="flex-1 flex overflow-hidden relative">
+      <div className="flex-1 flex flex-col lg:flex-row overflow-hidden relative min-w-0">
         
         {/* Left Column: Video Theater & Lecture Workspace */}
-        <div className="flex-1 flex flex-col overflow-y-auto bg-slate-950">
+        <div className="flex-1 min-w-0 flex flex-col overflow-y-auto bg-slate-950">
           
           {/* Cinema Theater Stage */}
           <div className="w-full bg-black flex items-center justify-center aspect-video max-h-[56vh] relative overflow-hidden border-b border-slate-800 shadow-2xl">
@@ -618,8 +630,8 @@ export const StudentLearningPlayer: React.FC = () => {
               </div>
             ) : isPdf && pdfUrl ? (
               <div className="w-full h-full flex flex-col bg-slate-900 z-10">
-                <div className="flex items-center justify-between px-4 py-2.5 bg-slate-800/90 border-b border-slate-700 text-xs shrink-0">
-                  <div className="flex items-center gap-2 text-rose-400 font-bold truncate">
+                <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2.5 bg-slate-800/90 border-b border-slate-700 text-xs shrink-0">
+                  <div className="flex items-center gap-2 text-rose-400 font-bold truncate min-w-0">
                     <FileText className="w-4 h-4 shrink-0" />
                     <span className="truncate">PDF Document: {currentLesson?.title}</span>
                   </div>
@@ -768,10 +780,10 @@ export const StudentLearningPlayer: React.FC = () => {
           </div>
 
           {/* Action Control Strip */}
-          <div className="p-4 sm:p-6 bg-slate-900 border-b border-slate-800 flex flex-wrap items-center justify-between gap-4">
+          <div className="p-4 sm:p-6 bg-slate-900 border-b border-slate-800 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             
             {/* Title & Status Badges */}
-            <div className="space-y-1.5">
+            <div className="space-y-1.5 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 {currentLesson?.is_preview && (
                   <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold">
@@ -857,11 +869,11 @@ export const StudentLearningPlayer: React.FC = () => {
           </div>
 
           {/* Interactive Classroom Tabs */}
-          <div className="p-4 sm:p-6 space-y-4 max-w-4xl">
-            <div className="flex items-center gap-6 border-b border-slate-800 text-xs font-semibold">
+          <div className="p-4 sm:p-6 space-y-4 max-w-4xl w-full">
+            <div className="flex items-center gap-4 sm:gap-6 border-b border-slate-800 text-xs font-semibold overflow-x-auto whitespace-nowrap">
               <button
                 onClick={() => setActiveTab('overview')}
-                className={`pb-3 transition-colors cursor-pointer ${
+                className={`pb-3 transition-colors cursor-pointer shrink-0 ${
                   activeTab === 'overview'
                     ? 'text-emerald-400 border-b-2 border-emerald-500 font-bold'
                     : 'text-slate-400 hover:text-white'
@@ -871,7 +883,7 @@ export const StudentLearningPlayer: React.FC = () => {
               </button>
               <button
                 onClick={() => setActiveTab('notes')}
-                className={`pb-3 transition-colors cursor-pointer ${
+                className={`pb-3 transition-colors cursor-pointer shrink-0 ${
                   activeTab === 'notes'
                     ? 'text-emerald-400 border-b-2 border-emerald-500 font-bold'
                     : 'text-slate-400 hover:text-white'
@@ -881,7 +893,7 @@ export const StudentLearningPlayer: React.FC = () => {
               </button>
               <button
                 onClick={() => setActiveTab('discussion')}
-                className={`pb-3 transition-colors cursor-pointer ${
+                className={`pb-3 transition-colors cursor-pointer shrink-0 ${
                   activeTab === 'discussion'
                     ? 'text-emerald-400 border-b-2 border-emerald-500 font-bold'
                     : 'text-slate-400 hover:text-white'
@@ -978,18 +990,34 @@ export const StudentLearningPlayer: React.FC = () => {
         {/* 3. RIGHT CURRICULUM DRAWER / SIDEBAR                           */}
         {/* ============================================================== */}
         {sidebarOpen && (
-          <aside className="w-84 sm:w-88 lg:w-96 xl:w-[400px] bg-slate-900/95 border-l border-slate-800/80 flex flex-col shrink-0 overflow-y-auto z-20">
-            
-            {/* Header with Accurate Course Progress */}
-            <div className="p-4 sm:p-5 border-b border-slate-800 space-y-2">
-              <div className="flex items-center justify-between">
-                <h3 className="text-xs font-black uppercase tracking-wider text-slate-200">
-                  Course Curriculum
-                </h3>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                  {completedCount} / {totalCount} Done
-                </span>
-              </div>
+          <>
+            <div
+              className="fixed inset-0 top-14 sm:top-16 bg-black/65 backdrop-blur-xs z-30 lg:hidden"
+              onClick={() => setSidebarOpen(false)}
+              aria-hidden="true"
+            />
+            <aside className="fixed inset-y-0 right-0 top-14 sm:top-16 z-40 w-[88vw] max-w-[360px] lg:static lg:inset-auto lg:top-auto lg:z-20 lg:w-96 xl:w-[400px] bg-slate-900/95 border-l border-slate-800/80 flex flex-col shrink-0 overflow-y-auto shadow-2xl lg:shadow-none">
+              
+              {/* Header with Accurate Course Progress */}
+              <div className="p-4 sm:p-5 border-b border-slate-800 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-xs font-black uppercase tracking-wider text-slate-200">
+                    Course Curriculum
+                  </h3>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                      {completedCount} / {totalCount} Done
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSidebarOpen(false)}
+                      aria-label="Close course curriculum"
+                      className="lg:hidden p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
 
               <div className="space-y-1">
                 <div className="flex items-center justify-between text-[11px] text-slate-400">
@@ -1111,13 +1139,14 @@ export const StudentLearningPlayer: React.FC = () => {
                 );
               })}
             </div>
-          </aside>
+            </aside>
+          </>
         )}
       </div>
 
       {/* Floating Locked Lesson Alert */}
       {lockedToast && (
-        <div className="fixed bottom-6 right-6 z-50 bg-slate-900 border border-amber-500/50 text-amber-300 px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-xs font-semibold max-w-md animate-bounce">
+        <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:bottom-6 sm:right-6 z-50 bg-slate-900 border border-amber-500/50 text-amber-300 px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-xs font-semibold sm:max-w-md animate-bounce">
           <Lock className="w-4 h-4 text-amber-400 shrink-0" />
           <span className="flex-1">{lockedToast}</span>
           <button onClick={() => setLockedToast(null)} className="p-1 hover:text-white cursor-pointer">

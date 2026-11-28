@@ -24,9 +24,15 @@ import { RoleType } from '../../types';
 
 export interface NavbarProps {
   fluid?: boolean;
+  onMobileMenuToggle?: () => void;
+  isMobileMenuOpen?: boolean;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ fluid = false }) => {
+export const Navbar: React.FC<NavbarProps> = ({
+  fluid = false,
+  onMobileMenuToggle,
+  isMobileMenuOpen = false,
+}) => {
   const { user, role, logout, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -50,18 +56,18 @@ export const Navbar: React.FC<NavbarProps> = ({ fluid = false }) => {
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-slate-200 bg-white/95 backdrop-blur shadow-xs">
-      <div className={fluid ? "w-full px-4 sm:px-6 lg:px-8" : "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"}>
-        <div className="flex items-center justify-between h-16 gap-4">
+      <div className={fluid ? "w-full px-3 sm:px-6 lg:px-8" : "max-w-7xl mx-auto px-3 sm:px-6 lg:px-8"}>
+        <div className="flex items-center justify-between h-14 sm:h-16 gap-2 sm:gap-4 min-w-0">
           
           {/* Logo & Brand */}
-          <div className="flex items-center gap-6">
-            <Link to="/" className="flex items-center group py-1">
+          <div className="flex items-center gap-3 sm:gap-6 min-w-0">
+            <Link to="/" className="flex items-center group py-1 min-w-0">
               <img 
                 src="/logo_of_MKE.webp" 
                 alt="Money Krishna Education" 
                 width={750}
                 height={126}
-                className="h-9 sm:h-10 w-auto max-w-[200px] sm:max-w-[240px] object-contain transition-all duration-200 group-hover:opacity-95" 
+                className="h-7 sm:h-10 w-auto max-w-[155px] sm:max-w-[240px] object-contain transition-all duration-200 group-hover:opacity-95" 
               />
             </Link>
 
@@ -127,15 +133,15 @@ export const Navbar: React.FC<NavbarProps> = ({ fluid = false }) => {
           </div>
 
           {/* Right actions */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             
             {/* User Role Badge (Read-only) */}
             {isAuthenticated && (
               <div
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg border shadow-2xs ${roleBadgeColors[role]}`}
+                className={`hidden sm:flex items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 text-xs font-semibold rounded-lg border shadow-2xs ${roleBadgeColors[role]}`}
                 title={`Active: ${role.toUpperCase()}`}
               >
-                <Sparkles className="w-3.5 h-3.5" />
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
                 <span className="capitalize">{role} Workspace</span>
               </div>
             )}
@@ -152,7 +158,11 @@ export const Navbar: React.FC<NavbarProps> = ({ fluid = false }) => {
             )}
 
             {/* Notification Bell */}
-            <button className="relative p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-full transition-colors">
+            <button
+              type="button"
+              aria-label="Notifications"
+              className="relative p-1.5 sm:p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-full transition-colors shrink-0"
+            >
               <Bell className="w-4 h-4" />
               <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-emerald-600 rounded-full ring-2 ring-white"></span>
             </button>
@@ -163,7 +173,7 @@ export const Navbar: React.FC<NavbarProps> = ({ fluid = false }) => {
                 <button
                   type="button"
                   onClick={() => setDropdownOpen(!dropdownOpen)}
-                  className="flex items-center gap-2 p-1 pl-2 text-sm rounded-full hover:bg-slate-100 transition-colors"
+                  className="flex items-center gap-2 p-0.5 sm:p-1 sm:pl-2 text-sm rounded-full hover:bg-slate-100 transition-colors shrink-0"
                 >
                   <span className="hidden sm:block text-xs font-semibold text-slate-800">
                     {user?.first_name || user?.username} {user?.last_name || ''}
@@ -351,16 +361,18 @@ export const Navbar: React.FC<NavbarProps> = ({ fluid = false }) => {
 
             {/* Mobile menu trigger */}
             <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden p-2 text-slate-500 hover:text-slate-700"
+              type="button"
+              onClick={() => (onMobileMenuToggle ? onMobileMenuToggle() : setMobileMenuOpen(!mobileMenuOpen))}
+              aria-label="Toggle navigation menu"
+              className="md:hidden p-1.5 sm:p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors shrink-0"
             >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              {(onMobileMenuToggle ? isMobileMenuOpen : mobileMenuOpen) ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>
         </div>
 
-        {/* Mobile dropdown */}
-        {mobileMenuOpen && (
+        {/* Mobile dropdown (for public / non-sidebar pages) */}
+        {!onMobileMenuToggle && mobileMenuOpen && (
           <div className="md:hidden py-4 border-t border-slate-200 space-y-2">
             <Link
               to="/courses"

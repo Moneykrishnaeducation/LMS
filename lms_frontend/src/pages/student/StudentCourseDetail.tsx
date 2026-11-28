@@ -40,6 +40,7 @@ export const StudentCourseDetail: React.FC = () => {
   const [completedLessonIds, setCompletedLessonIds] = useState<Set<number>>(new Set());
   const [probedDurations, setProbedDurations] = useState<Record<number, number>>({});
   const [copiedShare, setCopiedShare] = useState(false);
+  const [thumbnailError, setThumbnailError] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -263,7 +264,7 @@ export const StudentCourseDetail: React.FC = () => {
       <div className="space-y-6 animate-pulse w-full max-w-[1600px] mx-auto pb-16">
         <div className="h-6 bg-slate-200 rounded-lg w-48" />
         <div className="h-72 bg-slate-200 rounded-3xl" />
-        <div className="grid grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {[1, 2, 3, 4].map(i => (
             <div key={i} className="h-24 bg-slate-100 rounded-2xl" />
           ))}
@@ -297,32 +298,32 @@ export const StudentCourseDetail: React.FC = () => {
   }
 
   return (
-    <div className="w-full max-w-[1600px] mx-auto space-y-8 pb-20 font-sans">
+    <div className="w-full max-w-[1600px] mx-auto space-y-6 sm:space-y-8 pb-14 sm:pb-20 font-sans min-w-0">
       
       {/* 1. Sleek Navigation & Breadcrumb Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-2">
-        <div className="flex items-center gap-2 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 pb-1 sm:pb-2">
+        <div className="flex items-center gap-2 text-xs min-w-0">
           <Link
             to="/student/my-courses"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 bg-white border border-slate-200/80 hover:bg-slate-50 hover:text-slate-900 transition-all shadow-2xs"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 bg-white border border-slate-200/80 hover:bg-slate-50 hover:text-slate-900 transition-all shadow-2xs whitespace-nowrap shrink-0"
           >
-            <ArrowLeft className="w-3.5 h-3.5 text-slate-400" />
+            <ArrowLeft className="w-3.5 h-3.5 text-slate-400 shrink-0" />
             <span>Back to My Courses</span>
           </Link>
-          <span className="text-slate-300">/</span>
-          <span className="text-slate-500 font-medium truncate max-w-[200px] sm:max-w-xs">
+          <span className="hidden md:inline text-slate-300">/</span>
+          <span className="hidden md:inline text-slate-500 font-medium truncate max-w-xs">
             {course.category?.name || 'Curriculum'}
           </span>
-          <span className="text-slate-300">/</span>
-          <span className="text-slate-900 font-bold truncate max-w-[200px] sm:max-w-sm">
+          <span className="hidden md:inline text-slate-300">/</span>
+          <span className="hidden md:inline text-slate-900 font-bold truncate max-w-sm">
             {course.title}
           </span>
         </div>
 
-        <div className="flex items-center gap-2.5 self-end sm:self-auto">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             onClick={handleShare}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 bg-white border border-slate-200/80 hover:bg-slate-50 transition-colors shadow-2xs cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 bg-white border border-slate-200/80 hover:bg-slate-50 transition-colors shadow-2xs cursor-pointer whitespace-nowrap"
             title="Copy course link to clipboard"
           >
             {copiedShare ? (
@@ -341,53 +342,54 @@ export const StudentCourseDetail: React.FC = () => {
           {progress >= 100 && (
             <Link
               to="/student/certificates"
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold text-amber-900 bg-amber-50 border border-amber-200 hover:bg-amber-100 transition-all shadow-2xs"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-amber-900 bg-amber-50 border border-amber-200 hover:bg-amber-100 transition-all shadow-2xs whitespace-nowrap"
             >
-              <Award className="w-3.5 h-3.5 text-amber-600" />
-              <span>Certificate Ready</span>
+              <Award className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+              <span className="hidden sm:inline">Certificate Ready</span>
+              <span className="sm:hidden">Certificate</span>
             </Link>
           )}
         </div>
       </div>
 
       {/* 2. Hero Course Command Card */}
-      <div className="bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-8 lg:p-10 shadow-2xs relative overflow-hidden">
+      <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 p-4 sm:p-8 lg:p-10 shadow-2xs relative overflow-hidden">
         
         {/* Subtle background decoration */}
         <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-bl from-emerald-50/60 to-transparent rounded-full blur-2xl pointer-events-none" />
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center relative z-10">
           
           {/* Left Column: Course Metadata & Controls (7 Cols) */}
-          <div className="lg:col-span-7 space-y-5">
+          <div className="lg:col-span-7 space-y-4 sm:space-y-5 min-w-0">
             
             {/* Badges Pill Row */}
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               {course.category?.name && (
-                <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-100/80">
+                <span className="px-2.5 sm:px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] sm:text-xs font-bold border border-emerald-100/80">
                   {course.category.name}
                 </span>
               )}
-              <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold capitalize border border-slate-200/60">
+              <span className="px-2.5 sm:px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-[11px] sm:text-xs font-semibold capitalize border border-slate-200/60">
                 {course.course_level ? course.course_level.replace(/_/g, ' ') : 'All Levels'}
               </span>
               
               {isEnrolled && (
-                <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold flex items-center gap-1.5 border border-emerald-200/80">
+                <span className="px-2.5 sm:px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] sm:text-xs font-bold flex items-center gap-1.5 border border-emerald-200/80">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                   <span>Enrolled Student</span>
                 </span>
               )}
 
-              <span className="px-3 py-1 rounded-full bg-slate-50 text-slate-500 text-xs font-medium border border-slate-200/50 flex items-center gap-1">
+              <span className="px-2.5 sm:px-3 py-1 rounded-full bg-slate-50 text-slate-500 text-[11px] sm:text-xs font-medium border border-slate-200/50 flex items-center gap-1">
                 <Clock className="w-3 h-3 text-slate-400" />
                 <span>{formattedTotalDuration} on-demand</span>
               </span>
             </div>
 
             {/* Title & Subtitle */}
-            <div className="space-y-2">
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 tracking-tight leading-tight">
+            <div className="space-y-1.5 sm:space-y-2">
+              <h1 className="text-xl sm:text-3xl lg:text-4xl font-black text-slate-900 tracking-tight leading-tight">
                 {course.title}
               </h1>
 
@@ -400,55 +402,62 @@ export const StudentCourseDetail: React.FC = () => {
 
             {/* Interactive Progress Box */}
             {isEnrolled ? (
-              <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-slate-50 via-slate-50/70 to-emerald-50/30 border border-slate-200/80 space-y-2.5 max-w-xl">
-                <div className="flex items-center justify-between text-xs font-bold">
-                  <div className="flex items-center gap-2">
-                    <span className="text-slate-800">Your Learning Progress</span>
-                    <span className="text-[11px] text-slate-400 font-normal">
-                      ({completedCount} of {totalLessons} lectures completed)
-                    </span>
-                  </div>
-                  <span className={progress >= 100 ? 'text-emerald-700 font-black' : 'text-emerald-600 font-black'}>
+              <div className="p-3.5 sm:p-5 rounded-2xl bg-gradient-to-r from-slate-50 via-slate-50/70 to-emerald-50/30 border border-slate-200/80 space-y-2.5 max-w-xl">
+                <div className="flex items-center justify-between gap-2 text-xs font-bold">
+                  <span className="text-slate-800">Your Learning Progress</span>
+                  <span
+                    className={`whitespace-nowrap font-black ${
+                      progress >= 100
+                        ? 'text-emerald-700'
+                        : progress > 0
+                        ? 'text-amber-600'
+                        : 'text-slate-500'
+                    }`}
+                  >
                     {progress}% Completed
                   </span>
                 </div>
 
-                <div className="w-full h-3 bg-slate-200/80 rounded-full overflow-hidden p-0.5 border border-slate-200 shadow-inner">
+                <div className="w-full h-2.5 sm:h-3 bg-slate-200/80 rounded-full overflow-hidden p-0.5 border border-slate-200 shadow-inner">
                   <div
-                    className="h-full rounded-full transition-all duration-700 bg-gradient-to-r from-emerald-500 via-emerald-600 to-emerald-700 shadow-xs"
+                    className={`h-full rounded-full transition-all duration-700 shadow-xs ${
+                      progress >= 100
+                        ? 'bg-gradient-to-r from-emerald-500 to-emerald-600'
+                        : progress > 0
+                        ? 'bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500'
+                        : 'bg-slate-300'
+                    }`}
                     style={{ width: `${Math.min(100, Math.max(0, progress))}%` }}
                   />
                 </div>
 
-                <div className="flex items-center justify-between text-[11px] text-slate-400 pt-0.5">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-slate-500 pt-0.5">
                   <span>
                     {totalLessons === 0
                       ? 'No lessons published yet'
-                      : progress >= 100
-                        ? 'All lectures completed'
-                        : `${Math.max(0, totalLessons - completedCount)} lectures remaining`}
+                      : `${completedCount} of ${totalLessons} lectures completed`}
                   </span>
                   {enrollment?.enrolled_at && (
-                    <span>Enrolled {new Date(enrollment.enrolled_at).toLocaleDateString()}</span>
+                    <span className="text-slate-400">Enrolled {new Date(enrollment.enrolled_at).toLocaleDateString()}</span>
                   )}
                 </div>
               </div>
             ) : null}
 
             {/* Action Buttons */}
-            <div className="pt-2 flex flex-wrap items-center gap-3">
+            <div className="pt-1 sm:pt-2 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3">
               {isEnrolled ? (
                 <>
                   {resumeLessonId ? (
                     <Link
                       to={`/learn/${course.id}/lesson/${resumeLessonId}`}
-                      className="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white font-bold text-xs shadow-lg shadow-emerald-600/30 flex items-center gap-2.5 transition-all hover:scale-[1.02] active:scale-98 cursor-pointer"
+                      className="w-full sm:w-auto px-5 sm:px-6 py-3 sm:py-3.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white font-bold text-xs shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-2.5 transition-all hover:scale-[1.02] active:scale-98 cursor-pointer"
                     >
-                      <Play className="w-4 h-4 fill-white" />
+                      <Play className="w-4 h-4 fill-white shrink-0" />
                       <span>{progress > 0 && progress < 100 ? 'Resume Classroom Player' : progress >= 100 ? 'Review Classroom Lessons' : 'Start Classroom Player'}</span>
                     </Link>
                   ) : (
-                    <span className="px-5 py-3 rounded-2xl bg-slate-100 text-slate-500 font-bold text-xs border border-slate-200">
+                    <span className="w-full sm:w-auto text-center px-5 py-3 rounded-2xl bg-slate-100 text-slate-500 font-bold text-xs border border-slate-200">
                       Curriculum lessons coming soon
                     </span>
                   )}
@@ -456,9 +465,9 @@ export const StudentCourseDetail: React.FC = () => {
                   {progress >= 100 && (
                     <Link
                       to="/student/certificates"
-                      className="px-5 py-3.5 rounded-2xl bg-amber-50 border border-amber-200 hover:bg-amber-100 text-amber-900 font-bold text-xs flex items-center gap-2 transition-all shadow-2xs hover:scale-[1.02] active:scale-98"
+                      className="w-full sm:w-auto px-5 py-3 sm:py-3.5 rounded-2xl bg-amber-50 border border-amber-200 hover:bg-amber-100 text-amber-900 font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-2xs hover:scale-[1.02] active:scale-98"
                     >
-                      <Award className="w-4 h-4 text-amber-600" />
+                      <Award className="w-4 h-4 text-amber-600 shrink-0" />
                       <span>View Certificate</span>
                     </Link>
                   )}
@@ -467,9 +476,9 @@ export const StudentCourseDetail: React.FC = () => {
                 <button
                   onClick={handleEnroll}
                   disabled={enrolling}
-                  className="px-6 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-xs shadow-lg shadow-emerald-600/30 flex items-center gap-2.5 transition-all hover:scale-[1.02] active:scale-98 cursor-pointer"
+                  className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-xs shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-2.5 transition-all hover:scale-[1.02] active:scale-98 cursor-pointer"
                 >
-                  <PlusCircle className="w-4 h-4" />
+                  <PlusCircle className="w-4 h-4 shrink-0" />
                   <span>{enrolling ? 'Enrolling...' : 'Enroll in This Course'}</span>
                 </button>
               )}
@@ -484,22 +493,23 @@ export const StudentCourseDetail: React.FC = () => {
           <div className="lg:col-span-5">
             <div 
               onClick={() => isEnrolled && resumeLessonId && navigate(`/learn/${course.id}/lesson/${resumeLessonId}`)}
-              className={`relative aspect-video rounded-3xl overflow-hidden border border-slate-200/90 shadow-xl bg-slate-950 group ${
+              className={`relative aspect-video rounded-2xl sm:rounded-3xl overflow-hidden border border-slate-200/90 shadow-xl bg-slate-950 group ${
                 isEnrolled && resumeLessonId ? 'cursor-pointer' : ''
               }`}
               title={isEnrolled && resumeLessonId ? 'Click to open interactive video classroom player' : course.title}
             >
-              {course.thumbnail ? (
+              {course.thumbnail && !thumbnailError ? (
                 <img
                   src={course.thumbnail}
                   alt={course.title}
+                  onError={() => setThumbnailError(true)}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 opacity-90 group-hover:opacity-100"
                   loading="lazy"
                 />
               ) : (
                 <div className="w-full h-full bg-gradient-to-br from-emerald-950 via-slate-900 to-emerald-900 flex flex-col items-center justify-center p-6 text-center">
-                  <div className="w-14 h-14 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300 mb-2">
-                    <BookOpen className="w-7 h-7" />
+                  <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300 mb-2">
+                    <BookOpen className="w-6 h-6 sm:w-7 sm:h-7" />
                   </div>
                   <span className="text-xs font-bold text-slate-200 line-clamp-2 max-w-[220px]">{course.title}</span>
                 </div>
@@ -510,17 +520,17 @@ export const StudentCourseDetail: React.FC = () => {
 
               {/* Center Play Icon with Glassmorphism */}
               <div className="absolute inset-0 flex items-center justify-center">
-                <div className="w-16 h-16 rounded-full bg-white/90 text-emerald-600 backdrop-blur-md flex items-center justify-center shadow-2xl group-hover:scale-115 group-hover:bg-white transition-all duration-300">
-                  <Play className="w-6 h-6 fill-emerald-600 ml-1" />
+                <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-white/90 text-emerald-600 backdrop-blur-md flex items-center justify-center shadow-2xl group-hover:scale-115 group-hover:bg-white transition-all duration-300">
+                  <Play className="w-5 h-5 sm:w-6 sm:h-6 fill-emerald-600 ml-0.5 sm:ml-1" />
                 </div>
               </div>
 
               {/* Bottom Info Pill */}
-              <div className="absolute bottom-3 inset-x-3 flex items-center justify-between text-white text-[11px] font-semibold px-2">
-                <span className="bg-black/60 backdrop-blur-md px-2.5 py-1 rounded-lg">
+              <div className="absolute bottom-2.5 sm:bottom-3 inset-x-2.5 sm:inset-x-3 flex items-center justify-between text-white text-[10px] sm:text-[11px] font-semibold px-1 sm:px-2">
+                <span className="bg-black/60 backdrop-blur-md px-2 sm:px-2.5 py-1 rounded-lg">
                   {totalLessons} Video Lectures
                 </span>
-                <span className="bg-black/60 backdrop-blur-md px-2.5 py-1 rounded-lg">
+                <span className="bg-black/60 backdrop-blur-md px-2 sm:px-2.5 py-1 rounded-lg">
                   {formattedTotalDuration}
                 </span>
               </div>
@@ -530,51 +540,51 @@ export const StudentCourseDetail: React.FC = () => {
       </div>
 
       {/* 3. Quick Stats Metric Tiles */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs hover:border-slate-300 transition-all flex items-center gap-4">
-          <div className="w-11 h-11 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
-            <Layers className="w-5 h-5" />
+        <div className="bg-white p-3.5 sm:p-5 rounded-2xl border border-slate-200/80 shadow-2xs hover:border-slate-300 transition-all flex items-center gap-2.5 sm:gap-4 min-w-0">
+          <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+            <Layers className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
-          <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Curriculum</span>
-            <p className="text-base font-black text-slate-900 mt-0.5">
+          <div className="min-w-0">
+            <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400 block truncate">Curriculum</span>
+            <p className="text-sm sm:text-base font-black text-slate-900 mt-0.5 truncate">
               {course.sections?.length || 0} Modules
             </p>
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs hover:border-slate-300 transition-all flex items-center gap-4">
-          <div className="w-11 h-11 rounded-xl bg-teal-50 border border-teal-100 text-teal-600 flex items-center justify-center shrink-0">
-            <Video className="w-5 h-5" />
+        <div className="bg-white p-3.5 sm:p-5 rounded-2xl border border-slate-200/80 shadow-2xs hover:border-slate-300 transition-all flex items-center gap-2.5 sm:gap-4 min-w-0">
+          <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-teal-50 border border-teal-100 text-teal-600 flex items-center justify-center shrink-0">
+            <Video className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
-          <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Lectures</span>
-            <p className="text-base font-black text-slate-900 mt-0.5">
+          <div className="min-w-0">
+            <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400 block truncate">Lectures</span>
+            <p className="text-sm sm:text-base font-black text-slate-900 mt-0.5 truncate">
               {totalLessons} Lessons
             </p>
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs hover:border-slate-300 transition-all flex items-center gap-4">
-          <div className="w-11 h-11 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
-            <Clock className="w-5 h-5" />
+        <div className="bg-white p-3.5 sm:p-5 rounded-2xl border border-slate-200/80 shadow-2xs hover:border-slate-300 transition-all flex items-center gap-2.5 sm:gap-4 min-w-0">
+          <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+            <Clock className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
-          <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Watch Runtime</span>
-            <p className="text-base font-black text-slate-900 mt-0.5">
+          <div className="min-w-0">
+            <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400 block truncate">Watch Runtime</span>
+            <p className="text-sm sm:text-base font-black text-slate-900 mt-0.5 truncate">
               {formattedTotalDuration}
             </p>
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs hover:border-slate-300 transition-all flex items-center gap-4">
-          <div className="w-11 h-11 rounded-xl bg-amber-50 border border-amber-100 text-amber-600 flex items-center justify-center shrink-0">
-            <Award className="w-5 h-5" />
+        <div className="bg-white p-3.5 sm:p-5 rounded-2xl border border-slate-200/80 shadow-2xs hover:border-slate-300 transition-all flex items-center gap-2.5 sm:gap-4 min-w-0">
+          <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-amber-50 border border-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+            <Award className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
-          <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Certification</span>
-            <p className="text-base font-black text-slate-900 mt-0.5">
+          <div className="min-w-0">
+            <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400 block truncate">Certification</span>
+            <p className="text-sm sm:text-base font-black text-slate-900 mt-0.5 truncate">
               {progress >= 100 ? 'Unlocked' : 'On Completion'}
             </p>
           </div>
@@ -582,7 +592,7 @@ export const StudentCourseDetail: React.FC = () => {
       </div>
 
       {/* 4. Main 2-Column Content Layout (Syllabus on Left + Companion Cards on Right) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
         
         {/* Left Column: Course Syllabus & Lectures Accordion (8 Cols) */}
         <div className="lg:col-span-8 space-y-5">

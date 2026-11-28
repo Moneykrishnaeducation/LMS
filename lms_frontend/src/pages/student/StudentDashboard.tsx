@@ -76,16 +76,16 @@ export const StudentDashboard: React.FC = () => {
     : user?.username || data?.user?.username || 'Student';
 
   return (
-    <div className="w-full space-y-8 font-sans">
+    <div className="w-full space-y-6 sm:space-y-8 font-sans">
       {/* Dynamic Welcome Hero Banner */}
-      <div className="relative overflow-hidden bg-gradient-to-r from-emerald-800 via-emerald-700 to-teal-800 rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-emerald-950/10">
+      <div className="relative overflow-hidden bg-gradient-to-r from-emerald-800 via-emerald-700 to-teal-800 rounded-2xl sm:rounded-3xl p-5 sm:p-8 text-white shadow-xl shadow-emerald-950/10">
         <div className="max-w-3xl space-y-3 relative z-10">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 text-white text-xs font-semibold backdrop-blur">
             <Sparkles className="w-3.5 h-3.5" />
             <span>Student Learning Center</span>
           </div>
 
-          <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
+          <h1 className="text-xl sm:text-3xl font-black tracking-tight leading-tight">
             Welcome back, {displayName}!
           </h1>
 
@@ -125,11 +125,11 @@ export const StudentDashboard: React.FC = () => {
       </div>
 
       {/* KPI Stats Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs transition-all hover:shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">In Progress</span>
-            <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="bg-white p-3.5 sm:p-5 rounded-2xl border border-slate-200 shadow-2xs transition-all hover:shadow-xs min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-slate-500 truncate">In Progress</span>
+            <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
               <BookOpen className="w-4 h-4" />
             </div>
           </div>
@@ -137,10 +137,10 @@ export const StudentDashboard: React.FC = () => {
           <span className="text-[11px] text-slate-400">Active coursework</span>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs transition-all hover:shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">Completed</span>
-            <div className="w-8 h-8 rounded-lg bg-emerald-100/70 text-emerald-700 flex items-center justify-center">
+        <div className="bg-white p-3.5 sm:p-5 rounded-2xl border border-slate-200 shadow-2xs transition-all hover:shadow-xs min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-slate-500 truncate">Completed</span>
+            <div className="w-8 h-8 rounded-lg bg-emerald-100/70 text-emerald-700 flex items-center justify-center shrink-0">
               <CheckCircle2 className="w-4 h-4" />
             </div>
           </div>
@@ -148,10 +148,10 @@ export const StudentDashboard: React.FC = () => {
           <span className="text-[11px] text-slate-400">100% finished</span>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs transition-all hover:shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">Certificates</span>
-            <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+        <div className="bg-white p-3.5 sm:p-5 rounded-2xl border border-slate-200 shadow-2xs transition-all hover:shadow-xs min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-slate-500 truncate">Certificates</span>
+            <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
               <Award className="w-4 h-4" />
             </div>
           </div>
@@ -159,10 +159,10 @@ export const StudentDashboard: React.FC = () => {
           <span className="text-[11px] text-slate-400">Verified credentials</span>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs transition-all hover:shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">Live Sessions</span>
-            <div className="w-8 h-8 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center">
+        <div className="bg-white p-3.5 sm:p-5 rounded-2xl border border-slate-200 shadow-2xs transition-all hover:shadow-xs min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-slate-500 truncate">Live Sessions</span>
+            <div className="w-8 h-8 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
               <Video className="w-4 h-4" />
             </div>
           </div>
@@ -251,12 +251,12 @@ export const StudentDashboard: React.FC = () => {
 
       {/* Enrolled Courses Section */}
       <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-xl font-bold text-slate-900">My Enrolled Courses</h2>
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-lg sm:text-xl font-bold text-slate-900">My Enrolled Courses</h2>
             <p className="text-xs text-slate-500">Pick up right where you left off</p>
           </div>
-          <Link to="/courses" className="text-xs font-bold text-emerald-600 hover:text-emerald-800">
+          <Link to="/courses" className="text-xs font-bold text-emerald-600 hover:text-emerald-800 shrink-0">
             Browse Catalog
           </Link>
         </div>
@@ -295,14 +295,14 @@ export const StudentDashboard: React.FC = () => {
 
       {/* Upcoming Live Sessions Registered */}
       <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
             <h2 className="text-lg font-bold text-slate-900">Registered Live Workshops</h2>
             <p className="text-xs text-slate-500">Direct access to upcoming instructor sessions</p>
           </div>
           <Link
             to="/student/live-classes"
-            className="text-xs font-bold text-emerald-600 hover:text-emerald-800"
+            className="text-xs font-bold text-emerald-600 hover:text-emerald-800 shrink-0"
           >
             All Live Classes
           </Link>

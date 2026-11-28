@@ -407,32 +407,32 @@ export const StudentSettings: React.FC = () => {
   const studentDisplayCode = user?.student_code || (user?.id ? `STU-${String(user.id).padStart(4, '0')}` : '—');
 
   return (
-    <div className="space-y-8 max-w-6xl pb-20">
+    <div className="space-y-6 sm:space-y-8 max-w-6xl pb-12 sm:pb-20 min-w-0">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className={`fixed bottom-6 right-6 z-50 px-5 py-3.5 rounded-2xl shadow-2xl flex items-center gap-3 border text-xs font-bold transition-all animate-bounce ${
+        <div className={`fixed bottom-4 left-4 right-4 sm:left-auto sm:bottom-6 sm:right-6 z-50 px-4 sm:px-5 py-3 sm:py-3.5 rounded-2xl shadow-2xl flex items-center gap-3 border text-xs font-bold transition-all animate-bounce ${
           toastMessage.type === 'success' 
             ? 'bg-slate-900 text-white border-emerald-500/50' 
             : 'bg-rose-900 text-white border-rose-700'
         }`}>
           {toastMessage.type === 'success' ? (
-            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
           ) : (
-            <AlertTriangle className="w-4 h-4 text-rose-400" />
+            <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
           )}
-          <span>{toastMessage.text}</span>
+          <span className="break-words">{toastMessage.text}</span>
         </div>
       )}
 
       {/* Page Header */}
-      <div className="pb-6 border-b border-slate-200">
+      <div className="pb-4 sm:pb-6 border-b border-slate-200">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold mb-2">
-              <ShieldCheck className="w-3.5 h-3.5" />
+              <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
               <span>Student Account, Identity & Privacy Settings</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+            <h1 className="text-xl sm:text-3xl font-black text-slate-900 tracking-tight">
               Settings & Identity Verification
             </h1>
             <p className="text-xs text-slate-500 mt-1">
@@ -441,13 +441,13 @@ export const StudentSettings: React.FC = () => {
           </div>
 
           {/* Quick Account Tag */}
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
             <div className="px-3.5 py-2 rounded-2xl bg-slate-100 border border-slate-200 text-xs">
               <span className="text-slate-400 font-semibold block text-[10px] uppercase">Student ID</span>
               <span className="font-mono font-bold text-slate-800">{studentDisplayCode}</span>
             </div>
             
-            <div className={`px-4 py-2 rounded-2xl border text-xs font-bold flex items-center gap-2 ${
+            <div className={`px-3.5 sm:px-4 py-2 rounded-2xl border text-xs font-bold flex items-center gap-2 ${
               verificationStatus === 'approved'
                 ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                 : verificationStatus === 'pending'
@@ -456,11 +456,11 @@ export const StudentSettings: React.FC = () => {
                 ? 'bg-rose-50 text-rose-700 border-rose-200'
                 : 'bg-slate-100 text-slate-600 border-slate-200'
             }`}>
-              {verificationStatus === 'approved' && <ShieldCheck className="w-4 h-4 text-emerald-600" />}
-              {verificationStatus === 'pending' && <Clock className="w-4 h-4 text-amber-600 animate-pulse" />}
-              {verificationStatus === 'rejected' && <AlertTriangle className="w-4 h-4 text-rose-600" />}
-              {verificationStatus === 'unverified' && <Shield className="w-4 h-4 text-slate-400" />}
-              <span className="capitalize">
+              {verificationStatus === 'approved' && <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />}
+              {verificationStatus === 'pending' && <Clock className="w-4 h-4 text-amber-600 animate-pulse shrink-0" />}
+              {verificationStatus === 'rejected' && <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />}
+              {verificationStatus === 'unverified' && <Shield className="w-4 h-4 text-slate-400 shrink-0" />}
+              <span className="capitalize whitespace-nowrap">
                 {verificationStatus === 'approved' ? 'Verified Student' : verificationStatus === 'pending' ? 'KYC In Review' : verificationStatus === 'rejected' ? 'KYC Rejected' : 'Unverified'}
               </span>
             </div>
@@ -470,19 +470,19 @@ export const StudentSettings: React.FC = () => {
 
       {/* Status Summary Banner */}
       {verificationStatus === 'approved' ? (
-        <div className="bg-gradient-to-r from-emerald-50 via-teal-50 to-emerald-100/60 p-6 rounded-3xl border border-emerald-200 shadow-2xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center font-bold shadow-md shadow-emerald-200 shrink-0">
-              <Award className="w-6 h-6" />
+        <div className="bg-gradient-to-r from-emerald-50 via-teal-50 to-emerald-100/60 p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-emerald-200 shadow-2xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="flex items-start sm:items-center gap-3.5 sm:gap-4 min-w-0">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-emerald-600 text-white flex items-center justify-center font-bold shadow-md shadow-emerald-200 shrink-0">
+              <Award className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
                 <h3 className="font-extrabold text-emerald-950 text-sm sm:text-base">Identity & Address Verified by Admin</h3>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-200 text-emerald-800">
                   Accredited
                 </span>
               </div>
-              <p className="text-xs text-emerald-800/80 mt-0.5">
+              <p className="text-xs text-emerald-800/80 mt-0.5 leading-relaxed">
                 Your ID Proof and Residential Address have been reviewed and approved by the academic administration. All graduation credentials and official certificate issuance are unlocked.
               </p>
             </div>
@@ -492,50 +492,50 @@ export const StudentSettings: React.FC = () => {
               setActiveTab('verification');
               setReuploadMode(true);
             }}
-            className="px-4 py-2 rounded-xl bg-white hover:bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-300 shadow-2xs transition-colors shrink-0 cursor-pointer"
+            className="w-full sm:w-auto text-center px-4 py-2 rounded-xl bg-white hover:bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-300 shadow-2xs transition-colors shrink-0 cursor-pointer"
           >
             Update Documents
           </button>
         </div>
       ) : verificationStatus === 'pending' ? (
-        <div className="bg-gradient-to-r from-amber-50 via-yellow-50 to-amber-100/60 p-6 rounded-3xl border border-amber-300 shadow-2xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-amber-500 text-white flex items-center justify-center font-bold shadow-md shadow-amber-200 shrink-0">
-              <Clock className="w-6 h-6 animate-pulse" />
+        <div className="bg-gradient-to-r from-amber-50 via-yellow-50 to-amber-100/60 p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-amber-300 shadow-2xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="flex items-start sm:items-center gap-3.5 sm:gap-4 min-w-0">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-amber-500 text-white flex items-center justify-center font-bold shadow-md shadow-amber-200 shrink-0">
+              <Clock className="w-5 h-5 sm:w-6 sm:h-6 animate-pulse" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
                 <h3 className="font-extrabold text-amber-950 text-sm sm:text-base">Verification Request In Admin Review Queue</h3>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-amber-200 text-amber-900">
                   Pending
                 </span>
               </div>
-              <p className="text-xs text-amber-800/80 mt-0.5">
+              <p className="text-xs text-amber-800/80 mt-0.5 leading-relaxed">
                 Your ID Proof and Address Proof have been sent to the Admin team. Manual review usually takes 24–48 business hours. You will receive an alert once approved.
               </p>
             </div>
           </div>
           <button
             onClick={() => setActiveTab('verification')}
-            className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-md shadow-amber-200 transition-colors shrink-0 cursor-pointer"
+            className="w-full sm:w-auto text-center px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-md shadow-amber-200 transition-colors shrink-0 cursor-pointer"
           >
             View Submitted Proofs
           </button>
         </div>
       ) : verificationStatus === 'rejected' ? (
-        <div className="bg-gradient-to-r from-rose-50 via-red-50 to-rose-100/60 p-6 rounded-3xl border border-rose-300 shadow-2xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-rose-600 text-white flex items-center justify-center font-bold shadow-md shadow-rose-200 shrink-0">
-              <AlertTriangle className="w-6 h-6" />
+        <div className="bg-gradient-to-r from-rose-50 via-red-50 to-rose-100/60 p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-rose-300 shadow-2xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="flex items-start sm:items-center gap-3.5 sm:gap-4 min-w-0">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-rose-600 text-white flex items-center justify-center font-bold shadow-md shadow-rose-200 shrink-0">
+              <AlertTriangle className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
                 <h3 className="font-extrabold text-rose-950 text-sm sm:text-base">Verification Request Needs Correction</h3>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-rose-200 text-rose-900">
                   Action Required
                 </span>
               </div>
-              <p className="text-xs text-rose-800/80 mt-0.5">
+              <p className="text-xs text-rose-800/80 mt-0.5 leading-relaxed">
                 {verification?.rejection_reason 
                   ? `Admin Feedback: "${verification.rejection_reason}"` 
                   : 'Your submitted documents did not meet our verification criteria. Please upload clear, valid proofs to re-submit.'}
@@ -547,27 +547,27 @@ export const StudentSettings: React.FC = () => {
               setActiveTab('verification');
               setReuploadMode(true);
             }}
-            className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-md shadow-rose-200 transition-colors shrink-0 cursor-pointer"
+            className="w-full sm:w-auto text-center px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-md shadow-rose-200 transition-colors shrink-0 cursor-pointer"
           >
             Re-submit Documents
           </button>
         </div>
       ) : (
-        <div className="bg-gradient-to-r from-slate-50 via-indigo-50/30 to-slate-100 p-6 rounded-3xl border border-slate-200 shadow-2xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center font-bold shadow-md shadow-indigo-200 shrink-0">
-              <ShieldCheck className="w-6 h-6" />
+        <div className="bg-gradient-to-r from-slate-50 via-indigo-50/30 to-slate-100 p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-2xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="flex items-start sm:items-center gap-3.5 sm:gap-4 min-w-0">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-indigo-600 text-white flex items-center justify-center font-bold shadow-md shadow-indigo-200 shrink-0">
+              <ShieldCheck className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h3 className="font-extrabold text-slate-900 text-sm sm:text-base">Complete Identity & Address Verification (KYC)</h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
                 Upload your ID Proof and Address Proof to earn your official Verified Student badge, unlock live masterclass diplomas, and secure platform credentials.
               </p>
             </div>
           </div>
           <button
             onClick={() => setActiveTab('verification')}
-            className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-200 transition-colors shrink-0 cursor-pointer"
+            className="w-full sm:w-auto text-center px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-200 transition-colors shrink-0 cursor-pointer"
           >
             Start Verification
           </button>
@@ -575,10 +575,10 @@ export const StudentSettings: React.FC = () => {
       )}
 
       {/* Navigation Tabs */}
-      <div className="flex items-center gap-2 border-b border-slate-200 overflow-x-auto pb-1">
+      <div className="flex items-center gap-1.5 sm:gap-2 border-b border-slate-200 overflow-x-auto scrollbar-none pb-1">
         <button
           onClick={() => setActiveTab('verification')}
-          className={`flex items-center gap-2 px-4 py-3 text-xs font-bold border-b-2 transition-all shrink-0 cursor-pointer ${
+          className={`flex items-center gap-2 px-3 sm:px-4 py-2.5 sm:py-3 text-xs font-bold border-b-2 transition-all shrink-0 cursor-pointer whitespace-nowrap ${
             activeTab === 'verification'
               ? 'border-emerald-600 text-emerald-700 bg-emerald-50/50 rounded-t-xl'
               : 'border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50 rounded-t-xl'
@@ -651,33 +651,33 @@ export const StudentSettings: React.FC = () => {
         <div className="space-y-6">
           {/* If already Approved and not in re-upload mode */}
           {verificationStatus === 'approved' && !reuploadMode ? (
-            <div className="bg-white p-6 sm:p-8 rounded-3xl border border-emerald-200 shadow-2xs space-y-6">
-              <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+            <div className="bg-white p-4 sm:p-8 rounded-2xl sm:rounded-3xl border border-emerald-200 shadow-2xs space-y-5 sm:space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold">
+                  <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold shrink-0">
                     <CheckCircle2 className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="font-extrabold text-slate-900 text-base">Verified Documents on File</h3>
+                    <h3 className="font-extrabold text-slate-900 text-sm sm:text-base">Verified Documents on File</h3>
                     <p className="text-xs text-slate-400">Authenticated and approved by administration</p>
                   </div>
                 </div>
 
                 <button
                   onClick={() => setReuploadMode(true)}
-                  className="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer transition-colors"
+                  className="w-full sm:w-auto px-3.5 py-2 sm:py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer transition-colors shrink-0"
                 >
                   Replace / Re-upload
                 </button>
               </div>
 
               {/* Verified Documents Cards Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
                 {/* ID Proof Card */}
-                <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-3">
-                  <div className="flex items-center justify-between pb-2 border-b border-slate-200">
+                <div className="bg-slate-50 p-4 sm:p-5 rounded-2xl border border-slate-200 space-y-3 min-w-0">
+                  <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200">
                     <span className="text-[11px] font-bold uppercase text-slate-400">ID Proof Document</span>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 uppercase">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 uppercase shrink-0">
                       Verified
                     </span>
                   </div>
@@ -685,10 +685,10 @@ export const StudentSettings: React.FC = () => {
                     <p className="font-bold text-slate-800 text-sm">
                       {verification?.id_proof_type_display || idProofType.replace('_', ' ').toUpperCase()}
                     </p>
-                    <p className="text-slate-500 font-mono">
+                    <p className="text-slate-500 font-mono break-all">
                       ID Number: <span className="text-slate-800 font-semibold">{verification?.id_proof_number || idProofNumber || '—'}</span>
                     </p>
-                    <p className="text-slate-400 text-[11px]">
+                    <p className="text-slate-400 text-[11px] break-all">
                       File: {verification?.id_proof_name || idProofName || '—'}
                     </p>
                   </div>
@@ -700,7 +700,7 @@ export const StudentSettings: React.FC = () => {
                         url: verification?.id_proof_file_url || verification?.id_proof_url || idProofPreview,
                         filename: verification?.id_proof_name || idProofName || 'ID Document'
                       })}
-                      className="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-emerald-700 border border-slate-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                      className="w-full sm:w-auto justify-center px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-emerald-700 border border-slate-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
                     >
                       <Eye className="w-3.5 h-3.5" />
                       <span>Inspect ID Document</span>
@@ -709,10 +709,10 @@ export const StudentSettings: React.FC = () => {
                 </div>
 
                 {/* Address Proof Card */}
-                <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-3">
-                  <div className="flex items-center justify-between pb-2 border-b border-slate-200">
+                <div className="bg-slate-50 p-4 sm:p-5 rounded-2xl border border-slate-200 space-y-3 min-w-0">
+                  <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200">
                     <span className="text-[11px] font-bold uppercase text-slate-400">Address Proof Document</span>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 uppercase">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 uppercase shrink-0">
                       Verified
                     </span>
                   </div>
@@ -720,10 +720,10 @@ export const StudentSettings: React.FC = () => {
                     <p className="font-bold text-slate-800 text-sm">
                       {verification?.address_proof_type_display || addressProofType.replace('_', ' ').toUpperCase()}
                     </p>
-                    <p className="text-slate-600">
+                    <p className="text-slate-600 break-words">
                       Address: <span className="text-slate-800 font-semibold">{verification?.residential_address || residentialAddress || '—'}</span>
                     </p>
-                    <p className="text-slate-400 text-[11px]">
+                    <p className="text-slate-400 text-[11px] break-all">
                       File: {verification?.address_proof_name || addressProofName || '—'}
                     </p>
                   </div>
@@ -735,7 +735,7 @@ export const StudentSettings: React.FC = () => {
                         url: verification?.address_proof_file_url || verification?.address_proof_url || addressProofPreview,
                         filename: verification?.address_proof_name || addressProofName || 'Address Document'
                       })}
-                      className="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-emerald-700 border border-slate-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                      className="w-full sm:w-auto justify-center px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-emerald-700 border border-slate-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
                     >
                       <Eye className="w-3.5 h-3.5" />
                       <span>Inspect Address Proof</span>
@@ -756,14 +756,14 @@ export const StudentSettings: React.FC = () => {
             </div>
           ) : verificationStatus === 'pending' && !reuploadMode ? (
             /* If Pending Review */
-            <div className="bg-white p-6 sm:p-8 rounded-3xl border border-amber-200 shadow-2xs space-y-6">
-              <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+            <div className="bg-white p-4 sm:p-8 rounded-2xl sm:rounded-3xl border border-amber-200 shadow-2xs space-y-5 sm:space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center font-bold">
+                  <div className="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center font-bold shrink-0">
                     <Clock className="w-5 h-5 animate-pulse" />
                   </div>
                   <div>
-                    <h3 className="font-extrabold text-slate-900 text-base">Verification Request In Progress</h3>
+                    <h3 className="font-extrabold text-slate-900 text-sm sm:text-base">Verification Request In Progress</h3>
                     <p className="text-xs text-slate-400">
                       {verification?.submitted_at ? `Submitted on ${new Date(verification.submitted_at).toLocaleDateString()}` : 'Submitted'}
                     </p>
@@ -772,7 +772,7 @@ export const StudentSettings: React.FC = () => {
 
                 <button
                   onClick={() => setReuploadMode(true)}
-                  className="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer transition-colors"
+                  className="w-full sm:w-auto px-3.5 py-2 sm:py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer transition-colors shrink-0"
                 >
                   Edit / Resubmit Files
                 </button>
@@ -832,12 +832,12 @@ export const StudentSettings: React.FC = () => {
             /* Upload / Edit Form */
             <form onSubmit={handleSubmitVerification} className="space-y-6">
               {/* Form Intro Banner */}
-              <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-2xs space-y-2">
-                <div className="flex items-center gap-2 text-slate-900 font-bold text-base">
-                  <UploadCloud className="w-5 h-5 text-emerald-600" />
+              <div className="bg-white p-4 sm:p-8 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-2xs space-y-2">
+                <div className="flex items-center gap-2 text-slate-900 font-bold text-sm sm:text-base">
+                  <UploadCloud className="w-5 h-5 text-emerald-600 shrink-0" />
                   <h2>Upload Government Identity & Address Proofs</h2>
                 </div>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 leading-relaxed">
                   Please provide clear, legible copies of your government-issued photo ID and proof of residence. Your documents are transmitted encrypted and reviewed exclusively by authorized administrators.
                 </p>
 
@@ -853,10 +853,10 @@ export const StudentSettings: React.FC = () => {
               </div>
 
               {/* CARD 1: ID PROOF UPLOAD */}
-              <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-2xs space-y-5">
-                <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="bg-white p-4 sm:p-8 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-2xs space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
                   <div className="flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 font-black text-xs flex items-center justify-center">
+                    <span className="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 font-black text-xs flex items-center justify-center shrink-0">
                       1
                     </span>
                     <h3 className="font-bold text-slate-900 text-sm">Step 1: ID Proof Document</h3>
@@ -899,25 +899,25 @@ export const StudentSettings: React.FC = () => {
                   <label className="text-xs font-bold text-slate-700">Upload ID Document File *</label>
                   
                   {idProofPreview ? (
-                    <div className="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200 flex flex-col sm:flex-row items-center justify-between gap-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-14 h-14 rounded-xl bg-white border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
+                    <div className="p-3.5 sm:p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-white border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
                           {idProofPreview.startsWith('data:image') || idProofPreview.includes('http') ? (
                             <img src={idProofPreview} alt="ID Preview" className="w-full h-full object-cover" />
                           ) : (
                             <FileText className="w-7 h-7 text-emerald-600" />
                           )}
                         </div>
-                        <div>
-                          <p className="text-xs font-bold text-slate-900">{idProofName || 'Selected ID File'}</p>
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-slate-900 break-all">{idProofName || 'Selected ID File'}</p>
                           <p className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1 mt-0.5">
-                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                             <span>File ready for upload</span>
                           </p>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 w-full sm:w-auto justify-end shrink-0">
                         <button
                           type="button"
                           onClick={() => setPreviewModal({
@@ -969,10 +969,10 @@ export const StudentSettings: React.FC = () => {
               </div>
 
               {/* CARD 2: ADDRESS PROOF UPLOAD */}
-              <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-2xs space-y-5">
-                <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="bg-white p-4 sm:p-8 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-2xs space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
                   <div className="flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 font-black text-xs flex items-center justify-center">
+                    <span className="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 font-black text-xs flex items-center justify-center shrink-0">
                       2
                     </span>
                     <h3 className="font-bold text-slate-900 text-sm">Step 2: Address Proof Document & Residence</h3>
@@ -1067,25 +1067,25 @@ export const StudentSettings: React.FC = () => {
                   <label className="text-xs font-bold text-slate-700">Upload Address Proof Document *</label>
                   
                   {addressProofPreview ? (
-                    <div className="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200 flex flex-col sm:flex-row items-center justify-between gap-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-14 h-14 rounded-xl bg-white border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
+                    <div className="p-3.5 sm:p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-white border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
                           {addressProofPreview.startsWith('data:image') || addressProofPreview.includes('http') ? (
                             <img src={addressProofPreview} alt="Address Preview" className="w-full h-full object-cover" />
                           ) : (
                             <FileText className="w-7 h-7 text-emerald-600" />
                           )}
                         </div>
-                        <div>
-                          <p className="text-xs font-bold text-slate-900">{addressProofName || 'Selected Address File'}</p>
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-slate-900 break-all">{addressProofName || 'Selected Address File'}</p>
                           <p className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1 mt-0.5">
-                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                             <span>File ready for upload</span>
                           </p>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 w-full sm:w-auto justify-end shrink-0">
                         <button
                           type="button"
                           onClick={() => setPreviewModal({
@@ -1137,14 +1137,14 @@ export const StudentSettings: React.FC = () => {
               </div>
 
               {/* CARD 3: DECLARATION & SUBMISSION */}
-              <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-2xs space-y-5">
-                <label className="flex items-start gap-3 p-4 rounded-2xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-emerald-50/40 transition-colors">
+              <div className="bg-white p-4 sm:p-8 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-2xs space-y-5">
+                <label className="flex items-start gap-3 p-3.5 sm:p-4 rounded-2xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-emerald-50/40 transition-colors">
                   <input
                     type="checkbox"
                     checked={agreementChecked}
                     onChange={(e) => setAgreementChecked(e.target.checked)}
                     required
-                    className="w-4 h-4 mt-0.5 accent-emerald-600 text-emerald-600 rounded"
+                    className="w-4 h-4 mt-0.5 accent-emerald-600 text-emerald-600 rounded shrink-0"
                   />
                   <div className="text-xs text-slate-600 leading-relaxed">
                     <p className="font-bold text-slate-900">Legal Declaration & Verification Agreement</p>
@@ -1154,8 +1154,8 @@ export const StudentSettings: React.FC = () => {
                   </div>
                 </label>
 
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
-                  <p className="text-[11px] text-slate-400">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pt-2">
+                  <p className="text-[11px] text-slate-400 text-center sm:text-left">
                     Once submitted, your request enters the admin queue for evaluation.
                   </p>
 
@@ -1188,14 +1188,14 @@ export const StudentSettings: React.FC = () => {
       {/* ========================================================================= */}
       {activeTab === 'profile' && (
         <form onSubmit={handleSaveProfile} className="space-y-6">
-          <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-2xs space-y-5">
+          <div className="bg-white p-4 sm:p-8 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-2xs space-y-5">
             <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
-              <User className="w-4 h-4 text-emerald-600" />
+              <User className="w-4 h-4 text-emerald-600 shrink-0" />
               <h3 className="font-bold text-slate-900 text-sm">Personal Information & Identity</h3>
             </div>
 
             {/* Profile Avatar Upload Widget */}
-            <div className="flex items-center gap-5 p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-5 p-3.5 sm:p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
               <input
                 ref={avatarInputRef}
                 type="file"
@@ -1372,7 +1372,7 @@ export const StudentSettings: React.FC = () => {
               <button
                 type="submit"
                 disabled={profileSaving}
-                className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-200 flex items-center gap-2 transition-all cursor-pointer"
+                className="w-full sm:w-auto justify-center px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-200 flex items-center gap-2 transition-all cursor-pointer"
               >
                 {profileSaving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                 <span>Save Profile Changes</span>
@@ -1387,10 +1387,10 @@ export const StudentSettings: React.FC = () => {
       {/* ========================================================================= */}
       {activeTab === 'address' && (
         <form onSubmit={handleSaveProfile} className="space-y-6">
-          <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-2xs space-y-5">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+          <div className="bg-white p-4 sm:p-8 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-2xs space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-emerald-600" />
+                <MapPin className="w-4 h-4 text-emerald-600 shrink-0" />
                 <h3 className="font-bold text-slate-900 text-sm">Official Residential Address</h3>
               </div>
               <span className="text-[11px] text-slate-400">Used for certificate records & shipping</span>
@@ -1458,7 +1458,7 @@ export const StudentSettings: React.FC = () => {
             <div className="flex items-center justify-end pt-3 border-t border-slate-100">
               <button
                 type="submit"
-                className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-200 flex items-center gap-2 transition-all cursor-pointer"
+                className="w-full sm:w-auto justify-center px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-200 flex items-center gap-2 transition-all cursor-pointer"
               >
                 <Save className="w-4 h-4" />
                 <span>Save Address Record</span>
@@ -1472,75 +1472,75 @@ export const StudentSettings: React.FC = () => {
       {/* TAB 4: NOTIFICATIONS                                                     */}
       {/* ========================================================================= */}
       {activeTab === 'notifications' && (
-        <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-2xs space-y-5">
+        <div className="bg-white p-4 sm:p-8 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-2xs space-y-5">
           <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
-            <Bell className="w-4 h-4 text-emerald-600" />
+            <Bell className="w-4 h-4 text-emerald-600 shrink-0" />
             <h3 className="font-bold text-slate-900 text-sm">Notification Preferences & Alerts</h3>
           </div>
 
           <div className="space-y-3 text-xs">
-            <label className="flex items-center justify-between p-4 rounded-2xl bg-slate-50 hover:bg-slate-100/70 cursor-pointer transition-colors">
-              <div>
+            <label className="flex items-center justify-between gap-3.5 sm:gap-4 p-3.5 sm:p-4 rounded-2xl bg-slate-50 hover:bg-slate-100/70 cursor-pointer transition-colors">
+              <div className="min-w-0">
                 <p className="font-bold text-slate-800">Live Webinar & Workshop Reminders</p>
-                <p className="text-slate-400 text-[11px] mt-0.5">Receive email and push alerts 1 hour before scheduled Zoom & YouTube Live sessions begin.</p>
+                <p className="text-slate-400 text-[11px] mt-0.5 leading-relaxed">Receive email and push alerts 1 hour before scheduled Zoom & YouTube Live sessions begin.</p>
               </div>
               <input
                 type="checkbox"
                 checked={notifyWebinars}
                 onChange={(e) => setNotifyWebinars(e.target.checked)}
-                className="w-4 h-4 accent-emerald-600 text-emerald-600 rounded"
+                className="w-4 h-4 accent-emerald-600 text-emerald-600 rounded shrink-0"
               />
             </label>
 
-            <label className="flex items-center justify-between p-4 rounded-2xl bg-slate-50 hover:bg-slate-100/70 cursor-pointer transition-colors">
-              <div>
+            <label className="flex items-center justify-between gap-3.5 sm:gap-4 p-3.5 sm:p-4 rounded-2xl bg-slate-50 hover:bg-slate-100/70 cursor-pointer transition-colors">
+              <div className="min-w-0">
                 <p className="font-bold text-slate-800">Assignment Grading & Evaluations</p>
-                <p className="text-slate-400 text-[11px] mt-0.5">Get notified when an instructor grades your capstone project or leaves feedback.</p>
+                <p className="text-slate-400 text-[11px] mt-0.5 leading-relaxed">Get notified when an instructor grades your capstone project or leaves feedback.</p>
               </div>
               <input
                 type="checkbox"
                 checked={notifyAssignments}
                 onChange={(e) => setNotifyAssignments(e.target.checked)}
-                className="w-4 h-4 accent-emerald-600 text-emerald-600 rounded"
+                className="w-4 h-4 accent-emerald-600 text-emerald-600 rounded shrink-0"
               />
             </label>
 
-            <label className="flex items-center justify-between p-4 rounded-2xl bg-slate-50 hover:bg-slate-100/70 cursor-pointer transition-colors">
-              <div>
+            <label className="flex items-center justify-between gap-3.5 sm:gap-4 p-3.5 sm:p-4 rounded-2xl bg-slate-50 hover:bg-slate-100/70 cursor-pointer transition-colors">
+              <div className="min-w-0">
                 <p className="font-bold text-slate-800">Community Replies & Faculty Mentions</p>
-                <p className="text-slate-400 text-[11px] mt-0.5">Receive notifications when peers reply to your forum topics or tag your name in study channels.</p>
+                <p className="text-slate-400 text-[11px] mt-0.5 leading-relaxed">Receive notifications when peers reply to your forum topics or tag your name in study channels.</p>
               </div>
               <input
                 type="checkbox"
                 checked={notifyCommunity}
                 onChange={(e) => setNotifyCommunity(e.target.checked)}
-                className="w-4 h-4 accent-emerald-600 text-emerald-600 rounded"
+                className="w-4 h-4 accent-emerald-600 text-emerald-600 rounded shrink-0"
               />
             </label>
 
-            <label className="flex items-center justify-between p-4 rounded-2xl bg-slate-50 hover:bg-slate-100/70 cursor-pointer transition-colors">
-              <div>
+            <label className="flex items-center justify-between gap-3.5 sm:gap-4 p-3.5 sm:p-4 rounded-2xl bg-slate-50 hover:bg-slate-100/70 cursor-pointer transition-colors">
+              <div className="min-w-0">
                 <p className="font-bold text-slate-800">Security & Sign-in Activity</p>
-                <p className="text-slate-400 text-[11px] mt-0.5">Receive instant alerts when a login occurs from an unverified browser or new IP address.</p>
+                <p className="text-slate-400 text-[11px] mt-0.5 leading-relaxed">Receive instant alerts when a login occurs from an unverified browser or new IP address.</p>
               </div>
               <input
                 type="checkbox"
                 checked={notifySecurity}
                 onChange={(e) => setNotifySecurity(e.target.checked)}
-                className="w-4 h-4 accent-emerald-600 text-emerald-600 rounded"
+                className="w-4 h-4 accent-emerald-600 text-emerald-600 rounded shrink-0"
               />
             </label>
 
-            <label className="flex items-center justify-between p-4 rounded-2xl bg-slate-50 hover:bg-slate-100/70 cursor-pointer transition-colors">
-              <div>
+            <label className="flex items-center justify-between gap-3.5 sm:gap-4 p-3.5 sm:p-4 rounded-2xl bg-slate-50 hover:bg-slate-100/70 cursor-pointer transition-colors">
+              <div className="min-w-0">
                 <p className="font-bold text-slate-800">Course Launches & Promotional Offers</p>
-                <p className="text-slate-400 text-[11px] mt-0.5">Stay up to date with new curriculum releases, discount coupons, and scholarship opportunities.</p>
+                <p className="text-slate-400 text-[11px] mt-0.5 leading-relaxed">Stay up to date with new curriculum releases, discount coupons, and scholarship opportunities.</p>
               </div>
               <input
                 type="checkbox"
                 checked={notifyMarketing}
                 onChange={(e) => setNotifyMarketing(e.target.checked)}
-                className="w-4 h-4 accent-emerald-600 text-emerald-600 rounded"
+                className="w-4 h-4 accent-emerald-600 text-emerald-600 rounded shrink-0"
               />
             </label>
           </div>
@@ -1549,7 +1549,7 @@ export const StudentSettings: React.FC = () => {
             <button
               type="button"
               onClick={() => showToast('Notification settings updated!')}
-              className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-200 flex items-center gap-2 transition-all cursor-pointer"
+              className="w-full sm:w-auto justify-center px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-200 flex items-center gap-2 transition-all cursor-pointer"
             >
               <Save className="w-4 h-4" />
               <span>Save Alert Preferences</span>
@@ -1563,9 +1563,9 @@ export const StudentSettings: React.FC = () => {
       {/* ========================================================================= */}
       {activeTab === 'security' && (
         <form onSubmit={handleSavePassword} className="space-y-6">
-          <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-2xs space-y-5">
+          <div className="bg-white p-4 sm:p-8 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-2xs space-y-5">
             <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
-              <Lock className="w-4 h-4 text-emerald-600" />
+              <Lock className="w-4 h-4 text-emerald-600 shrink-0" />
               <h3 className="font-bold text-slate-900 text-sm">Update Password & Security Credentials</h3>
             </div>
 
@@ -1605,10 +1605,10 @@ export const StudentSettings: React.FC = () => {
             </div>
 
             {/* 2FA Toggle */}
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
-              <div>
+            <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="min-w-0">
                 <p className="text-xs font-bold text-slate-800">Two-Factor Authentication (2FA)</p>
-                <p className="text-[11px] text-slate-400 mt-0.5">Protect your student account with an additional SMS or authenticator code upon signing in.</p>
+                <p className="text-[11px] text-slate-400 mt-0.5 leading-relaxed">Protect your student account with an additional SMS or authenticator code upon signing in.</p>
               </div>
               <button
                 type="button"
@@ -1616,7 +1616,7 @@ export const StudentSettings: React.FC = () => {
                   setTwoFactorEnabled(!twoFactorEnabled);
                   showToast(twoFactorEnabled ? '2FA disabled.' : '2FA verification code enabled!');
                 }}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                className={`w-full sm:w-auto px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 ${
                   twoFactorEnabled
                     ? 'bg-emerald-600 text-white'
                     : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
@@ -1629,7 +1629,7 @@ export const StudentSettings: React.FC = () => {
             <div className="flex items-center justify-end pt-3 border-t border-slate-100">
               <button
                 type="submit"
-                className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-200 flex items-center gap-2 transition-all cursor-pointer"
+                className="w-full sm:w-auto justify-center px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-200 flex items-center gap-2 transition-all cursor-pointer"
               >
                 <Lock className="w-4 h-4" />
                 <span>Update Password</span>
@@ -1641,22 +1641,22 @@ export const StudentSettings: React.FC = () => {
 
       {/* Document Inspector Modal */}
       {previewModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[85vh]">
-            <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
-              <div>
-                <h3 className="font-bold text-slate-900 text-sm">{previewModal.title}</h3>
-                <p className="text-[11px] text-slate-500 mt-0.5">{previewModal.filename ? `File: ${previewModal.filename}` : 'Document preview'}</p>
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-2xl sm:rounded-3xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh] sm:max-h-[85vh]">
+            <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between gap-3 bg-slate-50">
+              <div className="min-w-0">
+                <h3 className="font-bold text-slate-900 text-sm truncate">{previewModal.title}</h3>
+                <p className="text-[11px] text-slate-500 mt-0.5 truncate">{previewModal.filename ? `File: ${previewModal.filename}` : 'Document preview'}</p>
               </div>
               <button
                 onClick={() => setPreviewModal(null)}
-                className="w-8 h-8 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-600 flex items-center justify-center transition-colors cursor-pointer"
+                className="w-8 h-8 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-600 flex items-center justify-center transition-colors cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-6 overflow-y-auto flex-1 flex flex-col items-center justify-center bg-slate-100/70">
+            <div className="p-4 sm:p-6 overflow-y-auto flex-1 flex flex-col items-center justify-center bg-slate-100/70">
               {previewModal.url && (previewModal.url.startsWith('data:image') || previewModal.url.startsWith('blob:') || previewModal.url.startsWith('/media/') || previewModal.url.includes('http')) ? (
                 <img
                   src={previewModal.url}
@@ -1664,19 +1664,19 @@ export const StudentSettings: React.FC = () => {
                   className="max-h-[420px] w-auto object-contain rounded-2xl shadow-sm border border-slate-200"
                 />
               ) : (
-                <div className="p-12 text-center text-slate-400">
+                <div className="p-8 sm:p-12 text-center text-slate-400">
                   <FileText className="w-16 h-16 mx-auto mb-2 text-slate-300" />
-                  <p className="text-xs font-bold text-slate-600">
+                  <p className="text-xs font-bold text-slate-600 break-all">
                     {previewModal.filename ? `Document: ${previewModal.filename}` : 'Document File on record'}
                   </p>
                 </div>
               )}
             </div>
 
-            <div className="p-4 border-t border-slate-100 flex items-center justify-end bg-white">
+            <div className="p-3.5 sm:p-4 border-t border-slate-100 flex items-center justify-end bg-white">
               <button
                 onClick={() => setPreviewModal(null)}
-                className="px-5 py-2 rounded-xl bg-slate-900 text-white font-bold text-xs cursor-pointer hover:bg-slate-800"
+                className="w-full sm:w-auto px-5 py-2 rounded-xl bg-slate-900 text-white font-bold text-xs cursor-pointer hover:bg-slate-800"
               >
                 Close Preview
               </button>

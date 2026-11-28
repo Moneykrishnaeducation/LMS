@@ -27,11 +27,17 @@ import {
   FileText,
   Key,
   ShieldAlert,
-  ShieldCheck
+  ShieldCheck,
+  X
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
-export const Sidebar: React.FC = () => {
+export interface SidebarProps {
+  mobileOpen?: boolean;
+  onClose?: () => void;
+}
+
+export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen = false, onClose }) => {
   const { role } = useAuth();
 
   const getLinks = () => {
@@ -105,8 +111,8 @@ export const Sidebar: React.FC = () => {
 
   const links = getLinks();
 
-  return (
-    <aside className="w-64 bg-white border-r border-slate-200/90 hidden md:flex flex-col shrink-0 fixed top-16 left-0 bottom-0 z-30 select-none shadow-xs">
+  const renderSidebarBody = (isMobileDrawer = false) => (
+    <>
       <div className="h-14 px-4 border-b border-slate-100 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-2">
           <span className="relative flex h-2 w-2">
@@ -117,9 +123,21 @@ export const Sidebar: React.FC = () => {
             {role.toUpperCase()} PANEL
           </span>
         </div>
-        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200/70">
-          Live
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200/70">
+            Live
+          </span>
+          {isMobileDrawer && onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close navigation menu"
+              className="p-1 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
       </div>
 
       <nav className="p-3 space-y-1 flex-1 overflow-y-auto overscroll-contain">
@@ -129,6 +147,7 @@ export const Sidebar: React.FC = () => {
             <NavLink
               key={link.to}
               to={link.to}
+              onClick={isMobileDrawer ? onClose : undefined}
               className={({ isActive }) =>
                 `group flex items-center gap-3 px-3.5 py-2.5 text-xs font-semibold rounded-xl transition-all ${
                   isActive
@@ -151,6 +170,38 @@ export const Sidebar: React.FC = () => {
             </NavLink>
           );
         })}
+
+        {isMobileDrawer && (
+          <div className="pt-3 mt-3 border-t border-slate-100 space-y-1">
+            <p className="px-3.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              Platform Catalog
+            </p>
+            <NavLink
+              to="/courses"
+              onClick={onClose}
+              className="flex items-center gap-3 px-3.5 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 rounded-xl"
+            >
+              <Compass className="w-4 h-4 text-slate-400 shrink-0" />
+              <span>Explore Courses</span>
+            </NavLink>
+            <NavLink
+              to="/live-classes"
+              onClick={onClose}
+              className="flex items-center gap-3 px-3.5 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 rounded-xl"
+            >
+              <Video className="w-4 h-4 text-slate-400 shrink-0" />
+              <span>Live Sessions</span>
+            </NavLink>
+            <NavLink
+              to="/reviews"
+              onClick={onClose}
+              className="flex items-center gap-3 px-3.5 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 rounded-xl"
+            >
+              <Star className="w-4 h-4 text-slate-400 shrink-0" />
+              <span>Community Reviews</span>
+            </NavLink>
+          </div>
+        )}
       </nav>
 
       {/* Panel status badge */}
@@ -166,6 +217,27 @@ export const Sidebar: React.FC = () => {
           {links.length} active {role} routes connected.
         </p>
       </div>
-    </aside>
+    </>
+  );
+
+  return (
+    <>
+      <aside className="w-64 bg-white border-r border-slate-200/90 hidden md:flex flex-col shrink-0 fixed top-16 left-0 bottom-0 z-30 select-none shadow-xs">
+        {renderSidebarBody(false)}
+      </aside>
+
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 md:hidden flex">
+          <div
+            className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs"
+            onClick={onClose}
+            aria-hidden="true"
+          />
+          <aside className="relative w-72 max-w-[85vw] bg-white border-r border-slate-200 h-full flex flex-col z-10 shadow-2xl select-none">
+            {renderSidebarBody(true)}
+          </aside>
+        </div>
+      )}
+    </>
   );
 };

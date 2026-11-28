@@ -114,26 +114,26 @@ export const MyCourses: React.FC = () => {
   }, [validEnrollments]);
 
   return (
-    <div className="w-full max-w-[1600px] mx-auto space-y-8 pb-16 font-sans">
+    <div className="w-full max-w-[1600px] mx-auto space-y-6 sm:space-y-8 pb-12 sm:pb-16 font-sans min-w-0">
       
       {/* ============================================================== */}
       {/* 1. EXECUTIVE LEARNING COMMAND BANNER                           */}
       {/* ============================================================== */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-900 border border-slate-800/80 shadow-2xl p-6 sm:p-10 text-white">
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-900 border border-slate-800/80 shadow-2xl p-5 sm:p-10 text-white">
         {/* Ambient atmospheric lighting */}
         <div className="absolute top-0 right-0 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-10 -left-10 w-80 h-80 bg-teal-600/10 rounded-full blur-3xl pointer-events-none" />
 
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
-          <div className="space-y-4 max-w-2xl">
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6 sm:gap-8">
+          <div className="space-y-4 max-w-2xl min-w-0">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-semibold backdrop-blur-md">
-              <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
+              <Sparkles className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
               <span>Learner Command Center</span>
             </div>
 
             <div>
-              <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-white leading-tight">
-                My Enrolled Programs & Library
+              <h1 className="text-xl sm:text-4xl font-black tracking-tight text-white leading-tight">
+                My Enrolled Programs &amp; Library
               </h1>
               <p className="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">
                 Track your syllabus milestones, continue active video bootcamps, and claim accredited certificates of mastery.
@@ -142,20 +142,20 @@ export const MyCourses: React.FC = () => {
 
             {/* Quick Resume CTA Banner */}
             {quickResumeCourse?.course && (
-              <div className="pt-2 flex flex-wrap items-center gap-3">
+              <div className="pt-2 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3">
                 <Link
                   to={`/learn/${quickResumeCourse.course.id}/lesson/${quickResumeCourse.last_lesson_id || quickResumeCourse.course.sections?.[0]?.lessons?.[0]?.id || 1}`}
-                  className="inline-flex items-center gap-2.5 px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-600/30 transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-600/30 transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer max-w-full min-w-0"
                 >
-                  <PlayCircle className="w-4 h-4 fill-white text-emerald-600" />
-                  <span>Resume: {quickResumeCourse.course.title}</span>
-                  <ChevronRight className="w-4 h-4" />
+                  <PlayCircle className="w-4 h-4 fill-white text-emerald-600 shrink-0" />
+                  <span className="truncate">Resume: {quickResumeCourse.course.title}</span>
+                  <ChevronRight className="w-4 h-4 shrink-0" />
                 </Link>
                 <Link
                   to="/student/my-progress"
-                  className="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-slate-800/80 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700/80 text-xs font-bold transition-all cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-slate-800/80 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700/80 text-xs font-bold transition-all cursor-pointer"
                 >
-                  <TrendingUp className="w-4 h-4 text-emerald-400" />
+                  <TrendingUp className="w-4 h-4 text-emerald-400 shrink-0" />
                   <span>View Telemetry</span>
                 </Link>
               </div>
@@ -163,28 +163,28 @@ export const MyCourses: React.FC = () => {
           </div>
 
           {/* Quick Metrics Pillar */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-3 shrink-0">
-            <div className="bg-slate-800/60 backdrop-blur-md border border-slate-700/60 p-4 rounded-2xl">
-              <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">Total Programs</span>
-              <p className="text-2xl font-black text-white mt-1">{tabCounts.all}</p>
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2.5 sm:gap-3 shrink-0">
+            <div className="bg-slate-800/60 backdrop-blur-md border border-slate-700/60 p-3.5 sm:p-4 rounded-2xl min-w-0">
+              <span className="text-[10px] sm:text-[11px] font-semibold text-slate-400 uppercase tracking-wider block truncate">Total Programs</span>
+              <p className="text-xl sm:text-2xl font-black text-white mt-1">{tabCounts.all}</p>
               <span className="text-[10px] text-emerald-300 font-medium">Enrolled tracks</span>
             </div>
 
-            <div className="bg-slate-800/60 backdrop-blur-md border border-slate-700/60 p-4 rounded-2xl">
-              <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">In Progress</span>
-              <p className="text-2xl font-black text-amber-400 mt-1">{tabCounts.in_progress}</p>
+            <div className="bg-slate-800/60 backdrop-blur-md border border-slate-700/60 p-3.5 sm:p-4 rounded-2xl min-w-0">
+              <span className="text-[10px] sm:text-[11px] font-semibold text-slate-400 uppercase tracking-wider block truncate">In Progress</span>
+              <p className="text-xl sm:text-2xl font-black text-amber-400 mt-1">{tabCounts.in_progress}</p>
               <span className="text-[10px] text-slate-400 font-medium">Active bootcamps</span>
             </div>
 
-            <div className="bg-slate-800/60 backdrop-blur-md border border-slate-700/60 p-4 rounded-2xl">
-              <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">Completed</span>
-              <p className="text-2xl font-black text-emerald-400 mt-1">{tabCounts.completed}</p>
+            <div className="bg-slate-800/60 backdrop-blur-md border border-slate-700/60 p-3.5 sm:p-4 rounded-2xl min-w-0">
+              <span className="text-[10px] sm:text-[11px] font-semibold text-slate-400 uppercase tracking-wider block truncate">Completed</span>
+              <p className="text-xl sm:text-2xl font-black text-emerald-400 mt-1">{tabCounts.completed}</p>
               <span className="text-[10px] text-slate-400 font-medium">100% finished</span>
             </div>
 
-            <div className="bg-slate-800/60 backdrop-blur-md border border-slate-700/60 p-4 rounded-2xl">
-              <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">Avg. Progress</span>
-              <p className="text-2xl font-black text-teal-400 mt-1">{averageProgress}%</p>
+            <div className="bg-slate-800/60 backdrop-blur-md border border-slate-700/60 p-3.5 sm:p-4 rounded-2xl min-w-0">
+              <span className="text-[10px] sm:text-[11px] font-semibold text-slate-400 uppercase tracking-wider block truncate">Avg. Progress</span>
+              <p className="text-xl sm:text-2xl font-black text-teal-400 mt-1">{averageProgress}%</p>
               <span className="text-[10px] text-slate-400 font-medium">Curriculum pace</span>
             </div>
           </div>
@@ -194,20 +194,20 @@ export const MyCourses: React.FC = () => {
       {/* ============================================================== */}
       {/* 2. FILTER, SEARCH & VIEW TOOLBAR                               */}
       {/* ============================================================== */}
-      <div className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/90 shadow-2xs flex flex-col md:flex-row items-center justify-between gap-4">
+      <div className="bg-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 border border-slate-200/90 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
         
         {/* Segmented Filter Tab Pills */}
-        <div className="flex items-center gap-1.5 p-1 bg-slate-100/90 rounded-2xl w-full sm:w-auto overflow-x-auto">
+        <div className="flex items-center gap-1 p-1 bg-slate-100/90 rounded-2xl w-full lg:w-auto overflow-x-auto">
           <button
             onClick={() => setFilter('all')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+            className={`px-3 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 flex-1 sm:flex-initial cursor-pointer ${
               filter === 'all'
                 ? 'bg-white text-emerald-700 shadow-sm'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
             }`}
           >
             <span>All Courses</span>
-            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+            <span className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] font-bold ${
               filter === 'all' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-200 text-slate-600'
             }`}>
               {tabCounts.all}
@@ -216,14 +216,14 @@ export const MyCourses: React.FC = () => {
 
           <button
             onClick={() => setFilter('in_progress')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+            className={`px-3 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 flex-1 sm:flex-initial cursor-pointer ${
               filter === 'in_progress'
                 ? 'bg-white text-amber-700 shadow-sm'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
             }`}
           >
             <span>In Progress</span>
-            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+            <span className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] font-bold ${
               filter === 'in_progress' ? 'bg-amber-50 text-amber-700' : 'bg-slate-200 text-slate-600'
             }`}>
               {tabCounts.in_progress}
@@ -232,14 +232,14 @@ export const MyCourses: React.FC = () => {
 
           <button
             onClick={() => setFilter('completed')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+            className={`px-3 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 flex-1 sm:flex-initial cursor-pointer ${
               filter === 'completed'
                 ? 'bg-white text-emerald-700 shadow-sm'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
             }`}
           >
             <span>Completed</span>
-            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+            <span className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] font-bold ${
               filter === 'completed' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-200 text-slate-600'
             }`}>
               {tabCounts.completed}
@@ -248,10 +248,10 @@ export const MyCourses: React.FC = () => {
         </div>
 
         {/* Search, Sort and Layout View Switcher */}
-        <div className="flex flex-wrap items-center gap-3 w-full md:w-auto justify-end">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 w-full lg:w-auto justify-end">
           
           {/* Live Search Input */}
-          <div className="relative flex-1 sm:w-64">
+          <div className="relative w-full sm:w-64">
             <input
               type="text"
               placeholder="Search your courses..."
@@ -270,40 +270,42 @@ export const MyCourses: React.FC = () => {
             )}
           </div>
 
-          {/* Sort Dropdown */}
-          <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs">
-            <SlidersHorizontal className="w-3.5 h-3.5 text-slate-400" />
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as any)}
-              className="bg-transparent font-bold text-slate-700 outline-none cursor-pointer"
-            >
-              <option value="recent">Recently Enrolled</option>
-              <option value="progress">Highest Progress</option>
-              <option value="title">Course Title (A-Z)</option>
-            </select>
-          </div>
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            {/* Sort Dropdown */}
+            <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs flex-1 sm:flex-initial">
+              <SlidersHorizontal className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as any)}
+                className="bg-transparent font-bold text-slate-700 outline-none cursor-pointer w-full sm:w-auto"
+              >
+                <option value="recent">Recently Enrolled</option>
+                <option value="progress">Highest Progress</option>
+                <option value="title">Course Title (A-Z)</option>
+              </select>
+            </div>
 
-          {/* Grid vs List View Toggle */}
-          <div className="flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200">
-            <button
-              onClick={() => setViewMode('grid')}
-              className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-                viewMode === 'grid' ? 'bg-white text-emerald-600 shadow-2xs font-bold' : 'text-slate-500 hover:text-slate-800'
-              }`}
-              title="Grid View"
-            >
-              <LayoutGrid className="w-4 h-4" />
-            </button>
-            <button
-              onClick={() => setViewMode('list')}
-              className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-                viewMode === 'list' ? 'bg-white text-emerald-600 shadow-2xs font-bold' : 'text-slate-500 hover:text-slate-800'
-              }`}
-              title="List View"
-            >
-              <List className="w-4 h-4" />
-            </button>
+            {/* Grid vs List View Toggle */}
+            <div className="flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200 shrink-0">
+              <button
+                onClick={() => setViewMode('grid')}
+                className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                  viewMode === 'grid' ? 'bg-white text-emerald-600 shadow-2xs font-bold' : 'text-slate-500 hover:text-slate-800'
+                }`}
+                title="Grid View"
+              >
+                <LayoutGrid className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => setViewMode('list')}
+                className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                  viewMode === 'list' ? 'bg-white text-emerald-600 shadow-2xs font-bold' : 'text-slate-500 hover:text-slate-800'
+                }`}
+                title="List View"
+              >
+                <List className="w-4 h-4" />
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -359,7 +361,7 @@ export const MyCourses: React.FC = () => {
         </div>
       ) : viewMode === 'grid' ? (
         /* GRID VIEW */
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
           {sortedEnrollments.map((enr) => {
             const course = enr.course!;
             const isCompleted = enr.status === 'completed' || (Number(enr.progress_percentage) || 0) >= 100;
@@ -439,7 +441,15 @@ export const MyCourses: React.FC = () => {
                     <div className="space-y-1.5 pt-1">
                       <div className="flex items-center justify-between text-xs font-bold">
                         <span className="text-slate-500 font-medium">Curriculum Progress</span>
-                        <span className={isCompleted ? 'text-emerald-600' : 'text-emerald-600'}>
+                        <span
+                          className={
+                            isCompleted
+                              ? 'text-emerald-700 font-black'
+                              : progress > 0
+                              ? 'text-amber-600 font-black'
+                              : 'text-slate-500 font-bold'
+                          }
+                        >
                           {progress}%
                         </span>
                       </div>
@@ -447,8 +457,10 @@ export const MyCourses: React.FC = () => {
                         <div
                           className={`h-full rounded-full transition-all duration-500 ${
                             isCompleted
-                              ? 'bg-gradient-to-r from-emerald-500 to-teal-400'
-                              : 'bg-gradient-to-r from-emerald-600 to-teal-500'
+                              ? 'bg-gradient-to-r from-emerald-500 to-emerald-600'
+                              : progress > 0
+                              ? 'bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500'
+                              : 'bg-slate-300'
                           }`}
                           style={{ width: `${progress}%` }}
                         />
@@ -503,11 +515,11 @@ export const MyCourses: React.FC = () => {
             return (
               <div
                 key={enr.id}
-                className="group bg-white rounded-3xl border border-slate-200/90 shadow-2xs hover:shadow-lg hover:border-emerald-300 transition-all p-5 sm:p-6 flex flex-col md:flex-row items-center justify-between gap-6"
+                className="group bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-2xs hover:shadow-lg hover:border-emerald-300 transition-all p-4 sm:p-6 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 sm:gap-6"
               >
-                <div className="flex items-center gap-5 w-full md:w-auto">
+                <div className="flex items-center gap-3.5 sm:gap-5 w-full md:w-auto min-w-0">
                   {/* Thumbnail */}
-                  <div className="w-24 h-16 sm:w-32 sm:h-20 rounded-2xl overflow-hidden bg-slate-900 shrink-0 relative">
+                  <div className="w-20 h-14 sm:w-32 sm:h-20 rounded-xl sm:rounded-2xl overflow-hidden bg-slate-900 shrink-0 relative">
                     {course.thumbnail ? (
                       <img src={course.thumbnail} alt={course.title} className="w-full h-full object-cover" />
                     ) : (
@@ -518,14 +530,14 @@ export const MyCourses: React.FC = () => {
                   </div>
 
                   {/* Title & Category */}
-                  <div className="space-y-1 min-w-0">
-                    <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold uppercase tracking-wider">
+                  <div className="space-y-1 min-w-0 flex-1">
+                    <span className="inline-block px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold uppercase tracking-wider">
                       {course.category?.name || 'Curriculum'}
                     </span>
-                    <h3 className="text-base font-bold text-slate-900 group-hover:text-emerald-600 transition-colors line-clamp-1">
+                    <h3 className="text-sm sm:text-base font-bold text-slate-900 group-hover:text-emerald-600 transition-colors line-clamp-1">
                       {course.title}
                     </h3>
-                    <p className="text-xs text-slate-400">
+                    <p className="text-[11px] sm:text-xs text-slate-400 truncate">
                       Taught by {course.instructor_name || 'Staff Instructor'} • {totalLectures} lectures
                     </p>
                   </div>
@@ -535,7 +547,15 @@ export const MyCourses: React.FC = () => {
                 <div className="w-full md:w-56 space-y-1.5 shrink-0">
                   <div className="flex items-center justify-between text-xs font-bold">
                     <span className="text-slate-500 font-medium">Progress</span>
-                    <span className={isCompleted ? 'text-emerald-600' : 'text-emerald-600'}>
+                    <span
+                      className={
+                        isCompleted
+                          ? 'text-emerald-700 font-black'
+                          : progress > 0
+                          ? 'text-amber-600 font-black'
+                          : 'text-slate-500 font-bold'
+                      }
+                    >
                       {progress}%
                     </span>
                   </div>
@@ -543,8 +563,10 @@ export const MyCourses: React.FC = () => {
                     <div
                       className={`h-full rounded-full transition-all duration-500 ${
                         isCompleted
-                          ? 'bg-gradient-to-r from-emerald-500 to-teal-400'
-                          : 'bg-gradient-to-r from-emerald-600 to-teal-500'
+                          ? 'bg-gradient-to-r from-emerald-500 to-emerald-600'
+                          : progress > 0
+                          ? 'bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500'
+                          : 'bg-slate-300'
                       }`}
                       style={{ width: `${progress}%` }}
                     />
@@ -557,14 +579,14 @@ export const MyCourses: React.FC = () => {
                     <>
                       <Link
                         to="/student/certificates"
-                        className="py-2.5 px-4 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                        className="flex-1 md:flex-initial py-2.5 px-4 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <Award className="w-4 h-4 text-amber-600" />
                         <span>Certificate</span>
                       </Link>
                       <Link
                         to={`/learn/${course.id}/lesson/${firstLessonId}`}
-                        className="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                        className="flex-1 md:flex-initial py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
                         <span>Review</span>

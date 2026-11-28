@@ -184,13 +184,13 @@ export const StudentProfile: React.FC = () => {
   };
 
   return (
-    <div className="w-full max-w-[1400px] mx-auto space-y-8 pb-16 font-sans">
+    <div className="w-full max-w-[1400px] mx-auto space-y-6 sm:space-y-8 pb-10 sm:pb-16 font-sans min-w-0">
       
       {/* 1. Header Hero Card with Brand Gradient & Ambient Glows */}
-      <div className="relative overflow-hidden rounded-3xl bg-white border border-slate-200/90 shadow-sm transition-all">
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-sm transition-all">
         
         {/* Cover Banner with Brand Emerald Horizon */}
-        <div className="relative h-44 sm:h-56 bg-gradient-to-r from-emerald-950 via-slate-900 to-emerald-900 overflow-hidden">
+        <div className="relative h-36 sm:h-56 bg-gradient-to-r from-emerald-950 via-slate-900 to-emerald-900 overflow-hidden">
           {/* Subtle Ambient Decorative Glows */}
           <div className="absolute -top-16 -right-16 w-80 h-80 bg-emerald-500/20 rounded-full blur-3xl pointer-events-none" />
           <div className="absolute -bottom-16 left-1/4 w-72 h-72 bg-teal-500/15 rounded-full blur-3xl pointer-events-none" />
@@ -199,9 +199,9 @@ export const StudentProfile: React.FC = () => {
           <div className="absolute inset-0 bg-[radial-gradient(#10b981_1px,transparent_1px)] [background-size:24px_24px] opacity-10" />
 
           {/* Top Status Strip */}
-          <div className="relative z-10 flex items-center justify-between p-4 sm:p-6 text-xs text-emerald-200/90">
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 p-3.5 sm:p-6 text-[11px] sm:text-xs text-emerald-200/90">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 backdrop-blur-md font-semibold text-emerald-300">
-              <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
+              <Sparkles className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
               <span>Accredited Student Academic Profile</span>
             </div>
 
@@ -213,35 +213,35 @@ export const StudentProfile: React.FC = () => {
         </div>
 
         {/* Profile Identity & Action Bar */}
-        <div className="relative px-6 sm:px-10 pb-8 pt-0">
+        <div className="relative px-4 sm:px-10 pb-6 sm:pb-8 pt-0">
           {imageToast && (
             <div className={`mb-4 mt-2 px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between border transition-all animate-in fade-in ${
               imageToast.type === 'success'
                 ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
                 : 'bg-rose-50 border-rose-200 text-rose-800'
             }`}>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 min-w-0">
                 {imageToast.type === 'success' ? (
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                 ) : (
                   <ShieldCheck className="w-4 h-4 text-rose-600 shrink-0" />
                 )}
-                <span>{imageToast.message}</span>
+                <span className="break-words">{imageToast.message}</span>
               </div>
               <button 
                 onClick={() => setImageToast(null)} 
-                className="text-slate-400 hover:text-slate-600 ml-3"
+                className="text-slate-400 hover:text-slate-600 ml-3 shrink-0"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             </div>
           )}
 
-          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6 -mt-16 sm:-mt-20 mb-6">
+          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 sm:gap-6 -mt-12 sm:-mt-20 mb-5 sm:mb-6">
             
             {/* Avatar & Key Persona Details */}
-            <div className="flex flex-col sm:flex-row sm:items-end gap-5">
-              <div className="relative shrink-0 group">
+            <div className="flex flex-col sm:flex-row sm:items-end gap-3.5 sm:gap-5 min-w-0">
+              <div className="relative shrink-0 self-start group">
                 {/* Hidden File Input for Avatar Upload */}
                 <input
                   ref={fileInputRef}
@@ -254,7 +254,7 @@ export const StudentProfile: React.FC = () => {
                 {/* Avatar Display Container */}
                 <div 
                   onClick={() => !isUploadingImage && fileInputRef.current?.click()}
-                  className="relative w-28 h-28 sm:w-36 sm:h-36 rounded-3xl overflow-hidden ring-4 ring-white shadow-xl bg-slate-100 cursor-pointer"
+                  className="relative w-24 h-24 sm:w-36 sm:h-36 rounded-2xl sm:rounded-3xl overflow-hidden ring-4 ring-white shadow-xl bg-slate-100 cursor-pointer"
                   title="Click to change profile photo"
                 >
                   {user?.profile_image ? (
@@ -308,22 +308,22 @@ export const StudentProfile: React.FC = () => {
                 </div>
               </div>
 
-              <div className="space-y-1.5 pt-2">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+              <div className="space-y-1.5 pt-1 sm:pt-2 min-w-0">
+                <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+                  <h1 className="text-xl sm:text-3xl font-black text-slate-900 tracking-tight break-words">
                     {user?.first_name || user?.username} {user?.last_name || ''}
                   </h1>
-                  <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-[11px] font-bold">
-                    <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                  <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-[11px] font-bold whitespace-nowrap">
+                    <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
                     Verified Scholar
                   </span>
                 </div>
 
-                <p className="text-xs sm:text-sm font-medium text-slate-500 flex flex-wrap items-center gap-x-3 gap-y-1">
+                <p className="text-xs sm:text-sm font-medium text-slate-500 flex flex-wrap items-center gap-x-2.5 sm:gap-x-3 gap-y-1">
                   <span>@{user?.username || 'student'}</span>
                   <span>•</span>
                   <span className="flex items-center gap-1 text-slate-600">
-                    <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                    <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                     Member since {memberSince}
                   </span>
                 </p>
@@ -331,10 +331,10 @@ export const StudentProfile: React.FC = () => {
             </div>
 
             {/* Action Buttons */}
-            <div className="flex flex-wrap items-center gap-3 shrink-0 pt-2 lg:pt-0">
+            <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3 shrink-0 pt-1 lg:pt-0">
               <button
                 onClick={handleCopyProfileLink}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200/90 hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all shadow-2xs active:scale-95 cursor-pointer"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200/90 hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all shadow-2xs active:scale-95 cursor-pointer"
                 title="Copy academic profile link"
               >
                 {copiedLink ? (
@@ -352,7 +352,7 @@ export const StudentProfile: React.FC = () => {
 
               <Link
                 to="/student/settings"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-all shadow-md shadow-emerald-600/25 active:scale-95"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-all shadow-md shadow-emerald-600/25 active:scale-95"
               >
                 <Edit3 className="w-3.5 h-3.5" />
                 <span>Edit Profile Settings</span>
@@ -368,19 +368,19 @@ export const StudentProfile: React.FC = () => {
           </div>
 
           {/* Quick Contact & Telemetry Meta Pills */}
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2.5 text-xs text-slate-600 pt-5 mt-5 border-t border-slate-100">
+          <div className="flex flex-wrap items-center gap-x-4 sm:gap-x-6 gap-y-2.5 text-xs text-slate-600 pt-4 sm:pt-5 mt-4 sm:mt-5 border-t border-slate-100">
             {user?.email && (
-              <div className="flex items-center gap-2 font-medium">
-                <div className="w-6 h-6 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500">
+              <div className="flex items-center gap-2 font-medium min-w-0">
+                <div className="w-6 h-6 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500 shrink-0">
                   <Mail className="w-3.5 h-3.5" />
                 </div>
-                <span>{user.email}</span>
+                <span className="break-all">{user.email}</span>
               </div>
             )}
 
             {userPhone && (
               <div className="flex items-center gap-2 font-medium">
-                <div className="w-6 h-6 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500">
+                <div className="w-6 h-6 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500 shrink-0">
                   <Phone className="w-3.5 h-3.5" />
                 </div>
                 <span>{userPhone}</span>
@@ -388,27 +388,27 @@ export const StudentProfile: React.FC = () => {
             )}
 
             {userAddress && (
-              <div className="flex items-center gap-2 font-medium">
-                <div className="w-6 h-6 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500">
+              <div className="flex items-center gap-2 font-medium min-w-0">
+                <div className="w-6 h-6 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500 shrink-0">
                   <MapPin className="w-3.5 h-3.5" />
                 </div>
-                <span>{userAddress}</span>
+                <span className="break-words">{userAddress}</span>
               </div>
             )}
 
             {userWebsite && (
-              <div className="flex items-center gap-2 font-medium">
-                <div className="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <div className="flex items-center gap-2 font-medium min-w-0">
+                <div className="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
                   <Globe className="w-3.5 h-3.5" />
                 </div>
                 <a 
                   href={userWebsite.startsWith('http') ? userWebsite : `https://${userWebsite}`} 
                   target="_blank" 
                   rel="noreferrer" 
-                  className="text-emerald-700 hover:text-emerald-800 hover:underline inline-flex items-center gap-1 font-semibold"
+                  className="text-emerald-700 hover:text-emerald-800 hover:underline inline-flex items-center gap-1 font-semibold break-all"
                 >
                   <span>{userWebsite.replace(/^https?:\/\//, '')}</span>
-                  <ExternalLink className="w-3 h-3 text-emerald-600" />
+                  <ExternalLink className="w-3 h-3 text-emerald-600 shrink-0" />
                 </a>
               </div>
             )}
@@ -417,64 +417,64 @@ export const StudentProfile: React.FC = () => {
       </div>
 
       {/* 2. Executive Academic KPI Metric Row */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
         
         {/* Metric 1: Total Enrolled */}
-        <div className="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/90 shadow-2xs hover:shadow-md transition-all group">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Curriculums</span>
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-50 to-emerald-100/70 border border-emerald-200/60 text-emerald-600 flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
-              <BookOpen className="w-5 h-5" />
+        <div className="bg-white p-3.5 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-2xs hover:shadow-md transition-all group min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider truncate">Curriculums</span>
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-gradient-to-br from-emerald-50 to-emerald-100/70 border border-emerald-200/60 text-emerald-600 flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform shrink-0">
+              <BookOpen className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
           </div>
           
-          <div className="mt-3 flex items-baseline gap-1.5">
-            <span className="text-3xl font-black text-slate-900 tracking-tight">
+          <div className="mt-2.5 sm:mt-3 flex items-baseline gap-1.5 flex-wrap">
+            <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
               {enrollments.length}
             </span>
-            <span className="text-xs font-bold text-slate-500 uppercase">Enrolled</span>
+            <span className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase">Enrolled</span>
           </div>
 
-          <div className="mt-2 text-[11px] text-slate-500 font-medium">
+          <div className="mt-1.5 sm:mt-2 text-[10px] sm:text-[11px] text-slate-500 font-medium leading-tight">
             <strong className="text-emerald-700 font-bold">{inProgressCoursesCount}</strong> active, <strong className="text-slate-700">{completedCoursesCount}</strong> completed
           </div>
         </div>
 
         {/* Metric 2: Study Hours */}
-        <div className="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/90 shadow-2xs hover:shadow-md transition-all group">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Study Time</span>
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-100/70 border border-teal-200/60 text-teal-700 flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
-              <Clock className="w-5 h-5" />
+        <div className="bg-white p-3.5 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-2xs hover:shadow-md transition-all group min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider truncate">Study Time</span>
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-100/70 border border-teal-200/60 text-teal-700 flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform shrink-0">
+              <Clock className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
           </div>
           
-          <div className="mt-3 flex items-baseline gap-1.5">
-            <span className="text-3xl font-black text-slate-900 tracking-tight">
+          <div className="mt-2.5 sm:mt-3 flex items-baseline gap-1.5 flex-wrap">
+            <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
               {studyHours}
             </span>
-            <span className="text-xs font-bold text-slate-500 uppercase">Hours</span>
+            <span className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase">Hours</span>
           </div>
 
-          <div className="mt-2 text-[11px] text-slate-500 font-medium">
+          <div className="mt-1.5 sm:mt-2 text-[10px] sm:text-[11px] text-slate-500 font-medium leading-tight">
             Across <strong className="text-slate-800 font-bold">{completedLessonsCount}</strong> lectures passed
           </div>
         </div>
 
         {/* Metric 3: Overall Completion */}
-        <div className="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/90 shadow-2xs hover:shadow-md transition-all group">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Avg Progress</span>
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-teal-50 to-emerald-100/70 border border-emerald-200/60 text-emerald-600 flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
-              <Target className="w-5 h-5" />
+        <div className="bg-white p-3.5 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-2xs hover:shadow-md transition-all group min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider truncate">Avg Progress</span>
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-gradient-to-br from-teal-50 to-emerald-100/70 border border-emerald-200/60 text-emerald-600 flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform shrink-0">
+              <Target className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
           </div>
           
-          <div className="mt-3 flex items-baseline gap-1.5">
-            <span className="text-3xl font-black text-slate-900 tracking-tight">
+          <div className="mt-2.5 sm:mt-3 flex items-baseline gap-1.5 flex-wrap">
+            <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
               {avgProgress}%
             </span>
-            <span className="text-xs font-bold text-slate-500 uppercase">Overall</span>
+            <span className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase">Overall</span>
           </div>
 
           <div className="mt-2 w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
@@ -486,34 +486,34 @@ export const StudentProfile: React.FC = () => {
         </div>
 
         {/* Metric 4: Verified Certifications */}
-        <div className="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/90 shadow-2xs hover:shadow-md transition-all group">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Certificates</span>
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-50 to-amber-100/70 border border-amber-200/60 text-amber-600 flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
-              <Award className="w-5 h-5" />
+        <div className="bg-white p-3.5 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-2xs hover:shadow-md transition-all group min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider truncate">Certificates</span>
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-gradient-to-br from-amber-50 to-amber-100/70 border border-amber-200/60 text-amber-600 flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform shrink-0">
+              <Award className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
           </div>
           
-          <div className="mt-3 flex items-baseline gap-1.5">
-            <span className="text-3xl font-black text-slate-900 tracking-tight">
+          <div className="mt-2.5 sm:mt-3 flex items-baseline gap-1.5 flex-wrap">
+            <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
               {certificates.length}
             </span>
-            <span className="text-xs font-bold text-slate-500 uppercase">Earned</span>
+            <span className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase">Earned</span>
           </div>
 
-          <div className="mt-2 text-[11px] text-emerald-700 font-semibold flex items-center gap-1">
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Verified Credentials</span>
+          <div className="mt-1.5 sm:mt-2 text-[10px] sm:text-[11px] text-emerald-700 font-semibold flex items-center gap-1 leading-tight">
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+            <span className="truncate">Verified Credentials</span>
           </div>
         </div>
       </div>
 
       {/* 3. Tab Workspace Navigation Bar */}
       <div className="flex items-center justify-between border-b border-slate-200/80 pb-2">
-        <div className="flex items-center gap-2 overflow-x-auto scrollbar-none py-1">
+        <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto scrollbar-none py-1 w-full">
           <button
             onClick={() => setActiveTab('overview')}
-            className={`px-4 py-2.5 rounded-2xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${
+            className={`px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap shrink-0 ${
               activeTab === 'overview'
                 ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/25'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
@@ -525,7 +525,7 @@ export const StudentProfile: React.FC = () => {
 
           <button
             onClick={() => setActiveTab('courses')}
-            className={`px-4 py-2.5 rounded-2xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${
+            className={`px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap shrink-0 ${
               activeTab === 'courses'
                 ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/25'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
@@ -542,7 +542,7 @@ export const StudentProfile: React.FC = () => {
 
           <button
             onClick={() => setActiveTab('certificates')}
-            className={`px-4 py-2.5 rounded-2xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${
+            className={`px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap shrink-0 ${
               activeTab === 'certificates'
                 ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/25'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
@@ -559,7 +559,7 @@ export const StudentProfile: React.FC = () => {
 
           <button
             onClick={() => setActiveTab('about')}
-            className={`px-4 py-2.5 rounded-2xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${
+            className={`px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap shrink-0 ${
               activeTab === 'about'
                 ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/25'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
@@ -581,16 +581,16 @@ export const StudentProfile: React.FC = () => {
           <div className="lg:col-span-2 space-y-6">
             
             {/* Active Streak & Milestone Card */}
-            <div className="bg-gradient-to-r from-emerald-900 via-slate-900 to-emerald-950 rounded-3xl p-6 sm:p-7 text-white relative overflow-hidden shadow-sm">
+            <div className="bg-gradient-to-r from-emerald-900 via-slate-900 to-emerald-950 rounded-2xl sm:rounded-3xl p-4 sm:p-7 text-white relative overflow-hidden shadow-sm">
               <div className="absolute right-0 bottom-0 translate-x-8 translate-y-8 w-60 h-60 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none" />
               
-              <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+              <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-5">
                 <div className="space-y-2">
                   <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs font-bold">
-                    <Flame className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+                    <Flame className="w-3.5 h-3.5 text-amber-400 fill-amber-400 shrink-0" />
                     <span>Consistent Learning Cadence</span>
                   </div>
-                  <h3 className="text-xl font-black text-white tracking-tight">
+                  <h3 className="text-lg sm:text-xl font-black text-white tracking-tight">
                     {streakDays > 0 ? `${streakDays}-Day Consecutive Study Streak!` : 'Ready to ignite your learning streak?'}
                   </h3>
                   <p className="text-xs text-slate-300 leading-relaxed max-w-lg">
@@ -600,7 +600,7 @@ export const StudentProfile: React.FC = () => {
 
                 <Link
                   to="/student/my-progress"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-slate-900 hover:bg-slate-100 text-xs font-bold transition-all shadow-md shrink-0 active:scale-95"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-white text-slate-900 hover:bg-slate-100 text-xs font-bold transition-all shadow-md shrink-0 active:scale-95"
                 >
                   <span>View Telemetry</span>
                   <ArrowRight className="w-3.5 h-3.5 text-emerald-600" />
@@ -609,15 +609,15 @@ export const StudentProfile: React.FC = () => {
             </div>
 
             {/* In-Progress Programs Showcase */}
-            <div className="bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-7 shadow-2xs space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+            <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 p-4 sm:p-7 shadow-2xs space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
                 <div className="flex items-center gap-2">
-                  <Layers className="w-5 h-5 text-emerald-600" />
-                  <h3 className="text-base font-black text-slate-900 tracking-tight">Active Curriculums in Progress</h3>
+                  <Layers className="w-5 h-5 text-emerald-600 shrink-0" />
+                  <h3 className="text-sm sm:text-base font-black text-slate-900 tracking-tight">Active Curriculums in Progress</h3>
                 </div>
                 <Link
                   to="/student/my-courses"
-                  className="text-xs font-bold text-emerald-700 hover:text-emerald-800 hover:underline flex items-center gap-1"
+                  className="text-xs font-bold text-emerald-700 hover:text-emerald-800 hover:underline flex items-center gap-1 shrink-0"
                 >
                   <span>All Courses</span>
                   <ChevronRight className="w-3.5 h-3.5" />
@@ -625,7 +625,7 @@ export const StudentProfile: React.FC = () => {
               </div>
 
               {enrollments.length === 0 ? (
-                <div className="py-12 text-center">
+                <div className="py-10 sm:py-12 text-center">
                   <div className="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-3">
                     <BookOpen className="w-6 h-6" />
                   </div>
@@ -654,9 +654,9 @@ export const StudentProfile: React.FC = () => {
                     return (
                       <div 
                         key={item.id}
-                        className="p-4 rounded-2xl border border-slate-100 hover:border-emerald-200 hover:bg-emerald-50/20 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 group"
+                        className="p-3.5 sm:p-4 rounded-2xl border border-slate-100 hover:border-emerald-200 hover:bg-emerald-50/20 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4 group"
                       >
-                        <div className="flex items-center gap-3.5">
+                        <div className="flex items-center gap-3.5 min-w-0">
                           {c?.thumbnail ? (
                             <img
                               src={c.thumbnail}
@@ -673,7 +673,7 @@ export const StudentProfile: React.FC = () => {
                             <h4 className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-emerald-700 transition-colors line-clamp-1">
                               {c?.title || 'Course Program'}
                             </h4>
-                            <div className="flex items-center gap-2 text-[11px] text-slate-500">
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-500">
                               <span className="font-semibold text-slate-700">{c?.category?.name || 'Curriculum'}</span>
                               <span>•</span>
                               <span>{progVal}% Completed</span>
@@ -681,8 +681,8 @@ export const StudentProfile: React.FC = () => {
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-3 shrink-0 self-end sm:self-auto">
-                          <div className="w-24 sm:w-28 hidden sm:block">
+                        <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0 w-full sm:w-auto pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+                          <div className="flex-1 sm:w-28 sm:flex-initial">
                             <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
                               <div
                                 className="bg-emerald-600 h-full rounded-full"
@@ -693,7 +693,7 @@ export const StudentProfile: React.FC = () => {
 
                           <Link
                             to={continueUrl}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-800 hover:bg-emerald-600 hover:text-white transition-all border border-emerald-200/80 group-hover:border-emerald-600"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-800 hover:bg-emerald-600 hover:text-white transition-all border border-emerald-200/80 group-hover:border-emerald-600 shrink-0"
                           >
                             <Play className="w-3 h-3 fill-current" />
                             <span>{isDone ? 'Review' : 'Resume'}</span>
@@ -708,10 +708,10 @@ export const StudentProfile: React.FC = () => {
           </div>
 
           {/* Right Column (1 span): Virtual Student ID Card & Credentials */}
-          <div className="space-y-6">
+          <div className="space-y-5 sm:space-y-6">
             
             {/* Virtual Student Identity Card */}
-            <div className="bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 rounded-3xl p-6 text-white border border-slate-700 shadow-md relative overflow-hidden">
+            <div className="bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 rounded-2xl sm:rounded-3xl p-5 sm:p-6 text-white border border-slate-700 shadow-md relative overflow-hidden">
               <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/10 rounded-full blur-xl pointer-events-none" />
               
               <div className="relative z-10 space-y-4">
@@ -762,7 +762,7 @@ export const StudentProfile: React.FC = () => {
             </div>
 
             {/* Recent Honors & Certificates Preview */}
-            <div className="bg-white rounded-3xl border border-slate-200/90 p-6 shadow-2xs space-y-4">
+            <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-2xs space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Award className="w-5 h-5 text-amber-500" />
@@ -810,17 +810,17 @@ export const StudentProfile: React.FC = () => {
 
       {/* TAB 2: ENROLLED COURSES */}
       {activeTab === 'courses' && (
-        <div className="bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-8 shadow-2xs space-y-6">
+        <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 p-4 sm:p-8 shadow-2xs space-y-5 sm:space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-100">
             <div>
-              <h3 className="text-lg font-black text-slate-900 tracking-tight">All Enrolled Curriculums</h3>
+              <h3 className="text-base sm:text-lg font-black text-slate-900 tracking-tight">All Enrolled Curriculums</h3>
               <p className="text-xs text-slate-500 mt-0.5">
                 Full catalog of courses registered under your academic profile.
               </p>
             </div>
 
             {/* Course Search */}
-            <div className="relative min-w-[240px]">
+            <div className="relative w-full sm:w-auto sm:min-w-[240px]">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
               <input
                 type="text"
@@ -933,16 +933,16 @@ export const StudentProfile: React.FC = () => {
 
       {/* TAB 3: VERIFIED CERTIFICATES */}
       {activeTab === 'certificates' && (
-        <div className="bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-8 shadow-2xs space-y-6">
+        <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 p-4 sm:p-8 shadow-2xs space-y-5 sm:space-y-6">
           <div className="pb-4 border-b border-slate-100">
-            <h3 className="text-lg font-black text-slate-900 tracking-tight">Verified Certifications & Credentials</h3>
+            <h3 className="text-base sm:text-lg font-black text-slate-900 tracking-tight">Verified Certifications & Credentials</h3>
             <p className="text-xs text-slate-500 mt-0.5">
               Accredited certificates awarded for passing all lecture requirements and graduation assessments.
             </p>
           </div>
 
           {certificates.length === 0 ? (
-            <div className="py-16 text-center">
+            <div className="py-12 sm:py-16 text-center">
               <div className="w-16 h-16 bg-amber-50 text-amber-600 rounded-3xl flex items-center justify-center mx-auto mb-4 border border-amber-200/80">
                 <Award className="w-8 h-8" />
               </div>
@@ -959,22 +959,22 @@ export const StudentProfile: React.FC = () => {
               </Link>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
               {certificates.map((cert) => (
                 <div 
                   key={cert.id}
-                  className="p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-amber-50/50 via-white to-amber-50/30 border border-amber-200 hover:border-amber-300 hover:shadow-md transition-all flex flex-col justify-between space-y-4"
+                  className="p-4 sm:p-6 rounded-2xl bg-gradient-to-br from-amber-50/50 via-white to-amber-50/30 border border-amber-200 hover:border-amber-300 hover:shadow-md transition-all flex flex-col justify-between space-y-4"
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3.5">
-                      <div className="w-12 h-12 rounded-2xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-sm">
-                        <Award className="w-6 h-6" />
+                    <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
+                      <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-sm">
+                        <Award className="w-5 h-5 sm:w-6 sm:h-6" />
                       </div>
-                      <div>
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 bg-amber-100/70 px-2.5 py-0.5 rounded-full border border-amber-200">
+                      <div className="min-w-0">
+                        <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-amber-700 bg-amber-100/70 px-2.5 py-0.5 rounded-full border border-amber-200">
                           Accredited Certificate
                         </span>
-                        <h4 className="text-sm sm:text-base font-bold text-slate-900 mt-1">
+                        <h4 className="text-sm sm:text-base font-bold text-slate-900 mt-1 break-words">
                           {cert.course_title}
                         </h4>
                       </div>
@@ -986,7 +986,7 @@ export const StudentProfile: React.FC = () => {
                       <span className="text-[10px] text-slate-400 block font-semibold">ISSUE DATE</span>
                       <span className="font-bold text-slate-800">{cert.issue_date}</span>
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <span className="text-[10px] text-slate-400 block font-semibold">CREDENTIAL ID</span>
                       <span className="font-mono font-bold text-emerald-700 truncate block">
                         {cert.certificate_number}
@@ -994,15 +994,15 @@ export const StudentProfile: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between gap-3 pt-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
                     <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                       <span>Verified & Valid</span>
                     </div>
 
                     <Link
                       to="/student/certificates"
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white transition-all shadow-sm active:scale-95"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white transition-all shadow-sm active:scale-95"
                     >
                       <FileText className="w-3.5 h-3.5" />
                       <span>View Credential</span>
@@ -1017,10 +1017,10 @@ export const StudentProfile: React.FC = () => {
 
       {/* TAB 4: ACADEMIC IDENTITY & BIO */}
       {activeTab === 'about' && (
-        <div className="bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-8 shadow-2xs space-y-6">
-          <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+        <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 p-4 sm:p-8 shadow-2xs space-y-5 sm:space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
             <div>
-              <h3 className="text-lg font-black text-slate-900 tracking-tight">Academic Identity & Details</h3>
+              <h3 className="text-base sm:text-lg font-black text-slate-900 tracking-tight">Academic Identity & Details</h3>
               <p className="text-xs text-slate-500 mt-0.5">
                 Official student record information registered on the learning platform.
               </p>
@@ -1028,74 +1028,74 @@ export const StudentProfile: React.FC = () => {
 
             <Link
               to="/student/settings"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all shadow-2xs"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all shadow-2xs shrink-0"
             >
               <Edit3 className="w-3.5 h-3.5 text-slate-500" />
               <span>Update Profile</span>
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
-            <div className="p-5 rounded-2xl bg-slate-50/70 border border-slate-100 space-y-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 text-xs">
+            <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/70 border border-slate-100 space-y-3">
               <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
                 Primary Account Information
               </span>
               
               <div className="space-y-2.5">
-                <div className="flex justify-between py-1 border-b border-slate-200/60">
-                  <span className="text-slate-500 font-medium">Full Name</span>
-                  <span className="text-slate-900 font-bold">{user?.first_name || user?.username} {user?.last_name || ''}</span>
+                <div className="flex justify-between gap-3 py-1 border-b border-slate-200/60">
+                  <span className="text-slate-500 font-medium shrink-0">Full Name</span>
+                  <span className="text-slate-900 font-bold text-right break-words">{user?.first_name || user?.username} {user?.last_name || ''}</span>
                 </div>
-                <div className="flex justify-between py-1 border-b border-slate-200/60">
-                  <span className="text-slate-500 font-medium">Username</span>
-                  <span className="text-slate-900 font-bold">@{user?.username}</span>
+                <div className="flex justify-between gap-3 py-1 border-b border-slate-200/60">
+                  <span className="text-slate-500 font-medium shrink-0">Username</span>
+                  <span className="text-slate-900 font-bold text-right break-all">@{user?.username}</span>
                 </div>
-                <div className="flex justify-between py-1 border-b border-slate-200/60">
-                  <span className="text-slate-500 font-medium">Email Address</span>
-                  <span className="text-slate-900 font-bold">{user?.email || 'N/A'}</span>
+                <div className="flex justify-between gap-3 py-1 border-b border-slate-200/60">
+                  <span className="text-slate-500 font-medium shrink-0">Email Address</span>
+                  <span className="text-slate-900 font-bold text-right break-all">{user?.email || 'N/A'}</span>
                 </div>
-                <div className="flex justify-between py-1 border-b border-slate-200/60">
-                  <span className="text-slate-500 font-medium">Student ID Number</span>
-                  <span className="text-emerald-700 font-mono font-bold">{studentIdNumber}</span>
+                <div className="flex justify-between gap-3 py-1 border-b border-slate-200/60">
+                  <span className="text-slate-500 font-medium shrink-0">Student ID Number</span>
+                  <span className="text-emerald-700 font-mono font-bold text-right">{studentIdNumber}</span>
                 </div>
-                <div className="flex justify-between py-1">
-                  <span className="text-slate-500 font-medium">Registration Date</span>
-                  <span className="text-slate-900 font-bold">{memberSince}</span>
+                <div className="flex justify-between gap-3 py-1">
+                  <span className="text-slate-500 font-medium shrink-0">Registration Date</span>
+                  <span className="text-slate-900 font-bold text-right">{memberSince}</span>
                 </div>
               </div>
             </div>
 
-            <div className="p-5 rounded-2xl bg-slate-50/70 border border-slate-100 space-y-3">
+            <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/70 border border-slate-100 space-y-3">
               <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
                 Contact & Regional Metadata
               </span>
 
               <div className="space-y-2.5">
-                <div className="flex justify-between py-1 border-b border-slate-200/60">
-                  <span className="text-slate-500 font-medium">Contact Phone</span>
-                  <span className="text-slate-900 font-bold">{userPhone || 'Not specified'}</span>
+                <div className="flex justify-between gap-3 py-1 border-b border-slate-200/60">
+                  <span className="text-slate-500 font-medium shrink-0">Contact Phone</span>
+                  <span className="text-slate-900 font-bold text-right">{userPhone || 'Not specified'}</span>
                 </div>
-                <div className="flex justify-between py-1 border-b border-slate-200/60">
-                  <span className="text-slate-500 font-medium">Location</span>
-                  <span className="text-slate-900 font-bold">{userAddress}</span>
+                <div className="flex justify-between gap-3 py-1 border-b border-slate-200/60">
+                  <span className="text-slate-500 font-medium shrink-0">Location</span>
+                  <span className="text-slate-900 font-bold text-right break-words">{userAddress}</span>
                 </div>
-                <div className="flex justify-between py-1 border-b border-slate-200/60">
-                  <span className="text-slate-500 font-medium">System Role</span>
-                  <span className="text-emerald-700 font-bold uppercase">{user?.role || 'Student'}</span>
+                <div className="flex justify-between gap-3 py-1 border-b border-slate-200/60">
+                  <span className="text-slate-500 font-medium shrink-0">System Role</span>
+                  <span className="text-emerald-700 font-bold uppercase text-right">{user?.role || 'Student'}</span>
                 </div>
-                <div className="flex justify-between py-1 border-b border-slate-200/60">
-                  <span className="text-slate-500 font-medium">Account Status</span>
-                  <span className="text-emerald-700 font-bold">Active & Verified</span>
+                <div className="flex justify-between gap-3 py-1 border-b border-slate-200/60">
+                  <span className="text-slate-500 font-medium shrink-0">Account Status</span>
+                  <span className="text-emerald-700 font-bold text-right">Active & Verified</span>
                 </div>
-                <div className="flex justify-between py-1">
-                  <span className="text-slate-500 font-medium">Portfolio / Website</span>
-                  <span className="text-slate-900 font-bold truncate max-w-[180px]">{userWebsite || 'None'}</span>
+                <div className="flex justify-between gap-3 py-1">
+                  <span className="text-slate-500 font-medium shrink-0">Portfolio / Website</span>
+                  <span className="text-slate-900 font-bold text-right truncate max-w-[180px]">{userWebsite || 'None'}</span>
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="p-5 rounded-2xl bg-emerald-50/50 border border-emerald-100/80 space-y-2">
+          <div className="p-4 sm:p-5 rounded-2xl bg-emerald-50/50 border border-emerald-100/80 space-y-2">
             <h4 className="text-xs font-bold text-emerald-900 flex items-center gap-1.5">
               <ShieldCheck className="w-4 h-4 text-emerald-700" />
               <span>Academic Integrity & Verification Standards</span>
