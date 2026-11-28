@@ -1,6 +1,15 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { User, RoleType } from '../types';
 import { api } from '../services/api';
+import {
+  AUTH_COOKIE_KEYS,
+  clearAuthCookies,
+  clearLegacyLocalStorage,
+  getCookie,
+  getStoredUser,
+  setCookie,
+  setStoredUser,
+} from '../utils/cookies';
 
 interface AuthContextType {
   user: User | null;
@@ -24,26 +33,50 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   useEffect(() => {
-    const savedToken = localStorage.getItem('zenler_access_token');
-    const savedUser = localStorage.getItem('zenler_user');
-    const savedRole = localStorage.getItem('zenler_role') as RoleType;
+    clearLegacyLocalStorage();
+    const savedToken = getCookie(AUTH_COOKIE_KEYS.ACCESS_TOKEN);
+    const savedUser = getStoredUser<User>();
+    const savedRole = getCookie(AUTH_COOKIE_KEYS.ROLE) as RoleType | null;
 
     if (savedToken && savedUser) {
-      try {
-        const parsed = JSON.parse(savedUser);
-        setUser(parsed);
-        setToken(savedToken);
-        setRole(savedRole || parsed.role || 'student');
-      } catch {
-        setUser(null);
-        setToken(null);
-        setRole('student');
-      }
-    } else {
-      setUser(null);
-      setToken(null);
-      setRole('student');
+      setUser(savedUser);
+      setToken(savedToken);
+      setRole(savedRole || savedUser.role || 'student');
+      setIsLoading(false);
+      return;
     }
+
+    if (savedToken && !savedUser) {
+      api
+        .getCurrentUser()
+        .then((fetchedUser) => {
+          if (fetchedUser) {
+            setStoredUser(fetchedUser);
+            setCookie(AUTH_COOKIE_KEYS.ROLE, fetchedUser.role);
+            setUser(fetchedUser);
+            setToken(savedToken);
+            setRole(savedRole || fetchedUser.role || 'student');
+          } else {
+            clearAuthCookies();
+            setUser(null);
+            setToken(null);
+            setRole('student');
+          }
+        })
+        .catch(() => {
+          setUser(null);
+          setToken(null);
+          setRole('student');
+        })
+        .finally(() => {
+          setIsLoading(false);
+        });
+      return;
+    }
+
+    setUser(null);
+    setToken(null);
+    setRole('student');
     setIsLoading(false);
   }, []);
 
@@ -54,9 +87,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(res.user);
       setToken(res.access);
       setRole(res.user.role);
-      localStorage.setItem('zenler_access_token', res.access);
-      localStorage.setItem('zenler_user', JSON.stringify(res.user));
-      localStorage.setItem('zenler_role', res.user.role);
+      setCookie(AUTH_COOKIE_KEYS.ACCESS_TOKEN, res.access);
+      setStoredUser(res.user);
+      setCookie(AUTH_COOKIE_KEYS.ROLE, res.user.role);
       return res.user;
     } finally {
       setIsLoading(false);
@@ -67,7 +100,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsLoading(true);
     try {
       const newUser = await api.register(data);
-      const savedToken = localStorage.getItem('zenler_access_token');
+      const savedToken = getCookie(AUTH_COOKIE_KEYS.ACCESS_TOKEN);
       setUser(newUser);
       setToken(savedToken);
       setRole(newUser.role);
@@ -80,26 +113,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(null);
     setToken(null);
     setRole('student');
-    localStorage.removeItem('zenler_access_token');
-    localStorage.removeItem('zenler_refresh_token');
-    localStorage.removeItem('zenler_user');
-    localStorage.removeItem('zenler_role');
+    clearAuthCookies();
   };
 
   const switchRole = (newRole: RoleType) => {
     setRole(newRole);
-    localStorage.setItem('zenler_role', newRole);
+    setCookie(AUTH_COOKIE_KEYS.ROLE, newRole);
     if (user) {
       const updated = { ...user, role: newRole };
       setUser(updated);
-      localStorage.setItem('zenler_user', JSON.stringify(updated));
+      setStoredUser(updated);
     }
   };
 
   const updateUser = (data: Partial<User>) => {
     setUser((prev) => {
       const updated = prev ? { ...prev, ...data } : ({ ...data } as User);
-      localStorage.setItem('zenler_user', JSON.stringify(updated));
+      setStoredUser(updated);
       return updated;
     });
   };

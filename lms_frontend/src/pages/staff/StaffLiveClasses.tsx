@@ -121,12 +121,18 @@ export const StaffLiveClasses: React.FC = () => {
         setMeetingUrl('');
         setDateTime('');
         setDescription('');
-        notify(
-          'success',
-          created.zoom_synced
-            ? `Zoom meeting created (ID: ${created.zoom_meeting_id}) and announced!`
-            : created.zoom_message || `Session "${created.title}" scheduled!`
-        );
+        const baseMsg = created.zoom_synced
+          ? `Zoom meeting created (ID: ${created.zoom_meeting_id}) and announced!`
+          : created.zoom_message || `Session "${created.title}" scheduled!`;
+        const emailCount = created.email_sent_count ?? 0;
+        const emailSuffix = created.email_error
+          ? ' (Email delivery failed — verify mail server is running.)'
+          : emailCount > 0
+            ? created.email_queued
+              ? ` Sending meeting link email to ${emailCount} student(s).`
+              : ` Meeting link emailed to ${emailCount} student(s).`
+            : '';
+        notify('success', `${baseMsg}${emailSuffix}`);
       }
     } catch (err: any) {
       notify('error', err?.message || 'Failed to schedule live session.');
@@ -495,7 +501,7 @@ export const StaffLiveClasses: React.FC = () => {
                   type="url"
                   value={meetingUrl}
                   onChange={e => setMeetingUrl(e.target.value)}
-                  placeholder="https://zoom.us/j/..."
+                  placeholder="Enter your meeting join URL"
                   required
                   className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 font-mono text-xs outline-none transition placeholder:font-sans placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white"
                 />

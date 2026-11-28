@@ -94,7 +94,11 @@ export const StaffStudents: React.FC = () => {
 
       setShowCreateModal(false);
       setStudentForm(INITIAL_STUDENT_FORM);
-      setCreateSuccess(`Student account created for ${created.name} (${created.email}).`);
+      setCreateSuccess(
+        created.email_sent === false
+          ? `Student account created for ${created.name} (${created.email}), but welcome email could not be delivered (verify mail server is running).`
+          : `Student account created for ${created.name} (${created.email}) and credentials sent via email.`
+      );
       setCurrentPage(1);
       setReloadKey((key) => key + 1);
       window.setTimeout(() => setCreateSuccess(''), 7000);

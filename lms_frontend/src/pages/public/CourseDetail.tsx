@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { AUTH_COOKIE_KEYS, getCookie } from '../../utils/cookies';
 import { 
   Star, 
   Clock, 
@@ -61,7 +62,7 @@ export const CourseDetail: React.FC = () => {
   const [isSubmittingReview, setIsSubmittingReview] = useState(false);
   const [reviewSuccessMsg, setReviewSuccessMsg] = useState<string | null>(null);
 
-  const isLoggedIn = Boolean(user || localStorage.getItem('zenler_access_token'));
+  const isLoggedIn = Boolean(user || getCookie(AUTH_COOKIE_KEYS.ACCESS_TOKEN));
 
   const handleCourseReviewSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

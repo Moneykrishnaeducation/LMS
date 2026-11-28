@@ -7,6 +7,7 @@ from datetime import timedelta
 from unittest.mock import MagicMock, patch
 
 from django.contrib.auth import get_user_model
+from django.core import mail
 from django.test import TestCase, override_settings
 from django.utils import timezone
 from rest_framework import status
@@ -524,5 +525,139 @@ class ZoomMeetingIntegrationTests(TestCase):
             format='json',
         )
         self.assertEqual(bad_rec_res.status_code, status.HTTP_400_BAD_REQUEST)
+
+    @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+    @patch('apps.live_classes.zoom_service.requests.request')
+    @patch('apps.live_classes.zoom_service.requests.post')
+    def test_admin_create_zoom_meeting_emails_all_active_students(self, mock_post, mock_request):
+        student_two = _create_test_user('client')
+        inactive_student = _create_test_user('inactive')
+        inactive_student.is_active = False
+        inactive_student.save(update_fields=['is_active'])
+
+        meeting_id = _rand_meeting_id()
+        join_url = f'https://zoom.us/j/{meeting_id}'
+        start_url = f'https://zoom.us/s/{_rand_token("host")}'
+        passcode = 'ZoomPass99'
+        topic = f'All Clients Zoom {uuid.uuid4().hex[:6]}'
+
+        mock_post.return_value = _mock_response(
+            200,
+            {'access_token': _rand_token('s2s'), 'token_type': 'bearer', 'expires_in': 3600},
+        )
+        mock_request.return_value = _mock_response(
+            201,
+            {
+                'id': int(meeting_id),
+                'host_id': _rand_token('host'),
+                'topic': topic,
+                'join_url': join_url,
+                'start_url': start_url,
+                'password': passcode,
+                'status': 'waiting',
+                'settings': {'waiting_room': True, 'auto_recording': 'cloud'},
+            },
+        )
+
+        mail.outbox.clear()
+        with self._zoom_settings_ctx():
+            self.client.force_authenticate(user=self.admin)
+            start = timezone.now() + timedelta(hours=2)
+            end = start + timedelta(hours=1)
+            res = self.client.post(
+                '/api/v1/live-classes/live-classes/',
+                {
+                    'course_id': self.course.id,
+                    'instructor_id': self.staff.id,
+                    'title': topic,
+                    'description': 'Architecture Q&A session',
+                    'meeting_provider': 'zoom',
+                    'scheduled_start': start.isoformat(),
+                    'scheduled_end': end.isoformat(),
+                    'timezone': 'Asia/Kolkata',
+                    'auto_create_zoom': True,
+                },
+                format='json',
+            )
+
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(res.data['email_sent_count'], 2)
+        self.assertEqual(res.data['email_total_recipients'], 2)
+        self.assertIsNone(res.data['email_error'])
+
+        recipients = {m.to[0] for m in mail.outbox}
+        self.assertEqual(recipients, {self.student.email, student_two.email})
+        self.assertNotIn(self.admin.email, recipients)
+        self.assertNotIn(self.staff.email, recipients)
+        self.assertNotIn(inactive_student.email, recipients)
+
+        for sent_msg in mail.outbox:
+            self.assertIn(join_url, sent_msg.body)
+            self.assertIn(meeting_id, sent_msg.body)
+            self.assertIn(passcode, sent_msg.body)
+            self.assertNotIn(start_url, sent_msg.body)
+            self.assertEqual(len(sent_msg.alternatives), 1)
+            html_body, mimetype = sent_msg.alternatives[0]
+            self.assertEqual(mimetype, 'text/html')
+            self.assertIn(topic, html_body)
+            self.assertIn(join_url, html_body)
+            self.assertIn(passcode, html_body)
+            self.assertNotIn(start_url, html_body)
+
+    @patch('apps.live_classes.emails.get_connection', side_effect=ConnectionRefusedError('SMTP offline'))
+    def test_admin_create_manual_meeting_succeeds_when_smtp_offline(self, _mock_conn):
+        self.client.force_authenticate(user=self.admin)
+        start = timezone.now() + timedelta(hours=2)
+        end = start + timedelta(hours=1)
+        res = self.client.post(
+            '/api/v1/live-classes/live-classes/',
+            {
+                'course_id': self.course.id,
+                'instructor_id': self.staff.id,
+                'title': 'Manual Zoom Link Session',
+                'meeting_provider': 'zoom',
+                'meeting_url': 'https://zoom.us/j/99887766554',
+                'scheduled_start': start.isoformat(),
+                'scheduled_end': end.isoformat(),
+                'auto_create_zoom': False,
+            },
+            format='json',
+        )
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(res.data['email_sent_count'], 0)
+        self.assertIn('SMTP offline', res.data['email_error'])
+
+    @override_settings(EMAIL_BACKEND='django.core.mail.backends.smtp.EmailBackend')
+    @patch('apps.live_classes.emails.get_connection')
+    def test_admin_create_meeting_dispatches_background_thread_for_smtp(self, mock_get_conn):
+        mock_conn = MagicMock()
+        mock_get_conn.return_value = mock_conn
+        self.client.force_authenticate(user=self.admin)
+        start = timezone.now() + timedelta(hours=2)
+        end = start + timedelta(hours=1)
+        res = self.client.post(
+            '/api/v1/live-classes/live-classes/',
+            {
+                'course_id': self.course.id,
+                'instructor_id': self.staff.id,
+                'title': 'Async SMTP Session',
+                'meeting_provider': 'zoom',
+                'meeting_url': 'https://zoom.us/j/11223344556',
+                'scheduled_start': start.isoformat(),
+                'scheduled_end': end.isoformat(),
+                'auto_create_zoom': False,
+            },
+            format='json',
+        )
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+        self.assertTrue(res.data['email_queued'])
+        self.assertEqual(res.data['email_total_recipients'], 1)
+        import threading
+        for t in threading.enumerate():
+            if t.name.startswith('live-class-mail-'):
+                t.join(timeout=3)
+        mock_conn.open.assert_called_once()
+        mock_conn.send_messages.assert_called_once()
+        mock_conn.close.assert_called_once()
 
 

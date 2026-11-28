@@ -1,6 +1,7 @@
 from rest_framework import serializers
 from django.contrib.auth import get_user_model
 from .models import UserProfile
+from .emails import generate_temporary_password
 from apps.roles_permissions.models import Role, UserRole
 from apps.students.models import StudentProfile
 from apps.instructors.models import InstructorProfile
@@ -103,8 +104,8 @@ class UserSerializer(serializers.ModelSerializer):
 
 
 class UserRegistrationSerializer(serializers.ModelSerializer):
-    password = serializers.CharField(write_only=True, min_length=8)
-    password_confirm = serializers.CharField(write_only=True, required=False)
+    password = serializers.CharField(write_only=True, required=False, allow_blank=True, default='')
+    password_confirm = serializers.CharField(write_only=True, required=False, allow_blank=True, default='')
     role = serializers.CharField(write_only=True, required=False, default='student')
 
     class Meta:
@@ -115,10 +116,19 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
         ]
 
     def validate(self, attrs):
-        if not attrs.get('password_confirm'):
-            attrs['password_confirm'] = attrs.get('password')
-        if attrs.get('password') != attrs.get('password_confirm'):
-            raise serializers.ValidationError({"password": "Passwords do not match."})
+        password = attrs.get('password') or ''
+        password_confirm = attrs.get('password_confirm') or ''
+
+        if password:
+            if len(password) < 8:
+                raise serializers.ValidationError({"password": "Ensure this field has at least 8 characters."})
+            if password_confirm and password != password_confirm:
+                raise serializers.ValidationError({"password": "Passwords do not match."})
+        else:
+            generated = generate_temporary_password()
+            attrs['password'] = generated
+            attrs['password_confirm'] = generated
+
         return attrs
 
     def create(self, validated_data):
@@ -127,6 +137,8 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
         password = validated_data.pop('password')
         is_staff = role_type in ('instructor', 'staff', 'admin')
         user = User.objects.create_user(password=password, is_staff=is_staff, **validated_data)
+        user._plain_password = password
+        user._assigned_role = role_type
         
         # Create corresponding empty profile
         UserProfile.objects.create(user=user)

@@ -13,6 +13,7 @@ from django.db.models import Avg, Count, Q
 
 from .models import StudentProfile, StudentNote, StudentVerification
 from .serializers import StudentProfileSerializer, StudentNoteSerializer, StudentVerificationSerializer
+from apps.accounts.emails import send_account_credentials_email
 from apps.accounts.models import UserProfile
 from apps.audit_logs.utils import log_audit_event
 from apps.courses.models import Course
@@ -185,7 +186,17 @@ class StudentProfileViewSet(viewsets.ModelViewSet):
                 },
             )
 
-        return Response(StudentProfileSerializer(student_profile).data, status=status.HTTP_201_CREATED)
+        email_sent, email_error = send_account_credentials_email(
+            user=student_user,
+            password=password,
+            role='student',
+            course_title=course_obj.title if course_obj else None,
+        )
+
+        response_data = dict(StudentProfileSerializer(student_profile).data)
+        response_data['email_sent'] = email_sent
+        response_data['email_error'] = email_error
+        return Response(response_data, status=status.HTTP_201_CREATED)
 
 
 class StudentNoteViewSet(viewsets.ModelViewSet):

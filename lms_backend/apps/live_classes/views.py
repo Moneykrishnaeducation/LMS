@@ -12,6 +12,7 @@ from rest_framework.views import APIView
 
 from apps.audit_logs.utils import log_audit_event
 
+from .emails import send_live_class_meeting_emails
 from .models import LiveClass, LiveClassParticipant, ZoomRecording, ZoomWebhookLog
 from .serializers import (
     LiveClassParticipantSerializer,
@@ -369,6 +370,8 @@ class LiveClassViewSet(viewsets.ModelViewSet):
                     )
                 zoom_message = f'Saved locally; Zoom API sync failed: {exc.message}'
 
+        email_summary = send_live_class_meeting_emails(instance)
+
         log_audit_event(
             action='LIVE_CLASS_CREATED',
             module='live_classes',
@@ -380,11 +383,18 @@ class LiveClassViewSet(viewsets.ModelViewSet):
                 'provider': instance.meeting_provider,
                 'zoom_meeting_id': instance.zoom_meeting_id,
                 'zoom_synced': zoom_synced,
+                'email_sent_count': email_summary['sent_count'],
+                'email_total_recipients': email_summary['total_recipients'],
             },
         )
 
         out = dict(self.get_serializer(instance).data)
         out['zoom_synced'] = zoom_synced
+        out['email_sent_count'] = email_summary['sent_count']
+        out['email_failed_count'] = email_summary['failed_count']
+        out['email_total_recipients'] = email_summary['total_recipients']
+        out['email_queued'] = email_summary.get('queued', False)
+        out['email_error'] = email_summary['error']
         if zoom_message:
             out['zoom_message'] = zoom_message
         headers = self.get_success_headers(out)
@@ -511,6 +521,27 @@ class LiveClassViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=['get'], url_path='zoom-status', permission_classes=[permissions.IsAuthenticated])
     def zoom_status(self, request):
         return Response(zoom_service.get_status())
+
+    @action(detail=True, methods=['post'], url_path='send-invites', permission_classes=[permissions.IsAuthenticated])
+    def send_invites(self, request, pk=None):
+        live_class = self.get_object()
+        if not _can_manage_live_class(request.user, live_class):
+            return Response(
+                {'detail': 'Only administrators or session hosts can send meeting invite emails.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        summary = send_live_class_meeting_emails(live_class)
+        return Response(
+            {
+                'live_class_id': live_class.id,
+                'email_sent_count': summary['sent_count'],
+                'email_failed_count': summary['failed_count'],
+                'email_total_recipients': summary['total_recipients'],
+                'email_queued': summary.get('queued', False),
+                'email_error': summary['error'],
+            },
+            status=status.HTTP_200_OK,
+        )
 
     @action(detail=True, methods=['post'], url_path='start', permission_classes=[permissions.IsAuthenticated])
     def start(self, request, pk=None):

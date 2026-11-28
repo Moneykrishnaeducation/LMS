@@ -2,6 +2,7 @@ from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from django.db.models import Q
+from .emails import send_course_enrollment_email
 from .models import Enrollment
 from .serializers import EnrollmentSerializer
 
@@ -70,7 +71,8 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
                 target_student = UserModel.objects.filter(id=student_id).first()
                 if target_student:
                     student = target_student
-        serializer.save(student=student)
+        enrollment = serializer.save(student=student)
+        send_course_enrollment_email(enrollment=enrollment)
 
     def perform_update(self, serializer):
         instance = serializer.save()

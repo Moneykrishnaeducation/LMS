@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { 
   Users, 
@@ -16,13 +16,21 @@ import {
   Phone, 
   RotateCcw, 
   GraduationCap, 
-  ChevronRight
+  ChevronRight,
+  Lock,
+  Eye,
+  EyeOff,
+  CheckCircle2,
+  Trash2,
+  AlertTriangle
 } from 'lucide-react';
 import { api } from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
 import { User, RoleType, StudentVerification } from '../../types';
 import { AdminVerifications } from './AdminVerifications';
 
 export const AdminUsers: React.FC = () => {
+  const { user: currentUser } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get('tab');
   const initialTab: 'users' | 'verifications' = 
@@ -56,6 +64,8 @@ export const AdminUsers: React.FC = () => {
     is_verified: boolean;
   } | null>(null);
   const [editLoading, setEditLoading] = useState(false);
+  const [deletingUser, setDeletingUser] = useState<User | null>(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
 
   // New User Form (General Directory)
   const [newUser, setNewUser] = useState({
@@ -64,9 +74,38 @@ export const AdminUsers: React.FC = () => {
     email: '',
     username: '',
     phone: '',
+    password: '',
     role: 'student' as RoleType,
     is_active: true
   });
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [createLoading, setCreateLoading] = useState(false);
+  const [createUserError, setCreateUserError] = useState('');
+  const [toast, setToast] = useState<{
+    type: 'success' | 'warning' | 'error';
+    title: string;
+    message: string;
+  } | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  const showToast = (type: 'success' | 'warning' | 'error', title: string, message: string) => {
+    if (toastTimerRef.current) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    setToast({ type, title, message });
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast(null);
+      toastTimerRef.current = null;
+    }, 6000);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
 
   // Sync tab with URL search parameter
   useEffect(() => {
@@ -136,10 +175,12 @@ export const AdminUsers: React.FC = () => {
       setUsers(prev => (prev || []).map(u => (u && u.id === editForm.id ? updatedUser : u)).filter(Boolean));
       setEditingUser(null);
       setEditForm(null);
+      showToast('success', 'User Updated', `Account details updated for ${updatedUser.email}.`);
     } catch (err) {
       console.error('Error updating user:', err);
       setEditingUser(null);
       setEditForm(null);
+      showToast('error', 'Update Failed', 'Unable to update user account details.');
     } finally {
       setEditLoading(false);
     }
@@ -168,6 +209,11 @@ export const AdminUsers: React.FC = () => {
       const updated = await api.toggleUserActive(userId);
       if (updated && updated.id) {
         setUsers(prev => (prev || []).map(u => (u && u.id === userId ? updated : u)).filter(Boolean));
+        showToast(
+          'success',
+          updated.is_active ? 'Account Activated' : 'Account Suspended',
+          `${updated.email} is now ${updated.is_active ? 'active' : 'suspended'}.`
+        );
       } else {
         setUsers(prev => (prev || []).map(u => (u && u.id === userId ? { ...u, is_active: !u.is_active } : u)).filter(Boolean));
       }
@@ -176,10 +222,56 @@ export const AdminUsers: React.FC = () => {
     }
   };
 
+  const handleConfirmDeleteUser = async () => {
+    if (!deletingUser || deleteLoading) return;
+    setDeleteLoading(true);
+    try {
+      const res = await api.deleteUser(deletingUser.id);
+      if (res.ok) {
+        const deletedEmail = deletingUser.email;
+        const deletedId = deletingUser.id;
+        setUsers((prev) => (prev || []).filter((u) => u && u.id !== deletedId));
+        setVerificationRequests((prev) => (prev || []).filter((r) => r && r.user !== deletedId));
+        setDeletingUser(null);
+        showToast('success', 'User Deleted', `Permanently removed ${deletedEmail} from the database.`);
+      } else {
+        showToast('error', 'Delete Failed', res.error || 'Unable to delete user account.');
+      }
+    } catch {
+      showToast('error', 'Delete Failed', 'Server error while deleting user account.');
+    } finally {
+      setDeleteLoading(false);
+    }
+  };
+
+  const handleGeneratePassword = () => {
+    const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+    const lower = 'abcdefghijkmnopqrstuvwxyz';
+    const digits = '23456789';
+    const symbols = '!@#$%^&*';
+    const all = upper + lower + digits + symbols;
+    const pick = (pool: string) => pool[Math.floor(Math.random() * pool.length)];
+    const chars = [pick(upper), pick(lower), pick(digits), pick(symbols)];
+    while (chars.length < 12) chars.push(pick(all));
+    for (let i = chars.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [chars[i], chars[j]] = [chars[j], chars[i]];
+    }
+    setNewUser((prev) => ({ ...prev, password: chars.join('') }));
+    setShowNewPassword(true);
+  };
+
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (createLoading) return;
+    setCreateUserError('');
     if (!newUser.email || !newUser.username) return;
+    if (!newUser.password || newUser.password.length < 8) {
+      setCreateUserError('Password is required and must be at least 8 characters long.');
+      return;
+    }
 
+    setCreateLoading(true);
     try {
       const created = await api.createUser({
         email: newUser.email,
@@ -187,24 +279,45 @@ export const AdminUsers: React.FC = () => {
         first_name: newUser.first_name,
         last_name: newUser.last_name,
         phone: newUser.phone,
+        password: newUser.password,
         role: newUser.role,
       });
 
       if (created) {
-        setUsers([created, ...(users || []).filter(Boolean)]);
+        setUsers((prev) => [created, ...(prev || []).filter(Boolean)]);
         setShowAddModal(false);
+        setShowNewPassword(false);
+        const fullName = `${created.first_name || ''} ${created.last_name || ''}`.trim() || created.username || created.email;
+        if (created.email_sent === false) {
+          showToast(
+            'warning',
+            'User Created Successfully',
+            `Account created for ${fullName} (${created.email}), but the welcome email could not be delivered.`
+          );
+        } else {
+          showToast(
+            'success',
+            'User Created Successfully',
+            `Account created for ${fullName} (${created.email}). Login credentials sent via email.`
+          );
+        }
         setNewUser({
           first_name: '',
           last_name: '',
           email: '',
           username: '',
           phone: '',
+          password: '',
           role: 'student',
           is_active: true
         });
+      } else {
+        setCreateUserError('Unable to create user. Check that email and username are unique.');
       }
     } catch {
-      // API creation error handled
+      setCreateUserError('Failed to create user. Please verify the entered details.');
+    } finally {
+      setCreateLoading(false);
     }
   };
 
@@ -279,7 +392,10 @@ export const AdminUsers: React.FC = () => {
 
         {activeTab === 'users' && (
           <button
-            onClick={() => setShowAddModal(true)}
+            onClick={() => {
+              setCreateUserError('');
+              setShowAddModal(true);
+            }}
             className="inline-flex shrink-0 items-center gap-2 self-start rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-800 px-4 py-2.5 text-xs font-bold text-white shadow-md shadow-emerald-800/20 transition hover:from-emerald-700 hover:to-emerald-900 focus:outline-none focus:ring-4 focus:ring-emerald-600/20 cursor-pointer sm:self-auto"
           >
             <Plus className="h-4 w-4 stroke-[2.5]" />
@@ -287,6 +403,45 @@ export const AdminUsers: React.FC = () => {
           </button>
         )}
       </div>
+
+      {/* Floating Toast Notification */}
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className={`fixed right-5 top-5 z-[60] flex max-w-md items-start gap-3 rounded-2xl border px-4 py-3.5 shadow-2xl backdrop-blur-md transition-all animate-in fade-in slide-in-from-top-2 ${
+            toast.type === 'success'
+              ? 'border-emerald-200 bg-emerald-50/95 text-emerald-950 shadow-emerald-900/15'
+              : toast.type === 'warning'
+              ? 'border-amber-200 bg-amber-50/95 text-amber-950 shadow-amber-900/15'
+              : 'border-rose-200 bg-rose-50/95 text-rose-950 shadow-rose-900/15'
+          }`}
+        >
+          <div
+            className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
+              toast.type === 'success'
+                ? 'bg-emerald-600 text-white'
+                : toast.type === 'warning'
+                ? 'bg-amber-500 text-white'
+                : 'bg-rose-600 text-white'
+            }`}
+          >
+            {toast.type === 'error' ? <XCircle className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-extrabold">{toast.title}</p>
+            <p className="mt-0.5 text-[11px] font-medium opacity-85">{toast.message}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setToast(null)}
+            className="rounded-lg p-1 text-slate-500 transition-colors hover:bg-black/5 hover:text-slate-800 cursor-pointer"
+            aria-label="Dismiss notification"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
 
       {/* 2. Top Quick KPI Summary Cards */}
       <div className="relative grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-4">
@@ -621,6 +776,19 @@ export const AdminUsers: React.FC = () => {
                                 {user.is_active && <XCircle className="h-2.5 w-2.5" />}
                                 {user.is_active ? 'Suspend' : 'Reactivate'}
                               </button>
+
+                              {/* Delete button */}
+                              {currentUser?.id !== user.id && (
+                                <button
+                                  type="button"
+                                  onClick={() => setDeletingUser(user)}
+                                  className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-white px-2 py-1 text-[9px] font-bold text-rose-600 transition hover:bg-rose-600 hover:text-white cursor-pointer"
+                                  title="Delete User Permanently"
+                                >
+                                  <Trash2 className="h-2.5 w-2.5" />
+                                  <span>Delete</span>
+                                </button>
+                              )}
                             </div>
                           </td>
                         </tr>
@@ -735,6 +903,11 @@ export const AdminUsers: React.FC = () => {
                 </div>
 
                 <form onSubmit={handleCreateUser}>
+                  {createUserError && (
+                    <div role="alert" className="mx-6 mt-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700 sm:mx-11">
+                      {createUserError}
+                    </div>
+                  )}
                   <div className="grid grid-cols-1 gap-x-7 gap-y-5 bg-[linear-gradient(180deg,#fff_0%,#f8fafc_100%)] px-6 py-6 sm:grid-cols-2 sm:px-11 sm:py-7">
                     <div>
                       <label htmlFor="provision-first-name" className="mb-2 flex items-center gap-2.5 text-base font-semibold tracking-tight text-slate-800">
@@ -840,6 +1013,46 @@ export const AdminUsers: React.FC = () => {
                         <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-800"><ChevronRight className="h-5 w-5 rotate-90" /></span>
                       </div>
                     </div>
+
+                    <div>
+                      <div className="mb-2 flex items-center justify-between gap-2">
+                        <label htmlFor="provision-password" className="flex items-center gap-2.5 text-base font-semibold tracking-tight text-slate-800">
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-800"><Lock className="h-5 w-5" /></span>
+                          <span>Password <span className="text-rose-700">*</span></span>
+                        </label>
+                        <button
+                          type="button"
+                          onClick={handleGeneratePassword}
+                          className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100 cursor-pointer"
+                        >
+                          Generate
+                        </button>
+                      </div>
+                      <div className="relative">
+                        <input
+                          id="provision-password"
+                          type={showNewPassword ? 'text' : 'password'}
+                          required
+                          minLength={8}
+                          value={newUser.password}
+                          onChange={(e) => setNewUser({ ...newUser, password: e.target.value })}
+                          autoComplete="new-password"
+                          placeholder="Enter password (min 8 characters)"
+                          className="h-[52px] w-full rounded-xl border border-slate-300 bg-white pl-4 pr-12 text-base text-slate-900 shadow-[0_2px_5px_rgba(15,23,42,0.10)] outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowNewPassword((prev) => !prev)}
+                          aria-label={showNewPassword ? 'Hide password' : 'Show password'}
+                          className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-800 cursor-pointer"
+                        >
+                          {showNewPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                        </button>
+                      </div>
+                      <p className="mt-1.5 text-xs text-slate-500">
+                        This exact username and password will be emailed to the user upon creation.
+                      </p>
+                    </div>
                   </div>
 
                   <div className="relative flex flex-col-reverse gap-3 overflow-hidden border-t border-slate-200 bg-white px-6 py-4 sm:flex-row sm:justify-end sm:px-9 sm:py-5">
@@ -857,11 +1070,18 @@ export const AdminUsers: React.FC = () => {
                     </button>
                     <button
                       type="submit"
-                      className="relative z-10 inline-flex min-h-[60px] items-center justify-center gap-3 rounded-full bg-gradient-to-r from-emerald-600 to-emerald-800 px-8 text-base font-semibold text-white shadow-[0_8px_18px_rgba(5,150,105,0.25)] transition hover:from-emerald-700 hover:to-emerald-900 focus:outline-none focus:ring-4 focus:ring-emerald-600/25 cursor-pointer"
+                      disabled={createLoading}
+                      className="relative z-10 inline-flex min-h-[60px] items-center justify-center gap-3 rounded-full bg-gradient-to-r from-emerald-600 to-emerald-800 px-8 text-base font-semibold text-white shadow-[0_8px_18px_rgba(5,150,105,0.25)] transition hover:from-emerald-700 hover:to-emerald-900 focus:outline-none focus:ring-4 focus:ring-emerald-600/25 disabled:opacity-60 cursor-pointer"
                     >
-                      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-emerald-700"><CheckCircle className="h-6 w-6 fill-emerald-700 text-white" /></span>
-                      Confirm and provision
-                      <ChevronRight className="h-5 w-5" />
+                      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-emerald-700">
+                        {createLoading ? (
+                          <Loader2 className="h-5 w-5 animate-spin text-emerald-700" />
+                        ) : (
+                          <CheckCircle className="h-6 w-6 fill-emerald-700 text-white" />
+                        )}
+                      </span>
+                      {createLoading ? 'Provisioning...' : 'Confirm and provision'}
+                      {!createLoading && <ChevronRight className="h-5 w-5" />}
                     </button>
                   </div>
                 </form>
@@ -1023,6 +1243,79 @@ export const AdminUsers: React.FC = () => {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete User Confirmation Modal */}
+      {deletingUser && (
+        <div className="fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-user-title"
+            className="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-rose-100"
+          >
+            <div className="bg-gradient-to-r from-rose-700 to-rose-600 px-6 py-5 text-white flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="w-5 h-5 text-white" />
+                </div>
+                <div>
+                  <h3 id="delete-user-title" className="text-base font-black">
+                    Delete User Account
+                  </h3>
+                  <p className="text-[11px] text-rose-100 mt-0.5">
+                    Permanent database removal
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={deleteLoading}
+                onClick={() => setDeletingUser(null)}
+                className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer disabled:opacity-50"
+                aria-label="Close delete confirmation"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4">
+              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1 text-xs">
+                <p className="font-bold text-slate-900">
+                  {`${deletingUser.first_name || ''} ${deletingUser.last_name || ''}`.trim() || deletingUser.username}
+                </p>
+                <p className="text-slate-600">{deletingUser.email}</p>
+                <p className="text-[11px] font-semibold text-slate-500 uppercase">
+                  ID #{deletingUser.id} &bull; {deletingUser.role}
+                </p>
+              </div>
+
+              <p className="text-xs leading-relaxed text-slate-600">
+                Are you sure you want to permanently delete this user from the database? All associated profile, enrollment, and session records for this account will also be removed. This action cannot be undone.
+              </p>
+
+              <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  disabled={deleteLoading}
+                  onClick={() => setDeletingUser(null)}
+                  className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={deleteLoading}
+                  onClick={handleConfirmDeleteUser}
+                  className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-md shadow-rose-200 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  {deleteLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+                  <span>{deleteLoading ? 'Deleting...' : 'Delete Permanently'}</span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

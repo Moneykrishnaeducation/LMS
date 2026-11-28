@@ -46,3 +46,14 @@ python manage.py migrate
 python manage.py runserver
 ```
 Backend API Root: [http://localhost:8000/api/v1/](http://localhost:8000/api/v1/)
+
+### 3. Run the Local Mail Server (Individual Terminal)
+```bash
+cd lms_backend
+python mail_server.py
+# Or using Django management command:
+python manage.py runmailserver
+```
+Or from the project root on Windows, run `start_mail_server.bat` to open it in a dedicated terminal window.
+- **SMTP Server**: `127.0.0.1:1025` (receives account creation credentials & password reset OTP emails)
+- **Web Inbox Viewer**: [http://127.0.0.1:8025](http://127.0.0.1:8025)

@@ -301,6 +301,11 @@ export interface LiveClass {
   zoom_synced?: boolean;
   zoom_ended?: boolean;
   zoom_message?: string;
+  email_sent_count?: number;
+  email_failed_count?: number;
+  email_total_recipients?: number;
+  email_queued?: boolean;
+  email_error?: string | null;
 }
 
 export interface LiveClassParticipant {
@@ -718,6 +723,8 @@ export interface StaffStudent {
   progress_average: number;
   last_active: string;
   status: 'active' | 'inactive';
+  email_sent?: boolean;
+  email_error?: string | null;
 }
 
 export interface StaffStudentsPage {

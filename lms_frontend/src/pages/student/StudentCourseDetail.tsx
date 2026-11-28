@@ -23,6 +23,7 @@ import {
 import { api } from '../../services/api';
 import { Assignment, Course, Enrollment, LiveClass, Quiz } from '../../types';
 import { CurriculumAccordion } from '../../components/course/CurriculumAccordion';
+import { getCookieJSON } from '../../utils/cookies';
 import { formatClockDuration, isDirectVideoUrl, probeVideoDuration } from '../../utils/duration';
 
 export const StudentCourseDetail: React.FC = () => {
@@ -80,12 +81,11 @@ export const StudentCourseDetail: React.FC = () => {
             }
           });
 
-          // Check local storage fallback cache
+          // Check cookie fallback cache
           try {
-            const cached = localStorage.getItem(`course_progress_${id}`);
-            if (cached) {
-              const ids: number[] = JSON.parse(cached);
-              ids.forEach(lid => completedSet.add(lid));
+            const cached = getCookieJSON<number[]>(`course_progress_${id}`);
+            if (Array.isArray(cached)) {
+              cached.forEach(lid => completedSet.add(lid));
             }
           } catch {}
 

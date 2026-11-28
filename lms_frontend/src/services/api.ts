@@ -1,4 +1,12 @@
 import axios from 'axios';
+import {
+  AUTH_COOKIE_KEYS,
+  clearAuthCookies,
+  getCookie,
+  getStoredUser,
+  setCookie,
+  setStoredUser,
+} from '../utils/cookies';
 import { 
   User, 
   UserProfile,
@@ -58,11 +66,11 @@ export const apiClient = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 10000,
+  timeout: 30000,
 });
 
 apiClient.interceptors.request.use((config) => {
-  const token = localStorage.getItem('zenler_access_token');
+  const token = getCookie(AUTH_COOKIE_KEYS.ACCESS_TOKEN);
   if (token && config.headers) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -75,13 +83,13 @@ apiClient.interceptors.response.use(
     const originalRequest = error.config;
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
-      const refreshToken = localStorage.getItem('zenler_refresh_token');
+      const refreshToken = getCookie(AUTH_COOKIE_KEYS.REFRESH_TOKEN);
       if (refreshToken) {
         try {
           const res = await axios.post('/api/v1/auth/refresh/', { refresh: refreshToken });
           const newAccess = res.data.access;
           if (newAccess) {
-            localStorage.setItem('zenler_access_token', newAccess);
+            setCookie(AUTH_COOKIE_KEYS.ACCESS_TOKEN, newAccess);
             if (originalRequest.headers) {
               originalRequest.headers.Authorization = `Bearer ${newAccess}`;
             }
@@ -89,10 +97,7 @@ apiClient.interceptors.response.use(
           }
         } catch {
           // Token refresh expired or invalid - clear stale session
-          localStorage.removeItem('zenler_access_token');
-          localStorage.removeItem('zenler_refresh_token');
-          localStorage.removeItem('zenler_user');
-          localStorage.removeItem('zenler_role');
+          clearAuthCookies();
         }
       }
     }
@@ -109,16 +114,10 @@ function safeArray<T>(data: any): T[] {
   return [];
 }
 
+let inMemoryVerifications: StudentVerification[] = [];
+
 function getStoredVerifications(): StudentVerification[] {
-  const raw = localStorage.getItem('zenler_verifications');
-  if (raw) {
-    try {
-      return JSON.parse(raw);
-    } catch {
-      // ignore
-    }
-  }
-  return [];
+  return inMemoryVerifications;
 }
 
 function syncVerificationToLocalStore(item: StudentVerification) {
@@ -129,20 +128,13 @@ function syncVerificationToLocalStore(item: StudentVerification) {
   } else {
     list.unshift(item);
   }
-  localStorage.setItem('zenler_verifications', JSON.stringify(list));
+  inMemoryVerifications = list;
 
-  // If matches current user in localStorage, sync verification status
-  const savedUserStr = localStorage.getItem('zenler_user');
-  if (savedUserStr) {
-    try {
-      const u = JSON.parse(savedUserStr);
-      if (u.id === item.user || u.email === item.user_email) {
-        u.is_verified = item.status === 'approved';
-        localStorage.setItem('zenler_user', JSON.stringify(u));
-      }
-    } catch {
-      // ignore
-    }
+  // If matches current user in cookies, sync verification status
+  const u = getStoredUser<User>();
+  if (u && (u.id === item.user || u.email === item.user_email)) {
+    u.is_verified = item.status === 'approved';
+    setStoredUser(u);
   }
 }
 
@@ -155,19 +147,12 @@ function syncVerificationStatus(id: number, newStatus: 'approved' | 'rejected', 
     if (adminNotes !== undefined) target.admin_notes = adminNotes;
     if (reason !== undefined) target.rejection_reason = reason;
     target.reviewed_at = new Date().toISOString();
-    localStorage.setItem('zenler_verifications', JSON.stringify(list));
+    inMemoryVerifications = list;
 
-    const savedUserStr = localStorage.getItem('zenler_user');
-    if (savedUserStr) {
-      try {
-        const u = JSON.parse(savedUserStr);
-        if (u.id === target.user || u.email === target.user_email) {
-          u.is_verified = newStatus === 'approved';
-          localStorage.setItem('zenler_user', JSON.stringify(u));
-        }
-      } catch {
-        // ignore
-      }
+    const u = getStoredUser<User>();
+    if (u && (u.id === target.user || u.email === target.user_email)) {
+      u.is_verified = newStatus === 'approved';
+      setStoredUser(u);
     }
     return target;
   }
@@ -181,9 +166,9 @@ export const api = {
     const token = response.data.access;
     const refresh = response.data.refresh;
 
-    localStorage.setItem('zenler_access_token', token);
+    setCookie(AUTH_COOKIE_KEYS.ACCESS_TOKEN, token);
     if (refresh) {
-      localStorage.setItem('zenler_refresh_token', refresh);
+      setCookie(AUTH_COOKIE_KEYS.REFRESH_TOKEN, refresh);
     }
 
     const userRes = await apiClient.get('/accounts/users/me/', {
@@ -195,14 +180,34 @@ export const api = {
       role: userRes.data.role || (userRes.data.is_superuser ? 'admin' : userRes.data.is_staff ? 'instructor' : 'student'),
     };
 
-    localStorage.setItem('zenler_user', JSON.stringify(userData));
-    localStorage.setItem('zenler_role', userData.role);
+    setStoredUser(userData);
+    setCookie(AUTH_COOKIE_KEYS.ROLE, userData.role);
 
     return {
       access: token,
       refresh,
       user: userData,
     };
+  },
+
+  async sendPasswordResetOtp(email: string): Promise<{ message: string; email: string; expires_in_minutes: number; delivery?: string }> {
+    const res = await apiClient.post('/auth/forgot-password/send-otp/', { email });
+    return res.data;
+  },
+
+  async verifyPasswordResetOtp(email: string, otp: string): Promise<{ valid: boolean; message: string }> {
+    const res = await apiClient.post('/auth/forgot-password/verify-otp/', { email, otp });
+    return res.data;
+  },
+
+  async resetPasswordWithOtp(payload: {
+    email: string;
+    otp: string;
+    new_password: string;
+    confirm_password: string;
+  }): Promise<{ message: string }> {
+    const res = await apiClient.post('/auth/forgot-password/reset/', payload);
+    return res.data;
   },
 
   async register(data: { email: string; username: string; first_name: string; last_name: string; password?: string; role?: string }): Promise<User> {
@@ -215,13 +220,13 @@ export const api = {
     };
 
     if (res.data.tokens?.access) {
-      localStorage.setItem('zenler_access_token', res.data.tokens.access);
+      setCookie(AUTH_COOKIE_KEYS.ACCESS_TOKEN, res.data.tokens.access);
       if (res.data.tokens.refresh) {
-        localStorage.setItem('zenler_refresh_token', res.data.tokens.refresh);
+        setCookie(AUTH_COOKIE_KEYS.REFRESH_TOKEN, res.data.tokens.refresh);
       }
     }
-    localStorage.setItem('zenler_user', JSON.stringify(user));
-    localStorage.setItem('zenler_role', user.role);
+    setStoredUser(user);
+    setCookie(AUTH_COOKIE_KEYS.ROLE, user.role);
 
     return user;
   },
@@ -255,14 +260,24 @@ export const api = {
     phone?: string;
     role?: RoleType;
     password?: string;
-  }): Promise<User | null> {
+  }): Promise<(User & { email_sent?: boolean; email_error?: string | null }) | null> {
     try {
-      const res = await apiClient.post('/accounts/auth/register/', {
-        ...data,
-        password: data.password || 'TempSecurePass#123',
-        password_confirm: data.password || 'TempSecurePass#123',
-      });
-      return res.data?.user || res.data;
+      const payload: Record<string, any> = { ...data };
+      if (data.password) {
+        payload.password = data.password;
+        payload.password_confirm = data.password;
+      } else {
+        delete payload.password;
+        delete payload.password_confirm;
+      }
+      const res = await apiClient.post('/accounts/auth/register/', payload);
+      const user = res.data?.user || res.data;
+      if (!user) return null;
+      return {
+        ...user,
+        email_sent: res.data?.email_sent,
+        email_error: res.data?.email_error ?? null,
+      };
     } catch {
       return null;
     }
@@ -287,10 +302,23 @@ export const api = {
     }
   },
 
+  async deleteUser(userId: number): Promise<{ ok: boolean; error?: string }> {
+    try {
+      await apiClient.delete(`/accounts/users/${userId}/`);
+      return { ok: true };
+    } catch (err: any) {
+      const detail =
+        err?.response?.data?.detail ||
+        err?.response?.data?.error ||
+        'Failed to delete user account.';
+      return { ok: false, error: detail };
+    }
+  },
+
   async updateCurrentUser(data: Partial<User> & { profile?: Partial<UserProfile> }): Promise<User> {
     const res = await apiClient.patch('/accounts/users/me/', data);
     const updated = res.data as User;
-    localStorage.setItem('zenler_user', JSON.stringify(updated));
+    setStoredUser(updated);
     return updated;
   },
 
@@ -309,22 +337,17 @@ export const api = {
       }
       const updatedUser = res.data;
       if (updatedUser) {
-        localStorage.setItem('zenler_user', JSON.stringify(updatedUser));
+        setStoredUser(updatedUser);
       }
       return updatedUser;
     } catch (err) {
       console.error('Error uploading avatar:', err);
       if (typeof fileOrDataUrl === 'string') {
-        const savedUserStr = localStorage.getItem('zenler_user');
-        if (savedUserStr) {
-          try {
-            const current = JSON.parse(savedUserStr);
-            const updated = { ...current, profile_image: fileOrDataUrl };
-            localStorage.setItem('zenler_user', JSON.stringify(updated));
-            return updated;
-          } catch {
-            // ignore
-          }
+        const current = getStoredUser<User>();
+        if (current) {
+          const updated = { ...current, profile_image: fileOrDataUrl };
+          setStoredUser(updated);
+          return updated;
         }
       }
       return null;
@@ -337,8 +360,7 @@ export const api = {
       const res = await apiClient.get('/students/verifications/my_status/');
       return res.data;
     } catch {
-      const savedUserStr = localStorage.getItem('zenler_user');
-      const user = savedUserStr ? JSON.parse(savedUserStr) : null;
+      const user = getStoredUser<User>();
       const list = getStoredVerifications();
       const userReq = user ? list.find((r) => r.user === user.id || r.user_email === user.email) : null;
 
@@ -363,8 +385,7 @@ export const api = {
       }
       return res.data;
     } catch {
-      const savedUserStr = localStorage.getItem('zenler_user');
-      const user = savedUserStr ? JSON.parse(savedUserStr) : null;
+      const user = getStoredUser<User>();
       const userName = user
         ? `${user.first_name || ''} ${user.last_name || ''}`.trim() || user.username || user.email
         : '';
@@ -1914,6 +1935,8 @@ export const api = {
       progress_average: typeof s.progress_average === 'number' ? s.progress_average : 0,
       last_active: s.last_active || 'Active',
       status: s.status || data.status || 'active',
+      email_sent: s.email_sent,
+      email_error: s.email_error ?? null,
     };
   },
 

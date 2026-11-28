@@ -22,6 +22,7 @@ meeting_patterns = [
     path('<int:pk>/participants/', views.LiveClassViewSet.as_view({'get': 'participants'}), name='meetings-participants'),
     path('<int:pk>/recording/', views.LiveClassViewSet.as_view({'get': 'recording'}), name='meetings-recording'),
     path('<int:pk>/register/', views.LiveClassViewSet.as_view({'post': 'register'}), name='meetings-register'),
+    path('<int:pk>/send-invites/', views.LiveClassViewSet.as_view({'post': 'send_invites'}), name='meetings-send-invites'),
     path('<int:pk>/registrants/', views.LiveClassViewSet.as_view({'get': 'registrants'}), name='meetings-registrants'),
     path(
         '<int:pk>/registrants/<str:user_id>/',

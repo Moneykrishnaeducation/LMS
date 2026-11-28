@@ -1,5 +1,13 @@
 import React, { useEffect, useState, useRef, useMemo } from 'react';
 import { useParams, useNavigate, Link, useLocation } from 'react-router-dom';
+import {
+  AUTH_COOKIE_KEYS,
+  AUTOPLAY_COOKIE_KEY,
+  getCookie,
+  getCookieJSON,
+  setCookie,
+  setCookieJSON,
+} from '../../utils/cookies';
 import { 
   ArrowLeft, 
   CheckCircle2, 
@@ -53,7 +61,7 @@ export const StudentLearningPlayer: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
-  const isLoggedIn = !!user || !!localStorage.getItem('zenler_access_token');
+  const isLoggedIn = !!user || !!getCookie(AUTH_COOKIE_KEYS.ACCESS_TOKEN);
 
   const [course, setCourse] = useState<Course | null>(null);
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
@@ -64,7 +72,7 @@ export const StudentLearningPlayer: React.FC = () => {
   const [completedLessons, setCompletedLessons] = useState<Set<number>>(new Set());
   const [openSections, setOpenSections] = useState<Record<number, boolean>>({});
   const [autoPlayNext, setAutoPlayNext] = useState<boolean>(() => {
-    return localStorage.getItem('zenler_autoplay_next') !== 'false';
+    return getCookie(AUTOPLAY_COOKIE_KEY) !== 'false';
   });
   const [autoAdvanceCountdown, setAutoAdvanceCountdown] = useState<number | null>(null);
   const [lockedToast, setLockedToast] = useState<string | null>(null);
@@ -197,13 +205,12 @@ export const StudentLearningPlayer: React.FC = () => {
           if (detailed) matchedCourse = detailed;
         }
 
-        // Merge local storage completed cache for this course
+        // Merge cookie completed cache for this course
         if (matchedCourse) {
           try {
-            const cached = localStorage.getItem(`course_progress_${matchedCourse.id}`);
-            if (cached) {
-              const ids: number[] = JSON.parse(cached);
-              ids.forEach(id => initialCompleted.add(id));
+            const cached = getCookieJSON<number[]>(`course_progress_${matchedCourse.id}`);
+            if (Array.isArray(cached)) {
+              cached.forEach(id => initialCompleted.add(id));
             }
           } catch (e) {}
         }
@@ -300,10 +307,10 @@ export const StudentLearningPlayer: React.FC = () => {
     nextCompleted.add(currentLesson.id);
     setCompletedLessons(nextCompleted);
 
-    // Persist to localStorage
+    // Persist to cookies
     if (course) {
       try {
-        localStorage.setItem(`course_progress_${course.id}`, JSON.stringify(Array.from(nextCompleted)));
+        setCookieJSON(`course_progress_${course.id}`, Array.from(nextCompleted));
       } catch (e) {}
     }
 
@@ -344,7 +351,7 @@ export const StudentLearningPlayer: React.FC = () => {
 
     if (course) {
       try {
-        localStorage.setItem(`course_progress_${course.id}`, JSON.stringify(Array.from(nextCompleted)));
+        setCookieJSON(`course_progress_${course.id}`, Array.from(nextCompleted));
       } catch (e) {}
     }
 
@@ -381,7 +388,7 @@ export const StudentLearningPlayer: React.FC = () => {
   const toggleAutoPlay = () => {
     const nextVal = !autoPlayNext;
     setAutoPlayNext(nextVal);
-    localStorage.setItem('zenler_autoplay_next', String(nextVal));
+    setCookie(AUTOPLAY_COOKIE_KEY, String(nextVal));
   };
 
   const isStaffOrAdmin = user?.role === 'admin' || user?.role === 'instructor' || user?.role === 'staff' || !!user?.is_superuser || !!user?.is_staff;

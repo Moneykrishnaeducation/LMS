@@ -491,33 +491,6 @@ export const AdminLiveClasses: React.FC = () => {
     });
   };
 
-  // Quick URL Auto-Generator Helper
-  const handleGenerateMeetingUrl = (provider: LiveClass['meeting_provider'], isEdit = false) => {
-    const slug = Math.random().toString(36).substring(2, 10);
-    let generated = '';
-    switch (provider) {
-      case 'zoom':
-        generated = `https://zoom.us/j/${Math.floor(1000000000 + Math.random() * 9000000000)}`;
-        break;
-      case 'google_meet':
-        generated = `https://meet.google.com/${slug.slice(0, 3)}-${slug.slice(3, 7)}-${slug.slice(7, 10) || 'abc'}`;
-        break;
-      case 'teams':
-        generated = `https://teams.microsoft.com/l/meetup-join/${slug}`;
-        break;
-      case 'builtin':
-      default:
-        generated = `https://meet.lmsplatform.com/room/live-${slug}`;
-        break;
-    }
-
-    if (isEdit) {
-      setEditForm(prev => ({ ...prev, meeting_url: generated }));
-    } else {
-      setCreateForm(prev => ({ ...prev, meeting_url: generated }));
-    }
-  };
-
   // Add Duration Helper (+45m, +60m, +90m, +120m)
   const handleAdjustDuration = (mins: number, isEdit = false) => {
     if (isEdit) {
@@ -574,13 +547,18 @@ export const AdminLiveClasses: React.FC = () => {
       return;
     }
 
+    const shouldAutoZoom =
+      createForm.meeting_provider === 'zoom' &&
+      createForm.auto_create_zoom &&
+      Boolean(zoomStatus?.configured);
+
+    if (!shouldAutoZoom && !createForm.meeting_url.trim()) {
+      showNotification('error', 'Please enter a valid meeting URL or enable Auto-create via Zoom API.');
+      return;
+    }
+
     setSubmitting(true);
     try {
-      const shouldAutoZoom =
-        createForm.meeting_provider === 'zoom' &&
-        createForm.auto_create_zoom &&
-        Boolean(zoomStatus?.configured);
-
       const payload: any = {
         course_id: targetCourseId,
         course: targetCourseId,
@@ -589,9 +567,7 @@ export const AdminLiveClasses: React.FC = () => {
         title: createForm.title.trim(),
         description: createForm.description.trim(),
         meeting_provider: createForm.meeting_provider,
-        meeting_url: shouldAutoZoom
-          ? ''
-          : createForm.meeting_url.trim() || `https://meet.lmsplatform.com/room/live-${Date.now()}`,
+        meeting_url: shouldAutoZoom ? '' : createForm.meeting_url.trim(),
         scheduled_start: startDate.toISOString(),
         scheduled_end: endDate.toISOString(),
         timezone: createForm.timezone,
@@ -639,12 +615,18 @@ export const AdminLiveClasses: React.FC = () => {
           description: '',
           recording_url: ''
         });
-        showNotification(
-          'success',
-          created.zoom_synced
-            ? `Zoom meeting "${enriched.title}" created (ID: ${created.zoom_meeting_id})!`
-            : created.zoom_message || `Live stream "${enriched.title}" successfully scheduled!`
-        );
+        const baseMsg = created.zoom_synced
+          ? `Zoom meeting "${enriched.title}" created (ID: ${created.zoom_meeting_id})!`
+          : created.zoom_message || `Live stream "${enriched.title}" successfully scheduled!`;
+        const emailCount = created.email_sent_count ?? 0;
+        const emailSuffix = created.email_error
+          ? ' (Email delivery failed — verify mail server is running.)'
+          : emailCount > 0
+            ? created.email_queued
+              ? ` Sending meeting link email to ${emailCount} student(s).`
+              : ` Meeting link emailed to ${emailCount} student(s).`
+            : '';
+        showNotification('success', `${baseMsg}${emailSuffix}`);
       } else {
         showNotification('error', 'Failed to schedule live stream. Please check server logs.');
       }
@@ -2419,8 +2401,7 @@ export const AdminLiveClasses: React.FC = () => {
                       type="button"
                       key={prov.id}
                       onClick={() => {
-                        setCreateForm(prev => ({ ...prev, meeting_provider: prov.id as any }));
-                        handleGenerateMeetingUrl(prov.id as any, false);
+                        setCreateForm(prev => ({ ...prev, meeting_provider: prov.id as any, meeting_url: '' }));
                       }}
                       className={`p-2.5 rounded-2xl border text-left transition-all cursor-pointer ${
                         createForm.meeting_provider === prov.id
@@ -2453,14 +2434,6 @@ export const AdminLiveClasses: React.FC = () => {
                         Auto-create via Zoom API
                       </label>
                     )}
-                    <button
-                      type="button"
-                      onClick={() => handleGenerateMeetingUrl(createForm.meeting_provider, false)}
-                      className="text-[11px] font-bold text-[#00966d] hover:text-emerald-800 flex items-center gap-1 cursor-pointer"
-                    >
-                      <Sparkles className="w-3 h-3" />
-                      <span>Generate Meeting Room</span>
-                    </button>
                   </div>
                 </div>
                 {createForm.meeting_provider === 'zoom' && createForm.auto_create_zoom && zoomStatus?.configured ? (
@@ -2471,7 +2444,7 @@ export const AdminLiveClasses: React.FC = () => {
                   <input
                     type="url"
                     required
-                    placeholder="https://zoom.us/j/123456789"
+                    placeholder="Enter your meeting join URL"
                     value={createForm.meeting_url}
                     onChange={(e) => setCreateForm({ ...createForm, meeting_url: e.target.value })}
                     className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-emerald-500 font-mono text-xs text-slate-900"
@@ -2776,14 +2749,6 @@ export const AdminLiveClasses: React.FC = () => {
                   <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
                     Conferencing Bridge Endpoint
                   </label>
-                  <button
-                    type="button"
-                    onClick={() => handleGenerateMeetingUrl(editForm.meeting_provider, true)}
-                    className="text-[11px] font-bold text-[#00966d] hover:text-emerald-800 flex items-center gap-1 cursor-pointer"
-                  >
-                    <Sparkles className="w-3 h-3" />
-                    <span>Regenerate Link</span>
-                  </button>
                 </div>
                 <input
                   type="url"

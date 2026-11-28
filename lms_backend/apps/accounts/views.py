@@ -1,4 +1,5 @@
 import os
+from django.db import transaction
 from django.utils import timezone
 from django.core.files.storage import default_storage
 from django.contrib.auth import get_user_model
@@ -11,6 +12,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from .models import UserProfile
 from .serializers import UserSerializer, UserProfileSerializer, UserRegistrationSerializer
+from .emails import send_account_credentials_email
 from apps.audit_logs.utils import log_audit_event
 
 User = get_user_model()
@@ -46,6 +48,13 @@ class RegisterView(APIView):
         serializer = UserRegistrationSerializer(data=request.data)
         if serializer.is_valid():
             user = serializer.save()
+            plain_password = getattr(user, '_plain_password', '') or request.data.get('password', '')
+            assigned_role = getattr(user, '_assigned_role', None) or request.data.get('role', 'student')
+            email_sent, email_error = send_account_credentials_email(
+                user=user,
+                password=plain_password,
+                role=assigned_role,
+            )
             log_audit_event(
                 action='USER_REGISTERED',
                 module='accounts',
@@ -53,12 +62,19 @@ class RegisterView(APIView):
                 request=request,
                 object_type='User',
                 object_id=str(user.id),
-                new_values={'email': user.email, 'first_name': user.first_name, 'last_name': user.last_name}
+                new_values={
+                    'email': user.email,
+                    'first_name': user.first_name,
+                    'last_name': user.last_name,
+                    'email_sent': email_sent,
+                }
             )
             refresh = RefreshToken.for_user(user)
             return Response({
                 'message': 'User created successfully',
                 'user': UserSerializer(user).data,
+                'email_sent': email_sent,
+                'email_error': email_error,
                 'tokens': {
                     'refresh': str(refresh),
                     'access': str(refresh.access_token),
@@ -172,6 +188,40 @@ class UserViewSet(viewsets.ModelViewSet):
             new_values={'email': target_user.email, 'is_active': target_user.is_active}
         )
         return Response(UserSerializer(target_user).data, status=status.HTTP_200_OK)
+
+    def destroy(self, request, *args, **kwargs):
+        if not _is_staff_or_admin_user(request.user):
+            return Response(
+                {'detail': 'Only staff or administrators can delete user accounts.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        target_user = self.get_object()
+        if str(target_user.id) == str(request.user.id):
+            return Response(
+                {'detail': 'You cannot delete your own currently signed-in account.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        deleted_id = target_user.id
+        deleted_email = target_user.email
+        deleted_username = target_user.username
+        with transaction.atomic():
+            target_user.delete()
+
+        log_audit_event(
+            action='USER_DELETED',
+            module='accounts',
+            user=request.user,
+            request=request,
+            object_type='User',
+            object_id=str(deleted_id),
+            new_values={'email': deleted_email, 'username': deleted_username},
+        )
+        return Response(
+            {'message': 'User deleted successfully.', 'deleted_id': deleted_id},
+            status=status.HTTP_200_OK,
+        )
 
 
 class UserProfileViewSet(viewsets.ModelViewSet):
