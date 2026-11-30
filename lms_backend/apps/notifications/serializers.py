@@ -1,17 +1,46 @@
 from rest_framework import serializers
-from .models import *
+from .models import Notification, NotificationPreference
 
-import inspect
-import sys
-from . import models
 
-# Dynamically export ModelSerializers for all models in the app
-__all__ = []
+class NotificationSerializer(serializers.ModelSerializer):
+    user_email = serializers.EmailField(source='user.email', read_only=True)
 
-for name, obj in inspect.getmembers(models, inspect.isclass):
-    if issubclass(obj, models.models.Model) and not obj._meta.abstract:
-        serializer_name = f"{name}Serializer"
-        meta_cls = type('Meta', (), {'model': obj, 'fields': '__all__'})
-        ser_cls = type(serializer_name, (serializers.ModelSerializer,), {'Meta': meta_cls})
-        setattr(sys.modules[__name__], serializer_name, ser_cls)
-        __all__.append(serializer_name)
+    class Meta:
+        model = Notification
+        fields = [
+            'id',
+            'user',
+            'user_email',
+            'title',
+            'message',
+            'notification_type',
+            'reference_type',
+            'reference_id',
+            'is_read',
+            'read_at',
+            'created_at',
+        ]
+        read_only_fields = ['id', 'user_email', 'read_at', 'created_at']
+        extra_kwargs = {
+            'user': {'required': False},
+        }
+
+
+class NotificationPreferenceSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = NotificationPreference
+        fields = [
+            'id',
+            'user',
+            'email_enabled',
+            'push_enabled',
+            'in_app_enabled',
+            'sms_enabled',
+            'webinars_enabled',
+            'assignments_enabled',
+            'community_enabled',
+            'security_enabled',
+            'marketing_enabled',
+            'updated_at',
+        ]
+        read_only_fields = ['id', 'user', 'updated_at']

@@ -94,6 +94,20 @@ class CommunityPostViewSet(viewsets.ModelViewSet):
         )
         serializer.is_valid(raise_exception=True)
         reply = serializer.save(user=user)
+        try:
+            if post.user_id and post.user_id != user.id:
+                from apps.notifications.services import send_notification
+                replier_name = user.get_full_name() or user.username or user.email
+                send_notification(
+                    post.user,
+                    title=f"New Reply on: {post.title[:80]}",
+                    message=f"{replier_name} replied to your community discussion: \"{comment_text.strip()[:140]}\"",
+                    notification_type='community',
+                    reference_type='community_post',
+                    reference_id=post.id,
+                )
+        except Exception:
+            pass
         return Response(
             CommunityCommentSerializer(reply, context=self.get_serializer_context()).data,
             status=status.HTTP_201_CREATED,
@@ -122,7 +136,22 @@ class CommunityCommentViewSet(viewsets.ModelViewSet):
         return base_qs.filter(Q(user=user) | Q(post__user=user))
 
     def perform_create(self, serializer):
-        serializer.save(user=self.request.user)
+        comment = serializer.save(user=self.request.user)
+        try:
+            post = comment.post
+            if post and post.user_id and post.user_id != self.request.user.id:
+                from apps.notifications.services import send_notification
+                replier_name = self.request.user.get_full_name() or self.request.user.username or self.request.user.email
+                send_notification(
+                    post.user,
+                    title=f"New Reply on: {post.title[:80]}",
+                    message=f"{replier_name} commented on your topic: \"{str(comment.comment)[:140]}\"",
+                    notification_type='community',
+                    reference_type='community_post',
+                    reference_id=post.id,
+                )
+        except Exception:
+            pass
 
 
 __all__ = ['CommunityGroupViewSet', 'CommunityPostViewSet', 'CommunityCommentViewSet']

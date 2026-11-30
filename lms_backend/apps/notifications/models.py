@@ -18,8 +18,10 @@ class Notification(models.Model):
         db_table = 'notifications'
         verbose_name = 'Notification'
         verbose_name_plural = 'Notifications'
+        ordering = ['-created_at']
         indexes = [
             models.Index(fields=['user'], name='idx_notif_user'),
+            models.Index(fields=['user', 'is_read'], name='idx_notif_user_read'),
         ]
 
     def __str__(self):
@@ -33,6 +35,11 @@ class NotificationPreference(models.Model):
     push_enabled = models.BooleanField(default=True)
     in_app_enabled = models.BooleanField(default=True)
     sms_enabled = models.BooleanField(default=False)
+    webinars_enabled = models.BooleanField(default=True)
+    assignments_enabled = models.BooleanField(default=True)
+    community_enabled = models.BooleanField(default=True)
+    security_enabled = models.BooleanField(default=True)
+    marketing_enabled = models.BooleanField(default=False)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

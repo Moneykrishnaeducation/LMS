@@ -27,7 +27,7 @@ export const AdminNotifications: React.FC = () => {
   });
 
   const loadNotifications = () => {
-    api.getNotifications()
+    api.getNotifications('all')
       .then((data) => {
         const mapped = data.map((n: any) => ({
           id: n.id,

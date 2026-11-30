@@ -175,8 +175,21 @@ class CourseViewSet(viewsets.ModelViewSet):
             object_id=str(course.id),
             new_values={'title': course.title, 'is_published': getattr(course, 'is_published', False)}
         )
+        if getattr(course, 'approval_status', '') == 'approved':
+            try:
+                from apps.notifications.services import broadcast_notification
+                broadcast_notification(
+                    title=f"New Course Launched: {course.title}",
+                    message=f"Explore our newly launched course '{course.title}' in the catalog.",
+                    notification_type='marketing',
+                    target_group='Students',
+                    reference_id=course.id,
+                )
+            except Exception:
+                pass
 
     def perform_update(self, serializer):
+        prev_status = getattr(serializer.instance, 'approval_status', None)
         user = self.request.user if (self.request.user and self.request.user.is_authenticated) else None
         if user:
             course = serializer.save(updated_by=user)
@@ -191,6 +204,18 @@ class CourseViewSet(viewsets.ModelViewSet):
             object_id=str(course.id),
             new_values={'title': course.title, 'is_published': getattr(course, 'is_published', False)}
         )
+        if prev_status != 'approved' and getattr(course, 'approval_status', '') == 'approved':
+            try:
+                from apps.notifications.services import broadcast_notification
+                broadcast_notification(
+                    title=f"New Course Available: {course.title}",
+                    message=f"'{course.title}' has been approved and is now live in the course catalog.",
+                    notification_type='marketing',
+                    target_group='Students',
+                    reference_id=course.id,
+                )
+            except Exception:
+                pass
 
     def destroy(self, request, *args, **kwargs):
         """

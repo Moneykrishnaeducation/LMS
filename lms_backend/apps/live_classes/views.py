@@ -372,6 +372,35 @@ class LiveClassViewSet(viewsets.ModelViewSet):
 
         email_summary = send_live_class_meeting_emails(instance)
 
+        try:
+            from apps.notifications.services import send_notification, broadcast_notification
+            start_label = instance.scheduled_start.strftime('%b %d, %Y %I:%M %p') if instance.scheduled_start else 'Upcoming'
+            if instance.course_id:
+                from apps.enrollments.models import Enrollment
+                enrolled_students = Enrollment.objects.filter(
+                    course_id=instance.course_id,
+                    status='active',
+                ).select_related('student')
+                for enr in enrolled_students:
+                    send_notification(
+                        enr.student,
+                        title=f"Live Session Scheduled: {instance.title}",
+                        message=f"A live session for '{instance.course.title}' is scheduled for {start_label}.",
+                        notification_type='live_class',
+                        reference_type='live_class',
+                        reference_id=instance.id,
+                    )
+            else:
+                broadcast_notification(
+                    title=f"Live Session Scheduled: {instance.title}",
+                    message=f"Join the upcoming live workshop scheduled for {start_label}.",
+                    notification_type='live_class',
+                    target_group='Students',
+                    reference_id=instance.id,
+                )
+        except Exception:
+            pass
+
         log_audit_event(
             action='LIVE_CLASS_CREATED',
             module='live_classes',

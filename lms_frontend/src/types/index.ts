@@ -768,6 +768,53 @@ export interface SystemNotification {
   created_at: string;
 }
 
+export interface UserNotification {
+  id: number;
+  user?: number;
+  user_email?: string;
+  title: string;
+  message: string;
+  notification_type: string;
+  reference_type?: string | null;
+  reference_id?: number | null;
+  is_read: boolean;
+  read_at?: string | null;
+  created_at: string;
+}
+
+export interface NotificationPreferences {
+  id?: number;
+  user?: number;
+  email_enabled: boolean;
+  push_enabled: boolean;
+  in_app_enabled: boolean;
+  sms_enabled: boolean;
+  webinars_enabled: boolean;
+  assignments_enabled: boolean;
+  community_enabled: boolean;
+  security_enabled: boolean;
+  marketing_enabled: boolean;
+  updated_at?: string;
+}
+
+export interface TwoFactorChallengeResponse {
+  requires_2fa: true;
+  challenge_token: string;
+  method: 'email' | 'totp';
+  email?: string;
+  delivery?: string;
+  message: string;
+}
+
+export interface TwoFactorStatus {
+  is_enabled: boolean;
+  method: 'email' | 'totp';
+  has_backup_codes: boolean;
+  backup_codes_remaining: number;
+  last_verified_at?: string | null;
+  updated_at?: string;
+}
+
 export interface CMSPage {
   id: number;
   title: string;

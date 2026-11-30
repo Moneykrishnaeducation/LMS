@@ -54,3 +54,66 @@ class PasswordResetToken(models.Model):
 
     def __str__(self):
         return f"Reset token for {self.user.email}"
+
+
+class TwoFactorSetting(models.Model):
+    METHOD_CHOICES = (
+        ('email', 'Email Verification Code'),
+        ('totp', 'Authenticator App (TOTP)'),
+    )
+
+    id = models.BigAutoField(primary_key=True)
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='two_factor_setting',
+    )
+    is_enabled = models.BooleanField(default=False)
+    method = models.CharField(max_length=20, choices=METHOD_CHOICES, default='email')
+    totp_secret = models.CharField(max_length=64, blank=True, default='')
+    backup_codes_hash = models.JSONField(default=list, blank=True)
+    last_verified_at = models.DateTimeField(blank=True, null=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'user_two_factor_settings'
+        verbose_name = 'Two-Factor Setting'
+        verbose_name_plural = 'Two-Factor Settings'
+
+    def __str__(self):
+        state = 'enabled' if self.is_enabled else 'disabled'
+        return f"2FA ({self.method}, {state}) for {self.user.email}"
+
+
+class TwoFactorChallenge(models.Model):
+    PURPOSE_CHOICES = (
+        ('login', 'Login Challenge'),
+        ('setup', '2FA Setup Challenge'),
+    )
+    METHOD_CHOICES = (
+        ('email', 'Email Verification Code'),
+        ('totp', 'Authenticator App (TOTP)'),
+    )
+
+    id = models.BigAutoField(primary_key=True)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='two_factor_challenges',
+    )
+    challenge_token = models.CharField(max_length=128, unique=True, db_index=True)
+    purpose = models.CharField(max_length=20, choices=PURPOSE_CHOICES, default='login')
+    method = models.CharField(max_length=20, choices=METHOD_CHOICES, default='email')
+    code_hash = models.CharField(max_length=255, blank=True, default='')
+    attempts = models.PositiveSmallIntegerField(default=0)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'user_two_factor_challenges'
+        verbose_name = 'Two-Factor Challenge'
+        verbose_name_plural = 'Two-Factor Challenges'
+
+    def __str__(self):
+        return f"2FA {self.purpose} challenge for {self.user.email}"

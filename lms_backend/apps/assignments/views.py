@@ -303,11 +303,32 @@ class AssignmentSubmissionViewSet(viewsets.ModelViewSet):
 
     def perform_update(self, serializer):
         if 'marks_obtained' in self.request.data:
-            serializer.save(
+            submission = serializer.save(
                 graded_by=self.request.user,
                 graded_at=timezone.now(),
                 status='graded' if self.request.data.get('status') != 'resubmit' else 'resubmit'
             )
+            try:
+                from apps.notifications.services import send_notification
+                total_marks = getattr(submission.assignment, 'total_marks', 100) or 100
+                if submission.status == 'resubmit':
+                    title = f"Resubmission Requested: {submission.assignment.title}"
+                    msg = f"Your instructor requested updates on '{submission.assignment.title}'. Feedback: {submission.feedback or 'Please review and resubmit.'}"
+                else:
+                    title = f"Assignment Graded: {submission.assignment.title}"
+                    msg = f"You scored {submission.marks_obtained}/{total_marks} on '{submission.assignment.title}'."
+                    if submission.feedback:
+                        msg += f" Feedback: {submission.feedback}"
+                send_notification(
+                    submission.student,
+                    title=title,
+                    message=msg,
+                    notification_type='assignment',
+                    reference_type='assignment',
+                    reference_id=submission.assignment_id,
+                )
+            except Exception:
+                pass
         else:
             serializer.save()
 

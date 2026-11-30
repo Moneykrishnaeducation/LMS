@@ -642,6 +642,19 @@ class StudentVerificationViewSet(viewsets.ModelViewSet):
         target_user.is_verified = True
         target_user.save(update_fields=['is_verified'])
 
+        try:
+            from apps.notifications.services import send_notification
+            send_notification(
+                target_user,
+                title='Identity & Address Verification Approved',
+                message='Your KYC ID and residential address documents have been approved by the admin team.',
+                notification_type='verification',
+                reference_type='verification',
+                reference_id=verification.id,
+            )
+        except Exception:
+            pass
+
         # Update user profile address if available
         try:
             profile = getattr(target_user, 'profile', None)
@@ -684,6 +697,19 @@ class StudentVerificationViewSet(viewsets.ModelViewSet):
         target_user = verification.user
         target_user.is_verified = False
         target_user.save(update_fields=['is_verified'])
+
+        try:
+            from apps.notifications.services import send_notification
+            send_notification(
+                target_user,
+                title='Verification Update Required',
+                message=f"Your KYC verification request needs attention: {reason}",
+                notification_type='verification',
+                reference_type='verification',
+                reference_id=verification.id,
+            )
+        except Exception:
+            pass
 
         serializer = self.get_serializer(verification)
         return Response({

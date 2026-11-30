@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
+import { TwoFactorChallengeResponse, User } from '../../types';
 import loginBgImage from '../../public/login_bg.png';
 
 const MkeBrandMark: React.FC<{ className?: string }> = ({ className = 'w-8 h-8' }) => (
@@ -72,7 +73,7 @@ const GoogleLogo: React.FC = () => (
 export const Login: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { login, isAuthenticated, user, role: currentRole } = useAuth();
+  const { login, completeTwoFactorLogin, isAuthenticated, user, role: currentRole } = useAuth();
   const redirect = searchParams.get('redirect');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -81,6 +82,14 @@ export const Login: React.FC = () => {
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [googleNotice, setGoogleNotice] = useState('');
+
+  // Two-Factor Authentication login challenge state
+  const [twoFactorChallenge, setTwoFactorChallenge] = useState<TwoFactorChallengeResponse | null>(null);
+  const [twoFactorCode, setTwoFactorCode] = useState('');
+  const [twoFactorLoading, setTwoFactorLoading] = useState(false);
+  const [twoFactorError, setTwoFactorError] = useState('');
+  const [twoFactorInfo, setTwoFactorInfo] = useState('');
+  const [twoFactorResendCooldown, setTwoFactorResendCooldown] = useState(0);
 
   // Forgot password OTP modal state
   const [forgotOpen, setForgotOpen] = useState(false);
@@ -103,6 +112,27 @@ export const Login: React.FC = () => {
     return () => clearTimeout(timer);
   }, [resendCooldown]);
 
+  useEffect(() => {
+    if (twoFactorResendCooldown <= 0) return;
+    const timer = setTimeout(() => setTwoFactorResendCooldown((prev) => Math.max(0, prev - 1)), 1000);
+    return () => clearTimeout(timer);
+  }, [twoFactorResendCooldown]);
+
+  const navigateAfterLogin = (loggedUser: User) => {
+    if (redirect && redirect.startsWith('/')) {
+      navigate(redirect, { replace: true });
+      return;
+    }
+    const role = loggedUser?.role;
+    if (role === 'admin') {
+      navigate('/admin/dashboard', { replace: true });
+    } else if (role === 'instructor' || role === 'staff') {
+      navigate('/staff/dashboard', { replace: true });
+    } else {
+      navigate('/student/dashboard', { replace: true });
+    }
+  };
+
   // Auto-redirect if user is already authenticated
   useEffect(() => {
     if (isAuthenticated && user) {
@@ -122,26 +152,61 @@ export const Login: React.FC = () => {
     setError('');
     setGoogleNotice('');
     try {
-      const loggedUser = await login(email, password);
+      const loginResult = await login(email, password);
 
-      // If redirect query param is present, navigate to the target route
-      if (redirect && redirect.startsWith('/')) {
-        navigate(redirect, { replace: true });
+      if ('requires_2fa' in loginResult) {
+        setTwoFactorChallenge(loginResult);
+        setTwoFactorCode('');
+        setTwoFactorError('');
+        setTwoFactorInfo(
+          loginResult.delivery === 'console'
+            ? `${loginResult.message} (Development mode: 2FA OTP is logged in the backend terminal console.)`
+            : loginResult.message
+        );
+        setTwoFactorResendCooldown(loginResult.method === 'email' ? 30 : 0);
         return;
       }
 
-      const role = loggedUser?.role;
-      if (role === 'admin') {
-        navigate('/admin/dashboard', { replace: true });
-      } else if (role === 'instructor' || role === 'staff') {
-        navigate('/staff/dashboard', { replace: true });
-      } else {
-        navigate('/student/dashboard', { replace: true });
-      }
+      navigateAfterLogin(loginResult as User);
     } catch {
       setError('Invalid credentials. Please verify email and password.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleVerifyTwoFactorLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!twoFactorChallenge) return;
+    setTwoFactorLoading(true);
+    setTwoFactorError('');
+    try {
+      const loggedUser = await completeTwoFactorLogin(twoFactorChallenge.challenge_token, twoFactorCode.trim());
+      setTwoFactorChallenge(null);
+      navigateAfterLogin(loggedUser);
+    } catch (err) {
+      setTwoFactorError(extractApiError(err, 'Invalid or expired 2FA verification code.'));
+    } finally {
+      setTwoFactorLoading(false);
+    }
+  };
+
+  const handleResendTwoFactorOtp = async () => {
+    if (!twoFactorChallenge || twoFactorChallenge.method !== 'email') return;
+    setTwoFactorLoading(true);
+    setTwoFactorError('');
+    try {
+      const res = await api.resendTwoFactorLoginOtp(twoFactorChallenge.challenge_token);
+      setTwoFactorInfo(
+        res.delivery === 'console'
+          ? `${res.message} (Development mode: 2FA OTP is logged in the backend terminal console.)`
+          : res.message
+      );
+      setTwoFactorResendCooldown(30);
+    } catch (err) {
+      setTwoFactorError(extractApiError(err, 'Unable to resend 2FA code. Please sign in again.'));
+    } finally {
+      setTwoFactorLoading(false);
     }
   };
 
@@ -753,6 +818,116 @@ export const Login: React.FC = () => {
                   </div>
                 </form>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Two-Factor Authentication Login Challenge Modal */}
+      {twoFactorChallenge && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-[28px] max-w-md w-full shadow-[0_24px_60px_-15px_rgba(10,45,105,0.38)] border border-slate-200/80 overflow-hidden">
+            <div className="bg-gradient-to-br from-[#064AB0] via-[#04378A] to-[#03235E] px-6 pt-5 pb-11 text-white relative overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setTwoFactorChallenge(null)}
+                aria-label="Close 2FA verification dialog"
+                className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors absolute right-5 top-5 cursor-pointer z-10"
+              >
+                <X className="w-4 h-4" />
+              </button>
+
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 border border-white/25 text-[10px] font-bold uppercase tracking-wider text-blue-50 mb-3">
+                <ShieldCheck className="w-3.5 h-3.5 text-[#4ADE80]" />
+                <span>Two-Factor Authentication</span>
+              </div>
+
+              <div className="flex items-start gap-3 pr-8">
+                <div className="w-10 h-10 rounded-2xl bg-white/15 border border-white/20 text-white flex items-center justify-center shrink-0">
+                  <KeyRound className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-black tracking-tight text-white">
+                    Verify Your Sign-In
+                  </h3>
+                  <p className="text-xs text-blue-100/90 mt-0.5 leading-relaxed">
+                    {twoFactorChallenge.method === 'totp'
+                      ? 'Enter the 6-digit code from your Authenticator app (or a backup recovery code).'
+                      : `Enter the 6-digit verification code sent to ${twoFactorChallenge.email || 'your email'} (or a backup code).`}
+                  </p>
+                </div>
+              </div>
+
+              <WaveDivider />
+            </div>
+
+            <div className="px-6 pt-2 pb-6 space-y-4">
+              {twoFactorError && (
+                <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                  {twoFactorError}
+                </div>
+              )}
+
+              {twoFactorInfo && !twoFactorError && (
+                <div className="p-3 rounded-2xl bg-blue-50 border border-blue-200 text-blue-900 text-xs font-semibold flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-[#0C63E4] shrink-0 mt-0.5" />
+                  <span>{twoFactorInfo}</span>
+                </div>
+              )}
+
+              <form onSubmit={handleVerifyTwoFactorLogin} className="space-y-4 text-xs">
+                <div className="space-y-1.5">
+                  <label htmlFor="two-factor-login-code" className="inline-flex items-center gap-1.5 font-bold text-slate-800">
+                    <KeyRound className="w-3.5 h-3.5 text-[#0B3B75]" />
+                    <span>6-Digit Code or Backup Recovery Code</span>
+                  </label>
+                  <input
+                    id="two-factor-login-code"
+                    type="text"
+                    autoFocus
+                    required
+                    value={twoFactorCode}
+                    onChange={(e) => setTwoFactorCode(e.target.value)}
+                    placeholder="e.g. 123456 or ABCD-EFGH"
+                    className="w-full px-4 py-3 text-center text-sm font-mono font-bold tracking-widest bg-slate-100/85 border border-slate-200/90 rounded-full focus:bg-white focus:border-[#0C63E4] focus:ring-4 focus:ring-blue-500/10 outline-none transition-all placeholder:tracking-normal placeholder:font-sans placeholder:font-normal placeholder:text-slate-400"
+                  />
+                </div>
+
+                {twoFactorChallenge.method === 'email' && (
+                  <div className="flex items-center justify-between text-[11px] bg-slate-50 px-3.5 py-2.5 rounded-full border border-slate-200/70">
+                    <span className="text-slate-500">Didn&apos;t receive the code?</span>
+                    <button
+                      type="button"
+                      disabled={twoFactorLoading || twoFactorResendCooldown > 0}
+                      onClick={handleResendTwoFactorOtp}
+                      className="inline-flex items-center gap-1 font-bold text-[#0C63E4] hover:text-[#084BB5] disabled:text-slate-400 cursor-pointer"
+                    >
+                      <RefreshCw className={`w-3 h-3 ${twoFactorLoading ? 'animate-spin' : ''}`} />
+                      <span>
+                        {twoFactorResendCooldown > 0 ? `Resend in ${twoFactorResendCooldown}s` : 'Resend Code'}
+                      </span>
+                    </button>
+                  </div>
+                )}
+
+                <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => setTwoFactorChallenge(null)}
+                    className="px-4 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold transition-colors cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={twoFactorLoading || !twoFactorCode.trim()}
+                    className="px-5 py-2.5 rounded-full bg-gradient-to-r from-[#0956CA] via-[#1B8494] to-[#43B226] hover:from-[#084BB3] hover:via-[#167382] hover:to-[#389B1E] text-white font-bold shadow-md shadow-blue-500/20 flex items-center gap-1.5 disabled:opacity-50 transition-all cursor-pointer"
+                  >
+                    <span>{twoFactorLoading ? 'Verifying...' : 'Verify & Sign In'}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </form>
             </div>
           </div>
         </div>

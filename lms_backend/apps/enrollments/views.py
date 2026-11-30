@@ -73,6 +73,18 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
                     student = target_student
         enrollment = serializer.save(student=student)
         send_course_enrollment_email(enrollment=enrollment)
+        try:
+            from apps.notifications.services import send_notification
+            send_notification(
+                enrollment.student,
+                title=f"Enrolled in {enrollment.course.title}",
+                message=f"You are now enrolled in '{enrollment.course.title}'. Start learning anytime from My Courses.",
+                notification_type='enrollment',
+                reference_type='course',
+                reference_id=enrollment.course_id,
+            )
+        except Exception:
+            pass
 
     def perform_update(self, serializer):
         instance = serializer.save()

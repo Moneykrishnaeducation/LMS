@@ -1,7 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { 
-  GraduationCap, 
   Search, 
   Bell, 
   User as UserIcon, 
@@ -12,16 +11,23 @@ import {
   PlusCircle, 
   ShieldCheck, 
   LogOut, 
-  ChevronDown,
   Sparkles,
   Menu,
   X,
   Users,
   Settings,
-  Home
+  Home,
+  CheckCheck,
+  Trash2,
+  MessageSquare,
+  AlertTriangle,
+  Info,
+  FileCheck2,
+  Megaphone
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { RoleType } from '../../types';
+import { api } from '../../services/api';
+import { RoleType, UserNotification } from '../../types';
 
 export interface NavbarProps {
   fluid?: boolean;
@@ -40,6 +46,186 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notifications, setNotifications] = useState<UserNotification[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [notifLoading, setNotifLoading] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const notifRef = useRef<HTMLDivElement | null>(null);
+
+  const loadNotifications = useCallback(async (showSpinner = false) => {
+    if (!isAuthenticated) return;
+    if (showSpinner) setNotifLoading(true);
+    try {
+      const [list, count] = await Promise.all([
+        api.getMyNotifications(),
+        api.getUnreadNotificationCount(),
+      ]);
+      setNotifications(list);
+      setUnreadCount(count);
+      setNowMs(Date.now());
+    } finally {
+      if (showSpinner) setNotifLoading(false);
+    }
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const initTimer = window.setTimeout(() => {
+      loadNotifications(false);
+    }, 0);
+    const intervalId = window.setInterval(() => {
+      loadNotifications(false);
+    }, 30000);
+    const handleRefresh = () => {
+      loadNotifications(false);
+    };
+    window.addEventListener('notifications:updated', handleRefresh);
+    return () => {
+      window.clearTimeout(initTimer);
+      window.clearInterval(intervalId);
+      window.removeEventListener('notifications:updated', handleRefresh);
+    };
+  }, [isAuthenticated, loadNotifications]);
+
+  useEffect(() => {
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (notifRef.current && !notifRef.current.contains(event.target as Node)) {
+        setNotificationsOpen(false);
+      }
+    };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setNotificationsOpen(false);
+        setDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, []);
+
+  const formatNotificationTime = (isoDate: string) => {
+    const ts = new Date(isoDate).getTime();
+    if (Number.isNaN(ts)) return '';
+    const diffSec = Math.max(0, Math.floor((nowMs - ts) / 1000));
+    if (diffSec < 60) return 'Just now';
+    if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
+    if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
+    if (diffSec < 604800) return `${Math.floor(diffSec / 86400)}d ago`;
+    return new Date(isoDate).toLocaleDateString();
+  };
+
+  const getNotificationTarget = (item: UserNotification): string | null => {
+    const ntype = (item.notification_type || '').toLowerCase();
+    const refType = (item.reference_type || '').toLowerCase();
+    if (role === 'student') {
+      if (ntype === 'assignment' || refType === 'assignment') return '/student/assignments';
+      if (ntype === 'live_class' || ntype === 'webinar' || refType === 'live_class') return '/student/live-classes';
+      if (ntype === 'community' || refType === 'community_post') return '/student/community';
+      if (ntype === 'verification' || ntype === 'security' || refType === 'verification' || refType === 'session') {
+        return `/student/settings?tab=${ntype === 'security' ? 'security' : 'verification'}`;
+      }
+      if (ntype === 'enrollment' || ntype === 'marketing') {
+        return item.reference_id ? `/courses/${item.reference_id}` : '/student/my-courses';
+      }
+      return '/student/dashboard';
+    }
+    if (role === 'admin') return '/admin/notifications';
+    return '/staff/dashboard';
+  };
+
+  const handleNotificationClick = async (item: UserNotification) => {
+    if (!item.is_read) {
+      setNotifications((prev) => prev.map((n) => (n.id === item.id ? { ...n, is_read: true } : n)));
+      setUnreadCount((prev) => Math.max(0, prev - 1));
+      await api.markNotificationRead(item.id);
+    }
+    setNotificationsOpen(false);
+    const target = getNotificationTarget(item);
+    if (target) navigate(target);
+  };
+
+  const handleMarkAllRead = async () => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
+    setUnreadCount(0);
+    await api.markAllNotificationsRead();
+  };
+
+  const handleClearRead = async () => {
+    setNotifications((prev) => prev.filter((n) => !n.is_read));
+    await api.clearReadNotifications();
+  };
+
+  const handleDeleteNotificationItem = async (e: React.MouseEvent, item: UserNotification) => {
+    e.stopPropagation();
+    setNotifications((prev) => prev.filter((n) => n.id !== item.id));
+    if (!item.is_read) {
+      setUnreadCount((prev) => Math.max(0, prev - 1));
+    }
+    await api.deleteNotification(item.id);
+  };
+
+  const renderNotificationIcon = (notificationType: string) => {
+    const t = (notificationType || '').toLowerCase();
+    if (t === 'live_class' || t === 'webinar') {
+      return (
+        <span className="w-8 h-8 rounded-xl bg-blue-50 text-[#0C63E4] flex items-center justify-center shrink-0">
+          <Video className="w-4 h-4" />
+        </span>
+      );
+    }
+    if (t === 'assignment' || t === 'grading') {
+      return (
+        <span className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+          <FileCheck2 className="w-4 h-4" />
+        </span>
+      );
+    }
+    if (t === 'community' || t === 'reply' || t === 'mention') {
+      return (
+        <span className="w-8 h-8 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center shrink-0">
+          <MessageSquare className="w-4 h-4" />
+        </span>
+      );
+    }
+    if (t === 'security' || t === 'warning' || t === 'alert') {
+      return (
+        <span className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+          <AlertTriangle className="w-4 h-4" />
+        </span>
+      );
+    }
+    if (t === 'verification') {
+      return (
+        <span className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+          <ShieldCheck className="w-4 h-4" />
+        </span>
+      );
+    }
+    if (t === 'marketing' || t === 'course_launch') {
+      return (
+        <span className="w-8 h-8 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
+          <Megaphone className="w-4 h-4" />
+        </span>
+      );
+    }
+    if (t === 'enrollment') {
+      return (
+        <span className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+          <BookOpen className="w-4 h-4" />
+        </span>
+      );
+    }
+    return (
+      <span className="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+        <Info className="w-4 h-4" />
+      </span>
+    );
+  };
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -178,16 +364,152 @@ export const Navbar: React.FC<NavbarProps> = ({
               </Link>
             )}
 
-            {/* Notification Bell (for authenticated users) */}
+            {/* Notification Bell & Inbox Dropdown (for authenticated users) */}
             {isAuthenticated && (
-              <button
-                type="button"
-                aria-label="Notifications"
-                className="relative p-1.5 sm:p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-full transition-colors shrink-0"
-              >
-                <Bell className="w-4 h-4" />
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-emerald-600 rounded-full ring-2 ring-white"></span>
-              </button>
+              <div className="relative" ref={notifRef}>
+                <button
+                  type="button"
+                  aria-label="Notifications"
+                  aria-expanded={notificationsOpen}
+                  onClick={() => {
+                    const next = !notificationsOpen;
+                    setNotificationsOpen(next);
+                    setDropdownOpen(false);
+                    if (next) loadNotifications(notifications.length === 0);
+                  }}
+                  className="relative p-1.5 sm:p-2 text-slate-600 hover:text-[#0C63E4] hover:bg-blue-50/70 rounded-full transition-colors shrink-0 cursor-pointer"
+                >
+                  <Bell className="w-4 h-4" />
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-emerald-600 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
+                      {unreadCount > 9 ? '9+' : unreadCount}
+                    </span>
+                  )}
+                </button>
+
+                {notificationsOpen && (
+                  <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden z-50">
+                    <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/70">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-extrabold text-slate-900">Notifications</span>
+                        {unreadCount > 0 && (
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">
+                            {unreadCount} new
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {unreadCount > 0 && (
+                          <button
+                            type="button"
+                            onClick={handleMarkAllRead}
+                            className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:text-emerald-800 cursor-pointer"
+                          >
+                            <CheckCheck className="w-3.5 h-3.5" />
+                            <span>Mark all read</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
+                      {notifLoading ? (
+                        <div className="p-6 text-center text-xs text-slate-400">
+                          Loading notifications...
+                        </div>
+                      ) : notifications.length === 0 ? (
+                        <div className="p-6 text-center space-y-1.5">
+                          <Bell className="w-7 h-7 text-slate-300 mx-auto" />
+                          <p className="text-xs font-bold text-slate-700">No notifications yet</p>
+                          <p className="text-[11px] text-slate-400 leading-relaxed">
+                            Alerts for live classes, graded assignments, community replies, and security activity appear here.
+                          </p>
+                        </div>
+                      ) : (
+                        notifications.slice(0, 20).map((item) => (
+                          <div
+                            key={item.id}
+                            onClick={() => handleNotificationClick(item)}
+                            className={`px-4 py-3 flex items-start gap-3 transition-colors cursor-pointer group ${
+                              item.is_read ? 'bg-white hover:bg-slate-50' : 'bg-emerald-50/40 hover:bg-emerald-50/70'
+                            }`}
+                          >
+                            {renderNotificationIcon(item.notification_type)}
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-start justify-between gap-2">
+                                <p className={`text-xs leading-snug ${item.is_read ? 'font-semibold text-slate-800' : 'font-bold text-slate-900'}`}>
+                                  {item.title}
+                                </p>
+                                {!item.is_read && (
+                                  <span className="w-2 h-2 rounded-full bg-emerald-600 shrink-0 mt-1" />
+                                )}
+                              </div>
+                              <p className="text-[11px] text-slate-500 mt-0.5 line-clamp-2 leading-relaxed">
+                                {item.message}
+                              </p>
+                              <div className="flex items-center justify-between mt-1.5">
+                                <span className="text-[10px] font-medium text-slate-400">
+                                  {formatNotificationTime(item.created_at)}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={(e) => handleDeleteNotificationItem(e, item)}
+                                  aria-label="Dismiss notification"
+                                  className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-rose-600 rounded transition-all cursor-pointer"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+
+                    <div className="px-4 py-2.5 border-t border-slate-100 bg-slate-50/60 flex items-center justify-between gap-2">
+                      {notifications.some((n) => n.is_read) ? (
+                        <button
+                          type="button"
+                          onClick={handleClearRead}
+                          className="text-[11px] font-semibold text-slate-500 hover:text-rose-600 cursor-pointer"
+                        >
+                          Clear read
+                        </button>
+                      ) : (
+                        <span className="text-[10px] text-slate-400">Real-time alerts</span>
+                      )}
+                      {role === 'admin' ? (
+                        <Link
+                          to="/admin/notifications"
+                          onClick={() => setNotificationsOpen(false)}
+                          className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0C63E4] hover:underline"
+                        >
+                          <Settings className="w-3 h-3" />
+                          <span>Manage Broadcasts</span>
+                        </Link>
+                      ) : role === 'student' ? (
+                        <Link
+                          to="/student/settings?tab=notifications"
+                          onClick={() => setNotificationsOpen(false)}
+                          className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0C63E4] hover:underline"
+                        >
+                          <Settings className="w-3 h-3" />
+                          <span>Alert Preferences</span>
+                        </Link>
+                      ) : (
+                        <Link
+                          to="/staff/profile"
+                          onClick={() => setNotificationsOpen(false)}
+                          className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0C63E4] hover:underline"
+                        >
+                          <Settings className="w-3 h-3" />
+                          <span>Profile Settings</span>
+                        </Link>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
             )}
 
             {/* User Profile Dropdown or Auth Buttons */}
@@ -195,7 +517,10 @@ export const Navbar: React.FC<NavbarProps> = ({
               <div className="relative">
                 <button
                   type="button"
-                  onClick={() => setDropdownOpen(!dropdownOpen)}
+                  onClick={() => {
+                    setDropdownOpen(!dropdownOpen);
+                    setNotificationsOpen(false);
+                  }}
                   className="flex items-center gap-2 p-0.5 sm:p-1 sm:pl-2 text-sm rounded-full hover:bg-slate-100 transition-colors shrink-0"
                 >
                   <span className="hidden sm:block text-xs font-semibold text-slate-800">

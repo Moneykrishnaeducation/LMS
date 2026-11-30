@@ -1,0 +1,52 @@
+{% extends "emails/_base.html" %}
+
+{% block title %}Two-Factor Verification Code - LMS Portal{% endblock %}
+{% block badge %}Two-Factor Authentication{% endblock %}
+{% block header_title %}2FA Verification Code{% endblock %}
+{% block header_subtitle %}MoneyKrishnaEducation &bull; Account Security{% endblock %}
+
+{% block content %}
+<p style="margin:0 0 14px;font-size:15px;line-height:1.5;color:#0f172a;">
+  Hello <strong>{{ display_name }}</strong>,
+</p>
+<p style="margin:0 0 24px;font-size:14px;line-height:1.6;color:#475569;">
+  {% if purpose == 'setup' %}
+  Use the 6-digit verification code below to finish enabling Two-Factor Authentication on your LMS Portal account (<strong style="color:#0f172a;">{{ user_email }}</strong>):
+  {% else %}
+  A sign-in attempt requires your Two-Factor Authentication code for (<strong style="color:#0f172a;">{{ user_email }}</strong>). Enter this 6-digit code to complete sign in:
+  {% endif %}
+</p>
+
+<!-- OTP Highlight Box -->
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color:#ecfdf5;border:1.5px dashed #10b981;border-radius:12px;margin-bottom:24px;">
+  <tr>
+    <td align="center" style="padding:24px 20px;">
+      <div style="font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#047857;margin-bottom:10px;">
+        2FA Security Code
+      </div>
+      <div style="display:inline-block;padding:12px 24px;background-color:#ffffff;border:1px solid #a7f3d0;border-radius:10px;font-family:'Courier New',Consolas,Monaco,monospace;font-size:32px;font-weight:800;letter-spacing:8px;color:#065f46;line-height:1.2;">
+        {{ otp }}
+      </div>
+      <div style="margin-top:12px;font-size:12px;font-weight:600;color:#065f46;">
+        Valid for {{ expiry_minutes }} minutes &bull; Single use only
+      </div>
+    </td>
+  </tr>
+</table>
+
+<!-- Security Notice -->
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-left:4px solid #f59e0b;border-radius:8px;">
+  <tr>
+    <td style="padding:14px 16px;">
+      <div style="font-size:12px;font-weight:700;color:#0f172a;margin-bottom:4px;">
+        Didn&rsquo;t attempt this sign-in?
+      </div>
+      <p style="margin:0;font-size:12px;line-height:1.55;color:#475569;">
+        If you did not initiate this request, change your password immediately and review your account security settings. Never share this code with anyone.
+      </p>
+    </td>
+  </tr>
+</table>
+{% endblock %}
+
+{% block footer_note %}This automated 2FA security message was sent to {{ user_email }}.{% endblock %}

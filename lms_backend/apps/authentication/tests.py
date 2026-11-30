@@ -139,3 +139,145 @@ class ForgotPasswordOTPTests(TestCase):
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.user.refresh_from_db()
         self.assertTrue(self.user.check_password(similar_password))
+
+
+@override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+class ChangePasswordAndTwoFactorTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        uid = uuid.uuid4().hex[:8]
+        self.email = f'sec_{uid}@local.test'
+        self.password = 'CurrentPass123!'
+        self.user = User.objects.create_user(
+            email=self.email,
+            username=f'sec_{uid}',
+            password=self.password,
+            first_name='Security',
+            last_name='Student',
+        )
+
+    def test_change_password_validation_and_success(self):
+        self.client.force_authenticate(user=self.user)
+
+        wrong_res = self.client.post(
+            '/api/v1/auth/change-password/',
+            {
+                'current_password': 'WrongPassword!',
+                'new_password': 'BrandNewPassword123!',
+                'confirm_password': 'BrandNewPassword123!',
+            },
+            format='json',
+        )
+        self.assertEqual(wrong_res.status_code, status.HTTP_400_BAD_REQUEST)
+
+        ok_res = self.client.post(
+            '/api/v1/auth/change-password/',
+            {
+                'current_password': self.password,
+                'new_password': 'BrandNewPassword123!',
+                'confirm_password': 'BrandNewPassword123!',
+            },
+            format='json',
+        )
+        self.assertEqual(ok_res.status_code, status.HTTP_200_OK)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password('BrandNewPassword123!'))
+
+    def test_email_two_factor_setup_login_and_disable(self):
+        self.client.force_authenticate(user=self.user)
+
+        setup_res = self.client.post('/api/v1/auth/2fa/setup/', {'method': 'email'}, format='json')
+        self.assertEqual(setup_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(mail.outbox), 1)
+        setup_code = re.search(r'\b(\d{6})\b', mail.outbox[0].body).group(1)
+
+        enable_res = self.client.post(
+            '/api/v1/auth/2fa/enable/',
+            {'method': 'email', 'code': setup_code},
+            format='json',
+        )
+        self.assertEqual(enable_res.status_code, status.HTTP_200_OK)
+        self.assertTrue(enable_res.data['is_enabled'])
+        backup_codes = enable_res.data['backup_codes']
+        self.assertEqual(len(backup_codes), 6)
+
+        # Log out client and attempt password login -> must challenge for 2FA
+        self.client.force_authenticate(user=None)
+        mail.outbox.clear()
+        login_res = self.client.post(
+            '/api/v1/auth/login/',
+            {'email': self.email, 'password': self.password},
+            format='json',
+        )
+        self.assertEqual(login_res.status_code, status.HTTP_200_OK)
+        self.assertTrue(login_res.data.get('requires_2fa'))
+        self.assertNotIn('access', login_res.data)
+        self.assertEqual(len(mail.outbox), 1)
+
+        login_code = re.search(r'\b(\d{6})\b', mail.outbox[0].body).group(1)
+        verify_res = self.client.post(
+            '/api/v1/auth/2fa/verify-login/',
+            {'challenge_token': login_res.data['challenge_token'], 'code': login_code},
+            format='json',
+        )
+        self.assertEqual(verify_res.status_code, status.HTTP_200_OK)
+        self.assertIn('access', verify_res.data)
+        self.assertIn('refresh', verify_res.data)
+
+        # Verify single-use backup code works too, then disable with password
+        login_res_2 = self.client.post(
+            '/api/v1/auth/login/',
+            {'email': self.email, 'password': self.password},
+            format='json',
+        )
+        backup_verify = self.client.post(
+            '/api/v1/auth/2fa/verify-login/',
+            {'challenge_token': login_res_2.data['challenge_token'], 'code': backup_codes[0]},
+            format='json',
+        )
+        self.assertEqual(backup_verify.status_code, status.HTTP_200_OK)
+        self.assertTrue(backup_verify.data['used_backup_code'])
+
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {backup_verify.data['access']}")
+        disable_res = self.client.post(
+            '/api/v1/auth/2fa/disable/',
+            {'password': self.password},
+            format='json',
+        )
+        self.assertEqual(disable_res.status_code, status.HTTP_200_OK)
+        self.assertFalse(disable_res.data['is_enabled'])
+
+    def test_totp_authenticator_two_factor_flow(self):
+        from apps.authentication.totp import get_totp_code
+
+        self.client.force_authenticate(user=self.user)
+        setup_res = self.client.post('/api/v1/auth/2fa/setup/', {'method': 'totp'}, format='json')
+        self.assertEqual(setup_res.status_code, status.HTTP_200_OK)
+        secret = setup_res.data['secret']
+        self.assertIn('otpauth://totp/', setup_res.data['otpauth_uri'])
+
+        totp_code = get_totp_code(secret)
+        enable_res = self.client.post(
+            '/api/v1/auth/2fa/enable/',
+            {'method': 'totp', 'code': totp_code},
+            format='json',
+        )
+        self.assertEqual(enable_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(enable_res.data['method'], 'totp')
+
+        self.client.force_authenticate(user=None)
+        login_res = self.client.post(
+            '/api/v1/auth/login/',
+            {'email': self.email, 'password': self.password},
+            format='json',
+        )
+        self.assertTrue(login_res.data.get('requires_2fa'))
+        self.assertEqual(login_res.data.get('method'), 'totp')
+
+        verify_res = self.client.post(
+            '/api/v1/auth/2fa/verify-login/',
+            {'challenge_token': login_res.data['challenge_token'], 'code': get_totp_code(secret)},
+            format='json',
+        )
+        self.assertEqual(verify_res.status_code, status.HTTP_200_OK)
+        self.assertIn('access', verify_res.data)

@@ -12,12 +12,57 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
-from .emails import send_password_reset_otp_email
-from .models import UserSession, EmailVerification, PasswordResetToken
+from .emails import send_password_reset_otp_email, send_two_factor_otp_email
+from .models import (
+    UserSession,
+    EmailVerification,
+    PasswordResetToken,
+    TwoFactorSetting,
+    TwoFactorChallenge,
+)
 from .serializers import UserSessionSerializer, EmailVerificationSerializer, PasswordResetTokenSerializer
+from .totp import build_otpauth_uri, generate_base32_secret, verify_totp_code
 from apps.audit_logs.utils import log_audit_event, get_client_ip
 
 User = get_user_model()
+
+
+def _mask_email(email: str) -> str:
+    if '@' not in email:
+        return email
+    local, domain = email.split('@', 1)
+    if len(local) <= 2:
+        masked_local = local[0] + '*' * max(1, len(local) - 1)
+    else:
+        masked_local = local[:2] + '*' * (len(local) - 2)
+    return f"{masked_local}@{domain}"
+
+
+def _generate_backup_codes(count: int = 6) -> list[str]:
+    alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+    codes = []
+    for _ in range(count):
+        part1 = ''.join(secrets.choice(alphabet) for _ in range(4))
+        part2 = ''.join(secrets.choice(alphabet) for _ in range(4))
+        codes.append(f"{part1}-{part2}")
+    return codes
+
+
+def _consume_backup_code(tfa: TwoFactorSetting, raw_code: str) -> bool:
+    normalized = (raw_code or '').strip().upper()
+    if not normalized or not tfa.backup_codes_hash:
+        return False
+    remaining = []
+    matched = False
+    for code_hash in tfa.backup_codes_hash:
+        if not matched and check_password(normalized, code_hash):
+            matched = True
+        else:
+            remaining.append(code_hash)
+    if matched:
+        tfa.backup_codes_hash = remaining
+        tfa.save(update_fields=['backup_codes_hash', 'updated_at'])
+    return matched
 
 
 class AuditTokenObtainPairView(TokenObtainPairView):
@@ -32,6 +77,79 @@ class AuditTokenObtainPairView(TokenObtainPairView):
                 user = User.objects.filter(
                     Q(email__iexact=email_or_user) | Q(username__iexact=email_or_user)
                 ).first()
+
+            if user:
+                tfa = TwoFactorSetting.objects.filter(user=user, is_enabled=True).first()
+                if tfa:
+                    now = timezone.now()
+                    TwoFactorChallenge.objects.filter(
+                        user=user,
+                        purpose='login',
+                        used_at__isnull=True,
+                    ).update(used_at=now)
+
+                    challenge_token = secrets.token_urlsafe(32)
+                    code_hash = ''
+                    delivery_mode = 'totp'
+
+                    if tfa.method == 'email':
+                        otp = f"{secrets.randbelow(1_000_000):06d}"
+                        code_hash = make_password(otp)
+                        challenge = TwoFactorChallenge.objects.create(
+                            user=user,
+                            challenge_token=challenge_token,
+                            purpose='login',
+                            method='email',
+                            code_hash=code_hash,
+                            expires_at=now + timedelta(minutes=10),
+                        )
+                        try:
+                            send_two_factor_otp_email(user=user, otp=otp, expiry_minutes=10, purpose='login')
+                        except Exception:
+                            challenge.used_at = timezone.now()
+                            challenge.save(update_fields=['used_at'])
+                            return Response(
+                                {'detail': 'Failed to deliver 2FA verification email. Please check mail configuration.'},
+                                status=status.HTTP_502_BAD_GATEWAY,
+                            )
+                        delivery_mode = 'console' if 'console' in settings.EMAIL_BACKEND.lower() else 'email'
+                    else:
+                        challenge = TwoFactorChallenge.objects.create(
+                            user=user,
+                            challenge_token=challenge_token,
+                            purpose='login',
+                            method='totp',
+                            code_hash='',
+                            expires_at=now + timedelta(minutes=10),
+                        )
+
+                    log_audit_event(
+                        action='USER_LOGIN_2FA_CHALLENGE',
+                        module='authentication',
+                        user=user,
+                        request=request,
+                        object_type='User',
+                        object_id=str(user.id),
+                        new_values={'method': tfa.method},
+                        ip_address=client_ip,
+                    )
+
+                    return Response(
+                        {
+                            'requires_2fa': True,
+                            'challenge_token': challenge.challenge_token,
+                            'method': tfa.method,
+                            'email': _mask_email(user.email),
+                            'delivery': delivery_mode,
+                            'message': (
+                                f'Enter the 6-digit verification code sent to {_mask_email(user.email)}.'
+                                if tfa.method == 'email'
+                                else 'Enter the 6-digit code from your authenticator app.'
+                            ),
+                        },
+                        status=status.HTTP_200_OK,
+                    )
+
             log_audit_event(
                 action='USER_LOGIN_SUCCESS',
                 module='authentication',
@@ -42,6 +160,19 @@ class AuditTokenObtainPairView(TokenObtainPairView):
                 new_values={'auth_method': 'JWT_BEARER', 'identifier': email_or_user},
                 ip_address=client_ip
             )
+            if user:
+                try:
+                    from apps.notifications.services import send_notification
+                    send_notification(
+                        user,
+                        title='New Sign-In Detected',
+                        message=f"Your account signed in successfully from IP {client_ip or 'unknown'}.",
+                        notification_type='security',
+                        reference_type='session',
+                        reference_id=user.id,
+                    )
+                except Exception:
+                    pass
         else:
             log_audit_event(
                 action='USER_LOGIN_FAILED',
@@ -273,5 +404,494 @@ class ForgotPasswordResetView(APIView):
 
         return Response(
             {'message': 'Password reset successful. You can now sign in with your new password.'},
+            status=status.HTTP_200_OK,
+        )
+
+
+class ChangePasswordView(APIView):
+    """
+    Allows an authenticated user to update their password after verifying their current password.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        user = request.user
+        current_password = request.data.get('current_password') or ''
+        new_password = request.data.get('new_password') or ''
+        confirm_password = request.data.get('confirm_password') or ''
+
+        if not current_password or not new_password:
+            return Response(
+                {'detail': 'Current password and new password are required.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if not user.check_password(current_password):
+            return Response(
+                {'detail': 'Current password is incorrect.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if confirm_password and new_password != confirm_password:
+            return Response(
+                {'detail': 'New password and confirmation password do not match.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if current_password == new_password:
+            return Response(
+                {'detail': 'New password must be different from your current password.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            validate_password(new_password, user)
+        except DjangoValidationError as exc:
+            return Response(
+                {'detail': ' '.join(exc.messages)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        user.set_password(new_password)
+        user.save(update_fields=['password'])
+
+        log_audit_event(
+            action='USER_PASSWORD_CHANGED',
+            module='authentication',
+            user=user,
+            request=request,
+            object_type='User',
+            object_id=str(user.id),
+            new_values={'email': user.email},
+            ip_address=get_client_ip(request),
+        )
+        try:
+            from apps.notifications.services import send_notification
+            send_notification(
+                user,
+                title='Password Updated',
+                message='Your account password was changed successfully. If this was not you, reset it immediately.',
+                notification_type='security',
+                reference_type='session',
+                reference_id=user.id,
+            )
+        except Exception:
+            pass
+
+        return Response({'message': 'Password updated securely!'}, status=status.HTTP_200_OK)
+
+
+class TwoFactorStatusView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        tfa, _ = TwoFactorSetting.objects.get_or_create(user=request.user)
+        return Response(
+            {
+                'is_enabled': bool(tfa.is_enabled),
+                'method': tfa.method,
+                'has_backup_codes': bool(tfa.backup_codes_hash),
+                'backup_codes_remaining': len(tfa.backup_codes_hash or []),
+                'last_verified_at': tfa.last_verified_at,
+                'updated_at': tfa.updated_at,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class TwoFactorSetupView(APIView):
+    """
+    Initiates 2FA setup for the authenticated user.
+    - 'email': sends a 6-digit setup verification code to the user's email.
+    - 'totp': generates an authenticator secret & otpauth:// URI for TOTP apps.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        user = request.user
+        method = (request.data.get('method') or 'email').strip().lower()
+        if method not in ('email', 'totp'):
+            return Response(
+                {'detail': "Invalid 2FA method. Choose 'email' or 'totp'."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        tfa, _ = TwoFactorSetting.objects.get_or_create(user=user)
+        now = timezone.now()
+
+        if method == 'totp':
+            secret = generate_base32_secret()
+            tfa.totp_secret = secret
+            tfa.save(update_fields=['totp_secret', 'updated_at'])
+            otpauth_uri = build_otpauth_uri(secret, user.email)
+            return Response(
+                {
+                    'method': 'totp',
+                    'secret': secret,
+                    'otpauth_uri': otpauth_uri,
+                    'message': 'Add this secret key to Google Authenticator or Authy, then enter the 6-digit code to enable 2FA.',
+                },
+                status=status.HTTP_200_OK,
+            )
+
+        TwoFactorChallenge.objects.filter(
+            user=user,
+            purpose='setup',
+            used_at__isnull=True,
+        ).update(used_at=now)
+
+        otp = f"{secrets.randbelow(1_000_000):06d}"
+        challenge = TwoFactorChallenge.objects.create(
+            user=user,
+            challenge_token=secrets.token_urlsafe(24),
+            purpose='setup',
+            method='email',
+            code_hash=make_password(otp),
+            expires_at=now + timedelta(minutes=10),
+        )
+
+        try:
+            send_two_factor_otp_email(user=user, otp=otp, expiry_minutes=10, purpose='setup')
+        except Exception:
+            challenge.used_at = timezone.now()
+            challenge.save(update_fields=['used_at'])
+            return Response(
+                {'detail': 'Failed to send 2FA setup verification email. Check mail server configuration.'},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+
+        delivery_mode = 'console' if 'console' in settings.EMAIL_BACKEND.lower() else 'email'
+        return Response(
+            {
+                'method': 'email',
+                'email': _mask_email(user.email),
+                'expires_in_minutes': 10,
+                'delivery': delivery_mode,
+                'message': f'A 6-digit verification code has been sent to {user.email}.',
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class TwoFactorEnableView(APIView):
+    """
+    Verifies the 6-digit setup code and enables 2FA for the authenticated user,
+    returning one-time backup recovery codes.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        user = request.user
+        method = (request.data.get('method') or 'email').strip().lower()
+        code = (request.data.get('code') or '').strip().replace(' ', '')
+
+        if method not in ('email', 'totp'):
+            return Response(
+                {'detail': "Invalid 2FA method. Choose 'email' or 'totp'."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if not code:
+            return Response(
+                {'detail': 'Please enter the 6-digit verification code.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        tfa, _ = TwoFactorSetting.objects.get_or_create(user=user)
+        now = timezone.now()
+
+        if method == 'totp':
+            if not tfa.totp_secret or not verify_totp_code(tfa.totp_secret, code):
+                return Response(
+                    {'detail': 'Invalid authenticator code. Please check your device clock and try again.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+        else:
+            challenge = (
+                TwoFactorChallenge.objects.filter(
+                    user=user,
+                    purpose='setup',
+                    method='email',
+                    used_at__isnull=True,
+                    expires_at__gt=now,
+                )
+                .order_by('-created_at')
+                .first()
+            )
+            if not challenge:
+                return Response(
+                    {'detail': 'No active setup code found or code expired. Please request a new code.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            if challenge.attempts >= 5:
+                return Response(
+                    {'detail': 'Too many invalid attempts. Please request a new setup code.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            if not check_password(code, challenge.code_hash):
+                challenge.attempts += 1
+                challenge.save(update_fields=['attempts'])
+                return Response(
+                    {'detail': 'Invalid verification code.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            challenge.used_at = now
+            challenge.save(update_fields=['used_at'])
+
+        backup_codes = _generate_backup_codes(6)
+        tfa.is_enabled = True
+        tfa.method = method
+        if method == 'email':
+            tfa.totp_secret = ''
+        tfa.backup_codes_hash = [make_password(c) for c in backup_codes]
+        tfa.last_verified_at = now
+        tfa.save()
+
+        log_audit_event(
+            action='USER_2FA_ENABLED',
+            module='authentication',
+            user=user,
+            request=request,
+            object_type='User',
+            object_id=str(user.id),
+            new_values={'method': method},
+            ip_address=get_client_ip(request),
+        )
+        try:
+            from apps.notifications.services import send_notification
+            send_notification(
+                user,
+                title='Two-Factor Authentication Enabled',
+                message=f"2FA protection ({'Authenticator App' if method == 'totp' else 'Email OTP'}) is now active on your account.",
+                notification_type='security',
+                reference_type='session',
+                reference_id=user.id,
+            )
+        except Exception:
+            pass
+
+        return Response(
+            {
+                'is_enabled': True,
+                'method': method,
+                'backup_codes': backup_codes,
+                'backup_codes_remaining': len(backup_codes),
+                'message': 'Two-Factor Authentication enabled successfully!',
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class TwoFactorDisableView(APIView):
+    """
+    Disables 2FA after verifying the authenticated user's password.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        user = request.user
+        password = request.data.get('password') or ''
+        if not password or not user.check_password(password):
+            return Response(
+                {'detail': 'Please enter your valid account password to disable 2FA.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        tfa, _ = TwoFactorSetting.objects.get_or_create(user=user)
+        tfa.is_enabled = False
+        tfa.totp_secret = ''
+        tfa.backup_codes_hash = []
+        tfa.save(update_fields=['is_enabled', 'totp_secret', 'backup_codes_hash', 'updated_at'])
+
+        TwoFactorChallenge.objects.filter(user=user, used_at__isnull=True).update(used_at=timezone.now())
+
+        log_audit_event(
+            action='USER_2FA_DISABLED',
+            module='authentication',
+            user=user,
+            request=request,
+            object_type='User',
+            object_id=str(user.id),
+            new_values={'is_enabled': False},
+            ip_address=get_client_ip(request),
+        )
+        try:
+            from apps.notifications.services import send_notification
+            send_notification(
+                user,
+                title='Two-Factor Authentication Disabled',
+                message='2FA verification was disabled on your account. Re-enable it anytime in Security Settings.',
+                notification_type='security',
+                reference_type='session',
+                reference_id=user.id,
+            )
+        except Exception:
+            pass
+
+        return Response(
+            {'is_enabled': False, 'message': 'Two-Factor Authentication disabled.'},
+            status=status.HTTP_200_OK,
+        )
+
+
+class TwoFactorVerifyLoginView(APIView):
+    """
+    Completes sign-in by verifying a 6-digit 2FA code (Email OTP, TOTP, or single-use backup code)
+    and issuing SimpleJWT access & refresh tokens.
+    """
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        challenge_token = (request.data.get('challenge_token') or '').strip()
+        code = (request.data.get('code') or '').strip()
+
+        if not challenge_token or not code:
+            return Response(
+                {'detail': 'Challenge token and verification code are required.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        now = timezone.now()
+        challenge = (
+            TwoFactorChallenge.objects.select_related('user')
+            .filter(
+                challenge_token=challenge_token,
+                purpose='login',
+                used_at__isnull=True,
+                expires_at__gt=now,
+            )
+            .first()
+        )
+        if not challenge:
+            return Response(
+                {'detail': '2FA session expired or invalid. Please sign in again.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if challenge.attempts >= 5:
+            return Response(
+                {'detail': 'Too many invalid 2FA attempts. Please sign in again.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        user = challenge.user
+        tfa = TwoFactorSetting.objects.filter(user=user, is_enabled=True).first()
+        if not tfa:
+            return Response(
+                {'detail': '2FA is no longer active for this account. Please sign in again.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        cleaned_code = code.replace(' ', '')
+        verified = False
+        used_backup = False
+
+        if challenge.method == 'totp':
+            verified = verify_totp_code(tfa.totp_secret, cleaned_code)
+        else:
+            verified = bool(challenge.code_hash and check_password(cleaned_code, challenge.code_hash))
+
+        if not verified and _consume_backup_code(tfa, code):
+            verified = True
+            used_backup = True
+
+        if not verified:
+            challenge.attempts += 1
+            challenge.save(update_fields=['attempts'])
+            return Response(
+                {'detail': 'Invalid 2FA verification code.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        challenge.used_at = now
+        challenge.save(update_fields=['used_at'])
+        tfa.last_verified_at = now
+        tfa.save(update_fields=['last_verified_at', 'updated_at'])
+
+        refresh = RefreshToken.for_user(user)
+        access = str(refresh.access_token)
+        client_ip = get_client_ip(request)
+
+        log_audit_event(
+            action='USER_LOGIN_SUCCESS',
+            module='authentication',
+            user=user,
+            request=request,
+            object_type='User',
+            object_id=str(user.id),
+            new_values={
+                'auth_method': 'JWT_2FA_BACKUP' if used_backup else f'JWT_2FA_{challenge.method.upper()}',
+                'email': user.email,
+            },
+            ip_address=client_ip,
+        )
+        try:
+            from apps.notifications.services import send_notification
+            send_notification(
+                user,
+                title='New Sign-In Verified (2FA)',
+                message=f"Your account passed 2FA verification and signed in from IP {client_ip or 'unknown'}.",
+                notification_type='security',
+                reference_type='session',
+                reference_id=user.id,
+            )
+        except Exception:
+            pass
+
+        return Response(
+            {
+                'access': access,
+                'refresh': str(refresh),
+                'used_backup_code': used_backup,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class TwoFactorResendLoginOTPView(APIView):
+    """
+    Resends a fresh 6-digit email OTP for an active email 2FA login challenge.
+    """
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        challenge_token = (request.data.get('challenge_token') or '').strip()
+        if not challenge_token:
+            return Response({'detail': 'Challenge token is required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        now = timezone.now()
+        challenge = (
+            TwoFactorChallenge.objects.select_related('user')
+            .filter(
+                challenge_token=challenge_token,
+                purpose='login',
+                method='email',
+                used_at__isnull=True,
+                expires_at__gt=now,
+            )
+            .first()
+        )
+        if not challenge:
+            return Response(
+                {'detail': '2FA login session expired. Please sign in again.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        otp = f"{secrets.randbelow(1_000_000):06d}"
+        challenge.code_hash = make_password(otp)
+        challenge.attempts = 0
+        challenge.expires_at = now + timedelta(minutes=10)
+        challenge.save(update_fields=['code_hash', 'attempts', 'expires_at'])
+
+        try:
+            send_two_factor_otp_email(user=challenge.user, otp=otp, expiry_minutes=10, purpose='login')
+        except Exception:
+            return Response(
+                {'detail': 'Failed to resend 2FA verification email.'},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+
+        delivery_mode = 'console' if 'console' in settings.EMAIL_BACKEND.lower() else 'email'
+        return Response(
+            {
+                'message': f'A new 6-digit code was sent to {_mask_email(challenge.user.email)}.',
+                'delivery': delivery_mode,
+                'expires_in_minutes': 10,
+            },
             status=status.HTTP_200_OK,
         )

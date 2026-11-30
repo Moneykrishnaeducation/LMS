@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { User, RoleType } from '../types';
+import { User, RoleType, TwoFactorChallengeResponse } from '../types';
 import { api } from '../services/api';
 import {
   AUTH_COOKIE_KEYS,
@@ -17,7 +17,8 @@ interface AuthContextType {
   token: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (email: string, password?: string) => Promise<User>;
+  login: (email: string, password?: string) => Promise<User | TwoFactorChallengeResponse>;
+  completeTwoFactorLogin: (challengeToken: string, code: string) => Promise<User>;
   register: (data: { email: string; username: string; first_name: string; last_name: string; password?: string; role?: string }) => Promise<void>;
   logout: () => void;
   switchRole: (newRole: RoleType) => void;
@@ -80,17 +81,40 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsLoading(false);
   }, []);
 
-  const login = async (email: string, password?: string): Promise<User> => {
+  const applyAuthenticatedSession = (res: { access: string; user: User }): User => {
+    setUser(res.user);
+    setToken(res.access);
+    setRole(res.user.role);
+    setCookie(AUTH_COOKIE_KEYS.ACCESS_TOKEN, res.access);
+    setStoredUser(res.user);
+    setCookie(AUTH_COOKIE_KEYS.ROLE, res.user.role);
+    return res.user;
+  };
+
+  const isTwoFactorChallenge = (
+    res: { access: string; refresh?: string; user: User } | TwoFactorChallengeResponse
+  ): res is TwoFactorChallengeResponse => {
+    return 'requires_2fa' in res && res.requires_2fa === true;
+  };
+
+  const login = async (email: string, password?: string): Promise<User | TwoFactorChallengeResponse> => {
     setIsLoading(true);
     try {
       const res = await api.login(email, password);
-      setUser(res.user);
-      setToken(res.access);
-      setRole(res.user.role);
-      setCookie(AUTH_COOKIE_KEYS.ACCESS_TOKEN, res.access);
-      setStoredUser(res.user);
-      setCookie(AUTH_COOKIE_KEYS.ROLE, res.user.role);
-      return res.user;
+      if (isTwoFactorChallenge(res)) {
+        return res;
+      }
+      return applyAuthenticatedSession(res);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const completeTwoFactorLogin = async (challengeToken: string, code: string): Promise<User> => {
+    setIsLoading(true);
+    try {
+      const res = await api.verifyTwoFactorLogin(challengeToken, code);
+      return applyAuthenticatedSession(res);
     } finally {
       setIsLoading(false);
     }
@@ -143,6 +167,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isAuthenticated: !!token && !!user,
         isLoading,
         login,
+        completeTwoFactorLogin,
         register,
         logout,
         switchRole,

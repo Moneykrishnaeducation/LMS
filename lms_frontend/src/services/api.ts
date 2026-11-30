@@ -45,6 +45,10 @@ import {
   MembershipTier,
   ChatMessage,
   ChatConversation,
+  UserNotification,
+  NotificationPreferences,
+  TwoFactorChallengeResponse,
+  TwoFactorStatus,
   StudentDashboardData,
   StudentDashboardStats,
   WeeklyActivityDay,
@@ -159,35 +163,107 @@ function syncVerificationStatus(id: number, newStatus: 'approved' | 'rejected', 
   return null;
 }
 
+async function finalizeJwtSession(token: string, refresh?: string): Promise<{ access: string; refresh?: string; user: User }> {
+  setCookie(AUTH_COOKIE_KEYS.ACCESS_TOKEN, token);
+  if (refresh) {
+    setCookie(AUTH_COOKIE_KEYS.REFRESH_TOKEN, refresh);
+  }
+
+  const userRes = await apiClient.get('/accounts/users/me/', {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+  const userData: User = {
+    ...userRes.data,
+    role: userRes.data.role || (userRes.data.is_superuser ? 'admin' : userRes.data.is_staff ? 'instructor' : 'student'),
+  };
+
+  setStoredUser(userData);
+  setCookie(AUTH_COOKIE_KEYS.ROLE, userData.role);
+
+  return {
+    access: token,
+    refresh,
+    user: userData,
+  };
+}
+
 export const api = {
   // Authentication
-  async login(email: string, password?: string): Promise<{ access: string; refresh: string; user: User }> {
+  async login(
+    email: string,
+    password?: string
+  ): Promise<{ access: string; refresh?: string; user: User } | TwoFactorChallengeResponse> {
     const response = await apiClient.post('/auth/login/', { email, password });
-    const token = response.data.access;
-    const refresh = response.data.refresh;
-
-    setCookie(AUTH_COOKIE_KEYS.ACCESS_TOKEN, token);
-    if (refresh) {
-      setCookie(AUTH_COOKIE_KEYS.REFRESH_TOKEN, refresh);
+    if (response.data?.requires_2fa) {
+      return response.data as TwoFactorChallengeResponse;
     }
+    return finalizeJwtSession(response.data.access, response.data.refresh);
+  },
 
-    const userRes = await apiClient.get('/accounts/users/me/', {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+  async verifyTwoFactorLogin(
+    challenge_token: string,
+    code: string
+  ): Promise<{ access: string; refresh?: string; user: User }> {
+    const response = await apiClient.post('/auth/2fa/verify-login/', { challenge_token, code });
+    return finalizeJwtSession(response.data.access, response.data.refresh);
+  },
 
-    const userData: User = {
-      ...userRes.data,
-      role: userRes.data.role || (userRes.data.is_superuser ? 'admin' : userRes.data.is_staff ? 'instructor' : 'student'),
-    };
+  async resendTwoFactorLoginOtp(
+    challenge_token: string
+  ): Promise<{ message: string; delivery?: string; expires_in_minutes: number }> {
+    const res = await apiClient.post('/auth/2fa/resend-login-otp/', { challenge_token });
+    return res.data;
+  },
 
-    setStoredUser(userData);
-    setCookie(AUTH_COOKIE_KEYS.ROLE, userData.role);
+  async changePassword(payload: {
+    current_password: string;
+    new_password: string;
+    confirm_password: string;
+  }): Promise<{ message: string }> {
+    const res = await apiClient.post('/auth/change-password/', payload);
+    return res.data;
+  },
 
-    return {
-      access: token,
-      refresh,
-      user: userData,
-    };
+  async getTwoFactorStatus(): Promise<TwoFactorStatus | null> {
+    try {
+      const res = await apiClient.get('/auth/2fa/status/');
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
+  async setupTwoFactor(method: 'email' | 'totp'): Promise<{
+    method: 'email' | 'totp';
+    secret?: string;
+    otpauth_uri?: string;
+    email?: string;
+    delivery?: string;
+    expires_in_minutes?: number;
+    message: string;
+  }> {
+    const res = await apiClient.post('/auth/2fa/setup/', { method });
+    return res.data;
+  },
+
+  async enableTwoFactor(
+    method: 'email' | 'totp',
+    code: string
+  ): Promise<{
+    is_enabled: boolean;
+    method: 'email' | 'totp';
+    backup_codes: string[];
+    backup_codes_remaining: number;
+    message: string;
+  }> {
+    const res = await apiClient.post('/auth/2fa/enable/', { method, code });
+    return res.data;
+  },
+
+  async disableTwoFactor(password: string): Promise<{ is_enabled: boolean; message: string }> {
+    const res = await apiClient.post('/auth/2fa/disable/', { password });
+    return res.data;
   },
 
   async sendPasswordResetOtp(email: string): Promise<{ message: string; email: string; expires_in_minutes: number; delivery?: string }> {
@@ -2024,13 +2100,79 @@ export const api = {
     }
   },
 
-  // System Notifications
-  async getNotifications(): Promise<SystemNotification[]> {
+  // System Notifications & Client Notification Center
+  async getNotifications(scope?: 'all' | 'me'): Promise<SystemNotification[]> {
     try {
-      const res = await apiClient.get('/notifications/notifications/');
+      const url = scope === 'all' ? '/notifications/notifications/?scope=all' : '/notifications/notifications/';
+      const res = await apiClient.get(url);
       return safeArray<SystemNotification>(res.data);
     } catch {
       return [];
+    }
+  },
+
+  async getMyNotifications(params?: { is_read?: boolean; notification_type?: string }): Promise<UserNotification[]> {
+    try {
+      const res = await apiClient.get('/notifications/notifications/', { params });
+      return safeArray<UserNotification>(res.data);
+    } catch {
+      return [];
+    }
+  },
+
+  async getUnreadNotificationCount(): Promise<number> {
+    try {
+      const res = await apiClient.get('/notifications/notifications/unread-count/');
+      return typeof res.data?.unread_count === 'number' ? res.data.unread_count : 0;
+    } catch {
+      return 0;
+    }
+  },
+
+  async markNotificationRead(id: number): Promise<UserNotification | null> {
+    try {
+      const res = await apiClient.post(`/notifications/notifications/${id}/mark-read/`);
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
+  async markAllNotificationsRead(): Promise<boolean> {
+    try {
+      await apiClient.post('/notifications/notifications/mark-all-read/');
+      return true;
+    } catch {
+      return false;
+    }
+  },
+
+  async clearReadNotifications(): Promise<boolean> {
+    try {
+      await apiClient.post('/notifications/notifications/clear-read/');
+      return true;
+    } catch {
+      return false;
+    }
+  },
+
+  async getNotificationPreferences(): Promise<NotificationPreferences | null> {
+    try {
+      const res = await apiClient.get('/notifications/notification-preferences/me/');
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
+  async updateNotificationPreferences(
+    data: Partial<NotificationPreferences>
+  ): Promise<NotificationPreferences | null> {
+    try {
+      const res = await apiClient.patch('/notifications/notification-preferences/me/', data);
+      return res.data;
+    } catch {
+      return null;
     }
   },
 

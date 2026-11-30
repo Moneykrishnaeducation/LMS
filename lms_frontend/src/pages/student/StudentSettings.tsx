@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { 
   User, 
   Mail, 
@@ -29,7 +30,11 @@ import {
   HelpCircle,
   FileUp,
   Shield,
-  Camera
+  Camera,
+  KeyRound,
+  Copy,
+  Smartphone,
+  EyeOff
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
@@ -40,11 +45,22 @@ import {
   AddressProofType 
 } from '../../types';
 
+const VALID_SETTINGS_TABS = ['verification', 'profile', 'address', 'notifications', 'security'] as const;
+type SettingsTab = (typeof VALID_SETTINGS_TABS)[number];
+
 export const StudentSettings: React.FC = () => {
   const { user, updateUser } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  // Active Tab
-  const [activeTab, setActiveTab] = useState<'verification' | 'profile' | 'address' | 'notifications' | 'security'>('verification');
+  // Active Tab (derived from URL ?tab=... with default 'verification')
+  const tabParam = searchParams.get('tab');
+  const activeTab: SettingsTab = VALID_SETTINGS_TABS.includes(tabParam as SettingsTab)
+    ? (tabParam as SettingsTab)
+    : 'verification';
+
+  const setActiveTab = (tab: SettingsTab) => {
+    setSearchParams({ tab }, { replace: true });
+  };
 
   // Verification & KYC State
   const [verificationLoading, setVerificationLoading] = useState(true);
@@ -91,12 +107,32 @@ export const StudentSettings: React.FC = () => {
   const [notifyCommunity, setNotifyCommunity] = useState(true);
   const [notifyMarketing, setNotifyMarketing] = useState(false);
   const [notifySecurity, setNotifySecurity] = useState(true);
+  const [notifSaving, setNotifSaving] = useState(false);
 
   // Password / Security Fields
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordSaving, setPasswordSaving] = useState(false);
+  const [showCurrentPw, setShowCurrentPw] = useState(false);
+  const [showNewPw, setShowNewPw] = useState(false);
+  const [showConfirmPw, setShowConfirmPw] = useState(false);
+
+  // Two-Factor Authentication (2FA) State
   const [twoFactorEnabled, setTwoFactorEnabled] = useState(false);
+  const [twoFactorMethod, setTwoFactorMethod] = useState<'email' | 'totp'>('email');
+  const [backupCodesRemaining, setBackupCodesRemaining] = useState(0);
+  const [twoFactorModalMode, setTwoFactorModalMode] = useState<'setup' | 'disable' | null>(null);
+  const [setupMethod, setSetupMethod] = useState<'email' | 'totp'>('email');
+  const [setupChallengeReady, setSetupChallengeReady] = useState(false);
+  const [setupSecret, setSetupSecret] = useState('');
+  const [setupOtpAuthUri, setSetupOtpAuthUri] = useState('');
+  const [setupInfo, setSetupInfo] = useState('');
+  const [setupError, setSetupError] = useState('');
+  const [setupCode, setSetupCode] = useState('');
+  const [setupLoading, setSetupLoading] = useState(false);
+  const [generatedBackupCodes, setGeneratedBackupCodes] = useState<string[]>([]);
+  const [disablePassword, setDisablePassword] = useState('');
 
   // Toast / Feedback State
   const [toastMessage, setToastMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -149,10 +185,26 @@ export const StudentSettings: React.FC = () => {
     const fetchUserData = async () => {
       setVerificationLoading(true);
       try {
-        const [res, currentMe] = await Promise.all([
+        const [res, currentMe, notifPrefs, tfaStatus] = await Promise.all([
           api.getStudentVerificationStatus().catch(() => null),
           api.getCurrentUser().catch(() => null),
+          api.getNotificationPreferences().catch(() => null),
+          api.getTwoFactorStatus().catch(() => null),
         ]);
+
+        if (tfaStatus) {
+          setTwoFactorEnabled(Boolean(tfaStatus.is_enabled));
+          if (tfaStatus.method) setTwoFactorMethod(tfaStatus.method);
+          setBackupCodesRemaining(tfaStatus.backup_codes_remaining || 0);
+        }
+
+        if (notifPrefs) {
+          setNotifyWebinars(Boolean(notifPrefs.webinars_enabled));
+          setNotifyAssignments(Boolean(notifPrefs.assignments_enabled));
+          setNotifyCommunity(Boolean(notifPrefs.community_enabled));
+          setNotifySecurity(Boolean(notifPrefs.security_enabled));
+          setNotifyMarketing(Boolean(notifPrefs.marketing_enabled));
+        }
 
         if (currentMe) {
           setFirstName(currentMe.first_name || '');
@@ -383,8 +435,37 @@ export const StudentSettings: React.FC = () => {
     }
   };
 
+  // Save Notification Preferences
+  const handleSaveNotifications = async () => {
+    setNotifSaving(true);
+    try {
+      const updated = await api.updateNotificationPreferences({
+        webinars_enabled: notifyWebinars,
+        assignments_enabled: notifyAssignments,
+        community_enabled: notifyCommunity,
+        security_enabled: notifySecurity,
+        marketing_enabled: notifyMarketing,
+      });
+      if (updated) {
+        setNotifyWebinars(Boolean(updated.webinars_enabled));
+        setNotifyAssignments(Boolean(updated.assignments_enabled));
+        setNotifyCommunity(Boolean(updated.community_enabled));
+        setNotifySecurity(Boolean(updated.security_enabled));
+        setNotifyMarketing(Boolean(updated.marketing_enabled));
+        window.dispatchEvent(new CustomEvent('notifications:updated'));
+        showToast('Notification settings updated and saved!');
+      } else {
+        showToast('Failed to save notification preferences.', 'error');
+      }
+    } catch {
+      showToast('Failed to save notification preferences.', 'error');
+    } finally {
+      setNotifSaving(false);
+    }
+  };
+
   // Save Password
-  const handleSavePassword = (e: React.FormEvent) => {
+  const handleSavePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentPassword) {
       showToast('Please enter your current password.', 'error');
@@ -398,10 +479,120 @@ export const StudentSettings: React.FC = () => {
       showToast('New passwords do not match.', 'error');
       return;
     }
-    showToast('Password updated securely!');
-    setCurrentPassword('');
-    setNewPassword('');
-    setConfirmPassword('');
+    if (currentPassword === newPassword) {
+      showToast('New password must be different from your current password.', 'error');
+      return;
+    }
+
+    setPasswordSaving(true);
+    try {
+      const res = await api.changePassword({
+        current_password: currentPassword,
+        new_password: newPassword,
+        confirm_password: confirmPassword,
+      });
+      showToast(res.message || 'Password updated securely!');
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      window.dispatchEvent(new CustomEvent('notifications:updated'));
+    } catch (err) {
+      const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
+      showToast(detail || 'Failed to update password. Verify your current password.', 'error');
+    } finally {
+      setPasswordSaving(false);
+    }
+  };
+
+  // Two-Factor Authentication Helpers
+  const openTwoFactorModal = () => {
+    setSetupError('');
+    setSetupInfo('');
+    setSetupCode('');
+    setSetupSecret('');
+    setSetupOtpAuthUri('');
+    setSetupChallengeReady(false);
+    setGeneratedBackupCodes([]);
+    setDisablePassword('');
+    if (twoFactorEnabled) {
+      setTwoFactorModalMode('disable');
+    } else {
+      setSetupMethod(twoFactorMethod || 'email');
+      setTwoFactorModalMode('setup');
+    }
+  };
+
+  const handleStartTwoFactorSetup = async (methodOverride?: 'email' | 'totp') => {
+    const targetMethod = methodOverride || setupMethod;
+    setSetupLoading(true);
+    setSetupError('');
+    setSetupInfo('');
+    try {
+      const res = await api.setupTwoFactor(targetMethod);
+      setSetupMethod(res.method);
+      setSetupSecret(res.secret || '');
+      setSetupOtpAuthUri(res.otpauth_uri || '');
+      setSetupChallengeReady(true);
+      setSetupInfo(
+        res.delivery === 'console'
+          ? `${res.message} (Development mode: OTP is logged in the backend terminal console.)`
+          : res.message
+      );
+    } catch (err) {
+      const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
+      setSetupError(detail || 'Unable to start 2FA setup. Please try again.');
+    } finally {
+      setSetupLoading(false);
+    }
+  };
+
+  const handleConfirmEnableTwoFactor = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!setupCode.trim()) {
+      setSetupError('Please enter the 6-digit verification code.');
+      return;
+    }
+    setSetupLoading(true);
+    setSetupError('');
+    try {
+      const res = await api.enableTwoFactor(setupMethod, setupCode.trim());
+      setTwoFactorEnabled(true);
+      setTwoFactorMethod(res.method);
+      setBackupCodesRemaining(res.backup_codes_remaining || res.backup_codes?.length || 0);
+      setGeneratedBackupCodes(res.backup_codes || []);
+      setSetupInfo(res.message || 'Two-Factor Authentication enabled!');
+      window.dispatchEvent(new CustomEvent('notifications:updated'));
+      showToast('Two-Factor Authentication enabled!');
+    } catch (err) {
+      const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
+      setSetupError(detail || 'Invalid verification code.');
+    } finally {
+      setSetupLoading(false);
+    }
+  };
+
+  const handleConfirmDisableTwoFactor = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!disablePassword) {
+      setSetupError('Please enter your current password.');
+      return;
+    }
+    setSetupLoading(true);
+    setSetupError('');
+    try {
+      const res = await api.disableTwoFactor(disablePassword);
+      setTwoFactorEnabled(false);
+      setBackupCodesRemaining(0);
+      setTwoFactorModalMode(null);
+      setDisablePassword('');
+      window.dispatchEvent(new CustomEvent('notifications:updated'));
+      showToast(res.message || '2FA disabled.');
+    } catch (err) {
+      const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
+      setSetupError(detail || 'Incorrect password. Could not disable 2FA.');
+    } finally {
+      setSetupLoading(false);
+    }
   };
 
   const studentDisplayCode = user?.student_code || (user?.id ? `STU-${String(user.id).padStart(4, '0')}` : '—');
@@ -1548,11 +1739,12 @@ export const StudentSettings: React.FC = () => {
           <div className="flex items-center justify-end pt-3 border-t border-slate-100">
             <button
               type="button"
-              onClick={() => showToast('Notification settings updated!')}
-              className="w-full sm:w-auto justify-center px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-200 flex items-center gap-2 transition-all cursor-pointer"
+              onClick={handleSaveNotifications}
+              disabled={notifSaving}
+              className="w-full sm:w-auto justify-center px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-200 flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50"
             >
-              <Save className="w-4 h-4" />
-              <span>Save Alert Preferences</span>
+              {notifSaving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+              <span>{notifSaving ? 'Saving Preferences...' : 'Save Alert Preferences'}</span>
             </button>
           </div>
         </div>
@@ -1572,67 +1764,104 @@ export const StudentSettings: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
               <div className="space-y-1 sm:col-span-2">
                 <label className="font-bold text-slate-700">Current Password</label>
-                <input
-                  type="password"
-                  placeholder="Enter current password"
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none"
-                />
+                <div className="relative">
+                  <input
+                    type={showCurrentPw ? 'text' : 'password'}
+                    placeholder="Enter current password"
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    className="w-full pl-3.5 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowCurrentPw((p) => !p)}
+                    aria-label={showCurrentPw ? 'Hide current password' : 'Show current password'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                  >
+                    {showCurrentPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
 
               <div className="space-y-1">
                 <label className="font-bold text-slate-700">New Password</label>
-                <input
-                  type="password"
-                  placeholder="Min. 8 characters"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none"
-                />
+                <div className="relative">
+                  <input
+                    type={showNewPw ? 'text' : 'password'}
+                    placeholder="Min. 8 characters"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    className="w-full pl-3.5 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPw((p) => !p)}
+                    aria-label={showNewPw ? 'Hide new password' : 'Show new password'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                  >
+                    {showNewPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
 
               <div className="space-y-1">
                 <label className="font-bold text-slate-700">Confirm New Password</label>
-                <input
-                  type="password"
-                  placeholder="Re-enter new password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none"
-                />
+                <div className="relative">
+                  <input
+                    type={showConfirmPw ? 'text' : 'password'}
+                    placeholder="Re-enter new password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    className="w-full pl-3.5 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPw((p) => !p)}
+                    aria-label={showConfirmPw ? 'Hide confirm password' : 'Show confirm password'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                  >
+                    {showConfirmPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
             </div>
 
             {/* 2FA Toggle */}
             <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-xs font-bold text-slate-800">Two-Factor Authentication (2FA)</p>
-                <p className="text-[11px] text-slate-400 mt-0.5 leading-relaxed">Protect your student account with an additional SMS or authenticator code upon signing in.</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-xs font-bold text-slate-800">Two-Factor Authentication (2FA)</p>
+                  {twoFactorEnabled && (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">
+                      {twoFactorMethod === 'totp' ? 'Authenticator App' : 'Email OTP'} • {backupCodesRemaining} backup codes left
+                    </span>
+                  )}
+                </div>
+                <p className="text-[11px] text-slate-400 mt-0.5 leading-relaxed">
+                  Protect your student account with an additional Email OTP or Authenticator App (TOTP) 6-digit code upon signing in.
+                </p>
               </div>
               <button
                 type="button"
-                onClick={() => {
-                  setTwoFactorEnabled(!twoFactorEnabled);
-                  showToast(twoFactorEnabled ? '2FA disabled.' : '2FA verification code enabled!');
-                }}
+                onClick={openTwoFactorModal}
                 className={`w-full sm:w-auto px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 ${
                   twoFactorEnabled
-                    ? 'bg-emerald-600 text-white'
+                    ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
                     : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
                 }`}
               >
-                {twoFactorEnabled ? 'Enabled' : 'Disabled'}
+                {twoFactorEnabled ? 'Enabled (Manage)' : 'Disabled (Enable 2FA)'}
               </button>
             </div>
 
             <div className="flex items-center justify-end pt-3 border-t border-slate-100">
               <button
                 type="submit"
-                className="w-full sm:w-auto justify-center px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-200 flex items-center gap-2 transition-all cursor-pointer"
+                disabled={passwordSaving}
+                className="w-full sm:w-auto justify-center px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-200 flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50"
               >
-                <Lock className="w-4 h-4" />
-                <span>Update Password</span>
+                {passwordSaving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Lock className="w-4 h-4" />}
+                <span>{passwordSaving ? 'Updating Password...' : 'Update Password'}</span>
               </button>
             </div>
           </div>
@@ -1680,6 +1909,252 @@ export const StudentSettings: React.FC = () => {
               >
                 Close Preview
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Two-Factor Authentication Setup / Disable Modal */}
+      {twoFactorModalMode && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-2xl sm:rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div className="bg-gradient-to-br from-emerald-900 via-emerald-800 to-emerald-600 px-5 py-4 text-white flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+                  <ShieldCheck className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-extrabold text-sm sm:text-base">
+                    {twoFactorModalMode === 'disable'
+                      ? 'Disable Two-Factor Authentication'
+                      : generatedBackupCodes.length > 0
+                      ? 'Save Your Backup Recovery Codes'
+                      : 'Enable Two-Factor Authentication'}
+                  </h3>
+                  <p className="text-[11px] text-emerald-100/90">
+                    {twoFactorModalMode === 'disable'
+                      ? 'Confirm your password to turn off 2FA protection.'
+                      : 'Add a second verification step when signing in.'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTwoFactorModalMode(null)}
+                aria-label="Close 2FA modal"
+                className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 sm:p-6 space-y-4 text-xs">
+              {setupError && (
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-semibold">
+                  {setupError}
+                </div>
+              )}
+
+              {setupInfo && !setupError && (
+                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                  <span>{setupInfo}</span>
+                </div>
+              )}
+
+              {twoFactorModalMode === 'disable' ? (
+                <form onSubmit={handleConfirmDisableTwoFactor} className="space-y-4">
+                  <div className="space-y-1.5">
+                    <label className="font-bold text-slate-700">Current Account Password</label>
+                    <input
+                      type="password"
+                      required
+                      value={disablePassword}
+                      onChange={(e) => setDisablePassword(e.target.value)}
+                      placeholder="Enter your password to confirm"
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none"
+                    />
+                  </div>
+                  <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => setTwoFactorModalMode(null)}
+                      className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={setupLoading}
+                      className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold cursor-pointer disabled:opacity-50"
+                    >
+                      {setupLoading ? 'Disabling...' : 'Confirm Disable 2FA'}
+                    </button>
+                  </div>
+                </form>
+              ) : generatedBackupCodes.length > 0 ? (
+                <div className="space-y-4">
+                  <p className="text-slate-600 leading-relaxed">
+                    Store these single-use backup codes in a safe place. You can use any code if you ever lose access to your email or authenticator app.
+                  </p>
+                  <div className="grid grid-cols-2 gap-2 p-3.5 rounded-2xl bg-slate-50 border border-slate-200 font-mono font-bold text-slate-800 text-center">
+                    {generatedBackupCodes.map((code) => (
+                      <div key={code} className="py-1.5 px-2 rounded-lg bg-white border border-slate-200">
+                        {code}
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(generatedBackupCodes.join('\n'));
+                        showToast('Backup codes copied to clipboard!');
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>Copy Codes</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTwoFactorModalMode(null)}
+                      className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer"
+                    >
+                      Done
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {/* Method Picker */}
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSetupMethod('email');
+                        setSetupChallengeReady(false);
+                        setSetupError('');
+                        setSetupInfo('');
+                      }}
+                      className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
+                        setupMethod === 'email'
+                          ? 'border-emerald-600 bg-emerald-50/70 text-emerald-950 ring-2 ring-emerald-500/20'
+                          : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                      }`}
+                    >
+                      <Mail className="w-4 h-4 text-emerald-600 mb-1.5" />
+                      <p className="font-bold">Email OTP</p>
+                      <p className="text-[10px] opacity-75">6-digit code via email</p>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSetupMethod('totp');
+                        setSetupChallengeReady(false);
+                        setSetupError('');
+                        setSetupInfo('');
+                      }}
+                      className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
+                        setupMethod === 'totp'
+                          ? 'border-emerald-600 bg-emerald-50/70 text-emerald-950 ring-2 ring-emerald-500/20'
+                          : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                      }`}
+                    >
+                      <Smartphone className="w-4 h-4 text-emerald-600 mb-1.5" />
+                      <p className="font-bold">Authenticator App</p>
+                      <p className="text-[10px] opacity-75">Google / MS Authenticator</p>
+                    </button>
+                  </div>
+
+                  {!setupChallengeReady ? (
+                    <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                      <button
+                        type="button"
+                        onClick={() => setTwoFactorModalMode(null)}
+                        className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        disabled={setupLoading}
+                        onClick={() => handleStartTwoFactorSetup()}
+                        className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      >
+                        <KeyRound className="w-3.5 h-3.5" />
+                        <span>
+                          {setupLoading
+                            ? 'Preparing...'
+                            : setupMethod === 'totp'
+                            ? 'Generate Authenticator Key'
+                            : 'Send Email Code'}
+                        </span>
+                      </button>
+                    </div>
+                  ) : (
+                    <form onSubmit={handleConfirmEnableTwoFactor} className="space-y-4">
+                      {setupMethod === 'totp' && setupSecret && (
+                        <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-bold text-slate-700">Authenticator Secret Key</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard?.writeText(setupSecret);
+                                showToast('Secret key copied!');
+                              }}
+                              className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:underline cursor-pointer"
+                            >
+                              <Copy className="w-3 h-3" />
+                              <span>Copy Key</span>
+                            </button>
+                          </div>
+                          <div className="p-2.5 rounded-xl bg-white border border-slate-200 font-mono text-xs font-bold text-slate-900 break-all select-all">
+                            {setupSecret}
+                          </div>
+                          {setupOtpAuthUri && (
+                            <p className="text-[10px] text-slate-400 break-all">
+                              URI: {setupOtpAuthUri}
+                            </p>
+                          )}
+                        </div>
+                      )}
+
+                      <div className="space-y-1.5">
+                        <label className="font-bold text-slate-700">Enter 6-Digit Verification Code</label>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          required
+                          maxLength={6}
+                          value={setupCode}
+                          onChange={(e) => setSetupCode(e.target.value.replace(/\D/g, ''))}
+                          placeholder="000000"
+                          className="w-full px-3.5 py-2.5 text-center font-mono text-base font-black tracking-widest bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none"
+                        />
+                      </div>
+
+                      <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                        <button
+                          type="button"
+                          onClick={() => setTwoFactorModalMode(null)}
+                          className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={setupLoading || setupCode.length !== 6}
+                          className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer disabled:opacity-50"
+                        >
+                          {setupLoading ? 'Verifying...' : 'Verify & Enable 2FA'}
+                        </button>
+                      </div>
+                    </form>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </div>
