@@ -17,7 +17,8 @@ import {
   Menu,
   X,
   Users,
-  Settings
+  Settings,
+  Home
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { RoleType } from '../../types';
@@ -55,85 +56,105 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-slate-200 bg-white/95 backdrop-blur shadow-xs">
-      <div className={fluid ? "w-full px-3 sm:px-6 lg:px-8" : "max-w-7xl mx-auto px-3 sm:px-6 lg:px-8"}>
-        <div className="flex items-center justify-between h-14 sm:h-16 gap-2 sm:gap-4 min-w-0">
+    <header
+      className={
+        fluid
+          ? 'sticky top-0 z-40 w-full border-b border-slate-200/80 bg-white/95 backdrop-blur-md shadow-[0_4px_24px_-6px_rgba(15,45,105,0.08)]'
+          : 'sticky top-0 z-40 w-full pt-2.5 px-3 sm:px-5 pointer-events-none'
+      }
+    >
+      <div
+        className={
+          fluid
+            ? 'w-full px-3 sm:px-6 lg:px-8'
+            : 'pointer-events-auto w-full lg:w-[92%] max-w-[1600px] mx-auto bg-white/95 backdrop-blur-md rounded-2xl border border-slate-200/80 shadow-[0_8px_28px_-6px_rgba(15,45,105,0.12)] px-4 sm:px-6 lg:px-7'
+        }
+      >
+        <div className="flex items-center justify-between h-14 sm:h-16 gap-3 lg:gap-6 min-w-0">
           
           {/* Logo & Brand */}
-          <div className="flex items-center gap-3 sm:gap-6 min-w-0">
-            <Link to="/" className="flex items-center group py-1 min-w-0">
-              <img 
-                src="/logo_of_MKE.webp" 
-                alt="Money Krishna Education" 
-                width={750}
-                height={126}
-                className="h-7 sm:h-10 w-auto max-w-[155px] sm:max-w-[240px] object-contain transition-all duration-200 group-hover:opacity-95" 
-              />
+          <Link to="/" className="flex items-center group py-1 min-w-0 shrink-0">
+            <img 
+              src="/logo_of_MKE.webp" 
+              alt="Money Krishna Education" 
+              width={750}
+              height={126}
+              className="h-7 sm:h-8.5 w-auto max-w-[155px] sm:max-w-[210px] object-contain transition-all duration-200 group-hover:opacity-95" 
+            />
+          </Link>
+
+          {/* Center Desktop Navigation links */}
+          <nav className="hidden md:flex flex-1 items-center justify-center gap-3 lg:gap-6 h-full min-w-0">
+            <Link 
+              to="/" 
+              className={`relative h-full inline-flex items-center gap-1.5 px-1.5 text-[13px] lg:text-sm font-medium transition-colors whitespace-nowrap ${
+                location.pathname === '/' 
+                  ? 'text-[#0C63E4] font-semibold after:content-[""] after:absolute after:left-0 after:right-0 after:bottom-0 after:h-[3px] after:rounded-t-full after:bg-[#0C63E4]' 
+                  : 'text-slate-700 hover:text-[#0C63E4]'
+              }`}
+            >
+              <Home className="w-4 h-4 shrink-0" />
+              <span>Home</span>
             </Link>
-
-            {/* Desktop Navigation links */}
-            <nav className="hidden md:flex items-center gap-1">
+            <Link 
+              to="/courses" 
+              className={`relative h-full inline-flex items-center px-1.5 text-[13px] lg:text-sm font-medium transition-colors whitespace-nowrap ${
+                location.pathname.startsWith('/courses') 
+                  ? 'text-[#0C63E4] font-semibold after:content-[""] after:absolute after:left-0 after:right-0 after:bottom-0 after:h-[3px] after:rounded-t-full after:bg-[#0C63E4]' 
+                  : 'text-slate-700 hover:text-[#0C63E4]'
+              }`}
+            >
+              Courses
+            </Link>
+            <Link 
+              to="/live-classes" 
+              className={`relative h-full inline-flex items-center px-1.5 text-[13px] lg:text-sm font-medium transition-colors whitespace-nowrap ${
+                location.pathname === '/live-classes' 
+                  ? 'text-[#0C63E4] font-semibold after:content-[""] after:absolute after:left-0 after:right-0 after:bottom-0 after:h-[3px] after:rounded-t-full after:bg-[#0C63E4]' 
+                  : 'text-slate-700 hover:text-[#0C63E4]'
+              }`}
+            >
+              Live Sessions
+            </Link>
+            <Link 
+              to="/reviews" 
+              className={`relative h-full inline-flex items-center px-1.5 text-[13px] lg:text-sm font-medium transition-colors whitespace-nowrap ${
+                location.pathname === '/reviews' 
+                  ? 'text-[#0C63E4] font-semibold after:content-[""] after:absolute after:left-0 after:right-0 after:bottom-0 after:h-[3px] after:rounded-t-full after:bg-[#0C63E4]' 
+                  : 'text-slate-700 hover:text-[#0C63E4]'
+              }`}
+            >
+              Community Reviews
+            </Link>
+            {isAuthenticated && (
               <Link 
-                to="/courses" 
-                className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
-                  location.pathname === '/courses' 
-                    ? 'text-emerald-600 bg-emerald-50/70 font-semibold' 
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
+                to={role === 'admin' ? '/admin/dashboard' : (role === 'instructor' || role === 'staff') ? '/staff/dashboard' : '/student/dashboard'} 
+                className={`relative h-full inline-flex items-center px-1.5 text-[13px] lg:text-sm font-medium transition-colors whitespace-nowrap ${
+                  location.pathname.includes('dashboard') 
+                    ? 'text-[#0C63E4] font-semibold after:content-[""] after:absolute after:left-0 after:right-0 after:bottom-0 after:h-[3px] after:rounded-t-full after:bg-[#0C63E4]' 
+                    : 'text-slate-700 hover:text-[#0C63E4]'
                 }`}
               >
-                Explore Courses
+                My Workspace
               </Link>
-              <Link 
-                to="/live-classes" 
-                className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
-                  location.pathname === '/live-classes' 
-                    ? 'text-emerald-600 bg-emerald-50/70 font-semibold' 
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
-                }`}
-              >
-                Live Sessions
-              </Link>
-              <Link 
-                to="/reviews" 
-                className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
-                  location.pathname === '/reviews' 
-                    ? 'text-emerald-600 bg-emerald-50/70 font-semibold' 
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
-                }`}
-              >
-                Community Reviews
-              </Link>
-              {isAuthenticated && (
-                <Link 
-                  to={role === 'admin' ? '/admin/dashboard' : (role === 'instructor' || role === 'staff') ? '/staff/dashboard' : '/student/dashboard'} 
-                  className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
-                    location.pathname.includes('dashboard') 
-                      ? 'text-emerald-600 bg-emerald-50/70 font-semibold' 
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
-                  }`}
-                >
-                  My Workspace
-                </Link>
-              )}
-            </nav>
-          </div>
+            )}
+          </nav>
 
-          {/* Search bar */}
-          <div className="hidden lg:flex flex-1 max-w-md mx-2">
-            <form onSubmit={handleSearch} className="w-full relative">
-              <input
-                type="text"
-                placeholder="Search across courses, skills, and topics..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-4 py-2 text-sm bg-slate-100/80 border border-transparent rounded-full focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 transition-all outline-none"
-              />
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-            </form>
-          </div>
-
-          {/* Right actions */}
-          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+          {/* Right actions (Search + Auth/User) */}
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            {/* Search bar */}
+            <div className="hidden lg:block w-[220px] xl:w-[280px]">
+              <form onSubmit={handleSearch} className="w-full relative">
+                <input
+                  type="text"
+                  placeholder="Search courses, skills, and topics..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50/90 border border-slate-200/90 rounded-full shadow-2xs focus:bg-white focus:border-[#0C63E4] focus:ring-4 focus:ring-blue-500/10 transition-all outline-none placeholder:text-slate-400"
+                />
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2" />
+              </form>
+            </div>
             
             {/* User Role Badge (Read-only) */}
             {isAuthenticated && (
@@ -157,15 +178,17 @@ export const Navbar: React.FC<NavbarProps> = ({
               </Link>
             )}
 
-            {/* Notification Bell */}
-            <button
-              type="button"
-              aria-label="Notifications"
-              className="relative p-1.5 sm:p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-full transition-colors shrink-0"
-            >
-              <Bell className="w-4 h-4" />
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-emerald-600 rounded-full ring-2 ring-white"></span>
-            </button>
+            {/* Notification Bell (for authenticated users) */}
+            {isAuthenticated && (
+              <button
+                type="button"
+                aria-label="Notifications"
+                className="relative p-1.5 sm:p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-full transition-colors shrink-0"
+              >
+                <Bell className="w-4 h-4" />
+                <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-emerald-600 rounded-full ring-2 ring-white"></span>
+              </button>
+            )}
 
             {/* User Profile Dropdown or Auth Buttons */}
             {isAuthenticated ? (
@@ -352,9 +375,12 @@ export const Navbar: React.FC<NavbarProps> = ({
               <div className="flex items-center gap-2">
                 <Link
                   to="/login"
-                  className="px-4 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm transition-all"
+                  className="inline-flex items-center gap-2 px-4 sm:px-5 py-2 text-xs sm:text-[13px] font-semibold text-white bg-gradient-to-r from-[#0C63E4] to-[#084BB5] hover:from-[#0A56C8] hover:to-[#063E98] rounded-full shadow-md shadow-blue-500/25 transition-all"
                 >
-                  Sign In
+                  <span className="w-4.5 h-4.5 rounded-full bg-white text-[#0C63E4] flex items-center justify-center shrink-0">
+                    <UserIcon className="w-3 h-3" />
+                  </span>
+                  <span>Sign In</span>
                 </Link>
               </div>
             )}
@@ -374,24 +400,50 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* Mobile dropdown (for public / non-sidebar pages) */}
         {!onMobileMenuToggle && mobileMenuOpen && (
           <div className="md:hidden py-4 border-t border-slate-200 space-y-2">
+            <form onSubmit={handleSearch} className="pb-2 relative">
+              <input
+                type="text"
+                placeholder="Search courses, skills, and topics..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-full focus:bg-white focus:border-[#0C63E4] outline-none"
+              />
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+            </form>
+            <Link
+              to="/"
+              onClick={() => setMobileMenuOpen(false)}
+              className={`flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg ${
+                location.pathname === '/' ? 'text-[#0C63E4] bg-blue-50 font-semibold' : 'text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              <Home className="w-4 h-4" />
+              <span>Home</span>
+            </Link>
             <Link
               to="/courses"
               onClick={() => setMobileMenuOpen(false)}
-              className="block px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg"
+              className={`block px-3 py-2 text-sm font-medium rounded-lg ${
+                location.pathname.startsWith('/courses') ? 'text-[#0C63E4] bg-blue-50 font-semibold' : 'text-slate-700 hover:bg-slate-100'
+              }`}
             >
-              Explore Courses
+              Courses
             </Link>
             <Link
               to="/live-classes"
               onClick={() => setMobileMenuOpen(false)}
-              className="block px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg"
+              className={`block px-3 py-2 text-sm font-medium rounded-lg ${
+                location.pathname === '/live-classes' ? 'text-[#0C63E4] bg-blue-50 font-semibold' : 'text-slate-700 hover:bg-slate-100'
+              }`}
             >
               Live Sessions
             </Link>
             <Link
               to="/reviews"
               onClick={() => setMobileMenuOpen(false)}
-              className="block px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg"
+              className={`block px-3 py-2 text-sm font-medium rounded-lg ${
+                location.pathname === '/reviews' ? 'text-[#0C63E4] bg-blue-50 font-semibold' : 'text-slate-700 hover:bg-slate-100'
+              }`}
             >
               Community Reviews
             </Link>
@@ -399,7 +451,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <Link
                 to={role === 'admin' ? '/admin/dashboard' : (role === 'instructor' || role === 'staff') ? '/staff/dashboard' : '/student/dashboard'}
                 onClick={() => setMobileMenuOpen(false)}
-                className="block px-3 py-2 text-sm font-bold text-emerald-600 bg-emerald-50/70 hover:bg-emerald-100/70 rounded-lg"
+                className="block px-3 py-2 text-sm font-bold text-[#0C63E4] bg-blue-50 hover:bg-blue-100/70 rounded-lg"
               >
                 {role === 'admin' ? '🛡️ Admin Console' : (role === 'instructor' || role === 'staff') ? '💼 Staff Operations' : '🎓 Student Workspace'}
               </Link>
@@ -408,7 +460,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <Link
                   to="/login"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex-1 py-2 text-center text-xs font-semibold text-white bg-indigo-600 rounded-lg"
+                  className="flex-1 py-2.5 text-center text-xs font-semibold text-white bg-gradient-to-r from-[#0C63E4] to-[#084BB5] rounded-full shadow-sm"
                 >
                   Sign In
                 </Link>

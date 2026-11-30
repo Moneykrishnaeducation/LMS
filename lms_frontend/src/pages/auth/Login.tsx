@@ -4,7 +4,6 @@ import {
   Lock,
   Mail,
   ArrowRight,
-  Sparkles,
   KeyRound,
   CheckCircle2,
   X,
@@ -13,9 +12,62 @@ import {
   Eye,
   EyeOff,
   Check,
+  Info,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
+import loginBgImage from '../../public/login_bg.png';
+
+const MkeBrandMark: React.FC<{ className?: string }> = ({ className = 'w-8 h-8' }) => (
+  <svg viewBox="0 0 48 44" fill="none" xmlns="http://www.w3.org/2000/svg" className={className} aria-hidden="true">
+    <rect x="9" y="18" width="6.5" height="14" rx="1.2" fill="#4ADE80" />
+    <rect x="18" y="12" width="6.5" height="19" rx="1.2" fill="#22C55E" />
+    <rect x="27" y="6" width="6.5" height="23" rx="1.2" fill="#16A34A" />
+    <path
+      d="M4 31.5C14.5 38.5 29.5 34.5 39 20.5L35 19.2L44.5 14L43.2 24.5L40 22.8C30 37.5 13.5 41.5 4 31.5Z"
+      fill="#4ADE80"
+    />
+  </svg>
+);
+
+const WaveDivider: React.FC = () => (
+  <svg
+    viewBox="0 0 440 46"
+    preserveAspectRatio="none"
+    className="absolute bottom-0 left-0 w-full h-9 sm:h-10 pointer-events-none"
+    aria-hidden="true"
+  >
+    <path
+      d="M0,18 C110,44 260,42 440,6 L440,46 L0,46 Z"
+      fill="#59C91E"
+    />
+    <path
+      d="M0,26 C115,46 275,45 440,12 L440,46 L0,46 Z"
+      fill="#ffffff"
+    />
+  </svg>
+);
+
+const GoogleLogo: React.FC = () => (
+  <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0" aria-hidden="true">
+    <path
+      fill="#4285F4"
+      d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+    />
+    <path
+      fill="#34A853"
+      d="M12 24c3.3 0 6.08-1.09 8.105-2.96l-3.88-3.05c-1.09.73-2.49 1.16-4.225 1.16-3.24 0-5.99-2.19-6.97-5.14H1.02v3.14C3.055 21.2 7.21 24 12 24Z"
+    />
+    <path
+      fill="#FBBC05"
+      d="M5.03 14.01c-.25-.73-.39-1.51-.39-2.31s.14-1.58.39-2.31V6.25H1.02A11.97 11.97 0 0 0 0 11.7c0 1.94.46 3.77 1.02 5.45l4.01-3.14Z"
+    />
+    <path
+      fill="#EA4335"
+      d="M12 4.75c1.8 0 3.41.62 4.68 1.84l3.51-3.51C18.07 1.19 15.3 0 12 0 7.21 0 3.055 2.8 1.02 6.25l4.01 3.14C6.01 6.94 8.76 4.75 12 4.75Z"
+    />
+  </svg>
+);
 
 export const Login: React.FC = () => {
   const navigate = useNavigate();
@@ -24,9 +76,11 @@ export const Login: React.FC = () => {
   const redirect = searchParams.get('redirect');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
+  const [googleNotice, setGoogleNotice] = useState('');
 
   // Forgot password OTP modal state
   const [forgotOpen, setForgotOpen] = useState(false);
@@ -66,6 +120,7 @@ export const Login: React.FC = () => {
     e.preventDefault();
     setLoading(true);
     setError('');
+    setGoogleNotice('');
     try {
       const loggedUser = await login(email, password);
 
@@ -90,9 +145,9 @@ export const Login: React.FC = () => {
     }
   };
 
-  const handleQuickFill = (fillEmail: string, fillPassword: string) => {
-    setEmail(fillEmail);
-    setPassword(fillPassword);
+  const handleGoogleContinue = () => {
+    setError('');
+    setGoogleNotice('Google Sign-In is not enabled on this server yet. Please sign in with your email and password.');
   };
 
   const extractApiError = (err: unknown, fallback: string) => {
@@ -232,148 +287,166 @@ export const Login: React.FC = () => {
   };
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-6">
-        
-        {/* Header */}
-        <div className="text-center space-y-2">
-          <Link to="/" className="inline-block">
-            <img src="/logo_of_MKE.webp" alt="Money Krishna Education" className="h-10 w-auto mx-auto object-contain" />
-          </Link>
-          <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-            Sign In to Your Workspace
-          </h2>
-          <p className="text-xs text-slate-500">
-            Access your student, staff, instructor, or admin dashboard.
-          </p>
-        </div>
+    <div
+      className="relative -mt-[68px] sm:-mt-[76px] pt-[84px] sm:pt-[96px] pb-8 min-h-screen w-full flex items-center px-4 sm:px-6 lg:px-0 overflow-hidden bg-[#eaf3ff] bg-cover bg-left lg:bg-center bg-no-repeat"
+      style={{ backgroundImage: `url(${loginBgImage})` }}
+    >
+      {/* Subtle scrim on mobile/tablet so card remains readable over hero illustration */}
+      <div className="absolute inset-0 bg-white/35 backdrop-blur-[1px] lg:hidden pointer-events-none" />
 
-        {/* Quick Backend Fill Buttons */}
-        <div className="p-4 rounded-2xl bg-indigo-50/80 border border-indigo-100 space-y-2">
-          <div className="flex items-center gap-1.5 text-[11px] font-bold text-indigo-900">
-            <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-            <span>1-Click Role Accounts (Seeded PostgreSQL)</span>
+      <div className="relative z-10 w-full lg:w-[90%] max-w-[1600px] mx-auto flex justify-center lg:justify-end">
+        <div className="max-w-[440px] sm:max-w-[465px] lg:max-w-[475px] w-full bg-white rounded-[28px] border border-slate-200/75 shadow-[0_24px_60px_-15px_rgba(10,45,105,0.28)] overflow-hidden">
+          {/* Curved Blue & Green Wave Card Header */}
+          <div className="relative bg-gradient-to-br from-[#064AB0] via-[#04378A] to-[#03235E] px-6 pt-7 pb-12 text-center text-white overflow-hidden">
+            <div className="absolute -top-12 -right-10 w-40 h-40 rounded-full bg-cyan-400/15 blur-2xl pointer-events-none" />
+            <div className="absolute -bottom-6 -left-10 w-36 h-36 rounded-full bg-emerald-400/15 blur-2xl pointer-events-none" />
+
+            <Link to="/" className="relative inline-flex items-center justify-center gap-2 mb-3 group">
+              <MkeBrandMark className="w-8 h-8 transition-transform group-hover:scale-105" />
+              <span className="text-lg font-bold tracking-tight text-white">
+                Moneykrishna <span className="text-[#38BDF8]">Education</span>
+              </span>
+            </Link>
+
+            <h2 className="relative text-xl sm:text-[23px] font-extrabold tracking-tight text-white">
+              Sign In to Your Workspace
+            </h2>
+            <p className="relative text-xs text-blue-100/90 mt-1">
+              Access your account, courses and dashboard
+            </p>
+
+            <WaveDivider />
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <button
-              type="button"
-              onClick={() => handleQuickFill('student@lmsplatform.com', 'StudentPassword123!')}
-              className="py-1.5 px-2 bg-white rounded-lg text-[11px] font-bold text-slate-700 hover:text-emerald-700 hover:border-emerald-300 border border-slate-200 shadow-2xs transition-colors"
-            >
-              🎓 Student
-            </button>
-            <button
-              type="button"
-              onClick={() => handleQuickFill('staff@lmsplatform.com', 'StaffPassword123!')}
-              className="py-1.5 px-2 bg-white rounded-lg text-[11px] font-bold text-slate-700 hover:text-amber-700 hover:border-amber-300 border border-slate-200 shadow-2xs transition-colors"
-            >
-              💼 Staff
-            </button>
-            <button
-              type="button"
-              onClick={() => handleQuickFill('instructor@lmsplatform.com', 'InstructorPassword123!')}
-              className="py-1.5 px-2 bg-white rounded-lg text-[11px] font-bold text-slate-700 hover:text-indigo-700 hover:border-indigo-300 border border-slate-200 shadow-2xs transition-colors"
-            >
-              👨‍🏫 Instructor
-            </button>
-            <button
-              type="button"
-              onClick={() => handleQuickFill('admin@lmsplatform.com', 'AdminPassword123!')}
-              className="py-1.5 px-2 bg-white rounded-lg text-[11px] font-bold text-purple-700 hover:border-purple-300 border border-purple-200 shadow-2xs transition-colors ring-1 ring-purple-500/20"
-            >
-              🛡️ Admin
-            </button>
-          </div>
-        </div>
 
-        {/* Form */}
-        <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm space-y-5">
-          {successMessage && (
-            <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span>{successMessage}</span>
-            </div>
-          )}
+          {/* Card Body */}
+          <div className="px-6 sm:px-7 pt-2 pb-6 space-y-4">
+          
 
-          {error && (
-            <div className="p-3 rounded-xl bg-rose-50 text-rose-700 text-xs font-semibold">
-              {error}
-            </div>
-          )}
+            {successMessage && (
+              <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>{successMessage}</span>
+              </div>
+            )}
 
-          <form onSubmit={handleLogin} className="space-y-4 text-xs">
-            <div className="space-y-1.5">
-              <label className="font-bold text-slate-700">Email Address</label>
-              <div className="relative">
+            {error && (
+              <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                {error}
+              </div>
+            )}
+
+            {googleNotice && (
+              <div className="p-3 rounded-2xl bg-blue-50 border border-blue-200 text-blue-900 text-xs font-medium flex items-start gap-2">
+                <Info className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+                <span>{googleNotice}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleLogin} className="space-y-4 text-xs">
+              <div className="space-y-1.5">
+                <label htmlFor="login-email" className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-800">
+                  <Mail className="w-3.5 h-3.5 text-[#0B3B75]" />
+                  <span>Email Address</span>
+                </label>
                 <input
+                  id="login-email"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  placeholder="name@domain.com"
-                  className="w-full pl-9 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none"
+                  placeholder="Enter your email address"
+                  className="w-full px-4 py-3 text-xs sm:text-[13px] bg-slate-100/85 border border-slate-200/90 rounded-full focus:bg-white focus:border-[#0C63E4] focus:ring-4 focus:ring-blue-500/10 outline-none transition-all placeholder:text-slate-400"
                 />
-                <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
               </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label htmlFor="login-password" className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-800">
+                    <Lock className="w-3.5 h-3.5 text-[#0B3B75]" />
+                    <span>Password</span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={openForgotModal}
+                    className="text-xs font-semibold text-[#0C63E4] hover:text-[#084BB5] hover:underline cursor-pointer"
+                  >
+                    Forgot password?
+                  </button>
+                </div>
+                <div className="relative">
+                  <input
+                    id="login-password"
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    placeholder="Enter your password"
+                    className="w-full pl-4 pr-11 py-3 text-xs sm:text-[13px] bg-slate-100/85 border border-slate-200/90 rounded-full focus:bg-white focus:border-[#0C63E4] focus:ring-4 focus:ring-blue-500/10 outline-none transition-all placeholder:text-slate-400"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="text-slate-400 hover:text-slate-700 absolute right-3.5 top-1/2 -translate-y-1/2 p-1 cursor-pointer"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#0956CA] via-[#1B8494] to-[#43B226] hover:from-[#084BB3] hover:via-[#167382] hover:to-[#389B1E] text-white font-bold text-xs sm:text-sm shadow-lg shadow-blue-600/20 transition-all flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+              >
+                <span>{loading ? 'Authenticating...' : 'Sign In with JWT'}</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </form>
+
+            {/* Divider */}
+            <div className="flex items-center gap-3 pt-0.5">
+              <div className="h-px flex-1 bg-slate-200" />
+              <span className="text-[11px] font-medium text-slate-400">or</span>
+              <div className="h-px flex-1 bg-slate-200" />
             </div>
 
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <label className="font-bold text-slate-700">Password</label>
-                <button
-                  type="button"
-                  onClick={openForgotModal}
-                  className="text-[11px] font-semibold text-indigo-600 hover:underline cursor-pointer"
-                >
-                  Forgot password?
-                </button>
-              </div>
-              <div className="relative">
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  placeholder="••••••••"
-                  className="w-full pl-9 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none"
-                />
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
-              </div>
-            </div>
-
+            {/* Continue with Google */}
             <button
-              type="submit"
-              disabled={loading}
-              className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-200 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+              type="button"
+              onClick={handleGoogleContinue}
+              className="w-full py-2.5 px-4 rounded-full bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-semibold text-xs sm:text-[13px] shadow-2xs transition-all flex items-center justify-center gap-2.5 cursor-pointer"
             >
-              <span>{loading ? 'Authenticating...' : 'Sign In with JWT'}</span>
-              <ArrowRight className="w-4 h-4" />
+              <GoogleLogo />
+              <span>Continue with Google</span>
             </button>
-          </form>
 
-          <p className="text-center text-xs text-slate-500 pt-2 border-t border-slate-100">
-            Student accounts are created by staff or administrators.
-          </p>
+            <p className="text-center text-[11px] text-slate-500 pt-1">
+              Student accounts are created by staff or administrators.
+            </p>
+          </div>
         </div>
       </div>
 
       {/* Forgot Password OTP Modal */}
       {forgotOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200/80 overflow-hidden">
-            {/* Emerald Header Banner */}
-            <div className="bg-gradient-to-br from-emerald-900 via-emerald-800 to-emerald-600 px-6 py-5 text-white relative">
+          <div className="bg-white rounded-[28px] max-w-md w-full shadow-[0_24px_60px_-15px_rgba(10,45,105,0.38)] border border-slate-200/80 overflow-hidden">
+            {/* Curved Royal Blue & Green Wave Modal Header */}
+            <div className="bg-gradient-to-br from-[#064AB0] via-[#04378A] to-[#03235E] px-6 pt-5 pb-11 text-white relative overflow-hidden">
+              <div className="absolute -top-10 -right-10 w-36 h-36 rounded-full bg-cyan-400/15 blur-2xl pointer-events-none" />
+
               <button
                 type="button"
                 onClick={() => setForgotOpen(false)}
                 aria-label="Close password reset dialog"
-                className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors absolute right-5 top-5 cursor-pointer"
+                className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors absolute right-5 top-5 cursor-pointer z-10"
               >
                 <X className="w-4 h-4" />
               </button>
 
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 border border-white/25 text-[10px] font-bold uppercase tracking-wider text-emerald-50 mb-3">
-                <ShieldCheck className="w-3.5 h-3.5" />
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 border border-white/25 text-[10px] font-bold uppercase tracking-wider text-blue-50 mb-3">
+                <ShieldCheck className="w-3.5 h-3.5 text-[#4ADE80]" />
                 <span>Security Verification</span>
               </div>
 
@@ -395,7 +468,7 @@ export const Login: React.FC = () => {
                       ? 'Enter Verification OTP'
                       : 'Create New Password'}
                   </h3>
-                  <p className="text-xs text-emerald-100/90 mt-0.5 leading-relaxed">
+                  <p className="text-xs text-blue-100/90 mt-0.5 leading-relaxed">
                     {forgotStep === 'email'
                       ? 'Enter your registered email to receive a 6-digit security code.'
                       : forgotStep === 'otp'
@@ -406,7 +479,7 @@ export const Login: React.FC = () => {
               </div>
 
               {/* 3-Step Progress Stepper */}
-              <div className="mt-5 grid grid-cols-3 gap-2">
+              <div className="mt-5 grid grid-cols-3 gap-2 relative z-10">
                 {[
                   { id: 'email', num: '1', label: 'Email' },
                   { id: 'otp', num: '2', label: 'Verify OTP' },
@@ -419,20 +492,20 @@ export const Login: React.FC = () => {
                   return (
                     <div
                       key={step.id}
-                      className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition-all ${
+                      className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-bold transition-all ${
                         isActive
-                          ? 'bg-white text-emerald-900 shadow-sm'
+                          ? 'bg-white text-[#04378A] shadow-sm'
                           : isCompleted
-                          ? 'bg-emerald-500/35 text-white border border-white/25'
-                          : 'bg-white/10 text-emerald-100/75'
+                          ? 'bg-emerald-500/30 text-white border border-emerald-300/40'
+                          : 'bg-white/10 text-blue-100/80'
                       }`}
                     >
                       <span
                         className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 ${
                           isActive
-                            ? 'bg-emerald-600 text-white'
+                            ? 'bg-[#0C63E4] text-white'
                             : isCompleted
-                            ? 'bg-emerald-300 text-emerald-950'
+                            ? 'bg-[#4ADE80] text-[#03235E]'
                             : 'bg-white/20 text-white'
                         }`}
                       >
@@ -443,55 +516,57 @@ export const Login: React.FC = () => {
                   );
                 })}
               </div>
+
+              <WaveDivider />
             </div>
 
             {/* Modal Body */}
-            <div className="p-6 space-y-4">
+            <div className="px-6 pt-2 pb-6 space-y-4">
               {forgotError && (
-                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                <div className="p-2.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-semibold">
                   {forgotError}
                 </div>
               )}
 
               {forgotInfo && !forgotError && (
-                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-start gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                <div className="p-2.5 rounded-2xl bg-blue-50 border border-blue-200 text-blue-900 text-[11px] font-semibold flex items-start gap-2">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#0C63E4] shrink-0 mt-0.5" />
                   <span>{forgotInfo}</span>
                 </div>
               )}
 
               {forgotStep === 'email' && (
-                <form onSubmit={handleSendOtp} className="space-y-4 text-xs">
-                  <div className="space-y-1.5">
-                    <label className="font-bold text-slate-700">Registered Email Address</label>
-                    <div className="relative">
-                      <input
-                        type="email"
-                        value={resetEmail}
-                        onChange={(e) => setResetEmail(e.target.value)}
-                        required
-                        placeholder="name@domain.com"
-                        className="w-full pl-9 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 outline-none transition-all"
-                      />
-                      <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
-                    </div>
-                    <p className="text-[11px] text-slate-500">
+                <form onSubmit={handleSendOtp} className="space-y-3 text-xs">
+                  <div className="space-y-1">
+                    <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-800">
+                      <Mail className="w-3.5 h-3.5 text-[#0B3B75]" />
+                      <span>Registered Email Address</span>
+                    </label>
+                    <input
+                      type="email"
+                      value={resetEmail}
+                      onChange={(e) => setResetEmail(e.target.value)}
+                      required
+                      placeholder="Enter your registered email"
+                      className="w-full px-3.5 py-2.5 text-xs bg-slate-100/85 border border-slate-200/90 rounded-full focus:bg-white focus:border-[#0C63E4] focus:ring-4 focus:ring-blue-500/10 outline-none transition-all placeholder:text-slate-400"
+                    />
+                    <p className="text-[10.5px] text-slate-500 pl-1">
                       We will send a single-use 6-digit OTP valid for 10 minutes.
                     </p>
                   </div>
 
-                  <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                  <div className="flex items-center justify-end gap-2 pt-2.5 border-t border-slate-100">
                     <button
                       type="button"
                       onClick={() => setForgotOpen(false)}
-                      className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold transition-colors cursor-pointer"
+                      className="px-4 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
                       disabled={forgotLoading}
-                      className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-md shadow-emerald-200 flex items-center gap-1.5 disabled:opacity-50 transition-all cursor-pointer"
+                      className="px-4 py-2 rounded-full bg-gradient-to-r from-[#0956CA] via-[#1B8494] to-[#43B226] hover:from-[#084BB3] hover:via-[#167382] hover:to-[#389B1E] text-white text-xs font-bold shadow-md shadow-blue-500/20 flex items-center gap-1.5 disabled:opacity-50 transition-all cursor-pointer"
                     >
                       <span>{forgotLoading ? 'Sending OTP...' : 'Send OTP'}</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -501,16 +576,16 @@ export const Login: React.FC = () => {
               )}
 
               {forgotStep === 'otp' && (
-                <form onSubmit={handleVerifyOtp} className="space-y-4 text-xs">
-                  <div className="space-y-2">
+                <form onSubmit={handleVerifyOtp} className="space-y-3 text-xs">
+                  <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <label className="font-bold text-slate-700">6-Digit Email OTP</label>
-                      <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                      <label className="text-[11px] font-bold text-slate-800">6-Digit Email OTP</label>
+                      <span className="text-[10.5px] font-semibold text-[#0C63E4] bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200">
                         Valid for 10 mins
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-6 gap-2 sm:gap-2.5 pt-1">
+                    <div className="grid grid-cols-6 gap-2 pt-0.5">
                       {Array.from({ length: 6 }).map((_, idx) => {
                         const digit = (otpCode[idx] || '').trim();
                         return (
@@ -530,10 +605,10 @@ export const Login: React.FC = () => {
                             onPaste={handleOtpPaste}
                             aria-label={`OTP digit ${idx + 1}`}
                             placeholder="•"
-                            className={`h-12 sm:h-13 w-full text-center text-lg font-mono font-black rounded-xl border-2 outline-none transition-all ${
+                            className={`h-10 sm:h-11 w-full text-center text-base font-mono font-black rounded-xl border-2 outline-none transition-all ${
                               digit
-                                ? 'border-emerald-500 bg-emerald-50/60 text-emerald-900 shadow-xs'
-                                : 'border-slate-200 bg-slate-50 text-slate-900 focus:bg-white focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10'
+                                ? 'border-[#0C63E4] bg-blue-50/70 text-[#04378A] shadow-xs'
+                                : 'border-slate-200 bg-slate-100/80 text-slate-900 focus:bg-white focus:border-[#0C63E4] focus:ring-4 focus:ring-blue-500/10'
                             }`}
                           />
                         );
@@ -541,7 +616,7 @@ export const Login: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between text-[11px] bg-slate-50 px-3 py-2.5 rounded-xl border border-slate-100">
+                  <div className="flex items-center justify-between text-[11px] bg-slate-50 px-3 py-2 rounded-full border border-slate-200/70">
                     <button
                       type="button"
                       onClick={() => {
@@ -558,25 +633,25 @@ export const Login: React.FC = () => {
                       type="button"
                       disabled={forgotLoading || resendCooldown > 0}
                       onClick={() => handleSendOtp()}
-                      className="inline-flex items-center gap-1 font-bold text-emerald-700 hover:text-emerald-800 disabled:text-slate-400 cursor-pointer"
+                      className="inline-flex items-center gap-1 font-bold text-[#0C63E4] hover:text-[#084BB5] disabled:text-slate-400 cursor-pointer"
                     >
                       <RefreshCw className={`w-3 h-3 ${forgotLoading ? 'animate-spin' : ''}`} />
                       <span>{resendCooldown > 0 ? `Resend OTP in ${resendCooldown}s` : 'Resend OTP'}</span>
                     </button>
                   </div>
 
-                  <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                  <div className="flex items-center justify-end gap-2 pt-2.5 border-t border-slate-100">
                     <button
                       type="button"
                       onClick={() => setForgotOpen(false)}
-                      className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold transition-colors cursor-pointer"
+                      className="px-4 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
                       disabled={forgotLoading || otpCode.replace(/\s/g, '').length !== 6}
-                      className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-md shadow-emerald-200 flex items-center gap-1.5 disabled:opacity-50 transition-all cursor-pointer"
+                      className="px-4 py-2 rounded-full bg-gradient-to-r from-[#0956CA] via-[#1B8494] to-[#43B226] hover:from-[#084BB3] hover:via-[#167382] hover:to-[#389B1E] text-white text-xs font-bold shadow-md shadow-blue-500/20 flex items-center gap-1.5 disabled:opacity-50 transition-all cursor-pointer"
                     >
                       <span>{forgotLoading ? 'Verifying...' : 'Verify OTP'}</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -586,9 +661,12 @@ export const Login: React.FC = () => {
               )}
 
               {forgotStep === 'password' && (
-                <form onSubmit={handleResetPassword} className="space-y-4 text-xs">
-                  <div className="space-y-1.5">
-                    <label className="font-bold text-slate-700">New Password</label>
+                <form onSubmit={handleResetPassword} className="space-y-3 text-xs">
+                  <div className="space-y-1">
+                    <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-800">
+                      <Lock className="w-3.5 h-3.5 text-[#0B3B75]" />
+                      <span>New Password</span>
+                    </label>
                     <div className="relative">
                       <input
                         type={showNewPassword ? 'text' : 'password'}
@@ -597,22 +675,24 @@ export const Login: React.FC = () => {
                         required
                         minLength={8}
                         placeholder="At least 8 characters"
-                        className="w-full pl-9 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 outline-none transition-all"
+                        className="w-full pl-3.5 pr-10 py-2.5 text-xs bg-slate-100/85 border border-slate-200/90 rounded-full focus:bg-white focus:border-[#0C63E4] focus:ring-4 focus:ring-blue-500/10 outline-none transition-all placeholder:text-slate-400"
                       />
-                      <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
                       <button
                         type="button"
                         onClick={() => setShowNewPassword((prev) => !prev)}
                         aria-label={showNewPassword ? 'Hide new password' : 'Show new password'}
-                        className="text-slate-400 hover:text-slate-700 absolute right-3 top-2.5 p-0.5 cursor-pointer"
+                        className="text-slate-400 hover:text-slate-700 absolute right-3 top-1/2 -translate-y-1/2 p-1 cursor-pointer"
                       >
-                        {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        {showNewPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                       </button>
                     </div>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <label className="font-bold text-slate-700">Confirm New Password</label>
+                  <div className="space-y-1">
+                    <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-800">
+                      <Lock className="w-3.5 h-3.5 text-[#0B3B75]" />
+                      <span>Confirm New Password</span>
+                    </label>
                     <div className="relative">
                       <input
                         type={showConfirmPassword ? 'text' : 'password'}
@@ -621,22 +701,21 @@ export const Login: React.FC = () => {
                         required
                         minLength={8}
                         placeholder="Re-enter new password"
-                        className="w-full pl-9 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 outline-none transition-all"
+                        className="w-full pl-3.5 pr-10 py-2.5 text-xs bg-slate-100/85 border border-slate-200/90 rounded-full focus:bg-white focus:border-[#0C63E4] focus:ring-4 focus:ring-blue-500/10 outline-none transition-all placeholder:text-slate-400"
                       />
-                      <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
                       <button
                         type="button"
                         onClick={() => setShowConfirmPassword((prev) => !prev)}
                         aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
-                        className="text-slate-400 hover:text-slate-700 absolute right-3 top-2.5 p-0.5 cursor-pointer"
+                        className="text-slate-400 hover:text-slate-700 absolute right-3 top-1/2 -translate-y-1/2 p-1 cursor-pointer"
                       >
-                        {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        {showConfirmPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                       </button>
                     </div>
                   </div>
 
                   {/* Live Password Requirements */}
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1.5 text-[11px]">
+                  <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-1 text-[10.5px]">
                     <div className={`flex items-center gap-1.5 font-semibold ${newPassword.length >= 8 ? 'text-emerald-700' : 'text-slate-500'}`}>
                       <CheckCircle2 className={`w-3.5 h-3.5 ${newPassword.length >= 8 ? 'text-emerald-600' : 'text-slate-300'}`} />
                       <span>Minimum 8 characters</span>
@@ -655,18 +734,18 @@ export const Login: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                  <div className="flex items-center justify-end gap-2 pt-2.5 border-t border-slate-100">
                     <button
                       type="button"
                       onClick={() => setForgotOpen(false)}
-                      className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold transition-colors cursor-pointer"
+                      className="px-4 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
                       disabled={forgotLoading || newPassword.length < 8 || newPassword !== confirmPassword}
-                      className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-md shadow-emerald-200 flex items-center gap-1.5 disabled:opacity-50 transition-all cursor-pointer"
+                      className="px-4 py-2 rounded-full bg-gradient-to-r from-[#0956CA] via-[#1B8494] to-[#43B226] hover:from-[#084BB3] hover:via-[#167382] hover:to-[#389B1E] text-white text-xs font-bold shadow-md shadow-blue-500/20 flex items-center gap-1.5 disabled:opacity-50 transition-all cursor-pointer"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>{forgotLoading ? 'Updating...' : 'Reset Password'}</span>
