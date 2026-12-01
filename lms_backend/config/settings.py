@@ -130,6 +130,10 @@ DB_USER = os.getenv('DB_USER', 'lms_user')
 DB_PASSWORD = os.getenv('DB_PASSWORD', 'lms_password')
 DB_HOST = os.getenv('DB_HOST', '127.0.0.1')
 DB_PORT = os.getenv('DB_PORT', '5432')
+# Default to SSL for remote PostgreSQL hosts while allowing non-SSL localhost dev.
+DB_SSLMODE = os.getenv('DB_SSLMODE') or (
+    'prefer' if DB_HOST in ('127.0.0.1', 'localhost', '::1') else 'require'
+)
 
 DATABASES = {
     'default': {
@@ -139,6 +143,9 @@ DATABASES = {
         'PASSWORD': DB_PASSWORD,
         'HOST': DB_HOST,
         'PORT': DB_PORT,
+        'OPTIONS': {
+            'sslmode': DB_SSLMODE,
+        },
     }
 }
 
