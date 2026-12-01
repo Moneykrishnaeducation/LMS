@@ -464,27 +464,12 @@ export const Login: React.FC = () => {
                 disabled={loading}
                 className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#0956CA] via-[#1B8494] to-[#43B226] hover:from-[#084BB3] hover:via-[#167382] hover:to-[#389B1E] text-white font-bold text-xs sm:text-sm shadow-lg shadow-blue-600/20 transition-all flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
               >
-                <span>{loading ? 'Authenticating...' : 'Sign In with JWT'}</span>
+                <span>{loading ? 'Login...' : 'Login'}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </form>
 
-            {/* Divider */}
-            <div className="flex items-center gap-3 pt-0.5">
-              <div className="h-px flex-1 bg-slate-200" />
-              <span className="text-[11px] font-medium text-slate-400">or</span>
-              <div className="h-px flex-1 bg-slate-200" />
-            </div>
-
-            {/* Continue with Google */}
-            <button
-              type="button"
-              onClick={handleGoogleContinue}
-              className="w-full py-2.5 px-4 rounded-full bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-semibold text-xs sm:text-[13px] shadow-2xs transition-all flex items-center justify-center gap-2.5 cursor-pointer"
-            >
-              <GoogleLogo />
-              <span>Continue with Google</span>
-            </button>
+            
 
             <p className="text-center text-[11px] text-slate-500 pt-1">
               Student accounts are created by staff or administrators.

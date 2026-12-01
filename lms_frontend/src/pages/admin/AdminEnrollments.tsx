@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { 
   UserCheck, 
   Search, 
@@ -27,7 +27,7 @@ import {
   SlidersHorizontal
 } from 'lucide-react';
 import { api } from '../../services/api';
-import { Enrollment, Course, User } from '../../types';
+import { Enrollment, EnrollmentsPageStats, Course, User } from '../../types';
 
 interface ConfirmAction {
   type: 'reset' | 'revoke' | 'reactivate' | 'delete';
@@ -42,13 +42,23 @@ export const AdminEnrollments: React.FC = () => {
   const [students, setStudents] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'completed' | 'cancelled'>('all');
   const [courseFilter, setCourseFilter] = useState<string>('all');
   const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'progress-high' | 'progress-low' | 'student'>('newest');
 
-  // Pagination
+  // Backend Pagination & Stats
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [totalFilteredCount, setTotalFilteredCount] = useState(0);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [stats, setStats] = useState<EnrollmentsPageStats>({
+    total_count: 0,
+    active_count: 0,
+    completed_count: 0,
+    cancelled_count: 0,
+    avg_progress: 0,
+  });
   
   // Modals & Details
   const [showManualModal, setShowManualModal] = useState(false);
@@ -66,30 +76,83 @@ export const AdminEnrollments: React.FC = () => {
     setTimeout(() => setFeedback(null), 4000);
   };
 
-  const loadAll = async () => {
+  const loadReferenceData = useCallback(async () => {
     try {
-      setLoading(true);
-      const [enrollmentData, courseData, userData] = await Promise.all([
-        api.getEnrollments(),
-        api.getCourses(),
-        api.getUsers()
+      const [coursePage, userPage] = await Promise.all([
+        api.getCoursesPaginated({ page: 1, page_size: 100 }),
+        api.getUsersPaginated({ page: 1, page_size: 100 }),
       ]);
-      setEnrollments(enrollmentData);
+      const courseData = coursePage.results;
+      const userData = userPage.results;
       setCourses(courseData);
       setStudents(userData);
-      if (userData.length > 0 && !selectedStudent) setSelectedStudent(userData[0].id);
-      if (courseData.length > 0 && !selectedCourse) setSelectedCourse(courseData[0].id);
+      if (userData.length > 0) {
+        setSelectedStudent((prev) => prev || userData[0].id);
+      }
+      if (courseData.length > 0) {
+        setSelectedCourse((prev) => prev || courseData[0].id);
+      }
     } catch (err) {
-      console.error('Failed to load enrollments data', err);
-      showNotification('error', 'Failed to retrieve enrollments data.');
-    } finally {
-      setLoading(false);
+      console.error('Failed to load courses/students reference data', err);
     }
+  }, []);
+
+  const loadAll = async () => {
+    await loadReferenceData();
+    setReloadKey((k) => k + 1);
   };
 
   useEffect(() => {
-    loadAll();
-  }, []);
+    loadReferenceData();
+  }, [loadReferenceData]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(search.trim());
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+
+  useEffect(() => {
+    let active = true;
+    const loadEnrollmentsPage = async () => {
+      setLoading(true);
+      try {
+        const data = await api.getEnrollmentsPaginated({
+          page: currentPage,
+          page_size: itemsPerPage,
+          search: debouncedSearch,
+          status: statusFilter,
+          course_id: courseFilter,
+          sort_by: sortBy,
+          include_stats: true,
+        });
+        if (!active) return;
+        const nextTotalPages = Math.max(1, Math.ceil(data.count / itemsPerPage));
+        if (currentPage > nextTotalPages && data.count > 0) {
+          setCurrentPage(nextTotalPages);
+          return;
+        }
+        setEnrollments(data.results);
+        setTotalFilteredCount(data.count);
+        if (data.stats) {
+          setStats(data.stats);
+        }
+      } catch (err) {
+        if (!active) return;
+        console.error('Failed to load enrollments data', err);
+        setEnrollments([]);
+        setTotalFilteredCount(0);
+        showNotification('error', 'Failed to retrieve enrollments data.');
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    loadEnrollmentsPage();
+    return () => {
+      active = false;
+    };
+  }, [currentPage, itemsPerPage, debouncedSearch, statusFilter, courseFilter, sortBy, reloadKey]);
 
   // Action: Reset Progress
   const handleResetProgress = async (enrollment: Enrollment) => {
@@ -108,6 +171,7 @@ export const AdminEnrollments: React.FC = () => {
         }
         showNotification('success', `Learning progress reset to 0% for "${enrollment.student_name || 'student'}".`);
         setConfirmModal(null);
+        setReloadKey((k) => k + 1);
       } else {
         showNotification('error', 'Failed to reset learning progress.');
       }
@@ -131,6 +195,7 @@ export const AdminEnrollments: React.FC = () => {
         }
         showNotification('success', `Course access revoked for "${enrollment.student_name || 'student'}".`);
         setConfirmModal(null);
+        setReloadKey((k) => k + 1);
       } else {
         showNotification('error', 'Failed to revoke enrollment.');
       }
@@ -154,6 +219,7 @@ export const AdminEnrollments: React.FC = () => {
         }
         showNotification('success', `Course access restored for "${enrollment.student_name || 'student'}".`);
         setConfirmModal(null);
+        setReloadKey((k) => k + 1);
       } else {
         showNotification('error', 'Failed to reactivate enrollment.');
       }
@@ -177,6 +243,7 @@ export const AdminEnrollments: React.FC = () => {
         }
         showNotification('success', `Enrollment record removed successfully.`);
         setConfirmModal(null);
+        setReloadKey((k) => k + 1);
       } else {
         showNotification('error', 'Failed to delete enrollment record.');
       }
@@ -221,69 +288,18 @@ export const AdminEnrollments: React.FC = () => {
     }
   };
 
-  // Dynamic KPI Metrics
-  const totalCount = enrollments.length;
-  const activeCount = useMemo(() => enrollments.filter(e => e.status === 'active').length, [enrollments]);
-  const completedCount = useMemo(() => enrollments.filter(e => e.status === 'completed' || Number(e.progress_percentage || 0) >= 100).length, [enrollments]);
-  const cancelledCount = useMemo(() => enrollments.filter(e => e.status === 'cancelled').length, [enrollments]);
-  const avgProgress = useMemo(() => {
-    if (enrollments.length === 0) return 0;
-    const totalProg = enrollments.reduce((acc, e) => acc + Number(e.progress_percentage || 0), 0);
-    return Math.round(totalProg / enrollments.length);
-  }, [enrollments]);
-
-  // Filtered & Sorted List
-  const filtered = useMemo(() => {
-    const list = enrollments.filter(e => {
-      const courseTitle = (e.course?.title || '').toLowerCase();
-      const studentName = (e.student_name || '').toLowerCase();
-      const studentEmail = (e.student_email || '').toLowerCase();
-      const studentIdStr = (e.student_id || e.student || '').toString();
-      const q = search.toLowerCase();
-
-      const matchesSearch = 
-        courseTitle.includes(q) || 
-        studentName.includes(q) || 
-        studentEmail.includes(q) ||
-        studentIdStr.includes(q);
-
-      const matchesStatus = statusFilter === 'all' || e.status === statusFilter;
-      const matchesCourse = courseFilter === 'all' || (e.course?.id && String(e.course.id) === courseFilter);
-
-      return matchesSearch && matchesStatus && matchesCourse;
-    });
-
-    // Sorting
-    return list.sort((a, b) => {
-      if (sortBy === 'newest') {
-        return new Date(b.enrolled_at || 0).getTime() - new Date(a.enrolled_at || 0).getTime();
-      }
-      if (sortBy === 'oldest') {
-        return new Date(a.enrolled_at || 0).getTime() - new Date(b.enrolled_at || 0).getTime();
-      }
-      if (sortBy === 'progress-high') {
-        return Number(b.progress_percentage || 0) - Number(a.progress_percentage || 0);
-      }
-      if (sortBy === 'progress-low') {
-        return Number(a.progress_percentage || 0) - Number(b.progress_percentage || 0);
-      }
-      if (sortBy === 'student') {
-        return (a.student_name || '').localeCompare(b.student_name || '');
-      }
-      return 0;
-    });
-  }, [enrollments, search, statusFilter, courseFilter, sortBy]);
+  // Dynamic KPI Metrics (from backend stats)
+  const totalCount = stats.total_count;
+  const activeCount = stats.active_count;
+  const completedCount = stats.completed_count;
+  const cancelledCount = stats.cancelled_count;
+  const avgProgress = stats.avg_progress;
 
   // Pagination calculation
-  const totalPages = Math.ceil(filtered.length / itemsPerPage) || 1;
-  const paginatedList = useMemo(() => {
-    const start = (currentPage - 1) * itemsPerPage;
-    return filtered.slice(start, start + itemsPerPage);
-  }, [filtered, currentPage]);
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [search, statusFilter, courseFilter, sortBy]);
+  const totalPages = Math.max(1, Math.ceil(totalFilteredCount / itemsPerPage));
+  const safeCurrentPage = Math.min(currentPage, totalPages);
+  const startItem = totalFilteredCount === 0 ? 0 : (safeCurrentPage - 1) * itemsPerPage + 1;
+  const endItem = Math.min((safeCurrentPage - 1) * itemsPerPage + enrollments.length, totalFilteredCount);
 
   return (
     <div className="space-y-6">
@@ -418,13 +434,19 @@ export const AdminEnrollments: React.FC = () => {
               type="text"
               placeholder="Search by student name, email, client ID, or course title..."
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setCurrentPage(1);
+              }}
               className="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none transition-all placeholder:text-slate-400"
             />
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
             {search && (
               <button 
-                onClick={() => setSearch('')}
+                onClick={() => {
+                  setSearch('');
+                  setCurrentPage(1);
+                }}
                 className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
@@ -433,11 +455,14 @@ export const AdminEnrollments: React.FC = () => {
           </div>
 
           {/* Course Filter Dropdown */}
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <select
               value={courseFilter}
-              onChange={(e) => setCourseFilter(e.target.value)}
-              className="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-slate-700 outline-none focus:border-indigo-500 max-w-[200px] truncate"
+              onChange={(e) => {
+                setCourseFilter(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="flex-1 sm:flex-none text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-slate-700 outline-none focus:border-indigo-500 max-w-full sm:max-w-[200px] truncate"
             >
               <option value="all">All Courses ({courses.length})</option>
               {courses.map(c => (
@@ -450,8 +475,11 @@ export const AdminEnrollments: React.FC = () => {
             {/* Sort Dropdown */}
             <select
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as any)}
-              className="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-slate-700 outline-none focus:border-indigo-500"
+              onChange={(e) => {
+                setSortBy(e.target.value as any);
+                setCurrentPage(1);
+              }}
+              className="flex-1 sm:flex-none text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-slate-700 outline-none focus:border-indigo-500"
             >
               <option value="newest">Sort: Newest First</option>
               <option value="oldest">Sort: Oldest First</option>
@@ -466,7 +494,10 @@ export const AdminEnrollments: React.FC = () => {
         <div className="flex items-center justify-between border-t border-slate-100 pt-3">
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full">
             <button
-              onClick={() => setStatusFilter('all')}
+              onClick={() => {
+                setStatusFilter('all');
+                setCurrentPage(1);
+              }}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                 statusFilter === 'all' 
                   ? 'bg-slate-900 text-white shadow-xs' 
@@ -476,7 +507,10 @@ export const AdminEnrollments: React.FC = () => {
               All Enrollments ({totalCount})
             </button>
             <button
-              onClick={() => setStatusFilter('active')}
+              onClick={() => {
+                setStatusFilter('active');
+                setCurrentPage(1);
+              }}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
                 statusFilter === 'active' 
                   ? 'bg-emerald-600 text-white shadow-xs' 
@@ -487,7 +521,10 @@ export const AdminEnrollments: React.FC = () => {
               Active ({activeCount})
             </button>
             <button
-              onClick={() => setStatusFilter('completed')}
+              onClick={() => {
+                setStatusFilter('completed');
+                setCurrentPage(1);
+              }}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
                 statusFilter === 'completed' 
                   ? 'bg-indigo-600 text-white shadow-xs' 
@@ -498,7 +535,10 @@ export const AdminEnrollments: React.FC = () => {
               Completed ({completedCount})
             </button>
             <button
-              onClick={() => setStatusFilter('cancelled')}
+              onClick={() => {
+                setStatusFilter('cancelled');
+                setCurrentPage(1);
+              }}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
                 statusFilter === 'cancelled' 
                   ? 'bg-rose-600 text-white shadow-xs' 
@@ -511,7 +551,7 @@ export const AdminEnrollments: React.FC = () => {
           </div>
 
           <span className="text-xs text-slate-400 font-medium hidden sm:inline">
-            Showing <span className="font-bold text-slate-700">{filtered.length}</span> records
+            Showing <span className="font-bold text-slate-700">{totalFilteredCount}</span> records
           </span>
         </div>
       </div>
@@ -540,7 +580,7 @@ export const AdminEnrollments: React.FC = () => {
                     </div>
                   </td>
                 </tr>
-              ) : filtered.length === 0 ? (
+              ) : enrollments.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-6 py-16 text-center text-slate-400">
                     <div className="flex flex-col items-center justify-center gap-2 max-w-sm mx-auto">
@@ -555,7 +595,7 @@ export const AdminEnrollments: React.FC = () => {
                       </p>
                       {(search || statusFilter !== 'all' || courseFilter !== 'all') && (
                         <button
-                          onClick={() => { setSearch(''); setStatusFilter('all'); setCourseFilter('all'); }}
+                          onClick={() => { setSearch(''); setStatusFilter('all'); setCourseFilter('all'); setCurrentPage(1); }}
                           className="mt-2 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-600 cursor-pointer"
                         >
                           Clear Filters
@@ -565,7 +605,7 @@ export const AdminEnrollments: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                paginatedList.map((enrollment) => (
+                enrollments.map((enrollment) => (
                   <tr 
                     key={enrollment.id} 
                     className="hover:bg-slate-50/70 transition-colors group cursor-default"
@@ -789,29 +829,71 @@ export const AdminEnrollments: React.FC = () => {
         </div>
 
         {/* Pagination Footer */}
-        {filtered.length > itemsPerPage && (
-          <div className="flex items-center justify-between px-6 py-4 border-t border-slate-100 bg-slate-50/50">
-            <span className="text-xs text-slate-500">
-              Showing page <span className="font-bold text-slate-900">{currentPage}</span> of{' '}
-              <span className="font-bold text-slate-900">{totalPages}</span> ({filtered.length} total records)
-            </span>
+        {!loading && totalFilteredCount > 0 && (
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 px-4 sm:px-6 py-4 border-t border-slate-100 bg-slate-50/50">
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-xs text-slate-500 font-medium">
+              <span>Show</span>
+              <select
+                aria-label="Rows per page"
+                value={itemsPerPage}
+                onChange={(e) => {
+                  setItemsPerPage(Number(e.target.value));
+                  setCurrentPage(1);
+                }}
+                className="bg-white border border-slate-200 rounded-lg px-2 py-1 font-bold text-slate-700 outline-none text-xs"
+              >
+                <option value={5}>5</option>
+                <option value={10}>10</option>
+                <option value={15}>15</option>
+                <option value={25}>25</option>
+                <option value={50}>50</option>
+              </select>
+              <span>rows per page</span>
+              <span className="text-slate-300">|</span>
+              <span>
+                Showing <strong className="text-slate-900">{startItem}-{endItem}</strong> of <strong className="text-slate-900">{totalFilteredCount}</strong>
+              </span>
+            </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
               <button
-                disabled={currentPage <= 1}
-                onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                className="px-3 py-1.5 text-xs font-bold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer flex items-center gap-1"
+                type="button"
+                disabled={safeCurrentPage <= 1}
+                onClick={() => setCurrentPage(Math.max(1, safeCurrentPage - 1))}
+                className="px-3 py-1.5 text-xs font-bold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-indigo-50 disabled:opacity-40 disabled:hover:bg-white disabled:cursor-not-allowed transition-all cursor-pointer flex items-center gap-1 shadow-2xs"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
-                <span>Previous</span>
+                <span>Prev</span>
               </button>
-              <div className="px-2 text-xs font-bold text-slate-600">
-                {currentPage} / {totalPages}
+
+              <div className="flex items-center gap-1 px-1">
+                {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                  const startPage = totalPages > 5
+                    ? Math.max(1, Math.min(safeCurrentPage - 2, totalPages - 4))
+                    : 1;
+                  const pageNum = startPage + i;
+                  return (
+                    <button
+                      type="button"
+                      key={pageNum}
+                      onClick={() => setCurrentPage(pageNum)}
+                      className={`w-7 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                        safeCurrentPage === pageNum
+                          ? 'bg-indigo-600 text-white shadow-2xs'
+                          : 'bg-white hover:bg-indigo-50 text-slate-700 border border-slate-200'
+                      }`}
+                    >
+                      {pageNum}
+                    </button>
+                  );
+                })}
               </div>
+
               <button
-                disabled={currentPage >= totalPages}
-                onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-                className="px-3 py-1.5 text-xs font-bold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer flex items-center gap-1"
+                type="button"
+                disabled={safeCurrentPage >= totalPages}
+                onClick={() => setCurrentPage(Math.min(totalPages, safeCurrentPage + 1))}
+                className="px-3 py-1.5 text-xs font-bold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-indigo-50 disabled:opacity-40 disabled:hover:bg-white disabled:cursor-not-allowed transition-all cursor-pointer flex items-center gap-1 shadow-2xs"
               >
                 <span>Next</span>
                 <ChevronRight className="w-3.5 h-3.5" />

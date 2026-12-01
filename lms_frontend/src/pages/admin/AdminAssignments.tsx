@@ -23,13 +23,15 @@ import {
   Eye,
   Layers,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Info,
   Paperclip,
   FileSpreadsheet,
   File
 } from 'lucide-react';
 import { api } from '../../services/api';
-import { Assignment, AssignmentSubmission, Course, User } from '../../types';
+import { Assignment, AssignmentsPageStats, AssignmentSubmission, Course, User } from '../../types';
 import { DocumentPreviewModal } from '../../components/common/DocumentPreviewModal';
 
 const getFileMetadata = (urlOrName: string) => {
@@ -100,12 +102,24 @@ export const AdminAssignments: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  // Filters & Search
+  // Filters, Search & Backend Pagination
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [selectedCourse, setSelectedCourse] = useState<string>('all');
   const [selectedStaff, setSelectedStaff] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [sortBy, setSortBy] = useState<'latest' | 'due_date' | 'submissions' | 'points'>('latest');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [totalFilteredCount, setTotalFilteredCount] = useState(0);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [stats, setStats] = useState<AssignmentsPageStats>({
+    total_count: 0,
+    submissions_count: 0,
+    graded_count: 0,
+    pending_count: 0,
+    active_staff_count: 0,
+  });
 
   // Modals state
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -147,38 +161,86 @@ export const AdminAssignments: React.FC = () => {
   const [formError, setFormError] = useState<string | null>(null);
   const [deleteSubmitting, setDeleteSubmitting] = useState(false);
 
-  // Load all foundational data
-  const fetchData = async () => {
+  // Load reference courses and staff coordinators
+  const fetchReferenceData = async () => {
     try {
-      setLoading(true);
-      const [assignmentsData, coursesData, usersData] = await Promise.all([
-        api.getAssignments(),
-        api.getCourses(),
-        api.getUsers()
+      const [coursesPage, usersPage] = await Promise.all([
+        api.getCoursesPaginated({ page: 1, page_size: 100 }),
+        api.getUsersPaginated({ page: 1, page_size: 100 }),
       ]);
-
-      setAssignments(assignmentsData);
-      setCourses(coursesData);
-      // Filter staff, instructors, and admin users who can coordinate assignments
-      const eligibleStaff = usersData.filter(
+      setCourses(coursesPage.results);
+      const eligibleStaff = usersPage.results.filter(
         u => u.role === 'instructor' || u.role === 'staff' || u.role === 'admin' || u.is_staff
       );
       setStaffUsers(eligibleStaff);
     } catch (err) {
-      console.error('Error fetching assignment governance data:', err);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
+      console.error('Error fetching reference data:', err);
     }
   };
 
+  const fetchData = async () => {
+    setReloadKey((k) => k + 1);
+  };
+
   useEffect(() => {
-    fetchData();
+    fetchReferenceData();
   }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(search.trim());
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+
+  useEffect(() => {
+    let active = true;
+    const loadAssignmentsPage = async () => {
+      setLoading(true);
+      try {
+        const data = await api.getAssignmentsPaginated({
+          page: currentPage,
+          page_size: itemsPerPage,
+          search: debouncedSearch,
+          course: selectedCourse,
+          instructor: selectedStaff,
+          status: statusFilter,
+          sort_by: sortBy,
+          include_stats: true,
+        });
+        if (!active) return;
+        const nextTotalPages = Math.max(1, Math.ceil(data.count / itemsPerPage));
+        if (currentPage > nextTotalPages && data.count > 0) {
+          setCurrentPage(nextTotalPages);
+          return;
+        }
+        setAssignments(data.results);
+        setTotalFilteredCount(data.count);
+        if (data.stats) {
+          setStats(data.stats);
+        }
+      } catch (err) {
+        if (!active) return;
+        console.error('Error fetching assignment governance data:', err);
+        setAssignments([]);
+        setTotalFilteredCount(0);
+      } finally {
+        if (active) {
+          setLoading(false);
+          setRefreshing(false);
+        }
+      }
+    };
+    loadAssignmentsPage();
+    return () => {
+      active = false;
+    };
+  }, [currentPage, itemsPerPage, debouncedSearch, selectedCourse, selectedStaff, statusFilter, sortBy, reloadKey]);
 
   const handleRefresh = () => {
     setRefreshing(true);
-    fetchData();
+    fetchReferenceData();
+    setReloadKey((k) => k + 1);
   };
 
   // Open Create Modal
@@ -294,6 +356,7 @@ export const AdminAssignments: React.FC = () => {
       if (success) {
         setAssignments(prev => prev.filter(a => a.id !== deletingAssignment.id));
         setDeletingAssignment(null);
+        setReloadKey((k) => k + 1);
       }
     } catch (err) {
       console.error('Failed to delete assignment:', err);
@@ -391,54 +454,17 @@ export const AdminAssignments: React.FC = () => {
     document.body.removeChild(link);
   };
 
-  // Filtered & Sorted Assignments
-  const filteredAssignments = useMemo(() => {
-    return assignments
-      .filter(a => {
-        // Search filter
-        const q = search.toLowerCase();
-        const matchesSearch =
-          !search ||
-          (a.title || '').toLowerCase().includes(q) ||
-          (a.description || '').toLowerCase().includes(q) ||
-          (a.course_title || '').toLowerCase().includes(q) ||
-          (a.instructor_name || '').toLowerCase().includes(q) ||
-          (a.instructor_email || '').toLowerCase().includes(q);
+  // Overall KPIs (from backend stats) & Pagination bounds
+  const totalAssignmentsCount = stats.total_count;
+  const totalSubmissionsTurnedIn = stats.submissions_count;
+  const totalGradedSubmissions = stats.graded_count;
+  const totalPendingSubmissions = stats.pending_count;
+  const activeStaffDelegates = stats.active_staff_count;
 
-        // Course filter
-        const matchesCourse = selectedCourse === 'all' || String(a.course_id) === selectedCourse;
-
-        // Staff filter
-        const matchesStaff = selectedStaff === 'all' || String(a.instructor_id) === selectedStaff;
-
-        // Status filter
-        const matchesStatus = statusFilter === 'all' || (a.status || 'published').toLowerCase() === statusFilter.toLowerCase();
-
-        return matchesSearch && matchesCourse && matchesStaff && matchesStatus;
-      })
-      .sort((a, b) => {
-        if (sortBy === 'due_date') {
-          if (!a.due_date) return 1;
-          if (!b.due_date) return -1;
-          return new Date(a.due_date).getTime() - new Date(b.due_date).getTime();
-        }
-        if (sortBy === 'submissions') {
-          return (b.submissions_count || 0) - (a.submissions_count || 0);
-        }
-        if (sortBy === 'points') {
-          return (b.total_points || b.total_marks || 0) - (a.total_points || a.total_marks || 0);
-        }
-        // Default latest
-        return b.id - a.id;
-      });
-  }, [assignments, search, selectedCourse, selectedStaff, statusFilter, sortBy]);
-
-  // Overall KPIs
-  const totalAssignmentsCount = assignments.length;
-  const totalSubmissionsTurnedIn = assignments.reduce((acc, a) => acc + (a.submissions_count || 0), 0);
-  const totalGradedSubmissions = assignments.reduce((acc, a) => acc + (a.graded_count || 0), 0);
-  const totalPendingSubmissions = assignments.reduce((acc, a) => acc + (a.pending_count || 0), 0);
-  const activeStaffDelegates = new Set(assignments.map(a => a.instructor_id).filter(Boolean)).size;
+  const totalPages = Math.max(1, Math.ceil(totalFilteredCount / itemsPerPage));
+  const safeCurrentPage = Math.min(currentPage, totalPages);
+  const startItem = totalFilteredCount === 0 ? 0 : (safeCurrentPage - 1) * itemsPerPage + 1;
+  const endItem = Math.min((safeCurrentPage - 1) * itemsPerPage + assignments.length, totalFilteredCount);
 
   return (
     <div className="space-y-6 pb-12">
@@ -550,7 +576,10 @@ export const AdminAssignments: React.FC = () => {
               type="text"
               placeholder="Search assignments, parent courses, or staff coordinators..."
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setCurrentPage(1);
+              }}
               className="w-full pl-9 pr-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none transition-colors"
             />
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3 pointer-events-none" />
@@ -561,7 +590,10 @@ export const AdminAssignments: React.FC = () => {
             {/* Course Filter */}
             <select
               value={selectedCourse}
-              onChange={(e) => setSelectedCourse(e.target.value)}
+              onChange={(e) => {
+                setSelectedCourse(e.target.value);
+                setCurrentPage(1);
+              }}
               className="px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl font-medium text-slate-700 outline-none focus:border-indigo-500"
             >
               <option value="all">All Courses ({courses.length})</option>
@@ -575,7 +607,10 @@ export const AdminAssignments: React.FC = () => {
             {/* Staff Filter */}
             <select
               value={selectedStaff}
-              onChange={(e) => setSelectedStaff(e.target.value)}
+              onChange={(e) => {
+                setSelectedStaff(e.target.value);
+                setCurrentPage(1);
+              }}
               className="px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl font-medium text-slate-700 outline-none focus:border-indigo-500"
             >
               <option value="all">All Staff Coordinators ({staffUsers.length})</option>
@@ -592,7 +627,10 @@ export const AdminAssignments: React.FC = () => {
             {/* Status Filter */}
             <select
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
+                setCurrentPage(1);
+              }}
               className="px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl font-medium text-slate-700 outline-none focus:border-indigo-500"
             >
               <option value="all">All Statuses</option>
@@ -604,7 +642,10 @@ export const AdminAssignments: React.FC = () => {
             {/* Sort Filter */}
             <select
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as any)}
+              onChange={(e) => {
+                setSortBy(e.target.value as any);
+                setCurrentPage(1);
+              }}
               className="px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl font-medium text-slate-700 outline-none focus:border-indigo-500"
             >
               <option value="latest">Sort: Latest Added</option>
@@ -645,6 +686,7 @@ export const AdminAssignments: React.FC = () => {
                 setSelectedCourse('all');
                 setSelectedStaff('all');
                 setStatusFilter('all');
+                setCurrentPage(1);
               }}
               className="text-xs font-bold text-rose-600 hover:text-rose-700 underline ml-2 cursor-pointer"
             >
@@ -680,7 +722,7 @@ export const AdminAssignments: React.FC = () => {
                     </div>
                   </td>
                 </tr>
-              ) : filteredAssignments.length === 0 ? (
+              ) : assignments.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="px-6 py-12 text-center text-slate-400">
                     <div className="flex flex-col items-center justify-center gap-2">
@@ -697,7 +739,7 @@ export const AdminAssignments: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                filteredAssignments.map((item) => {
+                assignments.map((item) => {
                   const totalSubmissions = item.submissions_count || 0;
                   const graded = item.graded_count || 0;
                   const pending = item.pending_count || 0;
@@ -864,6 +906,80 @@ export const AdminAssignments: React.FC = () => {
             </tbody>
           </table>
         </div>
+
+        {/* Pagination Footer */}
+        {!loading && totalFilteredCount > 0 && (
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 px-4 sm:px-6 py-4 border-t border-slate-100 bg-slate-50/50">
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-xs text-slate-500 font-medium">
+              <span>Show</span>
+              <select
+                aria-label="Rows per page"
+                value={itemsPerPage}
+                onChange={(e) => {
+                  setItemsPerPage(Number(e.target.value));
+                  setCurrentPage(1);
+                }}
+                className="bg-white border border-slate-200 rounded-lg px-2 py-1 font-bold text-slate-700 outline-none text-xs"
+              >
+                <option value={5}>5</option>
+                <option value={10}>10</option>
+                <option value={15}>15</option>
+                <option value={25}>25</option>
+                <option value={50}>50</option>
+              </select>
+              <span>rows per page</span>
+              <span className="text-slate-300">|</span>
+              <span>
+                Showing <strong className="text-slate-900">{startItem}-{endItem}</strong> of <strong className="text-slate-900">{totalFilteredCount}</strong>
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
+              <button
+                type="button"
+                disabled={safeCurrentPage <= 1}
+                onClick={() => setCurrentPage(Math.max(1, safeCurrentPage - 1))}
+                className="px-3 py-1.5 text-xs font-bold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-indigo-50 disabled:opacity-40 disabled:hover:bg-white disabled:cursor-not-allowed transition-all cursor-pointer flex items-center gap-1 shadow-2xs"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+                <span>Prev</span>
+              </button>
+
+              <div className="flex items-center gap-1 px-1">
+                {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                  const startPage = totalPages > 5
+                    ? Math.max(1, Math.min(safeCurrentPage - 2, totalPages - 4))
+                    : 1;
+                  const pageNum = startPage + i;
+                  return (
+                    <button
+                      type="button"
+                      key={pageNum}
+                      onClick={() => setCurrentPage(pageNum)}
+                      className={`w-7 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                        safeCurrentPage === pageNum
+                          ? 'bg-indigo-600 text-white shadow-2xs'
+                          : 'bg-white hover:bg-indigo-50 text-slate-700 border border-slate-200'
+                      }`}
+                    >
+                      {pageNum}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                disabled={safeCurrentPage >= totalPages}
+                onClick={() => setCurrentPage(Math.min(totalPages, safeCurrentPage + 1))}
+                className="px-3 py-1.5 text-xs font-bold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-indigo-50 disabled:opacity-40 disabled:hover:bg-white disabled:cursor-not-allowed transition-all cursor-pointer flex items-center gap-1 shadow-2xs"
+              >
+                <span>Next</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* ========================================================================= */}
@@ -1146,13 +1262,13 @@ export const AdminAssignments: React.FC = () => {
                 <div>
                   <span className="text-slate-400">Evaluated:</span>{' '}
                   <strong className="text-emerald-700 font-bold">
-                    {submissions.filter(s => s.status === 'graded' || s.marks_obtained !== null).length}
+                    {submissions.filter(s => s.status === 'graded' || (s.status !== 'resubmit' && s.marks_obtained !== null)).length}
                   </strong>
                 </div>
                 <div>
-                  <span className="text-slate-400">Pending:</span>{' '}
+                  <span className="text-slate-400">Pending / Resubmit:</span>{' '}
                   <strong className="text-amber-700 font-bold">
-                    {submissions.filter(s => s.status !== 'graded' && s.marks_obtained === null).length}
+                    {submissions.filter(s => s.status === 'resubmit' || (s.status !== 'graded' && s.marks_obtained === null)).length}
                   </strong>
                 </div>
               </div>
@@ -1195,7 +1311,8 @@ export const AdminAssignments: React.FC = () => {
                     );
                   })
                   .map((sub) => {
-                    const isGraded = sub.status === 'graded' || (sub.marks_obtained !== null && sub.marks_obtained !== undefined);
+                    const isResubmit = sub.status === 'resubmit';
+                    const isGraded = !isResubmit && (sub.status === 'graded' || (sub.marks_obtained !== null && sub.marks_obtained !== undefined));
                     const maxMarks = inspectAssignment.total_points ?? inspectAssignment.total_marks ?? 100;
                     const isPassed = sub.marks_obtained !== null && sub.marks_obtained !== undefined && sub.marks_obtained >= (inspectAssignment.passing_marks ?? 40);
                     const isEditingThis = gradingSubmissionId === sub.id;
@@ -1232,13 +1349,23 @@ export const AdminAssignments: React.FC = () => {
 
                             <span
                               className={`px-2.5 py-1 rounded-full text-[10px] font-bold border uppercase flex items-center gap-1 ${
-                                isGraded
+                                isResubmit
+                                  ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                  : isGraded
                                   ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                                   : 'bg-amber-50 text-amber-700 border-amber-200'
                               }`}
                             >
-                              {isGraded ? <CheckCircle2 className="w-3 h-3" /> : <Clock className="w-3 h-3" />}
-                              <span>{isGraded ? 'Graded' : 'Awaiting Review'}</span>
+                              {isResubmit ? (
+                                <AlertCircle className="w-3 h-3" />
+                              ) : isGraded ? (
+                                <CheckCircle2 className="w-3 h-3" />
+                              ) : (
+                                <Clock className="w-3 h-3" />
+                              )}
+                              <span>
+                                {isResubmit ? 'Requires Resubmission' : isGraded ? 'Graded' : 'Awaiting Review'}
+                              </span>
                             </span>
                           </div>
                         </div>

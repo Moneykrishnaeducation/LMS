@@ -20,6 +20,20 @@ export interface User {
   created_at?: string;
 }
 
+export interface UsersPageStats {
+  total_count: number;
+  active_count: number;
+  verified_count: number;
+}
+
+export interface UsersPage {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: User[];
+  stats?: UsersPageStats;
+}
+
 export interface UserProfile {
   id?: number;
   user?: number;
@@ -160,6 +174,23 @@ export interface Course {
   updated_at?: string;
 }
 
+export interface CoursesPageStats {
+  total_courses: number;
+  published_count: number;
+  pending_count: number;
+  total_enrollments: number;
+  avg_rating: number;
+  verified_reviews_count: number;
+}
+
+export interface CoursesPage {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: Course[];
+  stats?: CoursesPageStats;
+}
+
 export interface Enrollment {
   id: number;
   student_id: number;
@@ -176,6 +207,22 @@ export interface Enrollment {
   progress_percentage: number;
   status: 'active' | 'completed' | 'expired' | 'cancelled';
   last_lesson_id?: number;
+}
+
+export interface EnrollmentsPageStats {
+  total_count: number;
+  active_count: number;
+  completed_count: number;
+  cancelled_count: number;
+  avg_progress: number;
+}
+
+export interface EnrollmentsPage {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: Enrollment[];
+  stats?: EnrollmentsPageStats;
 }
 
 export interface LearningProgress {
@@ -308,6 +355,24 @@ export interface LiveClass {
   email_error?: string | null;
 }
 
+export interface LiveClassesPageStats {
+  total_count: number;
+  live_count: number;
+  upcoming_count: number;
+  completed_count: number;
+  cancelled_count: number;
+  total_attendees: number;
+  completion_rate: number;
+}
+
+export interface LiveClassesPage {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: LiveClass[];
+  stats?: LiveClassesPageStats;
+}
+
 export interface LiveClassParticipant {
   id: number;
   live_class: number;
@@ -363,7 +428,7 @@ export interface Assignment {
   submissions_count?: number;
   graded_count?: number;
   pending_count?: number;
-  submission_status?: 'pending' | 'submitted' | 'graded';
+  submission_status?: 'pending' | 'submitted' | 'graded' | 'resubmit';
   grade?: number;
   feedback?: string;
   submission_id?: number;
@@ -372,6 +437,22 @@ export interface Assignment {
   submitted_at?: string;
   submission_files?: AssignmentSubmissionFile[];
   created_at?: string;
+}
+
+export interface AssignmentsPageStats {
+  total_count: number;
+  submissions_count: number;
+  graded_count: number;
+  pending_count: number;
+  active_staff_count: number;
+}
+
+export interface AssignmentsPage {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: Assignment[];
+  stats?: AssignmentsPageStats;
 }
 
 export interface AssignmentSubmissionFile {

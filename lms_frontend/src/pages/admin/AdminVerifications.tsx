@@ -156,24 +156,24 @@ export const AdminVerifications: React.FC = () => {
     <div className="w-full space-y-6 pb-16">
       {/* Toast Alert */}
       {toastMessage && (
-        <div className={`fixed bottom-6 right-6 z-50 px-5 py-3.5 rounded-2xl shadow-xl flex items-center gap-3 border text-xs font-bold transition-all animate-bounce ${
+        <div className={`fixed bottom-4 left-4 right-4 sm:left-auto sm:bottom-6 sm:right-6 z-50 px-4 sm:px-5 py-3.5 rounded-2xl shadow-xl flex items-center gap-3 border text-xs font-bold transition-all animate-bounce ${
           toastMessage.type === 'success' 
             ? 'bg-emerald-900 text-white border-emerald-700' 
             : 'bg-rose-900 text-white border-rose-700'
         }`}>
-          {toastMessage.type === 'success' ? <CheckCircle2 className="w-4 h-4 text-emerald-400" /> : <AlertTriangle className="w-4 h-4 text-rose-400" />}
-          <span>{toastMessage.text}</span>
+          {toastMessage.type === 'success' ? <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" /> : <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />}
+          <span className="min-w-0 break-words">{toastMessage.text}</span>
         </div>
       )}
 
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 sm:pb-6 border-b border-slate-200">
         <div className="min-w-0">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold mb-2">
-            <ShieldCheck className="w-3.5 h-3.5" />
+            <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
             <span>KYC Compliance & Trust Center</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+          <h1 className="text-xl sm:text-3xl font-black text-slate-900 tracking-tight">
             Student Identity & Address Verifications
           </h1>
           <p className="text-xs text-slate-500 mt-1">
@@ -192,57 +192,57 @@ export const AdminVerifications: React.FC = () => {
       </div>
 
       {/* Metrics Banner */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs flex items-center justify-between">
-          <div>
-            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Submissions</p>
-            <p className="text-2xl font-black text-slate-900 mt-0.5">{requests.length}</p>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="bg-white p-3.5 sm:p-5 rounded-2xl border border-slate-200 shadow-2xs flex items-center justify-between gap-2 min-w-0">
+          <div className="min-w-0">
+            <p className="text-[10px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Submissions</p>
+            <p className="text-xl sm:text-2xl font-black text-slate-900 mt-0.5">{requests.length}</p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center font-bold">
-            <FileText className="w-5 h-5" />
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center font-bold shrink-0">
+            <FileText className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-amber-200 shadow-2xs bg-gradient-to-br from-white to-amber-50/40 flex items-center justify-between">
-          <div>
-            <p className="text-[11px] font-bold text-amber-700 uppercase tracking-wider flex items-center gap-1">
+        <div className="bg-white p-3.5 sm:p-5 rounded-2xl border border-amber-200 shadow-2xs bg-gradient-to-br from-white to-amber-50/40 flex items-center justify-between gap-2 min-w-0">
+          <div className="min-w-0">
+            <p className="text-[10px] sm:text-[11px] font-bold text-amber-700 uppercase tracking-wider flex items-center gap-1.5">
               <span>Pending Review</span>
-              {pendingCount > 0 && <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>}
+              {pendingCount > 0 && <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0"></span>}
             </p>
-            <p className="text-2xl font-black text-amber-900 mt-0.5">{pendingCount}</p>
+            <p className="text-xl sm:text-2xl font-black text-amber-900 mt-0.5">{pendingCount}</p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center font-bold">
-            <Clock className="w-5 h-5" />
-          </div>
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-emerald-200 shadow-2xs bg-gradient-to-br from-white to-emerald-50/40 flex items-center justify-between">
-          <div>
-            <p className="text-[11px] font-bold text-emerald-700 uppercase tracking-wider">Approved & Verified</p>
-            <p className="text-2xl font-black text-emerald-900 mt-0.5">{approvedCount}</p>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">
-            <CheckCircle2 className="w-5 h-5" />
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center font-bold shrink-0">
+            <Clock className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-rose-200 shadow-2xs bg-gradient-to-br from-white to-rose-50/40 flex items-center justify-between">
-          <div>
-            <p className="text-[11px] font-bold text-rose-700 uppercase tracking-wider">Rejected Requests</p>
-            <p className="text-2xl font-black text-rose-900 mt-0.5">{rejectedCount}</p>
+        <div className="bg-white p-3.5 sm:p-5 rounded-2xl border border-emerald-200 shadow-2xs bg-gradient-to-br from-white to-emerald-50/40 flex items-center justify-between gap-2 min-w-0">
+          <div className="min-w-0">
+            <p className="text-[10px] sm:text-[11px] font-bold text-emerald-700 uppercase tracking-wider">Approved & Verified</p>
+            <p className="text-xl sm:text-2xl font-black text-emerald-900 mt-0.5">{approvedCount}</p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center font-bold">
-            <XCircle className="w-5 h-5" />
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold shrink-0">
+            <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5" />
+          </div>
+        </div>
+
+        <div className="bg-white p-3.5 sm:p-5 rounded-2xl border border-rose-200 shadow-2xs bg-gradient-to-br from-white to-rose-50/40 flex items-center justify-between gap-2 min-w-0">
+          <div className="min-w-0">
+            <p className="text-[10px] sm:text-[11px] font-bold text-rose-700 uppercase tracking-wider">Rejected Requests</p>
+            <p className="text-xl sm:text-2xl font-black text-rose-900 mt-0.5">{rejectedCount}</p>
+          </div>
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center font-bold shrink-0">
+            <XCircle className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
         </div>
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4 bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-2xs">
         <div className="w-full lg:w-96 relative">
           <input
             type="text"
-            placeholder="Search by student name, email, ID number, or address..."
+            placeholder="Search name, email, ID, or address..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none"
@@ -250,38 +250,40 @@ export const AdminVerifications: React.FC = () => {
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
         </div>
 
-        <div className="flex flex-wrap items-center justify-start lg:justify-end gap-2 w-full lg:w-auto">
-          <span className="text-xs text-slate-500 font-medium shrink-0">Filter Status:</span>
-          {(['all', 'pending', 'approved', 'rejected'] as const).map((st) => (
-            <button
-              key={st}
-              onClick={() => setStatusFilter(st)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold capitalize transition-all cursor-pointer whitespace-nowrap ${
-                statusFilter === st
-                  ? st === 'pending'
-                    ? 'bg-amber-600 text-white shadow-xs'
-                    : st === 'approved'
-                    ? 'bg-emerald-600 text-white shadow-xs'
-                    : st === 'rejected'
-                    ? 'bg-rose-600 text-white shadow-xs'
-                    : 'bg-indigo-600 text-white shadow-xs'
-                  : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-              }`}
-            >
-              {st === 'all' ? 'All Requests' : st === 'pending' ? `Pending (${pendingCount})` : st}
-            </button>
-          ))}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-start lg:justify-end gap-2 w-full lg:w-auto">
+          <span className="text-[11px] sm:text-xs text-slate-500 font-semibold sm:font-medium shrink-0">Filter Status:</span>
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
+            {(['all', 'pending', 'approved', 'rejected'] as const).map((st) => (
+              <button
+                key={st}
+                onClick={() => setStatusFilter(st)}
+                className={`px-3 py-2 sm:py-1.5 rounded-lg text-xs font-bold capitalize transition-all cursor-pointer whitespace-nowrap text-center ${
+                  statusFilter === st
+                    ? st === 'pending'
+                      ? 'bg-amber-600 text-white shadow-xs'
+                      : st === 'approved'
+                      ? 'bg-emerald-600 text-white shadow-xs'
+                      : st === 'rejected'
+                      ? 'bg-rose-600 text-white shadow-xs'
+                      : 'bg-indigo-600 text-white shadow-xs'
+                    : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                }`}
+              >
+                {st === 'all' ? 'All Requests' : st === 'pending' ? `Pending (${pendingCount})` : st}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
       {/* Requests List */}
       {loading ? (
-        <div className="p-16 text-center bg-white rounded-3xl border border-slate-200 shadow-2xs">
+        <div className="p-10 sm:p-16 text-center bg-white rounded-2xl sm:rounded-3xl border border-slate-200 shadow-2xs">
           <RefreshCw className="w-8 h-8 text-indigo-500 animate-spin mx-auto mb-3" />
           <p className="text-xs font-bold text-slate-700">Loading student verification queue...</p>
         </div>
       ) : filteredRequests.length === 0 ? (
-        <div className="p-16 text-center bg-white rounded-3xl border border-slate-200 shadow-2xs">
+        <div className="p-10 sm:p-16 text-center bg-white rounded-2xl sm:rounded-3xl border border-slate-200 shadow-2xs">
           <FileQuestion className="w-12 h-12 text-slate-300 mx-auto mb-3" />
           <h3 className="text-sm font-bold text-slate-800">No verification requests found</h3>
           <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
@@ -295,7 +297,7 @@ export const AdminVerifications: React.FC = () => {
           {filteredRequests.map((req) => (
             <div
               key={req.id}
-              className={`bg-white rounded-3xl border transition-all shadow-2xs overflow-hidden ${
+              className={`bg-white rounded-2xl sm:rounded-3xl border transition-all shadow-2xs overflow-hidden ${
                 req.status === 'pending'
                   ? 'border-amber-300 ring-1 ring-amber-100 hover:shadow-md'
                   : req.status === 'approved'
@@ -304,61 +306,61 @@ export const AdminVerifications: React.FC = () => {
               }`}
             >
               {/* Request Header Bar */}
-              <div className="p-5 sm:p-6 bg-slate-50/70 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                <div className="flex items-center gap-3 min-w-0">
+              <div className="p-4 sm:p-6 bg-slate-50/70 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 sm:gap-4">
+                <div className="flex items-start sm:items-center gap-3 min-w-0">
                   {req.user_avatar ? (
                     <img
                       src={req.user_avatar}
                       alt={req.user_name || 'Student'}
-                      className="w-11 h-11 rounded-2xl object-cover border border-slate-200 shrink-0"
+                      className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl object-cover border border-slate-200 shrink-0"
                     />
                   ) : (
-                    <div className="w-11 h-11 rounded-2xl bg-indigo-100 text-indigo-700 font-black text-sm flex items-center justify-center shrink-0 border border-indigo-200">
+                    <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-indigo-100 text-indigo-700 font-black text-sm flex items-center justify-center shrink-0 border border-indigo-200">
                       {(req.user_name || req.user_email || 'S').charAt(0).toUpperCase()}
                     </div>
                   )}
 
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-extrabold text-slate-900 text-sm truncate">{req.user_name || req.user_email || '—'}</h3>
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-200/70 text-slate-700 shrink-0">
                         UID #{req.user}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-500 font-normal mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                      <span className="truncate">{req.user_email}</span>
-                      <span>•</span>
-                      <span className="flex items-center gap-1 text-[11px] whitespace-nowrap">
-                        <Calendar className="w-3 h-3 text-slate-400" />
-                        Submitted: {new Date(req.submitted_at).toLocaleDateString()} at {new Date(req.submitted_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    <div className="text-xs text-slate-500 font-normal mt-0.5 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-x-2 gap-y-0.5">
+                      <span className="truncate max-w-full">{req.user_email}</span>
+                      <span className="hidden sm:inline">•</span>
+                      <span className="flex items-center gap-1 text-[11px]">
+                        <Calendar className="w-3 h-3 text-slate-400 shrink-0" />
+                        <span>Submitted: {new Date(req.submitted_at).toLocaleDateString()} at {new Date(req.submitted_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                       </span>
-                    </p>
+                    </div>
                   </div>
                 </div>
 
                 {/* Status and Action Buttons */}
-                <div className="flex flex-wrap items-center justify-start lg:justify-end gap-2.5 shrink-0">
+                <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-start lg:justify-end gap-2.5 w-full lg:w-auto shrink-0">
                   {/* Status Badge */}
                   {req.status === 'pending' ? (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-black bg-amber-100 text-amber-800 border border-amber-300">
-                      <Clock className="w-3.5 h-3.5 animate-pulse text-amber-600" />
+                    <span className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-black bg-amber-100 text-amber-800 border border-amber-300">
+                      <Clock className="w-3.5 h-3.5 animate-pulse text-amber-600 shrink-0" />
                       <span>Pending Admin Review</span>
                     </span>
                   ) : req.status === 'approved' ? (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-black bg-emerald-100 text-emerald-800 border border-emerald-300">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                    <span className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-black bg-emerald-100 text-emerald-800 border border-emerald-300">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                       <span>Approved & Verified</span>
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-black bg-rose-100 text-rose-800 border border-rose-300">
-                      <XCircle className="w-3.5 h-3.5 text-rose-600" />
+                    <span className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-black bg-rose-100 text-rose-800 border border-rose-300">
+                      <XCircle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
                       <span>Rejected</span>
                     </span>
                   )}
 
                   {/* Actions */}
                   {req.status === 'pending' ? (
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 w-full sm:w-auto">
                       <button
                         onClick={() => setRejectModal({
                           item: req,
@@ -367,7 +369,7 @@ export const AdminVerifications: React.FC = () => {
                           adminNotes: ''
                         })}
                         disabled={actionLoading === req.id}
-                        className="px-3.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold border border-rose-200 transition-colors flex items-center gap-1.5 cursor-pointer"
+                        className="flex-1 sm:flex-none justify-center px-3.5 py-2 sm:py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold border border-rose-200 transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                       >
                         <X className="w-3.5 h-3.5" />
                         <span>Reject</span>
@@ -376,7 +378,7 @@ export const AdminVerifications: React.FC = () => {
                       <button
                         onClick={() => setApproveModal({ item: req, adminNotes: '' })}
                         disabled={actionLoading === req.id}
-                        className="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-200 transition-all flex items-center gap-1.5 cursor-pointer"
+                        className="flex-1 sm:flex-none justify-center px-4 py-2 sm:py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-200 transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                       >
                         <Check className="w-3.5 h-3.5" />
                         <span>Approve Verification</span>
@@ -385,7 +387,7 @@ export const AdminVerifications: React.FC = () => {
                   ) : req.status === 'rejected' ? (
                     <button
                       onClick={() => setApproveModal({ item: req, adminNotes: '' })}
-                      className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
+                      className="w-full sm:w-auto text-center px-3 py-2 sm:py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
                     >
                       Re-evaluate & Approve
                     </button>
@@ -397,7 +399,7 @@ export const AdminVerifications: React.FC = () => {
                         customReason: 'Revocation of verification status by admin.',
                         adminNotes: ''
                       })}
-                      className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
+                      className="w-full sm:w-auto text-center px-3 py-2 sm:py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
                     >
                       Revoke Verification
                     </button>
@@ -406,38 +408,38 @@ export const AdminVerifications: React.FC = () => {
               </div>
 
               {/* Request Documents Grid */}
-              <div className="p-5 sm:p-6 grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div className="p-4 sm:p-6 grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
                 {/* ID Proof Card */}
-                <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 flex flex-col justify-between min-w-0">
+                <div className="bg-slate-50 p-3.5 sm:p-4 rounded-2xl border border-slate-200 flex flex-col justify-between min-w-0">
                   <div>
-                    <div className="flex items-center justify-between gap-3 pb-2.5 border-b border-slate-200">
+                    <div className="flex flex-col items-start sm:flex-row sm:items-center sm:justify-between md:flex-col md:items-start xl:flex-row xl:items-center xl:justify-between gap-2 pb-2.5 border-b border-slate-200">
                       <div className="flex items-center gap-2 min-w-0">
                         <span className="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs shrink-0">
                           1
                         </span>
-                        <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wide truncate">
+                        <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wide">
                           ID Proof Document
                         </h4>
                       </div>
-                      <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 uppercase shrink-0 whitespace-nowrap">
+                      <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 uppercase leading-snug max-w-full break-words">
                         {req.id_proof_type_display || req.id_proof_type.replace('_', ' ')}
                       </span>
                     </div>
 
                     <div className="mt-3 space-y-2 text-xs">
-                      <div className="flex items-start justify-between gap-4 text-slate-600">
-                        <span className="text-slate-400 shrink-0">ID / Document Number:</span>
-                        <span className="font-mono font-bold text-slate-800 text-right break-all">{req.id_proof_number || '—'}</span>
+                      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-0.5 sm:gap-4 text-slate-600">
+                        <span className="text-[11px] sm:text-xs text-slate-400 shrink-0">ID / Document Number:</span>
+                        <span className="font-mono font-bold text-slate-800 sm:text-right break-all">{req.id_proof_number || '—'}</span>
                       </div>
-                      <div className="flex items-center justify-between gap-4 text-slate-600">
-                        <span className="text-slate-400 shrink-0">Document Filename:</span>
-                        <span className="font-medium text-slate-700 truncate text-right flex-1 min-w-0" title={req.id_proof_name || ''}>{req.id_proof_name || '—'}</span>
+                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 sm:gap-4 text-slate-600">
+                        <span className="text-[11px] sm:text-xs text-slate-400 shrink-0">Document Filename:</span>
+                        <span className="font-medium text-slate-700 truncate sm:text-right flex-1 min-w-0" title={req.id_proof_name || ''}>{req.id_proof_name || '—'}</span>
                       </div>
                     </div>
                   </div>
 
                   {/* Thumbnail / Action */}
-                  <div className="mt-4 pt-3 border-t border-slate-200 flex items-center justify-between gap-3">
+                  <div className="mt-4 pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2.5">
                     <div className="flex items-center gap-2.5 min-w-0 flex-1">
                       <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center text-slate-400">
                         {req.id_proof_file_url || req.id_proof_url ? (
@@ -467,7 +469,7 @@ export const AdminVerifications: React.FC = () => {
                         filename: req.id_proof_name || '',
                         studentName: req.user_name || req.user_email || '—'
                       })}
-                      className="px-3 py-1.5 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 border border-slate-200 hover:border-indigo-300 text-xs font-bold flex items-center gap-1.5 shrink-0 whitespace-nowrap transition-colors cursor-pointer"
+                      className="px-3 py-1.5 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 border border-slate-200 hover:border-indigo-300 text-xs font-bold flex items-center gap-1.5 shrink-0 whitespace-nowrap ml-auto transition-colors cursor-pointer"
                     >
                       <Eye className="w-3.5 h-3.5" />
                       <span>Inspect Document</span>
@@ -476,26 +478,26 @@ export const AdminVerifications: React.FC = () => {
                 </div>
 
                 {/* Address Proof Card */}
-                <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 flex flex-col justify-between min-w-0">
+                <div className="bg-slate-50 p-3.5 sm:p-4 rounded-2xl border border-slate-200 flex flex-col justify-between min-w-0">
                   <div>
-                    <div className="flex items-center justify-between gap-3 pb-2.5 border-b border-slate-200">
+                    <div className="flex flex-col items-start sm:flex-row sm:items-center sm:justify-between md:flex-col md:items-start xl:flex-row xl:items-center xl:justify-between gap-2 pb-2.5 border-b border-slate-200">
                       <div className="flex items-center gap-2 min-w-0">
                         <span className="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0">
                           2
                         </span>
-                        <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wide truncate">
+                        <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wide">
                           Address Proof Document
                         </h4>
                       </div>
-                      <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 uppercase shrink-0 whitespace-nowrap">
+                      <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 uppercase leading-snug max-w-full break-words">
                         {req.address_proof_type_display || req.address_proof_type.replace('_', ' ')}
                       </span>
                     </div>
 
                     <div className="mt-3 space-y-2 text-xs">
-                      <div className="flex items-start justify-between gap-4 text-slate-600">
-                        <span className="text-slate-400 shrink-0">Residential Address:</span>
-                        <span className="font-medium text-slate-800 text-right flex-1 min-w-0 break-words">
+                      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-0.5 sm:gap-4 text-slate-600">
+                        <span className="text-[11px] sm:text-xs text-slate-400 shrink-0">Residential Address:</span>
+                        <span className="font-medium text-slate-800 sm:text-right flex-1 min-w-0 break-words">
                           {req.residential_address ? (
                             <>
                               {req.residential_address}
@@ -509,15 +511,15 @@ export const AdminVerifications: React.FC = () => {
                           )}
                         </span>
                       </div>
-                      <div className="flex items-center justify-between gap-4 text-slate-600">
-                        <span className="text-slate-400 shrink-0">Document Filename:</span>
-                        <span className="font-medium text-slate-700 truncate text-right flex-1 min-w-0" title={req.address_proof_name || ''}>{req.address_proof_name || '—'}</span>
+                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 sm:gap-4 text-slate-600">
+                        <span className="text-[11px] sm:text-xs text-slate-400 shrink-0">Document Filename:</span>
+                        <span className="font-medium text-slate-700 truncate sm:text-right flex-1 min-w-0" title={req.address_proof_name || ''}>{req.address_proof_name || '—'}</span>
                       </div>
                     </div>
                   </div>
 
                   {/* Thumbnail / Action */}
-                  <div className="mt-4 pt-3 border-t border-slate-200 flex items-center justify-between gap-3">
+                  <div className="mt-4 pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2.5">
                     <div className="flex items-center gap-2.5 min-w-0 flex-1">
                       <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center text-slate-400">
                         {req.address_proof_file_url || req.address_proof_url ? (
@@ -546,7 +548,7 @@ export const AdminVerifications: React.FC = () => {
                         filename: req.address_proof_name || '',
                         studentName: req.user_name || req.user_email || '—'
                       })}
-                      className="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-emerald-700 border border-slate-200 hover:border-emerald-300 text-xs font-bold flex items-center gap-1.5 shrink-0 whitespace-nowrap transition-colors cursor-pointer"
+                      className="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-emerald-700 border border-slate-200 hover:border-emerald-300 text-xs font-bold flex items-center gap-1.5 shrink-0 whitespace-nowrap ml-auto transition-colors cursor-pointer"
                     >
                       <Eye className="w-3.5 h-3.5" />
                       <span>Inspect Document</span>
@@ -557,13 +559,13 @@ export const AdminVerifications: React.FC = () => {
 
               {/* Feedback / Review Notes Display */}
               {(req.rejection_reason || req.admin_notes) && (
-                <div className="px-5 pb-5 sm:px-6 sm:pb-6">
+                <div className="px-4 pb-4 sm:px-6 sm:pb-6">
                   {req.rejection_reason && (
                     <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-start gap-2.5">
                       <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-                      <div>
+                      <div className="min-w-0 flex-1">
                         <p className="font-bold">Rejection Reason Provided to Student:</p>
-                        <p className="mt-0.5 text-rose-700">{req.rejection_reason}</p>
+                        <p className="mt-0.5 text-rose-700 break-words">{req.rejection_reason}</p>
                       </div>
                     </div>
                   )}
@@ -571,9 +573,9 @@ export const AdminVerifications: React.FC = () => {
                   {req.admin_notes && !req.rejection_reason && (
                     <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 flex items-start gap-2.5">
                       <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                      <div>
+                      <div className="min-w-0 flex-1">
                         <p className="font-bold">Admin Verification Notes:</p>
-                        <p className="mt-0.5 text-emerald-700">{req.admin_notes}</p>
+                        <p className="mt-0.5 text-emerald-700 break-words">{req.admin_notes}</p>
                       </div>
                     </div>
                   )}
@@ -586,24 +588,24 @@ export const AdminVerifications: React.FC = () => {
 
       {/* Document Inspector / Preview Modal */}
       {previewDoc && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
-            <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
-              <div>
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-2xl sm:rounded-3xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between gap-3 bg-slate-50">
+              <div className="min-w-0 flex-1">
                 <h3 className="font-bold text-slate-900 text-sm">{previewDoc.title}</h3>
-                <p className="text-[11px] text-slate-500 mt-0.5">
+                <p className="text-[11px] text-slate-500 mt-0.5 truncate">
                   Student: {previewDoc.studentName} • File: {previewDoc.filename}
                 </p>
               </div>
               <button
                 onClick={() => setPreviewDoc(null)}
-                className="w-8 h-8 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-600 flex items-center justify-center transition-colors cursor-pointer"
+                className="w-8 h-8 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-600 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-6 overflow-y-auto flex-1 flex flex-col items-center justify-center bg-slate-100/60">
+            <div className="p-4 sm:p-6 overflow-y-auto flex-1 flex flex-col items-center justify-center bg-slate-100/60">
               {previewDoc.url && (previewDoc.url.startsWith('data:image') || previewDoc.url.startsWith('blob:') || previewDoc.url.startsWith('/media/') || previewDoc.url.includes('.jpg') || previewDoc.url.includes('.png') || previewDoc.url.includes('.webp') || previewDoc.url.includes('.jpeg')) ? (
                 <div className="relative rounded-2xl overflow-hidden border border-slate-300 shadow-md max-h-[500px]">
                   <img
@@ -613,29 +615,29 @@ export const AdminVerifications: React.FC = () => {
                   />
                 </div>
               ) : (
-                <div className="p-12 text-center text-slate-400">
+                <div className="p-8 sm:p-12 text-center text-slate-400">
                   <FileText className="w-16 h-16 mx-auto mb-2 text-indigo-500" />
-                  <p className="text-xs font-bold text-slate-700">{previewDoc.filename || 'Document File'}</p>
+                  <p className="text-xs font-bold text-slate-700 break-all">{previewDoc.filename || 'Document File'}</p>
                   <p className="text-[11px] text-slate-400 mt-1">Uploaded document record on file</p>
                 </div>
               )}
             </div>
 
-            <div className="p-4 border-t border-slate-100 flex items-center justify-between bg-white text-xs">
-              <span className="text-slate-400 font-medium">{previewDoc.type || 'Document File'}</span>
-              <div className="flex items-center gap-2">
+            <div className="p-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white text-xs">
+              <span className="text-slate-400 font-medium truncate">{previewDoc.type || 'Document File'}</span>
+              <div className="flex flex-wrap items-center justify-end gap-2">
                 <a
                   href={previewDoc.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center gap-1.5"
+                  className="px-3.5 sm:px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center gap-1.5"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
                   <span>Open in Fullscreen</span>
                 </a>
                 <button
                   onClick={() => setPreviewDoc(null)}
-                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer"
+                  className="px-3.5 sm:px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer"
                 >
                   Done Reviewing
                 </button>
@@ -647,8 +649,8 @@ export const AdminVerifications: React.FC = () => {
 
       {/* Approve Confirmation Modal */}
       {approveModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-slate-100 space-y-5">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-8 max-w-md w-full shadow-2xl border border-slate-100 space-y-5">
             <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold">
               <CheckCircle2 className="w-6 h-6" />
             </div>
@@ -671,18 +673,18 @@ export const AdminVerifications: React.FC = () => {
               />
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-2">
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 sm:gap-3 pt-2">
               <button
                 type="button"
                 onClick={() => setApproveModal(null)}
-                className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
+                className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleApproveConfirm}
-                className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-200 flex items-center gap-1.5 cursor-pointer"
+                className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-200 flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Check className="w-4 h-4" />
                 <span>Confirm Approval</span>
@@ -694,8 +696,8 @@ export const AdminVerifications: React.FC = () => {
 
       {/* Reject Modal */}
       {rejectModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl border border-slate-100 space-y-5">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-8 max-w-lg w-full shadow-2xl border border-slate-100 space-y-5">
             <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center font-bold">
               <AlertTriangle className="w-6 h-6" />
             </div>
@@ -733,18 +735,18 @@ export const AdminVerifications: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-2">
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 sm:gap-3 pt-2">
               <button
                 type="button"
                 onClick={() => setRejectModal(null)}
-                className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
+                className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleRejectConfirm}
-                className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-md shadow-rose-200 flex items-center gap-1.5 cursor-pointer"
+                className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-md shadow-rose-200 flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <X className="w-4 h-4" />
                 <span>Send Rejection Feedback</span>

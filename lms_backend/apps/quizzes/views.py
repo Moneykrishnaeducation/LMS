@@ -49,6 +49,12 @@ class QuizViewSet(viewsets.ModelViewSet):
             return [IsAdminOnly()]
         return [IsAdminOrReadOnly()]
 
+    def perform_content_negotiation(self, request, force=False):
+        if self.action == 'sample_template':
+            renderer = self.get_renderers()[0]
+            return (renderer, renderer.media_type)
+        return super().perform_content_negotiation(request, force=force)
+
     def create(self, request, *args, **kwargs):
         data = request.data.copy() if hasattr(request.data, 'copy') else dict(request.data)
         if 'course_id' in data and 'course' not in data:
@@ -300,7 +306,11 @@ class QuizViewSet(viewsets.ModelViewSet):
         """
         Returns a downloadable question template in Word (.docx) or Text (.txt) format.
         """
-        file_format = request.query_params.get('format', 'docx').lower()
+        file_format = (
+            request.query_params.get('file_format')
+            or request.query_params.get('format')
+            or 'docx'
+        ).lower()
         if file_format == 'docx' and docx is not None:
             data = generate_sample_docx_bytes()
             response = HttpResponse(

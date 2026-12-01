@@ -107,3 +107,75 @@ class CourseEnrollmentEmailTests(APITestCase):
             )
         self.assertEqual(res.status_code, status.HTTP_201_CREATED)
         self.assertTrue(Enrollment.objects.filter(student=self.student, course=self.course).exists())
+
+
+class EnrollmentPaginationTests(APITestCase):
+    def setUp(self):
+        uid = uuid.uuid4().hex[:8]
+        self.instructor = User.objects.create_user(
+            email=f'inst_pg_{uid}@example.com',
+            username=f'inst_pg_{uid}',
+            password='Password123!',
+            first_name='Inst',
+            last_name='PG',
+            is_staff=True,
+        )
+        self.admin = User.objects.create_superuser(
+            email=f'admin_pg_{uid}@example.com',
+            username=f'admin_pg_{uid}',
+            password='Password123!',
+            first_name='Admin',
+            last_name='PG',
+        )
+        self.course_a = Course.objects.create(
+            title='Course Alpha',
+            slug=f'course-alpha-{uid}',
+            instructor=self.instructor,
+            status='published',
+            approval_status='approved',
+        )
+        self.course_b = Course.objects.create(
+            title='Course Beta',
+            slug=f'course-beta-{uid}',
+            instructor=self.instructor,
+            status='published',
+            approval_status='approved',
+        )
+        for i in range(1, 8):
+            st = User.objects.create_user(
+                email=f'learner_{uid}_{i}@example.com',
+                username=f'learner_{uid}_{i}',
+                password='Password123!',
+                first_name=f'Learner{i}',
+                last_name='Test',
+            )
+            Enrollment.objects.create(
+                student=st,
+                course=self.course_a if i <= 5 else self.course_b,
+                progress_percentage=100 if i <= 2 else (40 if i <= 5 else 10),
+                status='completed' if i <= 2 else ('cancelled' if i == 7 else 'active'),
+            )
+
+    def test_enrollments_backend_pagination_filters_sorting_and_stats(self):
+        self.client.force_authenticate(user=self.admin)
+
+        page1 = self.client.get('/api/v1/enrollments/enrollments/?page=1&page_size=5&include_stats=1')
+        self.assertEqual(page1.status_code, status.HTTP_200_OK)
+        self.assertEqual(page1.data['count'], 7)
+        self.assertEqual(len(page1.data['results']), 5)
+        self.assertIsNotNone(page1.data['next'])
+        self.assertEqual(page1.data['stats']['total_count'], 7)
+        self.assertEqual(page1.data['stats']['active_count'], 4)
+        self.assertEqual(page1.data['stats']['completed_count'], 2)
+        self.assertEqual(page1.data['stats']['cancelled_count'], 1)
+
+        page2 = self.client.get('/api/v1/enrollments/enrollments/?page=2&page_size=5&include_stats=1')
+        self.assertEqual(page2.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(page2.data['results']), 2)
+        self.assertIsNone(page2.data['next'])
+
+        filtered = self.client.get(
+            f'/api/v1/enrollments/enrollments/?course_id={self.course_a.id}&status=active&sort_by=progress-low&page_size=5'
+        )
+        self.assertEqual(filtered.status_code, status.HTTP_200_OK)
+        self.assertEqual(filtered.data['count'], 3)

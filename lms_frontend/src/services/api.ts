@@ -9,21 +9,26 @@ import {
 } from '../utils/cookies';
 import { 
   User, 
+  UsersPage,
   UserProfile,
   RoleType,
   Course, 
+  CoursesPage,
   CourseSection,
   CourseLesson,
   CourseCategory, 
   Enrollment, 
-  Quiz, 
+  EnrollmentsPage,
+  Quiz,  
   LiveClass, 
+  LiveClassesPage,
   LiveClassParticipant,
   ZoomRecording,
   ZoomIntegrationStatus,
   ZoomWebhookLog,
   Certificate, 
   Assignment, 
+  AssignmentsPage,
   AssignmentSubmission,
   PlatformStats,
   Order,
@@ -116,6 +121,28 @@ function safeArray<T>(data: any): T[] {
     return data.results.filter((item: any): item is T => item != null && typeof item === 'object');
   }
   return [];
+}
+
+function normalizeCourse(c: any): Course {
+  return {
+    ...c,
+    price: Number(c.price) || 0,
+    discount_price: c.discount_price ? Number(c.discount_price) : undefined,
+    rating: Number(c.rating) || 0,
+    reviews_count: Number(c.reviews_count) || 0,
+    students_count: Number(c.students_count) || 0,
+    sections: Array.isArray(c.sections) ? c.sections : [],
+    category: typeof c.category === 'object' && c.category !== null ? c.category : undefined,
+    instructor_name: c.instructor_name || 'Instructor',
+  };
+}
+
+function normalizeEnrollment(item: any): Enrollment {
+  return {
+    ...item,
+    progress_percentage: Number(item.progress_percentage) || 0,
+    course: typeof item.course === 'object' && item.course !== null ? item.course : (item.course_details || null),
+  };
 }
 
 let inMemoryVerifications: StudentVerification[] = [];
@@ -326,6 +353,35 @@ export const api = {
     } catch {
       return [];
     }
+  },
+
+  async getUsersPaginated(params?: {
+    page?: number;
+    page_size?: number;
+    search?: string;
+    role?: string;
+    status?: string;
+    include_stats?: boolean;
+  }): Promise<UsersPage> {
+    const res = await apiClient.get('/accounts/users/', {
+      params: {
+        page: params?.page || 1,
+        page_size: params?.page_size || 6,
+        search: params?.search || undefined,
+        role: params?.role && params.role !== 'all' ? params.role : undefined,
+        status: params?.status && params.status !== 'all' ? params.status : undefined,
+        include_stats: params?.include_stats ? 1 : undefined,
+      },
+    });
+    const data = res.data;
+    const rawList = safeArray<User>(data);
+    return {
+      count: typeof data?.count === 'number' ? data.count : rawList.length,
+      next: data?.next ?? null,
+      previous: data?.previous ?? null,
+      results: rawList,
+      stats: data?.stats,
+    };
   },
 
   async createUser(data: {
@@ -636,20 +692,45 @@ export const api = {
     try {
       const res = await apiClient.get('/courses/courses/', { params });
       const rawList = safeArray<any>(res.data);
-      return rawList.map((c: any) => ({
-        ...c,
-        price: Number(c.price) || 0,
-        discount_price: c.discount_price ? Number(c.discount_price) : undefined,
-        rating: Number(c.rating) || 0,
-        reviews_count: Number(c.reviews_count) || 0,
-        students_count: Number(c.students_count) || 0,
-        sections: Array.isArray(c.sections) ? c.sections : [],
-        category: typeof c.category === 'object' && c.category !== null ? c.category : undefined,
-        instructor_name: c.instructor_name || 'Instructor',
-      }));
+      return rawList.map(normalizeCourse);
     } catch {
       return [];
     }
+  },
+
+  async getCoursesPaginated(params?: {
+    page?: number;
+    page_size?: number;
+    category?: string;
+    level?: string;
+    search?: string;
+    approval_status?: string;
+    status?: string;
+    instructor?: string | number;
+    include_stats?: boolean;
+  }): Promise<CoursesPage> {
+    const res = await apiClient.get('/courses/courses/', {
+      params: {
+        page: params?.page || 1,
+        page_size: params?.page_size || 10,
+        category: params?.category || undefined,
+        level: params?.level || undefined,
+        search: params?.search || undefined,
+        approval_status: params?.approval_status && params.approval_status !== 'all' ? params.approval_status : undefined,
+        status: params?.status && params.status !== 'all' ? params.status : undefined,
+        instructor: params?.instructor || undefined,
+        include_stats: params?.include_stats ? 1 : undefined,
+      },
+    });
+    const data = res.data;
+    const rawList = safeArray<any>(data);
+    return {
+      count: typeof data?.count === 'number' ? data.count : rawList.length,
+      next: data?.next ?? null,
+      previous: data?.previous ?? null,
+      results: rawList.map(normalizeCourse),
+      stats: data?.stats,
+    };
   },
 
   async getCourseById(id: number | string): Promise<Course | null> {
@@ -657,17 +738,7 @@ export const api = {
       const res = await apiClient.get(`/courses/courses/${id}/`);
       const c = res.data;
       if (!c) return null;
-      return {
-        ...c,
-        price: Number(c.price) || 0,
-        discount_price: c.discount_price ? Number(c.discount_price) : undefined,
-        rating: Number(c.rating) || 0,
-        reviews_count: Number(c.reviews_count) || 0,
-        students_count: Number(c.students_count) || 0,
-        sections: Array.isArray(c.sections) ? c.sections : [],
-        category: typeof c.category === 'object' && c.category !== null ? c.category : undefined,
-        instructor_name: c.instructor_name || 'Instructor',
-      };
+      return normalizeCourse(c);
     } catch {
       return null;
     }
@@ -957,14 +1028,43 @@ export const api = {
     try {
       const res = await apiClient.get('/enrollments/enrollments/', { params });
       const list = safeArray<Enrollment>(res.data);
-      return list.map((item: any) => ({
-        ...item,
-        progress_percentage: Number(item.progress_percentage) || 0,
-        course: typeof item.course === 'object' && item.course !== null ? item.course : (item.course_details || null)
-      }));
+      return list.map(normalizeEnrollment);
     } catch {
       return [];
     }
+  },
+
+  async getEnrollmentsPaginated(params?: {
+    page?: number;
+    page_size?: number;
+    tab?: 'all' | 'in_progress' | 'completed' | string;
+    course_id?: number | string;
+    status?: string;
+    search?: string;
+    sort_by?: string;
+    include_stats?: boolean;
+  }): Promise<EnrollmentsPage> {
+    const res = await apiClient.get('/enrollments/enrollments/', {
+      params: {
+        page: params?.page || 1,
+        page_size: params?.page_size || 10,
+        tab: params?.tab && params.tab !== 'all' ? params.tab : undefined,
+        course_id: params?.course_id && String(params.course_id) !== 'all' ? params.course_id : undefined,
+        status: params?.status && params.status !== 'all' ? params.status : undefined,
+        search: params?.search || undefined,
+        sort_by: params?.sort_by || undefined,
+        include_stats: params?.include_stats ? 1 : undefined,
+      },
+    });
+    const data = res.data;
+    const list = safeArray<Enrollment>(data);
+    return {
+      count: typeof data?.count === 'number' ? data.count : list.length,
+      next: data?.next ?? null,
+      previous: data?.previous ?? null,
+      results: list.map(normalizeEnrollment),
+      stats: data?.stats,
+    };
   },
 
   async getEnrollmentTabSummary(): Promise<{ all: number; in_progress: number; completed: number }> {
@@ -1195,7 +1295,8 @@ export const api = {
 
   async downloadQuizTemplate(format: 'docx' | 'txt' = 'docx'): Promise<Blob | null> {
     try {
-      const res = await apiClient.get(`/quizzes/quizzes/sample-template/?format=${format}`, {
+      const res = await apiClient.get('/quizzes/quizzes/sample-template/', {
+        params: { file_format: format },
         responseType: 'blob',
       });
       return res.data;
@@ -1221,6 +1322,39 @@ export const api = {
     } catch {
       return [];
     }
+  },
+
+  async getLiveClassesPaginated(params?: {
+    page?: number;
+    page_size?: number;
+    status?: string;
+    provider?: string;
+    course?: string | number;
+    search?: string;
+    sort_by?: string;
+    include_stats?: boolean;
+  }): Promise<LiveClassesPage> {
+    const res = await apiClient.get('/live-classes/live-classes/', {
+      params: {
+        page: params?.page || 1,
+        page_size: params?.page_size || 8,
+        status: params?.status && params.status !== 'all' ? params.status : undefined,
+        provider: params?.provider && params.provider !== 'all' ? params.provider : undefined,
+        course: params?.course && String(params.course) !== 'all' ? params.course : undefined,
+        search: params?.search || undefined,
+        sort_by: params?.sort_by || undefined,
+        include_stats: params?.include_stats ? 1 : undefined,
+      },
+    });
+    const data = res.data;
+    const list = safeArray<LiveClass>(data);
+    return {
+      count: typeof data?.count === 'number' ? data.count : list.length,
+      next: data?.next ?? null,
+      previous: data?.previous ?? null,
+      results: list,
+      stats: data?.stats,
+    };
   },
 
   async toggleRegisterLiveClass(id: number, studentId?: number): Promise<LiveClass | null> {
@@ -1462,6 +1596,39 @@ export const api = {
     }
   },
 
+  async getAssignmentsPaginated(params?: {
+    page?: number;
+    page_size?: number;
+    course?: number | string;
+    instructor?: number | string;
+    search?: string;
+    status?: string;
+    sort_by?: string;
+    include_stats?: boolean;
+  }): Promise<AssignmentsPage> {
+    const res = await apiClient.get('/assignments/assignments/', {
+      params: {
+        page: params?.page || 1,
+        page_size: params?.page_size || 10,
+        course: params?.course && String(params.course) !== 'all' ? params.course : undefined,
+        instructor: params?.instructor && String(params.instructor) !== 'all' ? params.instructor : undefined,
+        search: params?.search || undefined,
+        status: params?.status && params.status !== 'all' ? params.status : undefined,
+        sort_by: params?.sort_by || undefined,
+        include_stats: params?.include_stats ? 1 : undefined,
+      },
+    });
+    const data = res.data;
+    const list = safeArray<Assignment>(data);
+    return {
+      count: typeof data?.count === 'number' ? data.count : list.length,
+      next: data?.next ?? null,
+      previous: data?.previous ?? null,
+      results: list,
+      stats: data?.stats,
+    };
+  },
+
   async createAssignment(data: Partial<Assignment> & { course?: number; instructor?: number; instructor_id?: number }): Promise<Assignment | null> {
     try {
       const res = await apiClient.post('/assignments/assignments/', data);
@@ -1568,7 +1735,7 @@ export const api = {
     }
   },
 
-  async gradeAssignmentSubmission(id: number, data: { marks_obtained: number; feedback: string; status?: string }): Promise<any> {
+  async gradeAssignmentSubmission(id: number, data: { marks_obtained?: number | null; feedback: string; status?: string }): Promise<any> {
     try {
       const res = await apiClient.patch(`/assignments/assignment-submissions/${id}/`, data);
       return res.data;

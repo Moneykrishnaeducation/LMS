@@ -660,4 +660,41 @@ class ZoomMeetingIntegrationTests(TestCase):
         mock_conn.send_messages.assert_called_once()
         mock_conn.close.assert_called_once()
 
+    def test_live_classes_backend_pagination_filters_sorting_and_stats(self):
+        start_base = timezone.now() + timedelta(hours=3)
+        for i in range(1, 8):
+            LiveClass.objects.create(
+                course=self.course,
+                instructor=self.staff,
+                created_by=self.admin,
+                title=f'Webinar Session {i}',
+                meeting_provider='zoom' if i <= 5 else 'builtin',
+                meeting_url=f'https://zoom.us/j/555000{i}',
+                scheduled_start=start_base + timedelta(hours=i),
+                scheduled_end=start_base + timedelta(hours=i + 1),
+                status='scheduled' if i <= 4 else ('completed' if i <= 6 else 'cancelled'),
+            )
+
+        self.client.force_authenticate(user=self.admin)
+        page1 = self.client.get('/api/v1/live-classes/live-classes/?page=1&page_size=5&include_stats=1')
+        self.assertEqual(page1.status_code, status.HTTP_200_OK)
+        self.assertEqual(page1.data['count'], 7)
+        self.assertEqual(len(page1.data['results']), 5)
+        self.assertIsNotNone(page1.data['next'])
+        self.assertEqual(page1.data['stats']['total_count'], 7)
+        self.assertEqual(page1.data['stats']['upcoming_count'], 4)
+        self.assertEqual(page1.data['stats']['completed_count'], 2)
+        self.assertEqual(page1.data['stats']['cancelled_count'], 1)
+
+        page2 = self.client.get('/api/v1/live-classes/live-classes/?page=2&page_size=5&include_stats=1')
+        self.assertEqual(page2.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(page2.data['results']), 2)
+        self.assertIsNone(page2.data['next'])
+
+        filtered = self.client.get(
+            '/api/v1/live-classes/live-classes/?status=scheduled&provider=zoom&search=Webinar&sort_by=title_asc&page_size=5'
+        )
+        self.assertEqual(filtered.status_code, status.HTTP_200_OK)
+        self.assertEqual(filtered.data['count'], 4)
+
 

@@ -179,3 +179,59 @@ class UserDeleteTests(APITestCase):
         res = self.client.delete(f'/api/v1/accounts/users/{self.admin_user.id}/')
         self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
         self.assertTrue(User.objects.filter(id=self.admin_user.id).exists())
+
+
+class UserPaginationAndFilterTests(APITestCase):
+    def setUp(self):
+        self.admin_user = User.objects.create_superuser(
+            email='admin_pager@example.com',
+            username='admin_pager',
+            password='AdminPass123!',
+            first_name='Admin',
+            last_name='Pager',
+        )
+        for i in range(1, 8):
+            User.objects.create_user(
+                email=f'learner{i}@example.com',
+                username=f'learner_{i}',
+                password='UserPass123!',
+                first_name=f'Learner{i}',
+                last_name='Test',
+                is_active=(i % 2 == 1),
+                is_verified=(i <= 3),
+            )
+        self.staff_user = User.objects.create_user(
+            email='staff_pager@example.com',
+            username='staff_pager',
+            password='StaffPass123!',
+            first_name='Staff',
+            last_name='Member',
+            is_staff=True,
+            is_active=True,
+        )
+
+    def test_users_backend_pagination_filters_and_stats(self):
+        self.client.force_authenticate(user=self.admin_user)
+
+        page1 = self.client.get('/api/v1/accounts/users/?page=1&page_size=6&include_stats=1')
+        self.assertEqual(page1.status_code, status.HTTP_200_OK)
+        self.assertEqual(page1.data['count'], 9)
+        self.assertEqual(len(page1.data['results']), 6)
+        self.assertIsNotNone(page1.data['next'])
+        self.assertEqual(page1.data['stats']['total_count'], 9)
+        self.assertEqual(page1.data['stats']['active_count'], 6)
+        self.assertEqual(page1.data['stats']['verified_count'], 4)
+
+        page2 = self.client.get('/api/v1/accounts/users/?page=2&page_size=6&include_stats=1')
+        self.assertEqual(page2.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(page2.data['results']), 3)
+        self.assertIsNone(page2.data['next'])
+
+        inactive_students = self.client.get('/api/v1/accounts/users/?role=student&status=inactive&page_size=6')
+        self.assertEqual(inactive_students.status_code, status.HTTP_200_OK)
+        self.assertEqual(inactive_students.data['count'], 3)
+
+        staff_only = self.client.get('/api/v1/accounts/users/?role=staff&search=staff_pager')
+        self.assertEqual(staff_only.status_code, status.HTTP_200_OK)
+        self.assertEqual(staff_only.data['count'], 1)
+        self.assertEqual(staff_only.data['results'][0]['email'], 'staff_pager@example.com')

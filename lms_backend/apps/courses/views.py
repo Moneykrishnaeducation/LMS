@@ -1,7 +1,8 @@
 from rest_framework import viewsets, permissions, filters, status
 from rest_framework.decorators import action
+from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
-from django.db.models import Q, Count
+from django.db.models import Avg, Q, Count
 from .models import Course, CourseCategory, CourseWishlist
 from .serializers import CourseSerializer, CourseCategorySerializer, CourseWishlistSerializer
 from .permissions import IsAdminOrReadOnly
@@ -68,12 +69,66 @@ class CourseCategoryViewSet(viewsets.ModelViewSet):
         }, status=status.HTTP_200_OK)
 
 
+class CoursePagination(PageNumberPagination):
+    page_size = 20
+    page_size_query_param = 'page_size'
+    max_page_size = 100
+
+    def get_paginated_response(self, data):
+        payload = {
+            'count': self.page.paginator.count,
+            'next': self.get_next_link(),
+            'previous': self.get_previous_link(),
+            'results': data,
+        }
+        request = getattr(self, 'request', None)
+        params = (getattr(request, 'query_params', None) or getattr(request, 'GET', {})) if request else {}
+        if str(params.get('include_stats', '')).lower() in ('1', 'true') and is_admin_or_staff_user(getattr(request, 'user', None)):
+            from apps.enrollments.models import Enrollment
+            from apps.reviews.models import CourseReview
+
+            all_courses = Course.objects.all()
+            per_course_avgs = list(
+                all_courses.annotate(avg_r=Avg('reviews__rating', filter=Q(reviews__is_approved=True)))
+                .filter(avg_r__isnull=False)
+                .values_list('avg_r', flat=True)
+            )
+            avg_rating = (
+                round(sum(round(float(r), 1) for r in per_course_avgs) / len(per_course_avgs), 2)
+                if per_course_avgs
+                else 0.0
+            )
+            payload['stats'] = {
+                'total_courses': all_courses.count(),
+                'published_count': all_courses.filter(approval_status='approved').count(),
+                'pending_count': all_courses.filter(approval_status='pending').count(),
+                'total_enrollments': Enrollment.objects.filter(course__isnull=False).count(),
+                'avg_rating': avg_rating,
+                'verified_reviews_count': CourseReview.objects.filter(is_approved=True, course__isnull=False).count(),
+            }
+        return Response(payload)
+
+
 class CourseViewSet(viewsets.ModelViewSet):
     queryset = Course.objects.all().select_related('category', 'instructor', 'updated_by').prefetch_related('sections__lessons').order_by('-id')
     serializer_class = CourseSerializer
     permission_classes = [IsAdminOrReadOnly]
+    pagination_class = CoursePagination
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
-    search_fields = ['title', 'subtitle', 'description', 'instructor__first_name', 'instructor__last_name', 'instructor__username', 'category__name']
+    search_fields = [
+        'title',
+        'subtitle',
+        'description',
+        'instructor__first_name',
+        'instructor__last_name',
+        'instructor__username',
+        'instructor__email',
+        'updated_by__first_name',
+        'updated_by__last_name',
+        'updated_by__username',
+        'updated_by__email',
+        'category__name',
+    ]
     ordering_fields = ['id', 'title', 'price', 'created_at', 'duration_minutes']
 
     def get_queryset(self):
@@ -125,7 +180,7 @@ class CourseViewSet(viewsets.ModelViewSet):
 
         # Status filter
         status_param = params.get('status')
-        if status_param:
+        if status_param and status_param != 'all':
             qs = qs.filter(status=status_param)
 
         # Instructor filter
@@ -143,6 +198,12 @@ class CourseViewSet(viewsets.ModelViewSet):
                 Q(description__icontains=search) |
                 Q(instructor__first_name__icontains=search) |
                 Q(instructor__last_name__icontains=search) |
+                Q(instructor__username__icontains=search) |
+                Q(instructor__email__icontains=search) |
+                Q(updated_by__first_name__icontains=search) |
+                Q(updated_by__last_name__icontains=search) |
+                Q(updated_by__username__icontains=search) |
+                Q(updated_by__email__icontains=search) |
                 Q(category__name__icontains=search)
             )
 

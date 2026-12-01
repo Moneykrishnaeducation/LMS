@@ -93,6 +93,8 @@ class AssignmentSerializer(serializers.ModelSerializer):
         sub = self._get_submission(obj)
         if not sub:
             return 'pending'
+        if sub.status == 'resubmit':
+            return 'resubmit'
         if sub.status == 'graded' or sub.marks_obtained is not None:
             return 'graded'
         return sub.status or 'submitted'

@@ -1,23 +1,70 @@
 from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
+from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
-from django.db.models import Q
+from django.db.models import Avg, CharField, Q
+from django.db.models.functions import Cast
 from .emails import send_course_enrollment_email
 from .models import Enrollment
 from .serializers import EnrollmentSerializer
 
 
+def _is_admin_or_staff_user(user):
+    if not user or not user.is_authenticated:
+        return False
+    if getattr(user, 'is_superuser', False) or getattr(user, 'is_staff', False):
+        return True
+    if getattr(user, 'role', '') in ['admin', 'staff', 'instructor']:
+        return True
+    if hasattr(user, 'user_roles'):
+        try:
+            return user.user_roles.filter(
+                role__code__in=['ADMIN', 'STAFF', 'SUPPORT_STAFF', 'INSTRUCTOR', 'CONTENT_MANAGER']
+            ).exists()
+        except Exception:
+            return False
+    return False
+
+
+class EnrollmentPagination(PageNumberPagination):
+    page_size = 20
+    page_size_query_param = 'page_size'
+    max_page_size = 100
+
+    def get_paginated_response(self, data):
+        payload = {
+            'count': self.page.paginator.count,
+            'next': self.get_next_link(),
+            'previous': self.get_previous_link(),
+            'results': data,
+        }
+        request = getattr(self, 'request', None)
+        params = (getattr(request, 'query_params', None) or getattr(request, 'GET', {})) if request else {}
+        if str(params.get('include_stats', '')).lower() in ('1', 'true') and _is_admin_or_staff_user(getattr(request, 'user', None)):
+            base_qs = Enrollment.objects.all()
+            avg_prog = base_qs.aggregate(avg=Avg('progress_percentage'))['avg']
+            payload['stats'] = {
+                'total_count': base_qs.count(),
+                'active_count': base_qs.filter(status='active').count(),
+                'completed_count': base_qs.filter(Q(status='completed') | Q(progress_percentage__gte=100)).count(),
+                'cancelled_count': base_qs.filter(status='cancelled').count(),
+                'avg_progress': round(float(avg_prog or 0)),
+            }
+        return Response(payload)
+
+
 class EnrollmentViewSet(viewsets.ModelViewSet):
-    queryset = Enrollment.objects.all().order_by('-enrolled_at')
+    queryset = Enrollment.objects.all().order_by('-enrolled_at', '-id')
     serializer_class = EnrollmentSerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    pagination_class = EnrollmentPagination
 
     def get_queryset(self):
         user = self.request.user
         if not user or not user.is_authenticated:
             return Enrollment.objects.none()
 
-        if user.is_staff or getattr(user, 'role', '') in ['admin', 'staff', 'instructor']:
+        if _is_admin_or_staff_user(user):
             qs = Enrollment.objects.all().select_related(
                 'course', 'course__category', 'course__instructor', 'student'
             )
@@ -37,28 +84,40 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
 
         # Course filtering (?course=1 or ?course_id=1)
         course_id = params.get('course') or params.get('course_id')
-        if course_id:
+        if course_id and str(course_id) != 'all':
             qs = qs.filter(course_id=course_id)
 
         # Status filtering (?status=active)
         status_param = params.get('status')
-        if status_param:
+        if status_param and str(status_param) != 'all':
             qs = qs.filter(status=status_param)
 
         # Search filtering (?search=react)
-        search = params.get('search')
+        search = (params.get('search') or '').strip()
         if search:
-            qs = qs.filter(
+            qs = qs.annotate(student_id_str=Cast('student_id', output_field=CharField())).filter(
                 Q(course__title__icontains=search) |
                 Q(course__subtitle__icontains=search) |
                 Q(course__category__name__icontains=search) |
                 Q(student__first_name__icontains=search) |
                 Q(student__last_name__icontains=search) |
                 Q(student__email__icontains=search) |
-                Q(student__username__icontains=search)
+                Q(student__username__icontains=search) |
+                Q(student_id_str__icontains=search)
             )
 
-        return qs.order_by('-enrolled_at')
+        # Sorting (?sort_by=newest|oldest|progress-high|progress-low|student)
+        sort_by = (params.get('sort_by') or 'newest').strip()
+        if sort_by == 'oldest':
+            return qs.order_by('enrolled_at', 'id')
+        if sort_by == 'progress-high':
+            return qs.order_by('-progress_percentage', '-enrolled_at', '-id')
+        if sort_by == 'progress-low':
+            return qs.order_by('progress_percentage', '-enrolled_at', '-id')
+        if sort_by == 'student':
+            return qs.order_by('student__first_name', 'student__last_name', 'student__username', '-enrolled_at')
+
+        return qs.order_by('-enrolled_at', '-id')
 
     def perform_create(self, serializer):
         user = self.request.user

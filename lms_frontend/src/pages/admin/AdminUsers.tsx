@@ -26,7 +26,7 @@ import {
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
-import { User, RoleType, StudentVerification } from '../../types';
+import { User, RoleType, StudentVerification, UsersPageStats } from '../../types';
 import { AdminVerifications } from './AdminVerifications';
 
 export const AdminUsers: React.FC = () => {
@@ -42,12 +42,20 @@ export const AdminUsers: React.FC = () => {
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Users Directory Filters
+  // Users Directory Filters & Backend Pagination
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(6);
+  const [filteredTotalCount, setFilteredTotalCount] = useState(0);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [directoryStats, setDirectoryStats] = useState<UsersPageStats>({
+    total_count: 0,
+    active_count: 0,
+    verified_count: 0,
+  });
   const [showAddModal, setShowAddModal] = useState(false);
 
   // Edit User Modal State
@@ -175,6 +183,7 @@ export const AdminUsers: React.FC = () => {
       setUsers(prev => (prev || []).map(u => (u && u.id === editForm.id ? updatedUser : u)).filter(Boolean));
       setEditingUser(null);
       setEditForm(null);
+      setReloadKey((k) => k + 1);
       showToast('success', 'User Updated', `Account details updated for ${updatedUser.email}.`);
     } catch (err) {
       console.error('Error updating user:', err);
@@ -187,28 +196,75 @@ export const AdminUsers: React.FC = () => {
   };
 
   useEffect(() => {
-    const load = async () => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(search.trim());
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+
+  useEffect(() => {
+    let active = true;
+    api.getAdminVerificationRequests()
+      .then((vReqs) => {
+        if (!active) return;
+        const safeReqs = vReqs || [];
+        setVerificationRequests(safeReqs);
+        setPendingVerificationsCount(safeReqs.filter(r => r && r.status === 'pending').length);
+      })
+      .catch(() => {
+        if (!active) return;
+        setVerificationRequests([]);
+        setPendingVerificationsCount(0);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const loadUsers = async () => {
+      setLoading(true);
       try {
-        const [usersData, vReqs] = await Promise.all([
-          api.getUsers(),
-          api.getAdminVerificationRequests().catch(() => [])
-        ]);
-        const safeUsers = (usersData || []).filter(Boolean);
-        setUsers(safeUsers);
-        setVerificationRequests(vReqs || []);
-        setPendingVerificationsCount((vReqs || []).filter(r => r && r.status === 'pending').length);
+        const data = await api.getUsersPaginated({
+          page: currentPage,
+          page_size: pageSize,
+          search: debouncedSearch,
+          role: roleFilter,
+          status: statusFilter,
+          include_stats: true,
+        });
+        if (!active) return;
+        const nextPageCount = Math.max(1, Math.ceil(data.count / pageSize));
+        if (currentPage > nextPageCount && data.count > 0) {
+          setCurrentPage(nextPageCount);
+          return;
+        }
+        setUsers((data.results || []).filter(Boolean));
+        setFilteredTotalCount(data.count);
+        if (data.stats) {
+          setDirectoryStats(data.stats);
+        }
+      } catch {
+        if (!active) return;
+        setUsers([]);
+        setFilteredTotalCount(0);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
-    load();
-  }, []);
+    loadUsers();
+    return () => {
+      active = false;
+    };
+  }, [currentPage, pageSize, debouncedSearch, roleFilter, statusFilter, reloadKey]);
 
   const handleToggleActive = async (userId: number) => {
     try {
       const updated = await api.toggleUserActive(userId);
       if (updated && updated.id) {
         setUsers(prev => (prev || []).map(u => (u && u.id === userId ? updated : u)).filter(Boolean));
+        setReloadKey((k) => k + 1);
         showToast(
           'success',
           updated.is_active ? 'Account Activated' : 'Account Suspended',
@@ -216,6 +272,7 @@ export const AdminUsers: React.FC = () => {
         );
       } else {
         setUsers(prev => (prev || []).map(u => (u && u.id === userId ? { ...u, is_active: !u.is_active } : u)).filter(Boolean));
+        setReloadKey((k) => k + 1);
       }
     } catch {
       setUsers(prev => (prev || []).map(u => (u && u.id === userId ? { ...u, is_active: !u.is_active } : u)).filter(Boolean));
@@ -233,6 +290,7 @@ export const AdminUsers: React.FC = () => {
         setUsers((prev) => (prev || []).filter((u) => u && u.id !== deletedId));
         setVerificationRequests((prev) => (prev || []).filter((r) => r && r.user !== deletedId));
         setDeletingUser(null);
+        setReloadKey((k) => k + 1);
         showToast('success', 'User Deleted', `Permanently removed ${deletedEmail} from the database.`);
       } else {
         showToast('error', 'Delete Failed', res.error || 'Unable to delete user account.');
@@ -287,6 +345,8 @@ export const AdminUsers: React.FC = () => {
         setUsers((prev) => [created, ...(prev || []).filter(Boolean)]);
         setShowAddModal(false);
         setShowNewPassword(false);
+        setCurrentPage(1);
+        setReloadKey((k) => k + 1);
         const fullName = `${created.first_name || ''} ${created.last_name || ''}`.trim() || created.username || created.email;
         if (created.email_sent === false) {
           showToast(
@@ -321,35 +381,10 @@ export const AdminUsers: React.FC = () => {
     }
   };
 
-  // Filtered Users for Main Directory
-  const filteredUsers = (users || []).filter((u): u is User => {
-    if (!u) return false;
-    const q = (search || '').toLowerCase();
-    const idStr = String(u.id || '');
-    const emailStr = (u.email || '').toLowerCase();
-    const firstNameStr = (u.first_name || '').toLowerCase();
-    const lastNameStr = (u.last_name || '').toLowerCase();
-    const usernameStr = (u.username || '').toLowerCase();
-    const phoneStr = (u.phone || '').toLowerCase();
-    const matchesSearch = 
-      idStr.includes(q) ||
-      emailStr.includes(q) ||
-      firstNameStr.includes(q) ||
-      lastNameStr.includes(q) ||
-      usernameStr.includes(q) ||
-      phoneStr.includes(q);
-    const matchesRole = roleFilter === 'all' || u.role === roleFilter;
-    const matchesStatus = 
-      statusFilter === 'all' || 
-      (statusFilter === 'active' && Boolean(u.is_active)) || 
-      (statusFilter === 'inactive' && !u.is_active);
-    return Boolean(matchesSearch && matchesRole && matchesStatus);
-  });
-  const pageCount = Math.max(1, Math.ceil(filteredUsers.length / pageSize));
+  const pageCount = Math.max(1, Math.ceil(filteredTotalCount / pageSize));
   const activePage = Math.min(currentPage, pageCount);
-  const pageUsers = filteredUsers.slice((activePage - 1) * pageSize, activePage * pageSize);
-  const rangeStart = filteredUsers.length === 0 ? 0 : (activePage - 1) * pageSize + 1;
-  const rangeEnd = Math.min(activePage * pageSize, filteredUsers.length);
+  const rangeStart = filteredTotalCount === 0 ? 0 : (activePage - 1) * pageSize + 1;
+  const rangeEnd = Math.min((activePage - 1) * pageSize + users.length, filteredTotalCount);
 
   // Green & Earth tones role badge colors (strictly without blue or indigo)
   const roleColors: Record<RoleType, string> = {
@@ -359,10 +394,10 @@ export const AdminUsers: React.FC = () => {
     staff: 'bg-amber-50 text-amber-800 border-amber-200',
   };
 
-  // KPI calculations for quick summary
-  const totalCount = users.length;
-  const activeCount = users.filter(u => u && u.is_active).length;
-  const verifiedCount = users.filter(u => u && u.is_verified).length;
+  // KPI calculations from backend directory stats
+  const totalCount = directoryStats.total_count;
+  const activeCount = directoryStats.active_count;
+  const verifiedCount = directoryStats.verified_count;
 
   return (
     <div className="relative space-y-4 bg-slate-50/70 pb-8 font-sans text-slate-800">
@@ -503,7 +538,7 @@ export const AdminUsers: React.FC = () => {
           <Users className="h-3.5 w-3.5" />
           <span>All Users Directory</span>
           <span className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold ${activeTab === 'users' ? 'bg-white/20 text-white' : 'bg-emerald-50 text-emerald-800'}`}>
-            {users.length}
+            {totalCount}
           </span>
         </button>
 
@@ -612,7 +647,7 @@ export const AdminUsers: React.FC = () => {
                 <Loader2 className="w-4 h-4 text-emerald-600 animate-spin" />
                 <span>Loading user directory...</span>
               </div>
-            ) : filteredUsers.length === 0 ? (
+            ) : users.length === 0 ? (
               <div className="p-12 text-center text-slate-400">
                 <Users className="w-10 h-10 mx-auto mb-2 text-slate-300" />
                 <p className="text-xs font-semibold">No users matching search filters</p>
@@ -635,7 +670,7 @@ export const AdminUsers: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-                    {pageUsers.map((user) => {
+                    {users.map((user) => {
                       if (!user) return null;
 
                       return (
@@ -798,35 +833,41 @@ export const AdminUsers: React.FC = () => {
                   </table>
                 </div>
                 <div className="flex flex-col gap-3 border-t border-slate-100 px-3 py-2.5 text-[10px] font-medium text-slate-700 sm:flex-row sm:items-center sm:justify-between">
-                <span>Showing {rangeStart} to {rangeEnd} of {filteredUsers.length} entries</span>
-                <div className="flex items-center justify-center gap-1">
+                <span>Showing {rangeStart} to {rangeEnd} of {filteredTotalCount} entries</span>
+                <div className="flex flex-wrap items-center justify-center gap-1">
                   <button
                     type="button"
-                    onClick={() => setCurrentPage((page) => Math.max(1, Math.min(page, pageCount) - 1))}
+                    onClick={() => setCurrentPage(Math.max(1, activePage - 1))}
                     disabled={activePage === 1}
                     aria-label="Previous page"
                     className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition hover:border-emerald-300 hover:text-emerald-700 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
                   >
                     <ChevronRight className="h-3.5 w-3.5 rotate-180" />
                   </button>
-                  {Array.from({ length: pageCount }, (_, index) => index + 1).map((page) => (
-                    <button
-                      key={page}
-                      type="button"
-                      onClick={() => setCurrentPage(page)}
-                      aria-current={activePage === page ? 'page' : undefined}
-                      className={`flex h-7 min-w-7 items-center justify-center rounded-full px-2 font-semibold transition cursor-pointer ${
-                        activePage === page
-                          ? 'bg-emerald-700 text-white shadow-sm'
-                          : 'border border-slate-200 bg-white text-slate-700 hover:border-emerald-300 hover:text-emerald-700'
-                      }`}
-                    >
-                      {page}
-                    </button>
-                  ))}
+                  {Array.from({ length: Math.min(5, pageCount) }, (_, index) => {
+                    const startPage = pageCount > 5
+                      ? Math.max(1, Math.min(activePage - 2, pageCount - 4))
+                      : 1;
+                    const page = startPage + index;
+                    return (
+                      <button
+                        key={page}
+                        type="button"
+                        onClick={() => setCurrentPage(page)}
+                        aria-current={activePage === page ? 'page' : undefined}
+                        className={`flex h-7 min-w-7 items-center justify-center rounded-full px-2 font-semibold transition cursor-pointer ${
+                          activePage === page
+                            ? 'bg-emerald-700 text-white shadow-sm'
+                            : 'border border-slate-200 bg-white text-slate-700 hover:border-emerald-300 hover:text-emerald-700'
+                        }`}
+                      >
+                        {page}
+                      </button>
+                    );
+                  })}
                   <button
                     type="button"
-                    onClick={() => setCurrentPage((page) => Math.min(pageCount, Math.min(page, pageCount) + 1))}
+                    onClick={() => setCurrentPage(Math.min(pageCount, activePage + 1))}
                     disabled={activePage === pageCount}
                     aria-label="Next page"
                     className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition hover:border-emerald-300 hover:text-emerald-700 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
@@ -848,6 +889,7 @@ export const AdminUsers: React.FC = () => {
                     <option value={6}>6</option>
                     <option value={10}>10</option>
                     <option value={25}>25</option>
+                    <option value={50}>50</option>
                   </select>
                 </label>
                 </div>

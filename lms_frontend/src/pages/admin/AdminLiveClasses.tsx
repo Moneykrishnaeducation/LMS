@@ -43,8 +43,28 @@ import {
   UserPlus
 } from 'lucide-react';
 import { api } from '../../services/api';
-import { LiveClass, Course, User as UserType, LiveClassParticipant, ZoomIntegrationStatus, ZoomWebhookLog, ZoomRecording } from '../../types';
+import { LiveClass, LiveClassesPageStats, Course, User as UserType, LiveClassParticipant, ZoomIntegrationStatus, ZoomWebhookLog, ZoomRecording } from '../../types';
 import { useAuth } from '../../context/AuthContext';
+
+const mapLiveClassItem = (c: any): LiveClass => ({
+  ...c,
+  id: c.id,
+  course_id: c.course?.id || c.course_id || 0,
+  course_title: c.course?.title || c.course_title || 'Untitled Course',
+  instructor_id: c.instructor?.id || c.instructor_id || 0,
+  instructor_name: c.instructor_name || c.instructor?.email || 'Instructor',
+  instructor_email: c.instructor_email || c.instructor?.email || '',
+  title: c.title,
+  description: c.description || '',
+  meeting_provider: c.meeting_provider || 'zoom',
+  meeting_url: c.meeting_url || '',
+  scheduled_start: c.scheduled_start || new Date().toISOString(),
+  scheduled_end: c.scheduled_end || new Date().toISOString(),
+  recording_url: c.recording_url || '',
+  status: c.status || 'scheduled',
+  participants_count: c.participants_count || (c.participants ? c.participants.length : 0),
+  is_registered: !!c.is_registered,
+});
 
 // Helper to convert ISO string to YYYY-MM-DDTHH:mm for datetime-local input
 const toDatetimeLocal = (isoStr?: string): string => {
@@ -127,16 +147,28 @@ export const AdminLiveClasses: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  // Filters & Sorting
+  // Filters, Sorting & Backend Pagination
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'scheduled' | 'live' | 'completed' | 'cancelled'>('all');
   const [providerFilter, setProviderFilter] = useState<string>('all');
   const [courseFilter, setCourseFilter] = useState<string>('all');
   const [sortBy, setSortBy] = useState<'start_asc' | 'start_desc' | 'attendees_desc' | 'title_asc'>('start_asc');
 
-  // Pagination
+  // Pagination & Stats
   const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 8;
+  const [pageSize, setPageSize] = useState(8);
+  const [totalFilteredCount, setTotalFilteredCount] = useState(0);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [stats, setStats] = useState<LiveClassesPageStats>({
+    total_count: 0,
+    live_count: 0,
+    upcoming_count: 0,
+    completed_count: 0,
+    cancelled_count: 0,
+    total_attendees: 0,
+    completion_rate: 100,
+  });
 
   // Feedback & Copy tooltips
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error' | 'info'; message: string } | null>(null);
@@ -207,18 +239,17 @@ export const AdminLiveClasses: React.FC = () => {
     setTimeout(() => setFeedback(null), 4500);
   };
 
-  // Load All Primary Data
-  const loadAll = async (isRefresh = false) => {
+  // Load Reference Data (Courses, Hosts, Students, Zoom Config)
+  const loadReferenceData = async () => {
     try {
-      if (isRefresh) setRefreshing(true);
-      else setLoading(true);
-
-      const [lcData, cData, uData, zStatus] = await Promise.all([
-        api.getLiveClasses(),
-        api.getCourses().catch(() => []),
-        api.getUsers().catch(() => []),
-        api.getZoomIntegrationStatus().catch(() => null)
+      const [coursesPage, usersPage, zStatus] = await Promise.all([
+        api.getCoursesPaginated({ page: 1, page_size: 100 }).catch(() => ({ results: [] as Course[] })),
+        api.getUsersPaginated({ page: 1, page_size: 100 }).catch(() => ({ results: [] as UserType[] })),
+        api.getZoomIntegrationStatus().catch(() => null),
       ]);
+      const cData = coursesPage.results || [];
+      const uData = usersPage.results || [];
+
       setZoomStatus(zStatus);
       if (zStatus && !zStatus.configured) {
         setCreateForm(prev => ({ ...prev, auto_create_zoom: false }));
@@ -227,30 +258,8 @@ export const AdminLiveClasses: React.FC = () => {
         setCreateForm(prev => ({ ...prev, timezone: zStatus.default_timezone }));
       }
 
-      const mapped = lcData.map((c: any) => ({
-        ...c,
-        id: c.id,
-        course_id: c.course?.id || c.course_id || 0,
-        course_title: c.course?.title || c.course_title || 'Untitled Course',
-        instructor_id: c.instructor?.id || c.instructor_id || 0,
-        instructor_name: c.instructor_name || c.instructor?.email || 'Instructor',
-        instructor_email: c.instructor_email || c.instructor?.email || '',
-        title: c.title,
-        description: c.description || '',
-        meeting_provider: c.meeting_provider || 'zoom',
-        meeting_url: c.meeting_url || '',
-        scheduled_start: c.scheduled_start || new Date().toISOString(),
-        scheduled_end: c.scheduled_end || new Date().toISOString(),
-        recording_url: c.recording_url || '',
-        status: c.status || 'scheduled',
-        participants_count: c.participants_count || (c.participants ? c.participants.length : 0),
-        is_registered: !!c.is_registered
-      }));
-
-      setClasses(mapped);
       setCourses(cData);
 
-      // Filter eligible instructors or staff
       const eligibleHosts = uData.filter(
         (u: UserType) => u.role === 'instructor' || u.role === 'staff' || u.role === 'admin' || u.is_staff
       );
@@ -262,7 +271,6 @@ export const AdminLiveClasses: React.FC = () => {
         setSelectedStudentId(studentUsers[0].id);
       }
 
-      // Populate default selections for creation form
       if (cData.length > 0 && !createForm.course_id) {
         setCreateForm(prev => ({
           ...prev,
@@ -275,22 +283,75 @@ export const AdminLiveClasses: React.FC = () => {
           instructor_id: currentUser.id
         }));
       }
-
-      if (isRefresh) {
-        showNotification('success', 'Live sessions and rosters reloaded.');
-      }
     } catch (err) {
-      console.error('Failed to load live classes', err);
-      showNotification('error', 'Unable to retrieve live class records.');
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
+      console.error('Failed to load live class reference data', err);
+    }
+  };
+
+  const loadAll = async (isRefresh = false) => {
+    if (isRefresh) setRefreshing(true);
+    await loadReferenceData();
+    setReloadKey((k) => k + 1);
+    if (isRefresh) {
+      showNotification('success', 'Live sessions and rosters reloaded.');
     }
   };
 
   useEffect(() => {
-    loadAll();
+    loadReferenceData();
   }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(search.trim());
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+
+  useEffect(() => {
+    let active = true;
+    const loadLiveClassesPage = async () => {
+      setLoading(true);
+      try {
+        const data = await api.getLiveClassesPaginated({
+          page: currentPage,
+          page_size: pageSize,
+          status: statusFilter,
+          provider: providerFilter,
+          course: courseFilter,
+          search: debouncedSearch,
+          sort_by: sortBy,
+          include_stats: true,
+        });
+        if (!active) return;
+        const nextTotalPages = Math.max(1, Math.ceil(data.count / pageSize));
+        if (currentPage > nextTotalPages && data.count > 0) {
+          setCurrentPage(nextTotalPages);
+          return;
+        }
+        setClasses((data.results || []).map(mapLiveClassItem));
+        setTotalFilteredCount(data.count);
+        if (data.stats) {
+          setStats(data.stats);
+        }
+      } catch (err) {
+        if (!active) return;
+        console.error('Failed to load live classes', err);
+        setClasses([]);
+        setTotalFilteredCount(0);
+        showNotification('error', 'Unable to retrieve live class records.');
+      } finally {
+        if (active) {
+          setLoading(false);
+          setRefreshing(false);
+        }
+      }
+    };
+    loadLiveClassesPage();
+    return () => {
+      active = false;
+    };
+  }, [currentPage, pageSize, debouncedSearch, statusFilter, providerFilter, courseFilter, sortBy, reloadKey]);
 
   // Fetch participants & recordings when viewing a class
   const handleOpenDetails = async (item: LiveClass) => {
@@ -597,6 +658,7 @@ export const AdminLiveClasses: React.FC = () => {
 
         setClasses(prev => [enriched, ...prev]);
         setShowCreateModal(false);
+        setReloadKey((k) => k + 1);
         setCreateForm({
           title: '',
           course_id: courses.length > 0 ? courses[0].id : 0,
@@ -695,6 +757,7 @@ export const AdminLiveClasses: React.FC = () => {
           setViewingClass(enriched);
         }
         setEditingClass(null);
+        setReloadKey((k) => k + 1);
         showNotification('success', `Session "${enriched.title}" updated successfully.`);
       } else {
         showNotification('error', 'Failed to update live class details.');
@@ -724,6 +787,7 @@ export const AdminLiveClasses: React.FC = () => {
         const res = await api.endLiveClass(item.id);
         if (res) {
           setClasses(prev => prev.map(c => c.id === item.id ? { ...c, ...res, status: 'completed' } : c));
+          setReloadKey((k) => k + 1);
           showNotification(
             'success',
             res.zoom_ended
@@ -736,10 +800,12 @@ export const AdminLiveClasses: React.FC = () => {
 
       const res = await api.updateLiveClass(item.id, { status: newStatus });
       if (res) {
+        setReloadKey((k) => k + 1);
         showNotification('success', `Session status changed to "${newStatus.toUpperCase()}".`);
       } else {
         if (newStatus === 'cancelled') {
           await api.cancelLiveClass(item.id);
+          setReloadKey((k) => k + 1);
           showNotification('success', 'Session marked as cancelled.');
         } else {
           loadAll();
@@ -766,6 +832,7 @@ export const AdminLiveClasses: React.FC = () => {
         }
         showNotification('success', `Session "${deletingClass.title}" has been deleted.`);
         setDeletingClass(null);
+        setReloadKey((k) => k + 1);
       } else {
         showNotification('error', 'Failed to delete live class session.');
       }
@@ -785,7 +852,7 @@ export const AdminLiveClasses: React.FC = () => {
     }
 
     const headers = ['ID', 'Topic', 'Course', 'Instructor Name', 'Instructor Email', 'Provider', 'Meeting URL', 'Start Time', 'End Time', 'Status', 'Attended Users', 'Registered Seats'];
-    const rows = filteredClasses.map(c => [
+    const rows = classes.map(c => [
       c.id,
       `"${(c.title || '').replace(/"/g, '""')}"`,
       `"${(c.course_title || '').replace(/"/g, '""')}"`,
@@ -808,67 +875,23 @@ export const AdminLiveClasses: React.FC = () => {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    showNotification('success', `Exported ${filteredClasses.length} live classes to CSV.`);
+    showNotification('success', `Exported ${classes.length} live classes to CSV.`);
   };
 
-  // Dynamic KPI Metrics
-  const totalCount = classes.length;
-  const liveCount = useMemo(() => classes.filter(c => c.status === 'live').length, [classes]);
-  const upcomingCount = useMemo(() => classes.filter(c => c.status === 'scheduled').length, [classes]);
-  const completedCount = useMemo(() => classes.filter(c => c.status === 'completed').length, [classes]);
-  const totalAttendees = useMemo(() => classes.reduce((sum, c) => sum + (c.participants_count || 0), 0), [classes]);
-  
-  const completionRate = useMemo(() => {
-    const finished = completedCount + classes.filter(c => c.status === 'cancelled').length;
-    if (finished === 0) return 100;
-    return Math.round((completedCount / finished) * 100);
-  }, [completedCount, classes]);
+  // Dynamic KPI Metrics (from backend stats)
+  const totalCount = stats.total_count;
+  const liveCount = stats.live_count;
+  const upcomingCount = stats.upcoming_count;
+  const completedCount = stats.completed_count;
+  const cancelledCount = stats.cancelled_count;
+  const totalAttendees = stats.total_attendees;
+  const completionRate = stats.completion_rate;
 
-  // Filtering & Sorting
-  const filteredClasses = useMemo(() => {
-    return classes.filter(c => {
-      const q = search.toLowerCase().trim();
-      const matchesSearch = !q || 
-        (c.title || '').toLowerCase().includes(q) ||
-        (c.course_title || '').toLowerCase().includes(q) ||
-        (c.instructor_name || '').toLowerCase().includes(q) ||
-        (c.instructor_email || '').toLowerCase().includes(q) ||
-        (c.meeting_provider || '').toLowerCase().includes(q) ||
-        (c.description || '').toLowerCase().includes(q);
-
-      const matchesStatus = statusFilter === 'all' || c.status === statusFilter;
-      const matchesProvider = providerFilter === 'all' || c.meeting_provider === providerFilter;
-      const matchesCourse = courseFilter === 'all' || String(c.course_id) === courseFilter;
-
-      return matchesSearch && matchesStatus && matchesProvider && matchesCourse;
-    }).sort((a, b) => {
-      if (sortBy === 'start_asc') {
-        return new Date(a.scheduled_start).getTime() - new Date(b.scheduled_start).getTime();
-      }
-      if (sortBy === 'start_desc') {
-        return new Date(b.scheduled_start).getTime() - new Date(a.scheduled_start).getTime();
-      }
-      if (sortBy === 'attendees_desc') {
-        return (b.participants_count || 0) - (a.participants_count || 0);
-      }
-      if (sortBy === 'title_asc') {
-        return (a.title || '').localeCompare(b.title || '');
-      }
-      return 0;
-    });
-  }, [classes, search, statusFilter, providerFilter, courseFilter, sortBy]);
-
-  // Pagination Calculation
-  const totalPages = Math.ceil(filteredClasses.length / pageSize) || 1;
-  const paginatedClasses = useMemo(() => {
-    const startIdx = (currentPage - 1) * pageSize;
-    return filteredClasses.slice(startIdx, startIdx + pageSize);
-  }, [filteredClasses, currentPage, pageSize]);
-
-  // Reset pagination on filter change
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [search, statusFilter, providerFilter, courseFilter, sortBy]);
+  // Backend Pagination Bounds
+  const totalPages = Math.max(1, Math.ceil(totalFilteredCount / pageSize));
+  const safeCurrentPage = Math.min(currentPage, totalPages);
+  const startItem = totalFilteredCount === 0 ? 0 : (safeCurrentPage - 1) * pageSize + 1;
+  const endItem = Math.min((safeCurrentPage - 1) * pageSize + classes.length, totalFilteredCount);
 
   // Filtered Roster inside the viewing modal
   const filteredParticipants = useMemo(() => {
@@ -1177,13 +1200,19 @@ export const AdminLiveClasses: React.FC = () => {
               type="text"
               placeholder="Search by topic, instructor, course, or provider..."
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setCurrentPage(1);
+              }}
               className="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none transition-all"
             />
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
             {search && (
               <button 
-                onClick={() => setSearch('')}
+                onClick={() => {
+                  setSearch('');
+                  setCurrentPage(1);
+                }}
                 className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 text-xs cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
@@ -1194,17 +1223,23 @@ export const AdminLiveClasses: React.FC = () => {
           {/* Status Filter Tabs */}
           <div className="flex items-center gap-1 overflow-x-auto pb-1 lg:pb-0 bg-slate-100 p-1 rounded-2xl text-xs font-bold">
             <button
-              onClick={() => setStatusFilter('all')}
+              onClick={() => {
+                setStatusFilter('all');
+                setCurrentPage(1);
+              }}
               className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
                 statusFilter === 'all' 
                   ? 'bg-white text-emerald-800 shadow-xs' 
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              All ({classes.length})
+              All ({totalCount})
             </button>
             <button
-              onClick={() => setStatusFilter('scheduled')}
+              onClick={() => {
+                setStatusFilter('scheduled');
+                setCurrentPage(1);
+              }}
               className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
                 statusFilter === 'scheduled' 
                   ? 'bg-white text-emerald-800 shadow-xs' 
@@ -1214,7 +1249,10 @@ export const AdminLiveClasses: React.FC = () => {
               Scheduled ({upcomingCount})
             </button>
             <button
-              onClick={() => setStatusFilter('live')}
+              onClick={() => {
+                setStatusFilter('live');
+                setCurrentPage(1);
+              }}
               className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
                 statusFilter === 'live' 
                   ? 'bg-white text-rose-600 shadow-xs' 
@@ -1225,7 +1263,10 @@ export const AdminLiveClasses: React.FC = () => {
               Live Now ({liveCount})
             </button>
             <button
-              onClick={() => setStatusFilter('completed')}
+              onClick={() => {
+                setStatusFilter('completed');
+                setCurrentPage(1);
+              }}
               className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
                 statusFilter === 'completed' 
                   ? 'bg-white text-emerald-800 shadow-xs' 
@@ -1235,14 +1276,17 @@ export const AdminLiveClasses: React.FC = () => {
               Completed ({completedCount})
             </button>
             <button
-              onClick={() => setStatusFilter('cancelled')}
+              onClick={() => {
+                setStatusFilter('cancelled');
+                setCurrentPage(1);
+              }}
               className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
                 statusFilter === 'cancelled' 
                   ? 'bg-white text-slate-800 shadow-xs' 
                   : 'text-slate-500 hover:text-slate-800'
               }`}
             >
-              Cancelled ({classes.filter(c => c.status === 'cancelled').length})
+              Cancelled ({cancelledCount})
             </button>
           </div>
         </div>
@@ -1255,7 +1299,10 @@ export const AdminLiveClasses: React.FC = () => {
               <span className="text-slate-400 font-semibold">Platform:</span>
               <select
                 value={providerFilter}
-                onChange={(e) => setProviderFilter(e.target.value)}
+                onChange={(e) => {
+                  setProviderFilter(e.target.value);
+                  setCurrentPage(1);
+                }}
                 className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 font-bold text-slate-700 outline-none focus:border-emerald-500 cursor-pointer"
               >
                 <option value="all">All Providers</option>
@@ -1271,7 +1318,10 @@ export const AdminLiveClasses: React.FC = () => {
               <span className="text-slate-400 font-semibold">Course:</span>
               <select
                 value={courseFilter}
-                onChange={(e) => setCourseFilter(e.target.value)}
+                onChange={(e) => {
+                  setCourseFilter(e.target.value);
+                  setCurrentPage(1);
+                }}
                 className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 font-bold text-slate-700 outline-none focus:border-emerald-500 max-w-[200px] truncate cursor-pointer"
               >
                 <option value="all">All Courses</option>
@@ -1290,7 +1340,10 @@ export const AdminLiveClasses: React.FC = () => {
             </span>
             <select
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as any)}
+              onChange={(e) => {
+                setSortBy(e.target.value as any);
+                setCurrentPage(1);
+              }}
               className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 font-bold text-slate-700 outline-none focus:border-emerald-500 cursor-pointer"
             >
               <option value="start_asc">Schedule (Earliest First)</option>
@@ -1328,7 +1381,7 @@ export const AdminLiveClasses: React.FC = () => {
                     </div>
                   </td>
                 </tr>
-              ) : filteredClasses.length === 0 ? (
+              ) : classes.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-6 py-16 text-center text-slate-400">
                     <div className="flex flex-col items-center justify-center gap-2">
@@ -1348,6 +1401,7 @@ export const AdminLiveClasses: React.FC = () => {
                             setStatusFilter('all');
                             setProviderFilter('all');
                             setCourseFilter('all');
+                            setCurrentPage(1);
                           }}
                           className="mt-2 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 transition-colors cursor-pointer"
                         >
@@ -1358,7 +1412,7 @@ export const AdminLiveClasses: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                paginatedClasses.map((item) => {
+                classes.map((item) => {
                   const isLive = item.status === 'live';
                   const isScheduled = item.status === 'scheduled';
                   const isCompleted = item.status === 'completed';
@@ -1620,45 +1674,75 @@ export const AdminLiveClasses: React.FC = () => {
         </div>
 
         {/* Pagination Bar */}
-        {!loading && filteredClasses.length > 0 && (
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-6 py-4 bg-slate-50/70 border-t border-slate-100 text-xs text-slate-600">
-            <div>
-              Showing <span className="font-bold text-slate-900">{Math.min((currentPage - 1) * pageSize + 1, filteredClasses.length)}</span> to{' '}
-              <span className="font-bold text-slate-900">{Math.min(currentPage * pageSize, filteredClasses.length)}</span> of{' '}
-              <span className="font-bold text-slate-900">{filteredClasses.length}</span> sessions
+        {!loading && totalFilteredCount > 0 && (
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 px-4 sm:px-6 py-4 bg-slate-50/70 border-t border-slate-100 text-xs text-slate-600">
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 font-medium">
+              <span>Show</span>
+              <select
+                aria-label="Rows per page"
+                value={pageSize}
+                onChange={(e) => {
+                  setPageSize(Number(e.target.value));
+                  setCurrentPage(1);
+                }}
+                className="bg-white border border-slate-200 rounded-lg px-2 py-1 font-bold text-slate-700 outline-none text-xs"
+              >
+                <option value={5}>5</option>
+                <option value={8}>8</option>
+                <option value={10}>10</option>
+                <option value={25}>25</option>
+                <option value={50}>50</option>
+              </select>
+              <span>rows per page</span>
+              <span className="text-slate-300">|</span>
+              <span>
+                Showing <span className="font-bold text-slate-900">{startItem}-{endItem}</span> of{' '}
+                <span className="font-bold text-slate-900">{totalFilteredCount}</span> sessions
+              </span>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
               <button
-                onClick={() => setCurrentPage(p => Math.max(p - 1, 1))}
-                disabled={currentPage === 1}
-                className="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                type="button"
+                onClick={() => setCurrentPage(Math.max(1, safeCurrentPage - 1))}
+                disabled={safeCurrentPage <= 1}
+                className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-emerald-50 disabled:opacity-40 disabled:hover:bg-white disabled:cursor-not-allowed text-xs font-bold text-slate-700 flex items-center gap-1 transition-colors cursor-pointer shadow-2xs"
               >
-                <ChevronLeft className="w-4 h-4" />
+                <ChevronLeft className="w-3.5 h-3.5" />
+                <span>Prev</span>
               </button>
 
-              <div className="flex items-center gap-1 font-bold">
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
-                  <button
-                    key={page}
-                    onClick={() => setCurrentPage(page)}
-                    className={`w-7 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                      currentPage === page
-                        ? 'bg-[#00966d] text-white shadow-xs'
-                        : 'text-slate-600 hover:bg-slate-200'
-                    }`}
-                  >
-                    {page}
-                  </button>
-                ))}
+              <div className="flex items-center gap-1 font-bold px-1">
+                {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                  const startPage = totalPages > 5
+                    ? Math.max(1, Math.min(safeCurrentPage - 2, totalPages - 4))
+                    : 1;
+                  const page = startPage + i;
+                  return (
+                    <button
+                      type="button"
+                      key={page}
+                      onClick={() => setCurrentPage(page)}
+                      className={`w-7 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                        safeCurrentPage === page
+                          ? 'bg-[#00966d] text-white shadow-xs'
+                          : 'bg-white border border-slate-200 text-slate-600 hover:bg-emerald-50'
+                      }`}
+                    >
+                      {page}
+                    </button>
+                  );
+                })}
               </div>
 
               <button
-                onClick={() => setCurrentPage(p => Math.min(p + 1, totalPages))}
-                disabled={currentPage === totalPages}
-                className="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                type="button"
+                onClick={() => setCurrentPage(Math.min(totalPages, safeCurrentPage + 1))}
+                disabled={safeCurrentPage >= totalPages}
+                className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-emerald-50 disabled:opacity-40 disabled:hover:bg-white disabled:cursor-not-allowed text-xs font-bold text-slate-700 flex items-center gap-1 transition-colors cursor-pointer shadow-2xs"
               >
-                <ChevronRight className="w-4 h-4" />
+                <span>Next</span>
+                <ChevronRight className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>

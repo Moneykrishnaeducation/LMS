@@ -3,10 +3,12 @@ import logging
 from datetime import timezone as dt_timezone
 
 from django.contrib.auth import get_user_model
+from django.db.models import Count, Q
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -237,6 +239,37 @@ def _sync_zoom_participants_for_class(live_class: LiveClass):
         return False, exc.message
 
 
+class LiveClassPagination(PageNumberPagination):
+    page_size = 20
+    page_size_query_param = 'page_size'
+    max_page_size = 100
+
+    def get_paginated_response(self, data):
+        payload = {
+            'count': self.page.paginator.count,
+            'next': self.get_next_link(),
+            'previous': self.get_previous_link(),
+            'results': data,
+        }
+        request = getattr(self, 'request', None)
+        params = (getattr(request, 'query_params', None) or getattr(request, 'GET', {})) if request else {}
+        if str(params.get('include_stats', '')).lower() in ('1', 'true') and get_user_role(getattr(request, 'user', None)) in ('admin', 'staff', 'instructor'):
+            all_qs = LiveClass.objects.all()
+            completed_count = all_qs.filter(status='completed').count()
+            cancelled_count = all_qs.filter(status='cancelled').count()
+            finished = completed_count + cancelled_count
+            payload['stats'] = {
+                'total_count': all_qs.count(),
+                'live_count': all_qs.filter(status='live').count(),
+                'upcoming_count': all_qs.filter(status='scheduled').count(),
+                'completed_count': completed_count,
+                'cancelled_count': cancelled_count,
+                'total_attendees': LiveClassParticipant.objects.filter(status__in=['registered', 'attended']).count(),
+                'completion_rate': round((completed_count / finished) * 100) if finished > 0 else 100,
+            }
+        return Response(payload)
+
+
 class LiveClassViewSet(viewsets.ModelViewSet):
     queryset = (
         LiveClass.objects.all()
@@ -245,6 +278,7 @@ class LiveClassViewSet(viewsets.ModelViewSet):
     )
     serializer_class = LiveClassSerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    pagination_class = LiveClassPagination
 
     def get_serializer_context(self):
         context = super().get_serializer_context()
@@ -253,15 +287,42 @@ class LiveClassViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         qs = super().get_queryset()
-        status_param = self.request.query_params.get('status')
-        provider_param = self.request.query_params.get('provider')
-        course_param = self.request.query_params.get('course')
+        params = getattr(self.request, 'query_params', None) or getattr(self.request, 'GET', {})
+        status_param = params.get('status')
+        provider_param = params.get('provider')
+        course_param = params.get('course')
+        search_param = (params.get('search') or '').strip()
+        sort_by = (params.get('sort_by') or '').strip()
+
         if status_param and status_param != 'all':
             qs = qs.filter(status=status_param)
         if provider_param and provider_param != 'all':
             qs = qs.filter(meeting_provider=provider_param)
         if course_param and course_param != 'all':
             qs = qs.filter(course_id=course_param)
+        if search_param:
+            qs = qs.filter(
+                Q(title__icontains=search_param)
+                | Q(description__icontains=search_param)
+                | Q(meeting_provider__icontains=search_param)
+                | Q(course__title__icontains=search_param)
+                | Q(instructor__first_name__icontains=search_param)
+                | Q(instructor__last_name__icontains=search_param)
+                | Q(instructor__username__icontains=search_param)
+                | Q(instructor__email__icontains=search_param)
+            )
+
+        if sort_by == 'start_asc':
+            return qs.order_by('scheduled_start', 'id')
+        if sort_by == 'start_desc':
+            return qs.order_by('-scheduled_start', '-id')
+        if sort_by == 'attendees_desc':
+            return qs.annotate(
+                reg_cnt=Count('participants', filter=Q(participants__status__in=['registered', 'attended']))
+            ).order_by('-reg_cnt', 'scheduled_start', 'id')
+        if sort_by == 'title_asc':
+            return qs.order_by('title', 'id')
+
         return qs
 
     def _provision_zoom_meeting(self, instance: LiveClass, explicit_auto=None):

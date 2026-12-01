@@ -252,28 +252,28 @@ export const Navbar: React.FC<NavbarProps> = ({
       <div
         className={
           fluid
-            ? 'w-full px-3 sm:px-6 lg:px-8'
-            : 'pointer-events-auto w-full lg:w-[92%] max-w-[1600px] mx-auto bg-white/95 backdrop-blur-md rounded-2xl border border-slate-200/80 shadow-[0_8px_28px_-6px_rgba(15,45,105,0.12)] px-4 sm:px-6 lg:px-7'
+            ? 'relative w-full px-3 sm:px-6 lg:px-8'
+            : 'relative pointer-events-auto w-full lg:w-[96%] max-w-[1600px] mx-auto bg-white/95 backdrop-blur-md rounded-2xl border border-slate-200/80 shadow-[0_8px_28px_-6px_rgba(15,45,105,0.12)] px-3.5 sm:px-5 lg:px-6'
         }
       >
-        <div className="flex items-center justify-between h-14 sm:h-16 gap-3 lg:gap-6 min-w-0">
+        <div className="flex items-center justify-between h-14 sm:h-16 gap-2 sm:gap-3 xl:gap-4 min-w-0">
           
           {/* Logo & Brand */}
-          <Link to="/" className="flex items-center group py-1 min-w-0 shrink-0">
+          <Link to="/" className="flex items-center group py-1 shrink-0">
             <img 
               src="/logo_of_MKE.webp" 
               alt="Money Krishna Education" 
               width={750}
               height={126}
-              className="h-7 sm:h-8.5 w-auto max-w-[155px] sm:max-w-[210px] object-contain transition-all duration-200 group-hover:opacity-95" 
+              className="h-6 sm:h-7 2xl:h-8 w-auto max-w-[145px] sm:max-w-[175px] 2xl:max-w-[195px] object-contain transition-all duration-200 group-hover:opacity-95" 
             />
           </Link>
 
           {/* Center Desktop Navigation links */}
-          <nav className="hidden md:flex flex-1 items-center justify-center gap-3 lg:gap-6 h-full min-w-0">
+          <nav className="hidden lg:flex items-center justify-center gap-2.5 lg:gap-3 2xl:gap-5 h-full shrink-0">
             <Link 
               to="/" 
-              className={`relative h-full inline-flex items-center gap-1.5 px-1.5 text-[13px] lg:text-sm font-medium transition-colors whitespace-nowrap ${
+              className={`relative h-full inline-flex items-center gap-1.5 px-1.5 text-[13px] 2xl:text-sm font-medium transition-colors whitespace-nowrap ${
                 location.pathname === '/' 
                   ? 'text-[#0C63E4] font-semibold after:content-[""] after:absolute after:left-0 after:right-0 after:bottom-0 after:h-[3px] after:rounded-t-full after:bg-[#0C63E4]' 
                   : 'text-slate-700 hover:text-[#0C63E4]'
@@ -284,7 +284,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             </Link>
             <Link 
               to="/courses" 
-              className={`relative h-full inline-flex items-center px-1.5 text-[13px] lg:text-sm font-medium transition-colors whitespace-nowrap ${
+              className={`relative h-full inline-flex items-center px-1.5 text-[13px] 2xl:text-sm font-medium transition-colors whitespace-nowrap ${
                 location.pathname.startsWith('/courses') 
                   ? 'text-[#0C63E4] font-semibold after:content-[""] after:absolute after:left-0 after:right-0 after:bottom-0 after:h-[3px] after:rounded-t-full after:bg-[#0C63E4]' 
                   : 'text-slate-700 hover:text-[#0C63E4]'
@@ -294,7 +294,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             </Link>
             <Link 
               to="/live-classes" 
-              className={`relative h-full inline-flex items-center px-1.5 text-[13px] lg:text-sm font-medium transition-colors whitespace-nowrap ${
+              className={`relative h-full inline-flex items-center px-1.5 text-[13px] 2xl:text-sm font-medium transition-colors whitespace-nowrap ${
                 location.pathname === '/live-classes' 
                   ? 'text-[#0C63E4] font-semibold after:content-[""] after:absolute after:left-0 after:right-0 after:bottom-0 after:h-[3px] after:rounded-t-full after:bg-[#0C63E4]' 
                   : 'text-slate-700 hover:text-[#0C63E4]'
@@ -304,7 +304,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             </Link>
             <Link 
               to="/reviews" 
-              className={`relative h-full inline-flex items-center px-1.5 text-[13px] lg:text-sm font-medium transition-colors whitespace-nowrap ${
+              className={`relative h-full inline-flex items-center px-1.5 text-[13px] 2xl:text-sm font-medium transition-colors whitespace-nowrap ${
                 location.pathname === '/reviews' 
                   ? 'text-[#0C63E4] font-semibold after:content-[""] after:absolute after:left-0 after:right-0 after:bottom-0 after:h-[3px] after:rounded-t-full after:bg-[#0C63E4]' 
                   : 'text-slate-700 hover:text-[#0C63E4]'
@@ -315,7 +315,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             {isAuthenticated && (
               <Link 
                 to={role === 'admin' ? '/admin/dashboard' : (role === 'instructor' || role === 'staff') ? '/staff/dashboard' : '/student/dashboard'} 
-                className={`relative h-full inline-flex items-center px-1.5 text-[13px] lg:text-sm font-medium transition-colors whitespace-nowrap ${
+                className={`relative h-full inline-flex items-center px-1.5 text-[13px] 2xl:text-sm font-medium transition-colors whitespace-nowrap ${
                   location.pathname.includes('dashboard') 
                     ? 'text-[#0C63E4] font-semibold after:content-[""] after:absolute after:left-0 after:right-0 after:bottom-0 after:h-[3px] after:rounded-t-full after:bg-[#0C63E4]' 
                     : 'text-slate-700 hover:text-[#0C63E4]'
@@ -327,9 +327,9 @@ export const Navbar: React.FC<NavbarProps> = ({
           </nav>
 
           {/* Right actions (Search + Auth/User) */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-2 xl:gap-2.5 shrink-0">
             {/* Search bar */}
-            <div className="hidden lg:block w-[220px] xl:w-[280px]">
+            <div className="hidden lg:block w-[145px] xl:w-[175px] 2xl:w-[250px]">
               <form onSubmit={handleSearch} className="w-full relative">
                 <input
                   type="text"
@@ -345,7 +345,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* User Role Badge (Read-only) */}
             {isAuthenticated && (
               <div
-                className={`hidden sm:flex items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 text-xs font-semibold rounded-lg border shadow-2xs ${roleBadgeColors[role]}`}
+                className={`hidden xl:flex items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 text-[11px] 2xl:text-xs font-semibold rounded-lg border shadow-2xs ${roleBadgeColors[role]}`}
                 title={`Active: ${role.toUpperCase()}`}
               >
                 <Sparkles className="w-3.5 h-3.5 shrink-0" />
@@ -357,7 +357,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             {role === 'admin' && (
               <Link
                 to="/admin/course-create"
-                className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg shadow-sm shadow-emerald-200 transition-all"
+                className="hidden 2xl:flex items-center gap-1.5 whitespace-nowrap px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg shadow-sm shadow-emerald-200 transition-all"
               >
                 <PlusCircle className="w-3.5 h-3.5" />
                 <span>Create Course</span>
@@ -366,7 +366,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             {/* Notification Bell & Inbox Dropdown (for authenticated users) */}
             {isAuthenticated && (
-              <div className="relative" ref={notifRef}>
+              <div className="static sm:relative" ref={notifRef}>
                 <button
                   type="button"
                   aria-label="Notifications"
@@ -388,22 +388,26 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </button>
 
                 {notificationsOpen && (
-                  <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden z-50">
-                    <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/70">
-                      <div className="flex items-center gap-2">
+                  <div
+                    className={`absolute top-full mt-2 ${
+                      fluid ? 'left-3 right-3' : 'left-0 right-0'
+                    } sm:left-auto sm:right-0 sm:w-96 rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden z-50`}
+                  >
+                    <div className="px-3.5 sm:px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/70">
+                      <div className="flex items-center gap-2 min-w-0">
                         <span className="text-xs font-extrabold text-slate-900">Notifications</span>
                         {unreadCount > 0 && (
-                          <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold shrink-0">
                             {unreadCount} new
                           </span>
                         )}
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 shrink-0">
                         {unreadCount > 0 && (
                           <button
                             type="button"
                             onClick={handleMarkAllRead}
-                            className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:text-emerald-800 cursor-pointer"
+                            className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:text-emerald-800 cursor-pointer whitespace-nowrap"
                           >
                             <CheckCheck className="w-3.5 h-3.5" />
                             <span>Mark all read</span>
@@ -412,7 +416,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       </div>
                     </div>
 
-                    <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
+                    <div className="max-h-[60vh] sm:max-h-80 overflow-y-auto divide-y divide-slate-100">
                       {notifLoading ? (
                         <div className="p-6 text-center text-xs text-slate-400">
                           Loading notifications...
@@ -455,7 +459,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                                   type="button"
                                   onClick={(e) => handleDeleteNotificationItem(e, item)}
                                   aria-label="Dismiss notification"
-                                  className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-rose-600 rounded transition-all cursor-pointer"
+                                  className="sm:opacity-0 sm:group-hover:opacity-100 p-1 text-slate-400 hover:text-rose-600 rounded transition-all cursor-pointer"
                                 >
                                   <Trash2 className="w-3 h-3" />
                                 </button>
@@ -523,7 +527,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   }}
                   className="flex items-center gap-2 p-0.5 sm:p-1 sm:pl-2 text-sm rounded-full hover:bg-slate-100 transition-colors shrink-0"
                 >
-                  <span className="hidden sm:block text-xs font-semibold text-slate-800">
+                  <span className="hidden xl:block text-xs font-semibold text-slate-800 max-w-[120px] 2xl:max-w-[170px] truncate">
                     {user?.first_name || user?.username} {user?.last_name || ''}
                   </span>
                   {user?.profile_image ? (
@@ -715,7 +719,9 @@ export const Navbar: React.FC<NavbarProps> = ({
               type="button"
               onClick={() => (onMobileMenuToggle ? onMobileMenuToggle() : setMobileMenuOpen(!mobileMenuOpen))}
               aria-label="Toggle navigation menu"
-              className="md:hidden p-1.5 sm:p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors shrink-0"
+              className={`${
+                onMobileMenuToggle ? 'md:hidden' : 'lg:hidden'
+              } p-1.5 sm:p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors shrink-0`}
             >
               {(onMobileMenuToggle ? isMobileMenuOpen : mobileMenuOpen) ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -724,7 +730,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Mobile dropdown (for public / non-sidebar pages) */}
         {!onMobileMenuToggle && mobileMenuOpen && (
-          <div className="md:hidden py-4 border-t border-slate-200 space-y-2">
+          <div className="lg:hidden py-4 border-t border-slate-200 space-y-2">
             <form onSubmit={handleSearch} className="pb-2 relative">
               <input
                 type="text"

@@ -236,3 +236,113 @@ class AssignmentAndQuizPermissionTests(TestCase):
         )
         self.assertEqual(batch_res.status_code, status.HTTP_200_OK)
         self.assertTrue(batch_res.data.get('success'))
+
+    def test_admin_courses_backend_pagination_and_stats(self):
+        for i in range(1, 7):
+            Course.objects.create(
+                instructor=self.staff_user,
+                title=f'Paginated Course {i}',
+                slug=f'paginated-course-{i}',
+                status='published' if i % 2 == 0 else 'draft',
+                approval_status='pending' if i <= 3 else 'approved',
+            )
+
+        self.client.force_authenticate(user=self.admin_user)
+        page1 = self.client.get('/api/v1/courses/courses/?page=1&page_size=5&include_stats=1')
+        self.assertEqual(page1.status_code, status.HTTP_200_OK)
+        self.assertEqual(page1.data['count'], 7)
+        self.assertEqual(len(page1.data['results']), 5)
+        self.assertIsNotNone(page1.data['next'])
+        self.assertEqual(page1.data['stats']['total_courses'], 7)
+        self.assertEqual(page1.data['stats']['published_count'], 4)
+        self.assertEqual(page1.data['stats']['pending_count'], 3)
+
+        page2 = self.client.get('/api/v1/courses/courses/?page=2&page_size=5&include_stats=1')
+        self.assertEqual(page2.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(page2.data['results']), 2)
+        self.assertIsNone(page2.data['next'])
+
+        filtered = self.client.get(
+            f'/api/v1/courses/courses/?page=1&page_size=5&approval_status=pending&search={self.staff_user.email}'
+        )
+        self.assertEqual(filtered.status_code, status.HTTP_200_OK)
+        self.assertEqual(filtered.data['count'], 3)
+        self.assertEqual(len(filtered.data['results']), 3)
+
+    def test_assignments_backend_pagination_filters_sorting_and_stats(self):
+        for i in range(1, 7):
+            Assignment.objects.create(
+                course=self.course,
+                instructor=self.staff_user,
+                title=f'Capstone Assignment {i}',
+                total_marks=100 + i * 10,
+                status='published' if i <= 4 else 'draft',
+            )
+
+        self.client.force_authenticate(user=self.admin_user)
+        page1 = self.client.get('/api/v1/assignments/assignments/?page=1&page_size=5&include_stats=1')
+        self.assertEqual(page1.status_code, status.HTTP_200_OK)
+        self.assertEqual(page1.data['count'], 7)
+        self.assertEqual(len(page1.data['results']), 5)
+        self.assertIsNotNone(page1.data['next'])
+        self.assertEqual(page1.data['stats']['total_count'], 7)
+        self.assertEqual(page1.data['stats']['submissions_count'], 1)
+        self.assertEqual(page1.data['stats']['pending_count'], 1)
+
+        page2 = self.client.get('/api/v1/assignments/assignments/?page=2&page_size=5&include_stats=1')
+        self.assertEqual(page2.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(page2.data['results']), 2)
+        self.assertIsNone(page2.data['next'])
+
+        filtered = self.client.get(
+            f'/api/v1/assignments/assignments/?status=published&instructor={self.staff_user.id}&sort_by=points&page_size=5'
+        )
+        self.assertEqual(filtered.status_code, status.HTTP_200_OK)
+        self.assertEqual(filtered.data['count'], 5)
+
+    def test_requires_resubmission_and_student_reupload_flow(self):
+        # Staff requests resubmission with score 3 & feedback
+        self.client.force_authenticate(user=self.staff_user)
+        grade_res = self.client.patch(
+            f'/api/v1/assignments/assignment-submissions/{self.submission.id}/',
+            {'marks_obtained': 3, 'feedback': 'Fix section 2', 'status': 'resubmit'},
+            format='json',
+        )
+        self.assertEqual(grade_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(grade_res.data['status'], 'resubmit')
+
+        # Student sees resubmit status in pending tab (not graded)
+        self.client.force_authenticate(user=self.student_user)
+        pending_res = self.client.get('/api/v1/assignments/assignments/?tab=pending')
+        self.assertEqual(pending_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(pending_res.data['count'], 1)
+        self.assertEqual(pending_res.data['results'][0]['submission_status'], 'resubmit')
+        self.assertEqual(pending_res.data['results'][0]['feedback'], 'Fix section 2')
+
+        graded_res = self.client.get('/api/v1/assignments/assignments/?tab=graded')
+        self.assertEqual(graded_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(graded_res.data['count'], 0)
+
+        summary_res = self.client.get('/api/v1/assignments/assignments/tab-summary/')
+        self.assertEqual(summary_res.data['pending'], 1)
+        self.assertEqual(summary_res.data['graded'], 0)
+
+        # Student re-uploads a revised document
+        revised_file = SimpleUploadedFile('revised_solution.pdf', b'%PDF-1.4 revised content', content_type='application/pdf')
+        reupload_res = self.client.post(
+            f'/api/v1/assignments/assignments/{self.assignment.id}/submit/',
+            {'file': revised_file, 'notes': 'Updated section 2 as requested'},
+            format='multipart',
+        )
+        self.assertEqual(reupload_res.status_code, status.HTTP_200_OK)
+        self.submission.refresh_from_db()
+        self.assertEqual(self.submission.status, 'submitted')
+        self.assertIsNone(self.submission.marks_obtained)
+        self.assertEqual(self.submission.feedback, '')
+        self.assertEqual(self.submission.files.count(), 1)
+        self.assertEqual(self.submission.files.first().file_name, 'revised_solution.pdf')
+
+        submitted_res = self.client.get('/api/v1/assignments/assignments/?tab=submitted')
+        self.assertEqual(submitted_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(submitted_res.data['count'], 1)
+        self.assertEqual(submitted_res.data['results'][0]['submission_status'], 'submitted')

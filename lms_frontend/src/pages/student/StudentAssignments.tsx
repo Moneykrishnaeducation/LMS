@@ -194,8 +194,15 @@ export const StudentAssignments: React.FC = () => {
     e.preventDefault();
     if (!activeModal) return;
 
-    // Must provide either a file, repo link, or notes
-    if (!selectedFile && !repoUrl.trim() && !activeModal.submitted_file) {
+    const isResubmitting = activeModal.submission_status === 'resubmit';
+    if (isResubmitting) {
+      const trimmedRepo = repoUrl.trim();
+      const hasUpdatedRepo = Boolean(trimmedRepo && trimmedRepo !== (activeModal.submitted_file || ''));
+      if (!selectedFile && !hasUpdatedRepo) {
+        setSubmitError('Please upload a new Word/PDF/Excel document or provide an updated repository link to resubmit.');
+        return;
+      }
+    } else if (!selectedFile && !repoUrl.trim() && !activeModal.submitted_file) {
       setSubmitError('Please attach a Word/PDF/Excel document or provide a repository project link.');
       return;
     }
@@ -389,7 +396,8 @@ export const StudentAssignments: React.FC = () => {
           </div>
         ) : (
           assignments.map((assignment) => {
-            const isGraded = assignment.submission_status === 'graded' || assignment.grade !== undefined;
+            const isResubmit = assignment.submission_status === 'resubmit';
+            const isGraded = !isResubmit && (assignment.submission_status === 'graded' || assignment.grade !== undefined);
             const isSubmitted = assignment.submission_status === 'submitted';
             const submittedFile = assignment.submitted_file;
             const isFile = isDirectDocument(submittedFile);
@@ -399,7 +407,9 @@ export const StudentAssignments: React.FC = () => {
             return (
               <div
                 key={assignment.id}
-                className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200 p-4 sm:p-8 shadow-2xs space-y-4 sm:space-y-5 hover:border-slate-300 transition-all"
+                className={`bg-white rounded-2xl sm:rounded-3xl border p-4 sm:p-8 shadow-2xs space-y-4 sm:space-y-5 transition-all ${
+                  isResubmit ? 'border-rose-300 ring-1 ring-rose-100 hover:border-rose-400' : 'border-slate-200 hover:border-slate-300'
+                }`}
               >
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4">
                   <div className="space-y-1.5 min-w-0">
@@ -418,14 +428,21 @@ export const StudentAssignments: React.FC = () => {
                   <div className="shrink-0 self-start">
                     <span
                       className={`px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold border uppercase inline-flex items-center gap-1.5 whitespace-nowrap ${
-                        isGraded
+                        isResubmit
+                          ? 'bg-rose-50 text-rose-700 border-rose-200'
+                          : isGraded
                           ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                           : isSubmitted
                           ? 'bg-teal-50 text-teal-700 border-teal-200'
                           : 'bg-amber-50 text-amber-700 border-amber-200'
                       }`}
                     >
-                      {isGraded ? (
+                      {isResubmit ? (
+                        <>
+                          <AlertCircle className="w-3.5 h-3.5" />
+                          <span>Resubmission Required</span>
+                        </>
+                      ) : isGraded ? (
                         <>
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           <span>Graded: {assignment.grade}/{assignment.total_points}</span>
@@ -562,7 +579,28 @@ export const StudentAssignments: React.FC = () => {
                   })}
                 </div>
 
-                {/* Feedback banner if graded */}
+                {/* Feedback banner if resubmission requested or graded */}
+                {isResubmit && (
+                  <div className="p-4 rounded-2xl bg-rose-50/80 border border-rose-200 space-y-1.5 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 font-bold text-rose-900">
+                        <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                        <span>Resubmission Requested by Instructor</span>
+                      </div>
+                      {assignment.grade !== undefined && (
+                        <span className="px-2 py-0.5 rounded-md bg-white border border-rose-200 text-rose-700 font-bold text-[11px]">
+                          Previous Score: {assignment.grade}/{assignment.total_points}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-rose-800 leading-relaxed font-medium">
+                      {assignment.feedback
+                        ? `"${assignment.feedback}"`
+                        : 'Your instructor requested changes to this deliverable. Please review and re-upload an updated file.'}
+                    </p>
+                  </div>
+                )}
+
                 {isGraded && assignment.feedback && (
                   <div className="p-4 rounded-2xl bg-emerald-50/80 border border-emerald-200 space-y-1 text-xs">
                     <div className="flex items-center gap-1.5 font-bold text-emerald-900">
@@ -579,10 +617,20 @@ export const StudentAssignments: React.FC = () => {
                 <div className="flex items-center justify-end gap-3 pt-1 sm:pt-2">
                   <button
                     onClick={() => handleOpenModal(assignment)}
-                    className="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                    className={`w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-xl text-white text-xs font-bold shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer ${
+                      isResubmit
+                        ? 'bg-rose-600 hover:bg-rose-700'
+                        : 'bg-emerald-600 hover:bg-emerald-700'
+                    }`}
                   >
-                    <Send className="w-3.5 h-3.5" />
-                    <span>{isSubmitted || isGraded ? 'Update Submission' : 'Submit Assignment'}</span>
+                    {isResubmit ? <Upload className="w-3.5 h-3.5" /> : <Send className="w-3.5 h-3.5" />}
+                    <span>
+                      {isResubmit
+                        ? 'Re-upload & Resubmit Assignment'
+                        : isSubmitted || isGraded
+                        ? 'Update Submission'
+                        : 'Submit Assignment'}
+                    </span>
                   </button>
                 </div>
               </div>
@@ -601,7 +649,9 @@ export const StudentAssignments: React.FC = () => {
                   {activeModal.course_title}
                 </div>
                 <h3 className="text-base sm:text-lg font-bold text-slate-900">
-                  Submit Deliverable &amp; Documents
+                  {activeModal.submission_status === 'resubmit'
+                    ? 'Re-upload & Resubmit Assignment'
+                    : 'Submit Deliverable & Documents'}
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
                   {activeModal.title}
@@ -616,6 +666,18 @@ export const StudentAssignments: React.FC = () => {
                 <X className="w-5 h-5" />
               </button>
             </div>
+
+            {activeModal.submission_status === 'resubmit' && !submittedSuccess && (
+              <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-xs space-y-1">
+                <p className="font-bold text-rose-900 flex items-center gap-1.5">
+                  <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                  <span>Instructor Resubmission Feedback</span>
+                </p>
+                <p className="text-rose-800 leading-relaxed">
+                  {activeModal.feedback || 'Please upload a corrected document or updated repository link.'}
+                </p>
+              </div>
+            )}
 
             {submittedSuccess ? (
               <div className="p-6 text-center space-y-2 bg-emerald-50 rounded-2xl border border-emerald-200">

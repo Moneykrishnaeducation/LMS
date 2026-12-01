@@ -177,7 +177,7 @@ export const StaffAssignments: React.FC = () => {
       data.forEach(s => {
         newGrades[s.id] = s.marks_obtained !== null && s.marks_obtained !== undefined ? String(s.marks_obtained) : '';
         newFeedback[s.id] = s.feedback || '';
-        newStatus[s.id] = s.status || 'submitted';
+        newStatus[s.id] = s.status === 'resubmit' ? 'resubmit' : 'graded';
       });
       setGradeInput(newGrades);
       setFeedbackInput(newFeedback);
@@ -201,15 +201,23 @@ export const StaffAssignments: React.FC = () => {
     if (!selectedAssignment) return;
     setSavingSubId(subId);
     try {
-      const marks = Number(gradeInput[subId] || 0);
+      const rawGrade = gradeInput[subId];
+      const hasGrade = rawGrade !== undefined && rawGrade !== '';
+      const marks = hasGrade ? Number(rawGrade) : null;
       const feedback = feedbackInput[subId] || '';
       const status = statusInput[subId] || 'graded';
 
-      const res = await api.gradeAssignmentSubmission(subId, {
-        marks_obtained: marks,
-        feedback: feedback,
-        status: status
-      });
+      const payload: { marks_obtained?: number | null; feedback: string; status?: string } = {
+        feedback,
+        status,
+      };
+      if (hasGrade || status !== 'resubmit') {
+        payload.marks_obtained = marks ?? 0;
+      } else {
+        payload.marks_obtained = null;
+      }
+
+      const res = await api.gradeAssignmentSubmission(subId, payload);
 
       if (res) {
         setSubmissions(prev =>
@@ -217,7 +225,7 @@ export const StaffAssignments: React.FC = () => {
             s.id === subId
               ? {
                   ...s,
-                  marks_obtained: marks,
+                  marks_obtained: payload.marks_obtained ?? null,
                   feedback: feedback,
                   status: status as any
                 }
@@ -582,7 +590,8 @@ export const StaffAssignments: React.FC = () => {
                   ) : (
                     <div className="space-y-4">
                       {submissions.map((sub) => {
-                        const isGraded = sub.status === 'graded' || sub.marks_obtained !== null;
+                        const isResubmit = sub.status === 'resubmit';
+                        const isGraded = !isResubmit && (sub.status === 'graded' || (sub.marks_obtained !== null && sub.marks_obtained !== undefined));
                         const isSaving = savingSubId === sub.id;
                         const isSaved = savedSuccessSubId === sub.id;
                         const maxMarks = selectedAssignment.total_points ?? selectedAssignment.total_marks ?? 100;
@@ -617,12 +626,14 @@ export const StaffAssignments: React.FC = () => {
                                 </span>
                                 <span
                                   className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                                    isGraded
+                                    isResubmit
+                                      ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                                      : isGraded
                                       ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                                       : 'bg-amber-50 text-amber-700 border border-amber-200'
                                   }`}
                                 >
-                                  {isGraded ? 'Graded' : 'Pending Review'}
+                                  {isResubmit ? 'Requires Resubmission' : isGraded ? 'Graded' : 'Pending Review'}
                                 </span>
                               </div>
                             </div>
@@ -734,21 +745,35 @@ export const StaffAssignments: React.FC = () => {
                               )}
                             </div>
 
-                            {/* Current Grade Badge if already evaluated */}
-                            {isGraded && !isSaved && (
-                              <div className="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs">
-                                <span className="font-black text-slate-900">
-                                  Recorded Score: {sub.marks_obtained} / {maxMarks} Pts
-                                </span>
+                            {/* Current Grade / Resubmission Badge if already evaluated */}
+                            {(isGraded || isResubmit) && !isSaved && (
+                              <div className={`flex flex-wrap items-center gap-3 p-2.5 rounded-xl border text-xs ${
+                                isResubmit
+                                  ? 'bg-rose-50/70 border-rose-200'
+                                  : 'bg-slate-50 border-slate-100'
+                              }`}>
+                                {sub.marks_obtained !== null && sub.marks_obtained !== undefined ? (
+                                  <span className="font-black text-slate-900">
+                                    Recorded Score: {sub.marks_obtained} / {maxMarks} Pts
+                                  </span>
+                                ) : (
+                                  <span className="font-black text-rose-800">
+                                    Awaiting Student Re-upload
+                                  </span>
+                                )}
                                 <span
                                   className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                                    isPassed ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                                    isResubmit
+                                      ? 'bg-rose-100 text-rose-800'
+                                      : isPassed
+                                      ? 'bg-emerald-100 text-emerald-800'
+                                      : 'bg-rose-100 text-rose-800'
                                   }`}
                                 >
-                                  {isPassed ? 'Passing' : 'Needs Work'}
+                                  {isResubmit ? 'Resubmission Requested' : isPassed ? 'Passing' : 'Needs Work'}
                                 </span>
                                 {sub.feedback && (
-                                  <span className="text-slate-500 italic truncate max-w-xs">
+                                  <span className="text-slate-600 italic truncate max-w-xs">
                                     "{sub.feedback}"
                                   </span>
                                 )}
@@ -821,11 +846,21 @@ export const StaffAssignments: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => handleSaveGrade(sub.id)}
-                                  disabled={isSaving || gradeInput[sub.id] === undefined || gradeInput[sub.id] === ''}
+                                  disabled={isSaving || (statusInput[sub.id] !== 'resubmit' && (gradeInput[sub.id] === undefined || gradeInput[sub.id] === ''))}
                                   className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 disabled:opacity-50 text-white text-xs font-bold shadow-md shadow-purple-200 transition-all flex items-center gap-1.5 cursor-pointer"
                                 >
                                   <Send className="w-3.5 h-3.5" />
-                                  <span>{isSaving ? 'Recording...' : isGraded ? 'Update Grade' : 'Publish Grade'}</span>
+                                  <span>
+                                    {isSaving
+                                      ? 'Recording...'
+                                      : statusInput[sub.id] === 'resubmit'
+                                      ? isResubmit
+                                        ? 'Update Resubmission Request'
+                                        : 'Request Resubmission'
+                                      : isGraded
+                                      ? 'Update Grade'
+                                      : 'Publish Grade'}
+                                  </span>
                                 </button>
                               </div>
                             </div>

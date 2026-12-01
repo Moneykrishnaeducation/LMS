@@ -2,10 +2,11 @@ import os
 import re
 from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
+from rest_framework.pagination import PageNumberPagination
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from rest_framework.response import Response
 from django.core.files.storage import default_storage
-from django.db.models import Q
+from django.db.models import Count, F, Q
 from django.utils import timezone
 from .models import Assignment, AssignmentSubmission, AssignmentSubmissionFile
 from .serializers import (
@@ -16,11 +17,54 @@ from .serializers import (
 from apps.courses.permissions import IsAdminOrReadOnly
 
 
+def _is_staff_or_admin_user(user):
+    if not user or not user.is_authenticated:
+        return False
+    if getattr(user, 'is_superuser', False) or getattr(user, 'is_staff', False):
+        return True
+    if getattr(user, 'role', '') in ['admin', 'staff', 'instructor']:
+        return True
+    if hasattr(user, 'user_roles'):
+        try:
+            return user.user_roles.filter(
+                role__code__in=['ADMIN', 'STAFF', 'SUPPORT_STAFF', 'INSTRUCTOR', 'CONTENT_MANAGER']
+            ).exists()
+        except Exception:
+            return False
+    return False
+
+
+class AssignmentPagination(PageNumberPagination):
+    page_size = 20
+    page_size_query_param = 'page_size'
+    max_page_size = 100
+
+    def get_paginated_response(self, data):
+        payload = {
+            'count': self.page.paginator.count,
+            'next': self.get_next_link(),
+            'previous': self.get_previous_link(),
+            'results': data,
+        }
+        request = getattr(self, 'request', None)
+        params = (getattr(request, 'query_params', None) or getattr(request, 'GET', {})) if request else {}
+        if str(params.get('include_stats', '')).lower() in ('1', 'true') and _is_staff_or_admin_user(getattr(request, 'user', None)):
+            payload['stats'] = {
+                'total_count': Assignment.objects.count(),
+                'submissions_count': AssignmentSubmission.objects.count(),
+                'graded_count': AssignmentSubmission.objects.filter(status='graded').count(),
+                'pending_count': AssignmentSubmission.objects.filter(status='submitted').count(),
+                'active_staff_count': Assignment.objects.filter(instructor__isnull=False).values('instructor_id').distinct().count(),
+            }
+        return Response(payload)
+
+
 class AssignmentViewSet(viewsets.ModelViewSet):
-    queryset = Assignment.objects.all().order_by('-created_at')
+    queryset = Assignment.objects.all().order_by('-created_at', '-id')
     serializer_class = AssignmentSerializer
     permission_classes = [IsAdminOrReadOnly]
     parser_classes = [MultiPartParser, FormParser, JSONParser]
+    pagination_class = AssignmentPagination
 
     def get_serializer_context(self):
         context = super().get_serializer_context()
@@ -85,7 +129,7 @@ class AssignmentViewSet(viewsets.ModelViewSet):
         user = self.request.user
         qs = Assignment.objects.all().select_related('course', 'instructor').prefetch_related('submissions')
 
-        is_staff_or_admin = user.is_authenticated and (user.is_staff or getattr(user, 'role', '') in ['admin', 'staff', 'instructor'])
+        is_staff_or_admin = _is_staff_or_admin_user(user)
         if not is_staff_or_admin:
             qs = qs.filter(status='published')
 
@@ -96,7 +140,7 @@ class AssignmentViewSet(viewsets.ModelViewSet):
 
         # Instructor/staff filter
         instructor_param = self.request.query_params.get('instructor') or self.request.query_params.get('instructor_id')
-        if instructor_param:
+        if instructor_param and str(instructor_param) != 'all':
             qs = qs.filter(instructor_id=instructor_param)
 
         # Active tab filtering (?tab=all | ?tab=pending | ?tab=submitted | ?tab=graded)
@@ -104,24 +148,24 @@ class AssignmentViewSet(viewsets.ModelViewSet):
 
         if user and user.is_authenticated and not is_staff_or_admin:
             if tab == 'pending':
-                # No submission yet from this user
-                submitted_ids = AssignmentSubmission.objects.filter(
+                # No submission yet OR resubmission requested by evaluator
+                submitted_or_graded_ids = AssignmentSubmission.objects.filter(
                     student=user
-                ).values_list('assignment_id', flat=True)
-                qs = qs.exclude(id__in=submitted_ids)
+                ).exclude(status='resubmit').values_list('assignment_id', flat=True)
+                qs = qs.exclude(id__in=submitted_or_graded_ids)
             elif tab == 'submitted':
-                # Submitted but not graded yet
+                # Submitted and currently awaiting review
                 submitted_ids = AssignmentSubmission.objects.filter(
-                    student=user, 
+                    student=user,
                     marks_obtained__isnull=True
-                ).exclude(status='graded').values_list('assignment_id', flat=True)
+                ).exclude(status__in=['graded', 'resubmit']).values_list('assignment_id', flat=True)
                 qs = qs.filter(id__in=submitted_ids)
             elif tab == 'graded':
-                # Graded by instructor
+                # Graded and accepted by instructor (exclude resubmit)
                 graded_ids = AssignmentSubmission.objects.filter(
                     student=user
                 ).filter(
-                    Q(status='graded') | Q(marks_obtained__isnull=False)
+                    Q(status='graded') | (Q(marks_obtained__isnull=False) & ~Q(status='resubmit'))
                 ).values_list('assignment_id', flat=True)
                 qs = qs.filter(id__in=graded_ids)
         elif not is_staff_or_admin and tab in ['submitted', 'graded']:
@@ -129,11 +173,11 @@ class AssignmentViewSet(viewsets.ModelViewSet):
 
         # Course filtering (?course=1 or ?course_id=1)
         course_id = self.request.query_params.get('course') or self.request.query_params.get('course_id')
-        if course_id:
+        if course_id and str(course_id) != 'all':
             qs = qs.filter(course_id=course_id)
 
         # Search filtering (?search=capstone)
-        search = self.request.query_params.get('search')
+        search = (self.request.query_params.get('search') or '').strip()
         if search:
             qs = qs.filter(
                 Q(title__icontains=search) |
@@ -144,7 +188,15 @@ class AssignmentViewSet(viewsets.ModelViewSet):
                 Q(instructor__email__icontains=search)
             )
 
-        return qs.order_by('-created_at')
+        sort_by = (self.request.query_params.get('sort_by') or 'latest').strip()
+        if sort_by == 'due_date':
+            return qs.order_by(F('due_date').asc(nulls_last=True), '-id')
+        if sort_by == 'submissions':
+            return qs.annotate(sub_cnt=Count('submissions')).order_by('-sub_cnt', '-id')
+        if sort_by == 'points':
+            return qs.order_by('-total_marks', '-id')
+
+        return qs.order_by('-id')
 
     @action(detail=False, methods=['get'], url_path='tab-summary', permission_classes=[permissions.AllowAny])
     def tab_summary(self, request):
@@ -162,13 +214,13 @@ class AssignmentViewSet(viewsets.ModelViewSet):
         graded_count = AssignmentSubmission.objects.filter(
             student=user
         ).filter(
-            Q(status='graded') | Q(marks_obtained__isnull=False)
+            Q(status='graded') | (Q(marks_obtained__isnull=False) & ~Q(status='resubmit'))
         ).values('assignment_id').distinct().count()
 
         submitted_count = AssignmentSubmission.objects.filter(
             student=user,
             marks_obtained__isnull=True
-        ).exclude(status='graded').values('assignment_id').distinct().count()
+        ).exclude(status__in=['graded', 'resubmit']).values('assignment_id').distinct().count()
 
         pending_count = max(0, all_count - graded_count - submitted_count)
 
@@ -232,8 +284,10 @@ class AssignmentViewSet(viewsets.ModelViewSet):
             }
         )
 
-        # If files were uploaded, save them
+        # If files were uploaded, replace old attachments when re-uploading and save new ones
         if request.FILES:
+            if not created:
+                submission.files.all().delete()
             saved_file_records = []
             for field_name, file_item in request.FILES.items():
                 for file_obj in request.FILES.getlist(field_name):
@@ -257,14 +311,20 @@ class AssignmentViewSet(viewsets.ModelViewSet):
                     saved_file_records.append(sub_file)
 
         # Determine what to store in submitted_file field:
-        # Prioritize uploaded document URL if provided; otherwise repo_url
+        # Prioritize newly uploaded document URL if provided; otherwise repo_url
         effective_file = primary_uploaded_url or repo_url or submission.submitted_file or ''
+        was_resubmit = submission.status == 'resubmit'
 
         submission.submitted_file = effective_file
         if notes or not submission.submission_text:
             submission.submission_text = notes
         submission.status = 'submitted'
         submission.submitted_at = timezone.now()
+        if was_resubmit:
+            submission.marks_obtained = None
+            submission.graded_by = None
+            submission.graded_at = None
+            submission.feedback = ''
         submission.save()
 
         serializer = self.get_serializer(assignment)
@@ -302,12 +362,14 @@ class AssignmentSubmissionViewSet(viewsets.ModelViewSet):
         return qs
 
     def perform_update(self, serializer):
-        if 'marks_obtained' in self.request.data:
-            submission = serializer.save(
-                graded_by=self.request.user,
-                graded_at=timezone.now(),
-                status='graded' if self.request.data.get('status') != 'resubmit' else 'resubmit'
-            )
+        req_status = self.request.data.get('status')
+        if 'marks_obtained' in self.request.data or req_status in ('graded', 'resubmit'):
+            save_kwargs = {
+                'graded_by': self.request.user,
+                'graded_at': timezone.now(),
+                'status': 'resubmit' if req_status == 'resubmit' else 'graded',
+            }
+            submission = serializer.save(**save_kwargs)
             try:
                 from apps.notifications.services import send_notification
                 total_marks = getattr(submission.assignment, 'total_marks', 100) or 100

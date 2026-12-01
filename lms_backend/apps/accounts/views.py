@@ -1,9 +1,12 @@
 import os
 from django.db import transaction
+from django.db.models import CharField, Q
+from django.db.models.functions import Cast
 from django.utils import timezone
 from django.core.files.storage import default_storage
 from django.contrib.auth import get_user_model
 from rest_framework import viewsets, permissions, status
+from rest_framework.pagination import PageNumberPagination
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.decorators import action
@@ -162,16 +165,78 @@ class AvatarUploadView(APIView):
         return Response(UserSerializer(user).data, status=status.HTTP_200_OK)
 
 
+class UserPagination(PageNumberPagination):
+    page_size = 20
+    page_size_query_param = 'page_size'
+    max_page_size = 100
+
+    def get_paginated_response(self, data):
+        payload = {
+            'count': self.page.paginator.count,
+            'next': self.get_next_link(),
+            'previous': self.get_previous_link(),
+            'results': data,
+        }
+        request = getattr(self, 'request', None)
+        params = (getattr(request, 'query_params', None) or getattr(request, 'GET', {})) if request else {}
+        if str(params.get('include_stats', '')).lower() in ('1', 'true') and _is_staff_or_admin_user(getattr(request, 'user', None)):
+            all_users = User.objects.all()
+            payload['stats'] = {
+                'total_count': all_users.count(),
+                'active_count': all_users.filter(is_active=True).count(),
+                'verified_count': all_users.filter(is_verified=True).count(),
+            }
+        return Response(payload)
+
+
 class UserViewSet(viewsets.ModelViewSet):
-    queryset = User.objects.all().select_related('profile').order_by('-created_at')
+    queryset = User.objects.all().select_related('profile').prefetch_related('user_roles__role').order_by('-created_at', '-id')
     serializer_class = UserSerializer
     permission_classes = [permissions.AllowAny]
+    pagination_class = UserPagination
 
     def get_queryset(self):
         user = self.request.user
         if user.is_authenticated and not (user.is_superuser or user.is_staff):
-            return User.objects.filter(id=user.id).select_related('profile')
-        return User.objects.all().select_related('profile').order_by('-created_at')
+            return User.objects.filter(id=user.id).select_related('profile').prefetch_related('user_roles__role')
+
+        qs = User.objects.all().select_related('profile').prefetch_related('user_roles__role').order_by('-created_at', '-id')
+        params = getattr(self.request, 'query_params', None) or getattr(self.request, 'GET', {})
+
+        search = (params.get('search') or '').strip()
+        if search:
+            qs = qs.annotate(id_str=Cast('id', output_field=CharField())).filter(
+                Q(id_str__icontains=search)
+                | Q(email__icontains=search)
+                | Q(first_name__icontains=search)
+                | Q(last_name__icontains=search)
+                | Q(username__icontains=search)
+                | Q(phone__icontains=search)
+            )
+
+        status_filter = (params.get('status') or '').strip().lower()
+        if status_filter == 'active':
+            qs = qs.filter(is_active=True)
+        elif status_filter == 'inactive':
+            qs = qs.filter(is_active=False)
+
+        role_filter = (params.get('role') or '').strip().lower()
+        if role_filter and role_filter != 'all':
+            admin_q = Q(is_superuser=True) | Q(user_roles__role__code__icontains='admin')
+            staff_role_q = Q(user_roles__role__code__icontains='staff') | Q(user_roles__role__code__icontains='support')
+            instructor_role_q = Q(user_roles__role__code__icontains='instructor') | Q(user_roles__role__code__icontains='manager')
+            if role_filter == 'admin':
+                qs = qs.filter(admin_q).distinct()
+            elif role_filter == 'instructor':
+                qs = qs.exclude(admin_q).exclude(staff_role_q).filter(instructor_role_q).distinct()
+            elif role_filter == 'staff':
+                qs = qs.exclude(admin_q).filter(
+                    staff_role_q | (Q(is_staff=True) & ~instructor_role_q)
+                ).distinct()
+            elif role_filter == 'student':
+                qs = qs.exclude(admin_q).exclude(staff_role_q).exclude(instructor_role_q).filter(is_staff=False).distinct()
+
+        return qs
 
     @action(detail=True, methods=['post'], url_path='toggle-active', permission_classes=[permissions.AllowAny])
     def toggle_active(self, request, pk=None):
