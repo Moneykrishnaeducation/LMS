@@ -44,6 +44,7 @@ import {
   IdProofType, 
   AddressProofType 
 } from '../../types';
+import { getStrongPasswordError } from '../../utils/passwordValidation';
 
 const VALID_SETTINGS_TABS = ['verification', 'profile', 'address', 'notifications', 'security'] as const;
 type SettingsTab = (typeof VALID_SETTINGS_TABS)[number];
@@ -471,8 +472,9 @@ export const StudentSettings: React.FC = () => {
       showToast('Please enter your current password.', 'error');
       return;
     }
-    if (newPassword.length < 8) {
-      showToast('New password must be at least 8 characters.', 'error');
+    const strengthError = getStrongPasswordError(newPassword);
+    if (strengthError) {
+      showToast(strengthError, 'error');
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -1788,7 +1790,7 @@ export const StudentSettings: React.FC = () => {
                 <div className="relative">
                   <input
                     type={showNewPw ? 'text' : 'password'}
-                    placeholder="Min. 8 characters"
+                    placeholder="Min 8 chars, letter, number & symbol"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     className="w-full pl-3.5 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none"

@@ -9,7 +9,7 @@ from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APIClient
 
-from apps.authentication.models import PasswordResetToken
+from apps.authentication.models import PasswordResetToken, TwoFactorChallenge
 
 User = get_user_model()
 
@@ -53,6 +53,10 @@ class ForgotPasswordOTPTests(TestCase):
         match = re.search(r'\b(\d{6})\b', sent.body)
         self.assertIsNotNone(match)
         otp = match.group(1)
+
+        token_row = PasswordResetToken.objects.filter(user=self.user).order_by('-created_at').first()
+        self.assertIsNotNone(token_row)
+        self.assertEqual(token_row.otp_code, otp)
 
         self.assertEqual(len(sent.alternatives), 1)
         html_body, mimetype = sent.alternatives[0]
@@ -140,6 +144,44 @@ class ForgotPasswordOTPTests(TestCase):
         self.user.refresh_from_db()
         self.assertTrue(self.user.check_password(similar_password))
 
+    def test_reset_requires_strong_password(self):
+        mail.outbox.clear()
+        self.client.post('/api/v1/auth/forgot-password/send-otp/', {'email': self.email}, format='json')
+        otp = re.search(r'\b(\d{6})\b', mail.outbox[0].body).group(1)
+
+        weak_passwords = [
+            'onlyletters',
+            'letters123',
+            '123456!@',
+            'Pass 123!',
+        ]
+        for weak in weak_passwords:
+            res = self.client.post(
+                '/api/v1/auth/forgot-password/reset/',
+                {
+                    'email': self.email,
+                    'otp': otp,
+                    'new_password': weak,
+                    'confirm_password': weak,
+                },
+                format='json',
+            )
+            self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST, msg=f'Weak password accepted: {weak}')
+
+        strong_res = self.client.post(
+            '/api/v1/auth/forgot-password/reset/',
+            {
+                'email': self.email,
+                'otp': otp,
+                'new_password': 'StrongPass#2026',
+                'confirm_password': 'StrongPass#2026',
+            },
+            format='json',
+        )
+        self.assertEqual(strong_res.status_code, status.HTTP_200_OK)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password('StrongPass#2026'))
+
 
 @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
 class ChangePasswordAndTwoFactorTests(TestCase):
@@ -190,6 +232,9 @@ class ChangePasswordAndTwoFactorTests(TestCase):
         self.assertEqual(setup_res.status_code, status.HTTP_200_OK)
         self.assertEqual(len(mail.outbox), 1)
         setup_code = re.search(r'\b(\d{6})\b', mail.outbox[0].body).group(1)
+        setup_challenge = TwoFactorChallenge.objects.filter(user=self.user, purpose='setup').order_by('-created_at').first()
+        self.assertIsNotNone(setup_challenge)
+        self.assertEqual(setup_challenge.otp_code, setup_code)
 
         enable_res = self.client.post(
             '/api/v1/auth/2fa/enable/',
@@ -215,6 +260,25 @@ class ChangePasswordAndTwoFactorTests(TestCase):
         self.assertEqual(len(mail.outbox), 1)
 
         login_code = re.search(r'\b(\d{6})\b', mail.outbox[0].body).group(1)
+        login_challenge = TwoFactorChallenge.objects.filter(
+            challenge_token=login_res.data['challenge_token']
+        ).first()
+        self.assertIsNotNone(login_challenge)
+        self.assertEqual(login_challenge.otp_code, login_code)
+
+        # Resending login OTP updates otp_code on the challenge
+        mail.outbox.clear()
+        resend_res = self.client.post(
+            '/api/v1/auth/2fa/resend-login-otp/',
+            {'challenge_token': login_res.data['challenge_token']},
+            format='json',
+        )
+        self.assertEqual(resend_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(mail.outbox), 1)
+        login_code = re.search(r'\b(\d{6})\b', mail.outbox[0].body).group(1)
+        login_challenge.refresh_from_db()
+        self.assertEqual(login_challenge.otp_code, login_code)
+
         verify_res = self.client.post(
             '/api/v1/auth/2fa/verify-login/',
             {'challenge_token': login_res.data['challenge_token'], 'code': login_code},

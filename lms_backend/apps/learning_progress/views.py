@@ -6,6 +6,7 @@ from .models import LessonProgress, CourseBookmark
 from .serializers import LessonProgressSerializer, CourseBookmarkSerializer
 from apps.lessons.models import CourseLesson
 from apps.enrollments.models import Enrollment
+from apps.roles_permissions.permissions import is_staff_or_admin_user
 
 
 class LessonProgressViewSet(viewsets.ModelViewSet):
@@ -17,7 +18,7 @@ class LessonProgressViewSet(viewsets.ModelViewSet):
         user = self.request.user
         if not user.is_authenticated:
             return LessonProgress.objects.none()
-        if user.is_staff or getattr(user, 'role', '') in ['admin', 'staff', 'instructor']:
+        if is_staff_or_admin_user(user):
             return LessonProgress.objects.all()
         return LessonProgress.objects.filter(student=user)
 
@@ -92,7 +93,7 @@ class CourseBookmarkViewSet(viewsets.ModelViewSet):
         user = self.request.user
         if not user.is_authenticated:
             return CourseBookmark.objects.none()
-        if user.is_staff or getattr(user, 'role', '') in ['admin', 'staff', 'instructor']:
+        if is_staff_or_admin_user(user):
             return CourseBookmark.objects.all()
         return CourseBookmark.objects.filter(student=user)
 

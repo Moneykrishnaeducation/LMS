@@ -1,17 +1,109 @@
+from django.db import transaction
 from rest_framework import serializers
-from .models import *
+from .models import Role, Permission, RolePermission, UserRole
 
-import inspect
-import sys
-from . import models
 
-# Dynamically export ModelSerializers for all models in the app
-__all__ = []
+class PermissionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Permission
+        fields = '__all__'
 
-for name, obj in inspect.getmembers(models, inspect.isclass):
-    if issubclass(obj, models.models.Model) and not obj._meta.abstract:
-        serializer_name = f"{name}Serializer"
-        meta_cls = type('Meta', (), {'model': obj, 'fields': '__all__'})
-        ser_cls = type(serializer_name, (serializers.ModelSerializer,), {'Meta': meta_cls})
-        setattr(sys.modules[__name__], serializer_name, ser_cls)
-        __all__.append(serializer_name)
+
+class RoleSerializer(serializers.ModelSerializer):
+    users_count = serializers.SerializerMethodField()
+    permissions = serializers.ListField(
+        child=serializers.CharField(),
+        required=False,
+    )
+
+    class Meta:
+        model = Role
+        fields = [
+            'id',
+            'name',
+            'code',
+            'description',
+            'is_active',
+            'created_at',
+            'users_count',
+            'permissions',
+        ]
+        read_only_fields = ['id', 'created_at', 'users_count']
+
+    def get_users_count(self, obj):
+        return obj.user_roles.count()
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        data['permissions'] = list(
+            instance.role_permissions.select_related('permission').values_list('permission__code', flat=True)
+        )
+        return data
+
+    def _sync_permissions(self, role, perm_codes):
+        if perm_codes is None:
+            return
+        normalized = [str(c).strip() for c in perm_codes if str(c).strip()]
+        with transaction.atomic():
+            RolePermission.objects.filter(role=role).delete()
+            for code in normalized:
+                module = code.split('.', 1)[0] if '.' in code else 'general'
+                perm, _ = Permission.objects.get_or_create(
+                    code=code,
+                    defaults={
+                        'name': code.replace('_', ' ').replace('.', ' ').title(),
+                        'module': module,
+                    },
+                )
+                RolePermission.objects.get_or_create(role=role, permission=perm)
+
+    def create(self, validated_data):
+        perm_codes = validated_data.pop('permissions', None)
+        role = super().create(validated_data)
+        self._sync_permissions(role, perm_codes)
+        return role
+
+    def update(self, instance, validated_data):
+        perm_codes = validated_data.pop('permissions', None)
+        role = super().update(instance, validated_data)
+        self._sync_permissions(role, perm_codes)
+        return role
+
+
+class RolePermissionSerializer(serializers.ModelSerializer):
+    role_code = serializers.CharField(source='role.code', read_only=True)
+    permission_code = serializers.CharField(source='permission.code', read_only=True)
+
+    class Meta:
+        model = RolePermission
+        fields = ['id', 'role', 'role_code', 'permission', 'permission_code', 'created_at']
+        read_only_fields = ['id', 'created_at']
+
+
+class UserRoleSerializer(serializers.ModelSerializer):
+    role_code = serializers.CharField(source='role.code', read_only=True)
+    role_name = serializers.CharField(source='role.name', read_only=True)
+    user_email = serializers.EmailField(source='user.email', read_only=True)
+
+    class Meta:
+        model = UserRole
+        fields = [
+            'id',
+            'user',
+            'user_email',
+            'role',
+            'role_code',
+            'role_name',
+            'assigned_by',
+            'assigned_at',
+            'expires_at',
+        ]
+        read_only_fields = ['id', 'assigned_at']
+
+
+__all__ = [
+    'PermissionSerializer',
+    'RoleSerializer',
+    'RolePermissionSerializer',
+    'UserRoleSerializer',
+]

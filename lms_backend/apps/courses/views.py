@@ -5,25 +5,14 @@ from rest_framework.response import Response
 from django.db.models import Avg, Q, Count
 from .models import Course, CourseCategory, CourseWishlist
 from .serializers import CourseSerializer, CourseCategorySerializer, CourseWishlistSerializer
-from .permissions import IsAdminOrReadOnly
+from .permissions import IsAdminOrReadOnly, is_staff_or_admin_user
 from django.contrib.auth import get_user_model
 from apps.audit_logs.utils import log_audit_event
 
 User = get_user_model()
 
 
-def is_admin_or_staff_user(user):
-    if not user or not user.is_authenticated:
-        return False
-    if getattr(user, 'is_staff', False) or getattr(user, 'is_superuser', False):
-        return True
-    if hasattr(user, 'user_roles'):
-        codes = list(user.user_roles.values_list('role__code', flat=True))
-        for c in codes:
-            c_low = c.lower()
-            if 'admin' in c_low or 'staff' in c_low or 'support' in c_low:
-                return True
-    return False
+is_admin_or_staff_user = is_staff_or_admin_user
 
 
 class CourseCategoryViewSet(viewsets.ModelViewSet):

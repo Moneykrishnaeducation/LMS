@@ -32,6 +32,13 @@ class AdminDashboardAnalyticsTests(TestCase):
             first_name='Stu',
             last_name='One',
         )
+        self.admin = User.objects.create_superuser(
+            email=f'admin_{uid}@local.test',
+            username=f'admin_{uid}',
+            password='Password123!',
+            first_name='Admin',
+            last_name='User',
+        )
         self.course = Course.objects.create(
             instructor=self.instructor,
             title=f'Course {uid}',
@@ -42,9 +49,19 @@ class AdminDashboardAnalyticsTests(TestCase):
         )
 
     def test_client_and_enrollment_overview_uses_real_db_counts(self):
+        dashboard_url = '/api/v1/analytics/dashboard/'
+        self.assertEqual(self.client.get(dashboard_url).status_code, status.HTTP_401_UNAUTHORIZED)
+
+        self.client.force_authenticate(user=self.student)
+        self.assertEqual(self.client.get(dashboard_url).status_code, status.HTTP_403_FORBIDDEN)
+
+        self.client.force_authenticate(user=self.instructor)
+        self.assertEqual(self.client.get(dashboard_url).status_code, status.HTTP_403_FORBIDDEN)
+
+        self.client.force_authenticate(user=self.admin)
         Enrollment.objects.create(student=self.student, course=self.course, status='active')
 
-        res = self.client.get('/api/v1/analytics/dashboard/?time_range=Last+7+Days')
+        res = self.client.get(f'{dashboard_url}?time_range=Last+7+Days')
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         top_course = res.data['top_courses'][0]
         self.assertEqual(top_course['thumbnail'], '/media/uploads/images/sample_thumb.jpg')

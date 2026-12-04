@@ -7,23 +7,10 @@ from django.db.models.functions import Cast
 from .emails import send_course_enrollment_email
 from .models import Enrollment
 from .serializers import EnrollmentSerializer
+from apps.roles_permissions.permissions import IsStaffOrAdmin, is_staff_or_admin_user
 
 
-def _is_admin_or_staff_user(user):
-    if not user or not user.is_authenticated:
-        return False
-    if getattr(user, 'is_superuser', False) or getattr(user, 'is_staff', False):
-        return True
-    if getattr(user, 'role', '') in ['admin', 'staff', 'instructor']:
-        return True
-    if hasattr(user, 'user_roles'):
-        try:
-            return user.user_roles.filter(
-                role__code__in=['ADMIN', 'STAFF', 'SUPPORT_STAFF', 'INSTRUCTOR', 'CONTENT_MANAGER']
-            ).exists()
-        except Exception:
-            return False
-    return False
+_is_admin_or_staff_user = is_staff_or_admin_user
 
 
 class EnrollmentPagination(PageNumberPagination):
@@ -56,8 +43,15 @@ class EnrollmentPagination(PageNumberPagination):
 class EnrollmentViewSet(viewsets.ModelViewSet):
     queryset = Enrollment.objects.all().order_by('-enrolled_at', '-id')
     serializer_class = EnrollmentSerializer
-    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    permission_classes = [permissions.IsAuthenticated]
     pagination_class = EnrollmentPagination
+
+    def get_permissions(self):
+        if self.action in ['tab_summary', 'tab_summary_alias', 'check']:
+            return [permissions.AllowAny()]
+        if self.action in ['reset_progress', 'revoke', 'reactivate', 'destroy']:
+            return [IsStaffOrAdmin()]
+        return [permissions.IsAuthenticated()]
 
     def get_queryset(self):
         user = self.request.user
@@ -122,7 +116,7 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         user = self.request.user
         student = user
-        if user.is_staff or getattr(user, 'role', '') in ['admin', 'staff', 'instructor']:
+        if _is_admin_or_staff_user(user):
             student_id = self.request.data.get('student_id') or self.request.data.get('student')
             if student_id:
                 from django.contrib.auth import get_user_model
@@ -154,7 +148,7 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
             except Exception:
                 pass
 
-    @action(detail=True, methods=['post', 'patch'], url_path='reset-progress')
+    @action(detail=True, methods=['post', 'patch'], url_path='reset-progress', permission_classes=[IsStaffOrAdmin])
     def reset_progress(self, request, pk=None):
         enrollment = Enrollment.objects.filter(pk=pk).first() if pk else self.get_object()
         if not enrollment:
@@ -173,7 +167,7 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
             pass
         return Response(EnrollmentSerializer(enrollment).data, status=status.HTTP_200_OK)
 
-    @action(detail=True, methods=['post', 'patch'], url_path='revoke')
+    @action(detail=True, methods=['post', 'patch'], url_path='revoke', permission_classes=[IsStaffOrAdmin])
     def revoke(self, request, pk=None):
         enrollment = Enrollment.objects.filter(pk=pk).first() if pk else self.get_object()
         if not enrollment:
@@ -182,7 +176,7 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
         enrollment.save()
         return Response(EnrollmentSerializer(enrollment).data, status=status.HTTP_200_OK)
 
-    @action(detail=True, methods=['post', 'patch'], url_path='reactivate')
+    @action(detail=True, methods=['post', 'patch'], url_path='reactivate', permission_classes=[IsStaffOrAdmin])
     def reactivate(self, request, pk=None):
         enrollment = Enrollment.objects.filter(pk=pk).first() if pk else self.get_object()
         if not enrollment:
@@ -201,7 +195,7 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
         if not user or not user.is_authenticated:
             return Response({'all': 0, 'in_progress': 0, 'completed': 0})
 
-        if user.is_staff or getattr(user, 'role', '') in ['admin', 'staff', 'instructor']:
+        if _is_admin_or_staff_user(user):
             base_qs = Enrollment.objects.all()
         else:
             base_qs = Enrollment.objects.filter(student=user)

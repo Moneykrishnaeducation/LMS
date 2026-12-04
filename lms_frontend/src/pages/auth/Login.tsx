@@ -17,6 +17,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
 import { TwoFactorChallengeResponse, User } from '../../types';
+import { checkStrongPassword, getStrongPasswordError } from '../../utils/passwordValidation';
 import loginBgImage from '../../public/login_bg.png';
 
 const MkeBrandMark: React.FC<{ className?: string }> = ({ className = 'w-8 h-8' }) => (
@@ -324,8 +325,15 @@ export const Login: React.FC = () => {
     }
   };
 
+  const passwordChecks = checkStrongPassword(newPassword);
+
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
+    const strengthError = getStrongPasswordError(newPassword);
+    if (strengthError) {
+      setForgotError(strengthError);
+      return;
+    }
     if (newPassword !== confirmPassword) {
       setForgotError('New password and confirmation password do not match.');
       return;
@@ -724,7 +732,7 @@ export const Login: React.FC = () => {
                         onChange={(e) => setNewPassword(e.target.value)}
                         required
                         minLength={8}
-                        placeholder="At least 8 characters"
+                        placeholder="Min 8 chars, letter, number & symbol"
                         className="w-full pl-3.5 pr-10 py-2.5 text-xs bg-slate-100/85 border border-slate-200/90 rounded-full focus:bg-white focus:border-[#0C63E4] focus:ring-4 focus:ring-blue-500/10 outline-none transition-all placeholder:text-slate-400"
                       />
                       <button
@@ -766,22 +774,28 @@ export const Login: React.FC = () => {
 
                   {/* Live Password Requirements */}
                   <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-1 text-[10.5px]">
-                    <div className={`flex items-center gap-1.5 font-semibold ${newPassword.length >= 8 ? 'text-emerald-700' : 'text-slate-500'}`}>
-                      <CheckCircle2 className={`w-3.5 h-3.5 ${newPassword.length >= 8 ? 'text-emerald-600' : 'text-slate-300'}`} />
-                      <span>Minimum 8 characters</span>
-                    </div>
-                    <div
-                      className={`flex items-center gap-1.5 font-semibold ${
-                        confirmPassword.length > 0 && newPassword === confirmPassword ? 'text-emerald-700' : 'text-slate-500'
-                      }`}
-                    >
-                      <CheckCircle2
-                        className={`w-3.5 h-3.5 ${
-                          confirmPassword.length > 0 && newPassword === confirmPassword ? 'text-emerald-600' : 'text-slate-300'
-                        }`}
-                      />
-                      <span>Passwords match</span>
-                    </div>
+                    {[
+                      { ok: passwordChecks.hasMinLength, label: 'Minimum 8 characters' },
+                      { ok: passwordChecks.hasLetter, label: 'At least one letter (A-Z or a-z)' },
+                      { ok: passwordChecks.hasNumber, label: 'At least one number (0-9)' },
+                      { ok: passwordChecks.hasSymbol, label: 'At least one symbol (!@#$%^&*)' },
+                      {
+                        ok: newPassword.length > 0 && passwordChecks.hasNoSpaces,
+                        label: 'No spaces',
+                      },
+                      {
+                        ok: confirmPassword.length > 0 && newPassword === confirmPassword,
+                        label: 'Passwords match',
+                      },
+                    ].map((req) => (
+                      <div
+                        key={req.label}
+                        className={`flex items-center gap-1.5 font-semibold ${req.ok ? 'text-emerald-700' : 'text-slate-500'}`}
+                      >
+                        <CheckCircle2 className={`w-3.5 h-3.5 ${req.ok ? 'text-emerald-600' : 'text-slate-300'}`} />
+                        <span>{req.label}</span>
+                      </div>
+                    ))}
                   </div>
 
                   <div className="flex items-center justify-end gap-2 pt-2.5 border-t border-slate-100">
@@ -794,7 +808,7 @@ export const Login: React.FC = () => {
                     </button>
                     <button
                       type="submit"
-                      disabled={forgotLoading || newPassword.length < 8 || newPassword !== confirmPassword}
+                      disabled={forgotLoading || !passwordChecks.isStrong || newPassword !== confirmPassword}
                       className="px-4 py-2 rounded-full bg-gradient-to-r from-[#0956CA] via-[#1B8494] to-[#43B226] hover:from-[#084BB3] hover:via-[#167382] hover:to-[#389B1E] text-white text-xs font-bold shadow-md shadow-blue-500/20 flex items-center gap-1.5 disabled:opacity-50 transition-all cursor-pointer"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" />

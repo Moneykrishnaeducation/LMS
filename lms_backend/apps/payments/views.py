@@ -1,28 +1,29 @@
-from rest_framework import viewsets, permissions
-from .models import *
-from .serializers import *
+from rest_framework import viewsets
+from .models import Order, OrderItem, Transaction
+from .serializers import OrderSerializer, OrderItemSerializer, TransactionSerializer
+from apps.roles_permissions.mixins import RoleQuerySetMixin
+from apps.roles_permissions.permissions import IsStaffOrAdminOrAuthenticatedReadOnly
 
-import inspect
-import sys
-from . import models
 
-# Dynamically export ModelViewSets for all models in the app
-__all__ = []
+class OrderViewSet(RoleQuerySetMixin, viewsets.ModelViewSet):
+    queryset = Order.objects.all().select_related('user').order_by('-created_at')
+    serializer_class = OrderSerializer
+    permission_classes = [IsStaffOrAdminOrAuthenticatedReadOnly]
+    user_field = 'user'
 
-for name, obj in inspect.getmembers(models, inspect.isclass):
-    if issubclass(obj, models.models.Model) and not obj._meta.abstract:
-        viewset_name = f"{name}ViewSet"
-        serializer_name = f"{name}Serializer"
-        ser_cls = getattr(sys.modules['apps.payments.serializers'], serializer_name, None)
-        
-        viewset_cls = type(
-            viewset_name,
-            (viewsets.ModelViewSet,),
-            {
-                'queryset': obj.objects.all(),
-                'serializer_class': ser_cls,
-                'permission_classes': [permissions.IsAuthenticatedOrReadOnly],
-            }
-        )
-        setattr(sys.modules[__name__], viewset_name, viewset_cls)
-        __all__.append(viewset_name)
+
+class OrderItemViewSet(RoleQuerySetMixin, viewsets.ModelViewSet):
+    queryset = OrderItem.objects.all().select_related('order', 'course', 'membership_plan')
+    serializer_class = OrderItemSerializer
+    permission_classes = [IsStaffOrAdminOrAuthenticatedReadOnly]
+    user_field = 'order__user'
+
+
+class TransactionViewSet(RoleQuerySetMixin, viewsets.ModelViewSet):
+    queryset = Transaction.objects.all().select_related('order', 'user').order_by('-created_at')
+    serializer_class = TransactionSerializer
+    permission_classes = [IsStaffOrAdminOrAuthenticatedReadOnly]
+    user_field = 'user'
+
+
+__all__ = ['OrderViewSet', 'OrderItemViewSet', 'TransactionViewSet']

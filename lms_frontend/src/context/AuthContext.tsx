@@ -3,10 +3,11 @@ import { User, RoleType, TwoFactorChallengeResponse } from '../types';
 import { api } from '../services/api';
 import {
   AUTH_COOKIE_KEYS,
+  AUTH_SESSION_EXPIRED_EVENT,
   clearAuthCookies,
   clearLegacyLocalStorage,
   getCookie,
-  getStoredUser,
+  removeCookie,
   setCookie,
   setStoredUser,
 } from '../utils/cookies';
@@ -21,7 +22,6 @@ interface AuthContextType {
   completeTwoFactorLogin: (challengeToken: string, code: string) => Promise<User>;
   register: (data: { email: string; username: string; first_name: string; last_name: string; password?: string; role?: string }) => Promise<void>;
   logout: () => void;
-  switchRole: (newRole: RoleType) => void;
   updateUser: (data: Partial<User>) => void;
 }
 
@@ -34,29 +34,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   useEffect(() => {
-    clearLegacyLocalStorage();
-    const savedToken = getCookie(AUTH_COOKIE_KEYS.ACCESS_TOKEN);
-    const savedUser = getStoredUser<User>();
-    const savedRole = getCookie(AUTH_COOKIE_KEYS.ROLE) as RoleType | null;
-
-    if (savedToken && savedUser) {
-      setUser(savedUser);
-      setToken(savedToken);
-      setRole(savedRole || savedUser.role || 'student');
+    const handleExpiredSession = () => {
+      clearAuthCookies();
+      setUser(null);
+      setToken(null);
+      setRole('student');
       setIsLoading(false);
-      return;
-    }
+    };
 
-    if (savedToken && !savedUser) {
+    window.addEventListener(AUTH_SESSION_EXPIRED_EVENT, handleExpiredSession);
+    return () => window.removeEventListener(AUTH_SESSION_EXPIRED_EVENT, handleExpiredSession);
+  }, []);
+
+  useEffect(() => {
+    clearLegacyLocalStorage();
+    removeCookie(AUTH_COOKIE_KEYS.ROLE);
+    const savedToken = getCookie(AUTH_COOKIE_KEYS.ACCESS_TOKEN);
+
+    if (savedToken) {
       api
         .getCurrentUser()
         .then((fetchedUser) => {
           if (fetchedUser) {
             setStoredUser(fetchedUser);
-            setCookie(AUTH_COOKIE_KEYS.ROLE, fetchedUser.role);
+            setCookie(AUTH_COOKIE_KEYS.ROLE, fetchedUser.role || 'student');
             setUser(fetchedUser);
             setToken(savedToken);
-            setRole(savedRole || fetchedUser.role || 'student');
+            setRole(fetchedUser.role || 'student');
           } else {
             clearAuthCookies();
             setUser(null);
@@ -65,6 +69,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
         })
         .catch(() => {
+          clearAuthCookies();
           setUser(null);
           setToken(null);
           setRole('student');
@@ -75,6 +80,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return;
     }
 
+    clearAuthCookies();
     setUser(null);
     setToken(null);
     setRole('student');
@@ -86,8 +92,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setToken(res.access);
     setRole(res.user.role);
     setCookie(AUTH_COOKIE_KEYS.ACCESS_TOKEN, res.access);
-    setStoredUser(res.user);
     setCookie(AUTH_COOKIE_KEYS.ROLE, res.user.role);
+    setStoredUser(res.user);
     return res.user;
   };
 
@@ -128,6 +134,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(newUser);
       setToken(savedToken);
       setRole(newUser.role);
+      setCookie(AUTH_COOKIE_KEYS.ROLE, newUser.role);
     } finally {
       setIsLoading(false);
     }
@@ -138,16 +145,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setToken(null);
     setRole('student');
     clearAuthCookies();
-  };
-
-  const switchRole = (newRole: RoleType) => {
-    setRole(newRole);
-    setCookie(AUTH_COOKIE_KEYS.ROLE, newRole);
-    if (user) {
-      const updated = { ...user, role: newRole };
-      setUser(updated);
-      setStoredUser(updated);
-    }
   };
 
   const updateUser = (data: Partial<User>) => {
@@ -170,7 +167,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         completeTwoFactorLogin,
         register,
         logout,
-        switchRole,
         updateUser,
       }}
     >

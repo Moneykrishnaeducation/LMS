@@ -1,28 +1,27 @@
-from rest_framework import viewsets, permissions
-from .models import *
-from .serializers import *
+from rest_framework import permissions, viewsets
+from .models import SupportTicket, SupportTicketReply
+from .serializers import SupportTicketSerializer, SupportTicketReplySerializer
+from apps.roles_permissions.mixins import RoleQuerySetMixin
 
-import inspect
-import sys
-from . import models
 
-# Dynamically export ModelViewSets for all models in the app
-__all__ = []
+class SupportTicketViewSet(RoleQuerySetMixin, viewsets.ModelViewSet):
+    queryset = SupportTicket.objects.all().select_related('user', 'assigned_staff').order_by('-created_at')
+    serializer_class = SupportTicketSerializer
+    permission_classes = [permissions.IsAuthenticated]
+    user_field = 'user'
 
-for name, obj in inspect.getmembers(models, inspect.isclass):
-    if issubclass(obj, models.models.Model) and not obj._meta.abstract:
-        viewset_name = f"{name}ViewSet"
-        serializer_name = f"{name}Serializer"
-        ser_cls = getattr(sys.modules['apps.support.serializers'], serializer_name, None)
-        
-        viewset_cls = type(
-            viewset_name,
-            (viewsets.ModelViewSet,),
-            {
-                'queryset': obj.objects.all(),
-                'serializer_class': ser_cls,
-                'permission_classes': [permissions.IsAuthenticatedOrReadOnly],
-            }
-        )
-        setattr(sys.modules[__name__], viewset_name, viewset_cls)
-        __all__.append(viewset_name)
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
+
+
+class SupportTicketReplyViewSet(RoleQuerySetMixin, viewsets.ModelViewSet):
+    queryset = SupportTicketReply.objects.all().select_related('ticket', 'sender').order_by('created_at')
+    serializer_class = SupportTicketReplySerializer
+    permission_classes = [permissions.IsAuthenticated]
+    user_field = 'ticket__user'
+
+    def perform_create(self, serializer):
+        serializer.save(sender=self.request.user)
+
+
+__all__ = ['SupportTicketViewSet', 'SupportTicketReplyViewSet']

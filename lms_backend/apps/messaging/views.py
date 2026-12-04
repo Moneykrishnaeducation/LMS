@@ -21,7 +21,7 @@ for name, obj in inspect.getmembers(models, inspect.isclass):
             {
                 'queryset': obj.objects.all(),
                 'serializer_class': ser_cls,
-                'permission_classes': [permissions.IsAuthenticatedOrReadOnly],
+                'permission_classes': [permissions.IsAuthenticated],
             }
         )
         setattr(sys.modules[__name__], viewset_name, viewset_cls)

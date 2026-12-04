@@ -10,12 +10,18 @@ from rest_framework.response import Response
 from .models import AuditLog
 from .serializers import AuditLogSerializer
 from .utils import log_audit_event
+from apps.roles_permissions.permissions import IsStaffOrAdmin
 
 
 class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = AuditLog.objects.all().select_related('user').order_by('-created_at')
     serializer_class = AuditLogSerializer
-    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    permission_classes = [IsStaffOrAdmin]
+
+    def get_permissions(self):
+        if self.action == 'record':
+            return [permissions.IsAuthenticated()]
+        return [IsStaffOrAdmin()]
 
     def get_queryset(self):
         qs = AuditLog.objects.all().select_related('user').order_by('-created_at')

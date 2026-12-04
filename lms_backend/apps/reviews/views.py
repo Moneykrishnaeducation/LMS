@@ -5,6 +5,7 @@ from django.db.models import Q
 from .models import CourseReview
 from .serializers import CourseReviewSerializer
 from . import models
+from apps.roles_permissions.permissions import IsAdminOrReadOnly, IsStaffOrAdmin, is_admin_user, is_staff_or_admin_user
 import inspect
 import sys
 
@@ -13,13 +14,16 @@ class CourseReviewViewSet(viewsets.ModelViewSet):
     serializer_class = CourseReviewSerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
 
+    def get_permissions(self):
+        if self.action in ['approve', 'reject', 'destroy']:
+            return [IsStaffOrAdmin()]
+        return [permissions.IsAuthenticatedOrReadOnly()]
+
     def get_queryset(self):
         user = self.request.user
         qs = CourseReview.objects.all().select_related('course', 'student')
 
-        is_admin_or_staff = user.is_authenticated and (
-            user.is_superuser or user.is_staff or getattr(user, 'role', '') in ['admin', 'staff']
-        )
+        is_admin_or_staff = is_staff_or_admin_user(user)
 
         approved_param = self.request.query_params.get('is_approved')
         if approved_param is not None:
@@ -42,9 +46,8 @@ class CourseReviewViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         user = self.request.user
-        is_admin = user.is_superuser or getattr(user, 'role', '') == 'admin'
         # Client reviews require admin approval by default
-        serializer.save(student=user, is_approved=is_admin)
+        serializer.save(student=user, is_approved=is_admin_user(user))
 
     def create(self, request, *args, **kwargs):
         course_id = request.data.get('course') or request.data.get('course_id')
@@ -58,21 +61,15 @@ class CourseReviewViewSet(viewsets.ModelViewSet):
 
         return super().create(request, *args, **kwargs)
 
-    @action(detail=True, methods=['post'], permission_classes=[permissions.IsAuthenticated])
+    @action(detail=True, methods=['post'], permission_classes=[IsStaffOrAdmin])
     def approve(self, request, pk=None):
-        if not (request.user.is_staff or request.user.is_superuser or getattr(request.user, 'role', '') in ['admin', 'staff']):
-            return Response({'detail': 'Only admins can approve reviews.'}, status=status.HTTP_403_FORBIDDEN)
-        
         review = self.get_object()
         review.is_approved = True
         review.save(update_fields=['is_approved', 'updated_at'])
         return Response(self.get_serializer(review).data, status=status.HTTP_200_OK)
 
-    @action(detail=True, methods=['post'], permission_classes=[permissions.IsAuthenticated])
+    @action(detail=True, methods=['post'], permission_classes=[IsStaffOrAdmin])
     def reject(self, request, pk=None):
-        if not (request.user.is_staff or request.user.is_superuser or getattr(request.user, 'role', '') in ['admin', 'staff']):
-            return Response({'detail': 'Only admins can reject reviews.'}, status=status.HTTP_403_FORBIDDEN)
-        
         review = self.get_object()
         review.is_approved = False
         review.save(update_fields=['is_approved', 'updated_at'])
@@ -95,7 +92,7 @@ for name, obj in inspect.getmembers(models, inspect.isclass):
                 {
                     'queryset': obj.objects.all(),
                     'serializer_class': ser_cls,
-                    'permission_classes': [permissions.IsAuthenticatedOrReadOnly],
+                    'permission_classes': [IsAdminOrReadOnly],
                 }
             )
             setattr(sys.modules[__name__], viewset_name, viewset_cls)

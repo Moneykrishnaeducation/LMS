@@ -5,19 +5,10 @@ from rest_framework.response import Response
 from .models import Notification, NotificationPreference
 from .serializers import NotificationSerializer, NotificationPreferenceSerializer
 from .services import broadcast_notification, get_or_create_preferences
+from apps.roles_permissions.permissions import is_staff_or_admin_user
 
 
-def _is_admin_or_staff(user) -> bool:
-    if not user or not user.is_authenticated:
-        return False
-    if user.is_superuser or user.is_staff:
-        return True
-    try:
-        return user.user_roles.filter(
-            role__code__in=['ADMIN', 'STAFF', 'SUPPORT_STAFF', 'INSTRUCTOR']
-        ).exists()
-    except Exception:
-        return False
+_is_admin_or_staff = is_staff_or_admin_user
 
 
 class NotificationViewSet(viewsets.ModelViewSet):

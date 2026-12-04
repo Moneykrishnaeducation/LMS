@@ -104,7 +104,7 @@ export const App: React.FC = () => {
           <Route path="/learn/:courseId/lesson/:lessonId" element={<ProtectedRoute><StudentLearningPlayer /></ProtectedRoute>} />
 
           {/* Client / Student Panel */}
-          <Route path="/student" element={<ProtectedRoute allowedRoles={['student', 'admin', 'staff', 'instructor']}><DashboardLayout /></ProtectedRoute>}>
+          <Route path="/student" element={<ProtectedRoute allowedRoles={['student']}><DashboardLayout /></ProtectedRoute>}>
             <Route index element={<Navigate to="/student/dashboard" replace />} />
             <Route path="dashboard" element={<StudentDashboard />} />
             <Route path="my-courses" element={<MyCourses />} />
@@ -123,7 +123,7 @@ export const App: React.FC = () => {
           </Route>
 
           {/* Staff / Instructor Panel */}
-          <Route path="/staff" element={<ProtectedRoute allowedRoles={['staff', 'instructor', 'admin']}><DashboardLayout /></ProtectedRoute>}>
+          <Route path="/staff" element={<ProtectedRoute allowedRoles={['staff', 'instructor']}><DashboardLayout /></ProtectedRoute>}>
             <Route index element={<Navigate to="/staff/dashboard" replace />} />
             <Route path="dashboard" element={<StaffDashboard />} />
             <Route path="my-courses" element={<StaffMyCourses />} />

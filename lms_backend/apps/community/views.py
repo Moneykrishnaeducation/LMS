@@ -5,40 +5,24 @@ from rest_framework.response import Response
 from django.contrib.auth import get_user_model
 from .models import CommunityGroup, CommunityPost, CommunityComment
 from .serializers import CommunityGroupSerializer, CommunityPostSerializer, CommunityCommentSerializer
+from apps.roles_permissions.permissions import IsStaffOrAdmin, is_admin_user, is_staff_or_admin_user
 
 User = get_user_model()
 
 
-def _is_admin_user(user):
-    if not user or not user.is_authenticated:
-        return False
-    if user.is_superuser:
-        return True
-    try:
-        return user.user_roles.filter(role__code__iexact='ADMIN').exists()
-    except Exception:
-        return False
-
-
-def _is_staff_or_admin_user(user):
-    if _is_admin_user(user):
-        return True
-    if not user or not user.is_authenticated:
-        return False
-    if user.is_staff:
-        return True
-    try:
-        return user.user_roles.filter(
-            role__code__in=['ADMIN', 'STAFF', 'SUPPORT_STAFF', 'INSTRUCTOR', 'CONTENT_MANAGER']
-        ).exists()
-    except Exception:
-        return False
+_is_admin_user = is_admin_user
+_is_staff_or_admin_user = is_staff_or_admin_user
 
 
 class CommunityGroupViewSet(viewsets.ModelViewSet):
     queryset = CommunityGroup.objects.all().order_by('-created_at')
     serializer_class = CommunityGroupSerializer
     permission_classes = [permissions.IsAuthenticated]
+
+    def get_permissions(self):
+        if self.action in ['create', 'update', 'partial_update', 'destroy']:
+            return [IsStaffOrAdmin()]
+        return [permissions.IsAuthenticated()]
 
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user)

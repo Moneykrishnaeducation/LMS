@@ -8,6 +8,8 @@ export const AUTH_COOKIE_KEYS = {
   ROLE: 'zenler_role',
 } as const;
 
+export const AUTH_SESSION_EXPIRED_EVENT = 'auth:session-expired';
+
 export const AUTOPLAY_COOKIE_KEY = 'zenler_autoplay_next';
 
 function buildCookieAttributes(maxAgeSeconds: number): string {

@@ -5,32 +5,43 @@ from rest_framework.response import Response
 from .models import Certificate, CertificateTemplate
 from .serializers import CertificateSerializer, CertificateTemplateSerializer
 from .services import auto_issue_eligible_certificates, claim_certificate_for_course
+from apps.roles_permissions.permissions import IsAdmin, IsAdminOrReadOnly, IsStaffOrAdmin, is_staff_or_admin_user
 
 
 class CertificateTemplateViewSet(viewsets.ModelViewSet):
     queryset = CertificateTemplate.objects.all()
     serializer_class = CertificateTemplateSerializer
-    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    permission_classes = [IsAdminOrReadOnly]
 
 
 class CertificateViewSet(viewsets.ModelViewSet):
     queryset = Certificate.objects.all()
     serializer_class = CertificateSerializer
-    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_permissions(self):
+        if self.action == 'verify':
+            return [permissions.AllowAny()]
+        if self.action in ['approve', 'reject']:
+            return [IsStaffOrAdmin()]
+        if self.action == 'destroy':
+            return [IsAdmin()]
+        return [permissions.IsAuthenticated()]
 
     def get_queryset(self):
         user = self.request.user
         if not user.is_authenticated:
             return Certificate.objects.none()
 
+        is_privileged = is_staff_or_admin_user(user)
         # Automatically issue certificates for any completed course enrollments
         auto_issue_eligible_certificates(
-            student=user if not (user.is_staff or getattr(user, 'role', '') in ['admin', 'staff']) else None
+            student=user if not is_privileged else None
         )
 
         status_filter = self.request.query_params.get('status')
 
-        if user.is_staff or getattr(user, 'role', '') in ['admin', 'staff', 'instructor']:
+        if is_privileged:
             qs = Certificate.objects.all().select_related('course', 'student', 'course__instructor').order_by('-issued_at')
         else:
             qs = Certificate.objects.filter(student=user).select_related('course', 'student', 'course__instructor').order_by('-issued_at')
@@ -40,7 +51,7 @@ class CertificateViewSet(viewsets.ModelViewSet):
 
         return qs
 
-    @action(detail=True, methods=['post', 'patch'], permission_classes=[permissions.IsAuthenticated])
+    @action(detail=True, methods=['post', 'patch'], permission_classes=[IsStaffOrAdmin])
     def approve(self, request, pk=None):
         """
         Admin action to approve a pending certificate.
@@ -56,7 +67,7 @@ class CertificateViewSet(viewsets.ModelViewSet):
         cert.save()
         return Response(CertificateSerializer(cert).data)
 
-    @action(detail=True, methods=['post', 'patch'], permission_classes=[permissions.IsAuthenticated])
+    @action(detail=True, methods=['post', 'patch'], permission_classes=[IsStaffOrAdmin])
     def reject(self, request, pk=None):
         """
         Admin action to reject a certificate.

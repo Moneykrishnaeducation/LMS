@@ -1,5 +1,5 @@
-import React from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { Navigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { RoleType } from '../../types';
 
@@ -9,8 +9,19 @@ interface ProtectedRouteProps {
 }
 
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowedRoles }) => {
-  const { user, role, isAuthenticated, isLoading } = useAuth();
-  const location = useLocation();
+  const { user, role, isAuthenticated, isLoading, logout } = useAuth();
+  const roleDenied = Boolean(
+    isAuthenticated
+    && user
+    && allowedRoles?.length
+    && !allowedRoles.includes(role)
+  );
+
+  useEffect(() => {
+    if (roleDenied) {
+      logout();
+    }
+  }, [roleDenied, logout]);
 
   if (isLoading) {
     return (
@@ -23,19 +34,12 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowe
     );
   }
 
-  if (!isAuthenticated || !user) {
-    return <Navigate to={`/login?redirect=${encodeURIComponent(location.pathname)}`} replace />;
+  if (roleDenied) {
+    return <Navigate to="/login" replace />;
   }
 
-  if (allowedRoles && allowedRoles.length > 0 && !allowedRoles.includes(role)) {
-    // If user's role does not match the required panel, redirect to their assigned dashboard
-    if (role === 'admin') {
-      return <Navigate to="/admin/dashboard" replace />;
-    }
-    if (role === 'instructor' || role === 'staff') {
-      return <Navigate to="/staff/dashboard" replace />;
-    }
-    return <Navigate to="/student/dashboard" replace />;
+  if (!isAuthenticated || !user) {
+    return <Navigate to="/login" replace />;
   }
 
   return <>{children}</>;

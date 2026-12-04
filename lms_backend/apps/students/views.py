@@ -26,21 +26,12 @@ from apps.certificates.serializers import CertificateSerializer
 from apps.learning_progress.models import LessonProgress
 from apps.lessons.models import CourseLesson
 from apps.roles_permissions.models import Role, UserRole
+from apps.roles_permissions.permissions import IsStaffOrAdmin, is_staff_or_admin_user
 
 User = get_user_model()
 
 
-def _is_staff_or_admin(user):
-    if not user or not user.is_authenticated:
-        return False
-    if user.is_superuser or user.is_staff:
-        return True
-    try:
-        return user.user_roles.filter(
-            role__code__in=['ADMIN', 'STAFF', 'SUPPORT_STAFF', 'INSTRUCTOR', 'CONTENT_MANAGER']
-        ).exists()
-    except Exception:
-        return False
+_is_staff_or_admin = is_staff_or_admin_user
 
 
 class StaffStudentPagination(PageNumberPagination):
@@ -73,6 +64,11 @@ class StudentProfileViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated]
     pagination_class = StaffStudentPagination
 
+    def get_permissions(self):
+        if self.action in ['create', 'create_student', 'destroy']:
+            return [IsStaffOrAdmin()]
+        return [permissions.IsAuthenticated()]
+
     def get_queryset(self):
         user = self.request.user
         if not user.is_authenticated:
@@ -93,7 +89,7 @@ class StudentProfileViewSet(viewsets.ModelViewSet):
             return queryset
         return StudentProfile.objects.filter(user=user).select_related('user')
 
-    @action(detail=False, methods=['post'], url_path='create-student')
+    @action(detail=False, methods=['post'], url_path='create-student', permission_classes=[IsStaffOrAdmin])
     def create_student(self, request):
         if not _is_staff_or_admin(request.user):
             return Response(
@@ -202,7 +198,7 @@ class StudentProfileViewSet(viewsets.ModelViewSet):
 class StudentNoteViewSet(viewsets.ModelViewSet):
     queryset = StudentNote.objects.all()
     serializer_class = StudentNoteSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [IsStaffOrAdmin]
 
 
 def _compute_student_telemetry(user):
@@ -564,7 +560,7 @@ class StudentVerificationViewSet(viewsets.ModelViewSet):
         user = self.request.user
         if not user.is_authenticated:
             return StudentVerification.objects.none()
-        if user.is_superuser or user.is_staff or getattr(user, 'role', '') in ['admin', 'staff']:
+        if _is_staff_or_admin(user):
             qs = StudentVerification.objects.all().select_related('user', 'reviewed_by')
             status_param = self.request.query_params.get('status')
             if status_param and status_param != 'all':
@@ -624,7 +620,7 @@ class StudentVerificationViewSet(viewsets.ModelViewSet):
             'verification': serializer.data
         })
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=['post'], permission_classes=[IsStaffOrAdmin])
     def approve(self, request, pk=None):
         if not (request.user.is_superuser or request.user.is_staff or getattr(request.user, 'role', '') in ['admin', 'staff']):
             return Response({'detail': 'Only administrators can approve verification requests.'}, status=status.HTTP_403_FORBIDDEN)
@@ -679,7 +675,7 @@ class StudentVerificationViewSet(viewsets.ModelViewSet):
             'verification': serializer.data
         }, status=status.HTTP_200_OK)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=['post'], permission_classes=[IsStaffOrAdmin])
     def reject(self, request, pk=None):
         if not (request.user.is_superuser or request.user.is_staff or getattr(request.user, 'role', '') in ['admin', 'staff']):
             return Response({'detail': 'Only administrators can reject verification requests.'}, status=status.HTTP_403_FORBIDDEN)

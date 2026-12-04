@@ -1,6 +1,7 @@
 import axios from 'axios';
 import {
   AUTH_COOKIE_KEYS,
+  AUTH_SESSION_EXPIRED_EVENT,
   clearAuthCookies,
   getCookie,
   getStoredUser,
@@ -69,6 +70,25 @@ import {
 } from '../types';
 
 const API_BASE = '/api/v1';
+const AUTH_FAILURE_EXEMPT_PATHS = [
+  '/auth/login/',
+  '/auth/2fa/verify-login/',
+  '/auth/2fa/resend-login-otp/',
+  '/accounts/auth/register/',
+];
+
+function isExpectedAuthenticationFailure(url?: string): boolean {
+  const path = url?.split('?')[0] || '';
+  return AUTH_FAILURE_EXEMPT_PATHS.some((exemptPath) => path.endsWith(exemptPath))
+    || path.includes('/auth/forgot-password/');
+}
+
+function expireAuthSession(): void {
+  clearAuthCookies();
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(AUTH_SESSION_EXPIRED_EVENT));
+  }
+}
 
 export const apiClient = axios.create({
   baseURL: API_BASE,
@@ -90,7 +110,19 @@ apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    if (
+      error.response?.status !== 401
+      || isExpectedAuthenticationFailure(originalRequest?.url)
+    ) {
+      return Promise.reject(error);
+    }
+
+    if (!originalRequest) {
+      expireAuthSession();
+      return Promise.reject(error);
+    }
+
+    if (!originalRequest._retry) {
       originalRequest._retry = true;
       const refreshToken = getCookie(AUTH_COOKIE_KEYS.REFRESH_TOKEN);
       if (refreshToken) {
@@ -105,11 +137,13 @@ apiClient.interceptors.response.use(
             return apiClient(originalRequest);
           }
         } catch {
-          // Token refresh expired or invalid - clear stale session
-          clearAuthCookies();
+          expireAuthSession();
+          return Promise.reject(error);
         }
       }
     }
+
+    expireAuthSession();
     return Promise.reject(error);
   }
 );
@@ -202,11 +236,10 @@ async function finalizeJwtSession(token: string, refresh?: string): Promise<{ ac
 
   const userData: User = {
     ...userRes.data,
-    role: userRes.data.role || (userRes.data.is_superuser ? 'admin' : userRes.data.is_staff ? 'instructor' : 'student'),
+    role: userRes.data.role || 'student',
   };
 
   setStoredUser(userData);
-  setCookie(AUTH_COOKIE_KEYS.ROLE, userData.role);
 
   return {
     access: token,
@@ -316,10 +349,9 @@ export const api = {
   async register(data: { email: string; username: string; first_name: string; last_name: string; password?: string; role?: string }): Promise<User> {
     const res = await apiClient.post('/accounts/auth/register/', data);
     const rawUser = res.data.user || res.data;
-    const userRole = rawUser.role || (rawUser.is_superuser ? 'admin' : rawUser.is_staff ? 'instructor' : (data.role as any) || 'student');
     const user: User = {
       ...rawUser,
-      role: userRole,
+      role: rawUser.role || 'student',
     };
 
     if (res.data.tokens?.access) {
@@ -329,7 +361,6 @@ export const api = {
       }
     }
     setStoredUser(user);
-    setCookie(AUTH_COOKIE_KEYS.ROLE, user.role);
 
     return user;
   },

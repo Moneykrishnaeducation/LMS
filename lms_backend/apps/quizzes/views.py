@@ -22,7 +22,10 @@ from .parser import (
     generate_sample_text,
     docx
 )
-from apps.courses.permissions import IsAdminOrReadOnly, IsAdminOnly
+from apps.roles_permissions.mixins import RoleQuerySetMixin
+from apps.roles_permissions.permissions import IsAdmin, IsAdminOrReadOnly
+
+IsAdminOnly = IsAdmin
 
 User = get_user_model()
 
@@ -338,16 +341,18 @@ class QuizOptionViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAdminOrReadOnly]
 
 
-class QuizAttemptViewSet(viewsets.ModelViewSet):
+class QuizAttemptViewSet(RoleQuerySetMixin, viewsets.ModelViewSet):
     queryset = QuizAttempt.objects.all().select_related('quiz', 'student')
     serializer_class = QuizAttemptSerializer
-    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    permission_classes = [permissions.IsAuthenticated]
+    user_field = 'student'
 
 
-class QuizAnswerViewSet(viewsets.ModelViewSet):
+class QuizAnswerViewSet(RoleQuerySetMixin, viewsets.ModelViewSet):
     queryset = QuizAnswer.objects.all()
     serializer_class = QuizAnswerSerializer
-    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    permission_classes = [permissions.IsAuthenticated]
+    user_field = 'attempt__student'
 
 
 __all__ = [

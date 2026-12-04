@@ -17,21 +17,13 @@ from .models import UserProfile
 from .serializers import UserSerializer, UserProfileSerializer, UserRegistrationSerializer
 from .emails import send_account_credentials_email
 from apps.audit_logs.utils import log_audit_event
+from apps.roles_permissions.mixins import RoleQuerySetMixin
+from apps.roles_permissions.permissions import IsStaffOrAdmin, is_staff_or_admin_user
 
 User = get_user_model()
 
 
-def _is_staff_or_admin_user(user):
-    if not user or not user.is_authenticated:
-        return False
-    if user.is_superuser or user.is_staff:
-        return True
-    try:
-        return user.user_roles.filter(
-            role__code__in=['ADMIN', 'STAFF', 'SUPPORT_STAFF', 'INSTRUCTOR', 'CONTENT_MANAGER']
-        ).exists()
-    except Exception:
-        return False
+_is_staff_or_admin_user = is_staff_or_admin_user
 
 
 class RegisterView(APIView):
@@ -39,7 +31,7 @@ class RegisterView(APIView):
     Public client registration is disabled.
     Only authenticated Staff/Admin users may provision accounts through this endpoint.
     """
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [IsStaffOrAdmin]
 
     def post(self, request):
         if not _is_staff_or_admin_user(request.user):
@@ -192,8 +184,13 @@ class UserPagination(PageNumberPagination):
 class UserViewSet(viewsets.ModelViewSet):
     queryset = User.objects.all().select_related('profile').prefetch_related('user_roles__role').order_by('-created_at', '-id')
     serializer_class = UserSerializer
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [permissions.IsAuthenticated]
     pagination_class = UserPagination
+
+    def get_permissions(self):
+        if self.action in ['create', 'update', 'partial_update', 'destroy', 'toggle_active']:
+            return [IsStaffOrAdmin()]
+        return [permissions.IsAuthenticated()]
 
     def get_queryset(self):
         user = self.request.user
@@ -238,7 +235,7 @@ class UserViewSet(viewsets.ModelViewSet):
 
         return qs
 
-    @action(detail=True, methods=['post'], url_path='toggle-active', permission_classes=[permissions.AllowAny])
+    @action(detail=True, methods=['post'], url_path='toggle-active', permission_classes=[IsStaffOrAdmin])
     def toggle_active(self, request, pk=None):
         target_user = self.get_object()
         target_user.is_active = not target_user.is_active
@@ -289,7 +286,8 @@ class UserViewSet(viewsets.ModelViewSet):
         )
 
 
-class UserProfileViewSet(viewsets.ModelViewSet):
+class UserProfileViewSet(RoleQuerySetMixin, viewsets.ModelViewSet):
     queryset = UserProfile.objects.all().select_related('user')
     serializer_class = UserProfileSerializer
     permission_classes = [permissions.IsAuthenticated]
+    user_field = 'user'

@@ -1,28 +1,22 @@
-from rest_framework import viewsets, permissions
-from .models import *
-from .serializers import *
+from rest_framework import viewsets
+from .models import Subscription, SubscriptionInvoice
+from .serializers import SubscriptionSerializer, SubscriptionInvoiceSerializer
+from apps.roles_permissions.mixins import RoleQuerySetMixin
+from apps.roles_permissions.permissions import IsStaffOrAdminOrAuthenticatedReadOnly
 
-import inspect
-import sys
-from . import models
 
-# Dynamically export ModelViewSets for all models in the app
-__all__ = []
+class SubscriptionViewSet(RoleQuerySetMixin, viewsets.ModelViewSet):
+    queryset = Subscription.objects.all().select_related('user', 'membership_plan').order_by('-created_at')
+    serializer_class = SubscriptionSerializer
+    permission_classes = [IsStaffOrAdminOrAuthenticatedReadOnly]
+    user_field = 'user'
 
-for name, obj in inspect.getmembers(models, inspect.isclass):
-    if issubclass(obj, models.models.Model) and not obj._meta.abstract:
-        viewset_name = f"{name}ViewSet"
-        serializer_name = f"{name}Serializer"
-        ser_cls = getattr(sys.modules['apps.subscriptions.serializers'], serializer_name, None)
-        
-        viewset_cls = type(
-            viewset_name,
-            (viewsets.ModelViewSet,),
-            {
-                'queryset': obj.objects.all(),
-                'serializer_class': ser_cls,
-                'permission_classes': [permissions.IsAuthenticatedOrReadOnly],
-            }
-        )
-        setattr(sys.modules[__name__], viewset_name, viewset_cls)
-        __all__.append(viewset_name)
+
+class SubscriptionInvoiceViewSet(RoleQuerySetMixin, viewsets.ModelViewSet):
+    queryset = SubscriptionInvoice.objects.all().select_related('subscription', 'subscription__user').order_by('-created_at')
+    serializer_class = SubscriptionInvoiceSerializer
+    permission_classes = [IsStaffOrAdminOrAuthenticatedReadOnly]
+    user_field = 'subscription__user'
+
+
+__all__ = ['SubscriptionViewSet', 'SubscriptionInvoiceViewSet']

@@ -1,4 +1,5 @@
-from rest_framework import viewsets, permissions
+from rest_framework import viewsets
+from apps.roles_permissions.permissions import IsAdminOrReadOnly
 from .models import *
 from .serializers import *
 
@@ -21,7 +22,7 @@ for name, obj in inspect.getmembers(models, inspect.isclass):
             {
                 'queryset': obj.objects.all(),
                 'serializer_class': ser_cls,
-                'permission_classes': [permissions.IsAuthenticatedOrReadOnly],
+                'permission_classes': [IsAdminOrReadOnly],
             }
         )
         setattr(sys.modules[__name__], viewset_name, viewset_cls)

@@ -14,24 +14,11 @@ from .serializers import (
     AssignmentSubmissionSerializer, 
     AssignmentSubmissionFileSerializer
 )
-from apps.courses.permissions import IsAdminOrReadOnly
+from apps.roles_permissions.mixins import RoleQuerySetMixin
+from apps.roles_permissions.permissions import IsAdminOrReadOnly, IsStaffOrAdmin, is_staff_or_admin_user
 
 
-def _is_staff_or_admin_user(user):
-    if not user or not user.is_authenticated:
-        return False
-    if getattr(user, 'is_superuser', False) or getattr(user, 'is_staff', False):
-        return True
-    if getattr(user, 'role', '') in ['admin', 'staff', 'instructor']:
-        return True
-    if hasattr(user, 'user_roles'):
-        try:
-            return user.user_roles.filter(
-                role__code__in=['ADMIN', 'STAFF', 'SUPPORT_STAFF', 'INSTRUCTOR', 'CONTENT_MANAGER']
-            ).exists()
-        except Exception:
-            return False
-    return False
+_is_staff_or_admin_user = is_staff_or_admin_user
 
 
 class AssignmentPagination(PageNumberPagination):
@@ -341,12 +328,17 @@ class AssignmentSubmissionViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated]
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
+    def get_permissions(self):
+        if self.action in ['update', 'partial_update', 'destroy']:
+            return [IsStaffOrAdmin()]
+        return [permissions.IsAuthenticated()]
+
     def get_queryset(self):
         user = self.request.user
         if not user or not user.is_authenticated:
             return AssignmentSubmission.objects.none()
 
-        if user.is_staff or getattr(user, 'role', '') in ['admin', 'staff', 'instructor']:
+        if _is_staff_or_admin_user(user):
             qs = AssignmentSubmission.objects.all().select_related('assignment', 'student', 'graded_by', 'assignment__course')
         else:
             qs = AssignmentSubmission.objects.filter(student=user).select_related('assignment', 'student', 'graded_by', 'assignment__course')
@@ -395,10 +387,11 @@ class AssignmentSubmissionViewSet(viewsets.ModelViewSet):
             serializer.save()
 
 
-class AssignmentSubmissionFileViewSet(viewsets.ModelViewSet):
+class AssignmentSubmissionFileViewSet(RoleQuerySetMixin, viewsets.ModelViewSet):
     queryset = AssignmentSubmissionFile.objects.all()
     serializer_class = AssignmentSubmissionFileSerializer
-    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    permission_classes = [permissions.IsAuthenticated]
+    user_field = 'submission__student'
 
 
 __all__ = [

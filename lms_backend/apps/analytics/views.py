@@ -16,6 +16,8 @@ from apps.enrollments.models import Enrollment
 from apps.payments.models import Order, OrderItem
 from apps.instructors.models import InstructorProfile
 from apps.staff.models import StaffProfile
+from apps.roles_permissions.mixins import RoleQuerySetMixin
+from apps.roles_permissions.permissions import IsAdmin, IsStaffOrAdmin
 
 User = get_user_model()
 
@@ -41,16 +43,17 @@ def format_time_ago(dt):
     return f"{months} mo{'s' if months > 1 else ''} ago"
 
 
-class UserActivityLogViewSet(viewsets.ModelViewSet):
+class UserActivityLogViewSet(RoleQuerySetMixin, viewsets.ModelViewSet):
     queryset = UserActivityLog.objects.all().order_by('-created_at')
     serializer_class = UserActivityLogSerializer
     permission_classes = [permissions.IsAuthenticated]
+    user_field = 'user'
 
 
 class DailyAnalyticsViewSet(viewsets.ModelViewSet):
     queryset = DailyAnalytics.objects.all().order_by('-analytics_date')
     serializer_class = DailyAnalyticsSerializer
-    permission_classes = [permissions.IsAdminUser]
+    permission_classes = [IsAdmin]
 
 
 class AdminDashboardView(APIView):
@@ -59,7 +62,7 @@ class AdminDashboardView(APIView):
     Provides complete real-time KPIs, revenue chart datasets,
     recent registered users, top performing courses, and user role distribution.
     """
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [IsAdmin]
 
     def get(self, request):
         now = timezone.now()
@@ -357,7 +360,7 @@ class AdminDashboardView(APIView):
 
 
 class ReportsView(APIView):
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [IsStaffOrAdmin]
 
     def get(self, request):
         enrollments_by_course = Enrollment.objects.values('course__title').annotate(count=Count('id')).order_by('-count')[:10]
