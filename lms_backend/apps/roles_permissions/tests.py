@@ -9,10 +9,8 @@ from rest_framework.response import Response
 from rest_framework.test import APIClient, APIRequestFactory, force_authenticate
 from rest_framework.views import APIView
 
-from apps.coupons.models import Coupon
 from apps.courses.models import Course
 from apps.enrollments.models import Enrollment
-from apps.payments.models import Order
 from apps.roles_permissions.models import Permission, Role, RolePermission, UserRole
 from apps.roles_permissions.permissions import (
     get_primary_role,
@@ -177,25 +175,6 @@ class RoleBasedEndpointAccessTests(TestCase):
             approval_status='approved',
         )
         self.enrollment_a = Enrollment.objects.create(student=self.student_a, course=self.course, status='active')
-        self.order_a = Order.objects.create(
-            user=self.student_a,
-            order_number=f'ORD-A-{uid}',
-            total_amount=99.00,
-            status='completed',
-        )
-        self.order_b = Order.objects.create(
-            user=self.student_b,
-            order_number=f'ORD-B-{uid}',
-            total_amount=149.00,
-            status='completed',
-        )
-        self.coupon = Coupon.objects.create(
-            code=f'SAVE{uid.upper()}',
-            discount_type='percentage',
-            discount_value=20.00,
-            valid_from=timezone.now() - timedelta(days=1),
-            valid_until=timezone.now() + timedelta(days=30),
-        )
 
     def test_roles_permissions_management_requires_admin_and_my_permissions_works(self):
         # Unauthenticated blocked
@@ -273,40 +252,16 @@ class RoleBasedEndpointAccessTests(TestCase):
         self.assertEqual(self.client.get('/api/v1/staff/monthly-analytics/').status_code, status.HTTP_403_FORBIDDEN)
         self.assertEqual(self.client.get('/api/v1/staff/clients/').status_code, status.HTTP_403_FORBIDDEN)
 
-    def test_enrollments_coupons_and_payments_isolation(self):
-        # Student cannot revoke enrollments or create coupons
+    def test_enrollments_isolation(self):
+        # Student cannot revoke enrollments
         self.client.force_authenticate(user=self.student_a)
         self.assertEqual(
             self.client.post(f'/api/v1/enrollments/enrollments/{self.enrollment_a.id}/revoke/').status_code,
             status.HTTP_403_FORBIDDEN,
         )
-        self.assertEqual(
-            self.client.post('/api/v1/coupons/coupons/', {'code': 'FREE100', 'discount_value': 100}, format='json').status_code,
-            status.HTTP_403_FORBIDDEN,
-        )
-        self.assertEqual(self.client.get('/api/v1/coupons/coupons/').status_code, status.HTTP_200_OK)
 
-        # Student sees only own orders and cannot create fake orders
-        orders_res = self.client.get('/api/v1/payments/orders/')
-        self.assertEqual(orders_res.status_code, status.HTTP_200_OK)
-        results = orders_res.data.get('results', orders_res.data)
-        self.assertEqual([o['id'] for o in results], [self.order_a.id])
-        self.assertEqual(
-            self.client.post(
-                '/api/v1/payments/orders/',
-                {'user': self.student_a.id, 'order_number': 'FAKE-1', 'total_amount': 0},
-                format='json',
-            ).status_code,
-            status.HTTP_403_FORBIDDEN,
-        )
-
-        # Staff/Admin sees all orders and can revoke enrollment
+        # Staff/Admin can revoke enrollment
         self.client.force_authenticate(user=self.staff)
-        staff_orders = self.client.get('/api/v1/payments/orders/')
-        self.assertEqual(staff_orders.status_code, status.HTTP_200_OK)
-        staff_results = staff_orders.data.get('results', staff_orders.data)
-        self.assertEqual({o['id'] for o in staff_results}, {self.order_a.id, self.order_b.id})
-
         revoke_res = self.client.post(f'/api/v1/enrollments/enrollments/{self.enrollment_a.id}/revoke/')
         self.assertEqual(revoke_res.status_code, status.HTTP_200_OK)
         self.enrollment_a.refresh_from_db()

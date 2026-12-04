@@ -14,6 +14,7 @@ import {
   Clock,
   Target,
   ShieldCheck,
+  ShieldAlert,
   ArrowRight,
   Play,
   Copy,
@@ -48,7 +49,9 @@ export const StudentProfile: React.FC = () => {
   const [streakDays, setStreakDays] = useState<number>(0);
   const [activeTab, setActiveTab] = useState<'overview' | 'courses' | 'certificates' | 'about'>('overview');
   const [courseSearch, setCourseSearch] = useState('');
+  const [shareModalOpen, setShareModalOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedSummary, setCopiedSummary] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -56,37 +59,25 @@ export const StudentProfile: React.FC = () => {
     const loadProfileData = async () => {
       try {
         setLoading(true);
-        const [dash, eList, cList, pData] = await Promise.all([
-          api.getStudentDashboard().catch(() => null),
-          api.getEnrollments().catch(() => []),
-          api.getCertificates().catch(() => []),
-          api.getStudentProgress().catch(() => null),
-        ]);
+        const dash = await api.getStudentDashboard().catch(() => null);
 
         if (!isMounted) return;
 
         if (dash) {
           setDashboardData(dash);
+          if (dash.user && typeof dash.user.is_verified === 'boolean') {
+            updateUser({ is_verified: dash.user.is_verified });
+          }
+          setEnrollments(dash.enrollments || []);
+          const validCerts = (dash.certificates || []).filter(
+            (c) => c.status === 'approved' || c.status === 'issued'
+          );
+          setCertificates(validCerts);
           if (dash.stats) {
+            setStudyHours(dash.stats.study_hours || 0);
+            setCompletedLessonsCount(dash.stats.completed_lessons_count || 0);
             setStreakDays(dash.stats.streak_days || 0);
           }
-        }
-
-        setEnrollments(eList || []);
-        
-        // Filter approved/issued certificates
-        const validCerts = (cList || []).filter(c => c.status === 'approved' || c.status === 'issued');
-        setCertificates(validCerts);
-
-        if (pData?.stats) {
-          setStudyHours(pData.stats.study_hours || 0);
-          setCompletedLessonsCount(pData.stats.completed_lessons_count || 0);
-          if (pData.stats.streak_days) {
-            setStreakDays(pData.stats.streak_days);
-          }
-        } else if (dash?.stats) {
-          setStudyHours(dash.stats.study_hours || 0);
-          setCompletedLessonsCount(dash.stats.completed_lessons_count || 0);
         }
       } catch (err) {
         console.error('Error loading student profile telemetry:', err);
@@ -101,17 +92,32 @@ export const StudentProfile: React.FC = () => {
     };
   }, []);
 
+  const isVerified = Boolean(dashboardData?.user?.is_verified ?? user?.is_verified);
+
   const memberSince = user?.created_at
     ? new Date(user.created_at).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
-    : '2025';
+    : '—';
 
-  const userBio = (user as any)?.bio || 
-    'Dedicated scholar pursuing specialized knowledge and professional development in contemporary disciplines. Actively tracking milestone telemetry and course completion credentials.';
-  
-  const userAddress = (user as any)?.address || (user as any)?.city || (user as any)?.country || 'India';
-  const userWebsite = (user as any)?.website || (user as any)?.github;
+  const userBio =
+    user?.profile?.bio ||
+    (user as any)?.bio ||
+    '';
+
+  const userAddress =
+    user?.profile?.address ||
+    user?.profile?.city ||
+    user?.profile?.country ||
+    (user as any)?.address ||
+    (user as any)?.city ||
+    (user as any)?.country ||
+    '';
+  const userWebsite =
+    user?.profile?.website ||
+    user?.profile?.github_url ||
+    (user as any)?.website ||
+    (user as any)?.github;
   const userPhone = user?.phone || (user as any)?.phone;
-  const studentIdNumber = `MKE-${user?.id ? String(user.id).padStart(5, '0') : '84920'}`;
+  const studentIdNumber = user?.student_code || (user?.id ? `MKE-${String(user.id).padStart(5, '0')}` : '—');
 
   const completedCoursesCount = enrollments.filter(e => (Number(e.progress_percentage) || 0) >= 100 || e.status === 'completed').length;
   const inProgressCoursesCount = enrollments.length - completedCoursesCount;
@@ -131,10 +137,70 @@ export const StudentProfile: React.FC = () => {
            cat.toLowerCase().includes(courseSearch.toLowerCase());
   });
 
-  const handleCopyProfileLink = () => {
-    navigator.clipboard.writeText(window.location.href);
-    setCopiedLink(true);
-    setTimeout(() => setCopiedLink(false), 2000);
+  const profileShareUrl = typeof window !== 'undefined' ? window.location.href : '';
+  const displayName = `${user?.first_name || user?.username || 'Student'}${user?.last_name ? ` ${user.last_name}` : ''}`.trim();
+  const profileShareSummary = [
+    `${displayName} (@${user?.username || 'student'})`,
+    `Student ID: ${studentIdNumber} | Status: ${isVerified ? 'Verified Scholar' : 'Unverified'}`,
+    `Enrolled Courses: ${enrollments.length} | Completed: ${completedCoursesCount} | Certificates: ${certificates.length} | Study Time: ${studyHours}h`,
+    `Profile: ${profileShareUrl}`,
+  ].join('\n');
+
+  const copyTextToClipboard = async (text: string): Promise<boolean> => {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch {
+      // Fallback below
+    }
+    try {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(textarea);
+      return ok;
+    } catch {
+      return false;
+    }
+  };
+
+  const handleCopyProfileLink = async () => {
+    const ok = await copyTextToClipboard(profileShareUrl);
+    if (ok) {
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+    }
+  };
+
+  const handleCopyProfileSummary = async () => {
+    const ok = await copyTextToClipboard(profileShareSummary);
+    if (ok) {
+      setCopiedSummary(true);
+      setTimeout(() => setCopiedSummary(false), 2000);
+    }
+  };
+
+  const handleNativeShare = async () => {
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: `${displayName} — Academic Profile`,
+          text: profileShareSummary,
+          url: profileShareUrl,
+        });
+        return;
+      } catch (err) {
+        if ((err as Error)?.name === 'AbortError') return;
+      }
+    }
+    setShareModalOpen(true);
   };
 
   const handleImageFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -160,18 +226,11 @@ export const StudentProfile: React.FC = () => {
 
     try {
       const res = await api.uploadAvatar(file);
-      if (res && res.profile_image) {
+      if (res?.profile_image) {
         updateUser({ profile_image: res.profile_image });
         setImageToast({ message: 'Profile photo updated successfully!', type: 'success' });
       } else {
-        // Fallback: create base64 preview
-        const reader = new FileReader();
-        reader.onload = async () => {
-          const base64Url = reader.result as string;
-          updateUser({ profile_image: base64Url });
-          setImageToast({ message: 'Profile photo updated successfully!', type: 'success' });
-        };
-        reader.readAsDataURL(file);
+        setImageToast({ message: 'Failed to upload photo. Please try again.', type: 'error' });
       }
     } catch (err) {
       console.error('Failed to upload profile photo:', err);
@@ -313,10 +372,21 @@ export const StudentProfile: React.FC = () => {
                   <h1 className="text-xl sm:text-3xl font-black text-slate-900 tracking-tight break-words">
                     {user?.first_name || user?.username} {user?.last_name || ''}
                   </h1>
-                  <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-[11px] font-bold whitespace-nowrap">
-                    <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
-                    Verified Scholar
-                  </span>
+                  {isVerified ? (
+                    <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-[11px] font-bold whitespace-nowrap">
+                      <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
+                      Verified Scholar
+                    </span>
+                  ) : (
+                    <Link
+                      to="/student/settings?tab=verification"
+                      className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200/80 hover:bg-amber-100 text-[11px] font-bold whitespace-nowrap transition-colors"
+                      title="Identity not verified yet — click to complete KYC verification"
+                    >
+                      <ShieldAlert className="w-3 h-3 text-amber-600 shrink-0" />
+                      Unverified
+                    </Link>
+                  )}
                 </div>
 
                 <p className="text-xs sm:text-sm font-medium text-slate-500 flex flex-wrap items-center gap-x-2.5 sm:gap-x-3 gap-y-1">
@@ -333,21 +403,13 @@ export const StudentProfile: React.FC = () => {
             {/* Action Buttons */}
             <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3 shrink-0 pt-1 lg:pt-0">
               <button
-                onClick={handleCopyProfileLink}
+                type="button"
+                onClick={() => setShareModalOpen(true)}
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200/90 hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all shadow-2xs active:scale-95 cursor-pointer"
-                title="Copy academic profile link"
+                title="Share academic profile"
               >
-                {copiedLink ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-emerald-600" />
-                    <span className="text-emerald-700">Link Copied!</span>
-                  </>
-                ) : (
-                  <>
-                    <Share2 className="w-3.5 h-3.5 text-slate-500" />
-                    <span>Share Profile</span>
-                  </>
-                )}
+                <Share2 className="w-3.5 h-3.5 text-slate-500" />
+                <span>Share Profile</span>
               </button>
 
               <Link
@@ -361,11 +423,13 @@ export const StudentProfile: React.FC = () => {
           </div>
 
           {/* Bio Snippet */}
-          <div className="pt-4 border-t border-slate-100 max-w-3xl">
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-normal">
-              {userBio}
-            </p>
-          </div>
+          {userBio && (
+            <div className="pt-4 border-t border-slate-100 max-w-3xl">
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-normal">
+                {userBio}
+              </p>
+            </div>
+          )}
 
           {/* Quick Contact & Telemetry Meta Pills */}
           <div className="flex flex-wrap items-center gap-x-4 sm:gap-x-6 gap-y-2.5 text-xs text-slate-600 pt-4 sm:pt-5 mt-4 sm:mt-5 border-t border-slate-100">
@@ -751,7 +815,9 @@ export const StudentProfile: React.FC = () => {
                 <div className="grid grid-cols-2 gap-2 pt-3 border-t border-white/10 text-[10px]">
                   <div>
                     <span className="text-slate-400 block font-semibold">STATUS</span>
-                    <span className="text-emerald-400 font-bold uppercase">Active Scholar</span>
+                    <span className={`font-bold uppercase ${isVerified ? 'text-emerald-400' : 'text-amber-300'}`}>
+                      {isVerified ? 'Verified Scholar' : 'Unverified'}
+                    </span>
                   </div>
                   <div>
                     <span className="text-slate-400 block font-semibold">ROLE</span>
@@ -1077,7 +1143,7 @@ export const StudentProfile: React.FC = () => {
                 </div>
                 <div className="flex justify-between gap-3 py-1 border-b border-slate-200/60">
                   <span className="text-slate-500 font-medium shrink-0">Location</span>
-                  <span className="text-slate-900 font-bold text-right break-words">{userAddress}</span>
+                  <span className="text-slate-900 font-bold text-right break-words">{userAddress || 'Not specified'}</span>
                 </div>
                 <div className="flex justify-between gap-3 py-1 border-b border-slate-200/60">
                   <span className="text-slate-500 font-medium shrink-0">System Role</span>
@@ -1085,7 +1151,9 @@ export const StudentProfile: React.FC = () => {
                 </div>
                 <div className="flex justify-between gap-3 py-1 border-b border-slate-200/60">
                   <span className="text-slate-500 font-medium shrink-0">Account Status</span>
-                  <span className="text-emerald-700 font-bold text-right">Active & Verified</span>
+                  <span className={`font-bold text-right ${isVerified ? 'text-emerald-700' : 'text-amber-700'}`}>
+                    {isVerified ? 'Active & Verified' : 'Active (Unverified)'}
+                  </span>
                 </div>
                 <div className="flex justify-between gap-3 py-1">
                   <span className="text-slate-500 font-medium shrink-0">Portfolio / Website</span>
@@ -1103,6 +1171,145 @@ export const StudentProfile: React.FC = () => {
             <p className="text-xs text-slate-600 leading-relaxed">
               All credentials and progress telemetry associated with ID <strong className="font-mono text-emerald-800">{studentIdNumber}</strong> are cryptographically verified through our academic learning registry. Certificates issued can be verified online by employers and educational institutions.
             </p>
+          </div>
+        </div>
+      )}
+
+      {/* Share Profile Modal */}
+      {shareModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setShareModalOpen(false)}
+        >
+          <div
+            className="bg-white rounded-2xl sm:rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="bg-gradient-to-r from-emerald-900 via-slate-900 to-emerald-950 px-5 py-4 text-white flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center shrink-0">
+                  <Share2 className="w-4 h-4 text-emerald-300" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-sm font-extrabold text-white truncate">Share Academic Profile</h3>
+                  <p className="text-[11px] text-emerald-200/80 truncate">{displayName} • {studentIdNumber}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShareModalOpen(false)}
+                aria-label="Close share modal"
+                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4 text-xs">
+              {/* Profile Summary Preview */}
+              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-slate-900 truncate">{displayName}</span>
+                  <span
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                      isVerified
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : 'bg-amber-50 text-amber-700 border-amber-200'
+                    }`}
+                  >
+                    {isVerified ? <CheckCircle2 className="w-3 h-3" /> : <ShieldAlert className="w-3 h-3" />}
+                    {isVerified ? 'Verified Scholar' : 'Unverified'}
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 gap-2 pt-1 text-center">
+                  <div className="p-2 rounded-xl bg-white border border-slate-200/70">
+                    <span className="block font-black text-slate-900 text-sm">{enrollments.length}</span>
+                    <span className="text-[10px] text-slate-500">Courses</span>
+                  </div>
+                  <div className="p-2 rounded-xl bg-white border border-slate-200/70">
+                    <span className="block font-black text-slate-900 text-sm">{certificates.length}</span>
+                    <span className="text-[10px] text-slate-500">Certificates</span>
+                  </div>
+                  <div className="p-2 rounded-xl bg-white border border-slate-200/70">
+                    <span className="block font-black text-slate-900 text-sm">{studyHours}h</span>
+                    <span className="text-[10px] text-slate-500">Study Time</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Profile Link Copy Row */}
+              <div className="space-y-1.5">
+                <label className="font-bold text-slate-700 block text-[11px]">Profile Link</label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    readOnly
+                    value={profileShareUrl}
+                    onFocus={(e) => e.target.select()}
+                    className="flex-1 px-3 py-2 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 font-mono text-[11px] outline-none min-w-0"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleCopyProfileLink}
+                    className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors"
+                  >
+                    {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    <span>{copiedLink ? 'Copied!' : 'Copy'}</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Share Channels */}
+              <div className="grid grid-cols-2 gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={handleCopyProfileSummary}
+                  className="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  {copiedSummary ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <FileText className="w-3.5 h-3.5 text-slate-600" />}
+                  <span>{copiedSummary ? 'Summary Copied!' : 'Copy Summary'}</span>
+                </button>
+
+                <a
+                  href={`mailto:?subject=${encodeURIComponent(`${displayName} — Academic Profile`)}&body=${encodeURIComponent(profileShareSummary)}`}
+                  className="px-3 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-bold flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <Mail className="w-3.5 h-3.5" />
+                  <span>Email</span>
+                </a>
+
+                <a
+                  href={`https://wa.me/?text=${encodeURIComponent(profileShareSummary)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-3 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>WhatsApp</span>
+                </a>
+
+                {typeof navigator !== 'undefined' && typeof navigator.share === 'function' ? (
+                  <button
+                    type="button"
+                    onClick={handleNativeShare}
+                    className="px-3 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                  >
+                    <Share2 className="w-3.5 h-3.5" />
+                    <span>More Options</span>
+                  </button>
+                ) : (
+                  <a
+                    href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(profileShareUrl)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="px-3 py-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-bold flex items-center justify-center gap-1.5 transition-colors"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span>LinkedIn</span>
+                  </a>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       )}

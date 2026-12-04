@@ -3,8 +3,8 @@ from rest_framework.decorators import action
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from django.db.models import Avg, Q, Count
-from .models import Course, CourseCategory, CourseWishlist
-from .serializers import CourseSerializer, CourseCategorySerializer, CourseWishlistSerializer
+from .models import Course, CourseCategory
+from .serializers import CourseSerializer, CourseCategorySerializer
 from .permissions import IsAdminOrReadOnly, is_staff_or_admin_user
 from django.contrib.auth import get_user_model
 from apps.audit_logs.utils import log_audit_event
@@ -74,32 +74,33 @@ class CoursePagination(PageNumberPagination):
         params = (getattr(request, 'query_params', None) or getattr(request, 'GET', {})) if request else {}
         if str(params.get('include_stats', '')).lower() in ('1', 'true') and is_admin_or_staff_user(getattr(request, 'user', None)):
             from apps.enrollments.models import Enrollment
-            from apps.reviews.models import CourseReview
 
-            all_courses = Course.objects.all()
-            per_course_avgs = list(
-                all_courses.annotate(avg_r=Avg('reviews__rating', filter=Q(reviews__is_approved=True)))
-                .filter(avg_r__isnull=False)
-                .values_list('avg_r', flat=True)
-            )
+            all_courses = list(Course.objects.all().only('id', 'approval_status', 'reviews'))
+            per_course_avgs = []
+            verified_reviews_count = 0
+            for c in all_courses:
+                approved_ratings = [float(r.get('rating') or 0) for r in (c.reviews or []) if r.get('is_approved')]
+                verified_reviews_count += len(approved_ratings)
+                if approved_ratings:
+                    per_course_avgs.append(sum(approved_ratings) / len(approved_ratings))
             avg_rating = (
-                round(sum(round(float(r), 1) for r in per_course_avgs) / len(per_course_avgs), 2)
+                round(sum(round(r, 1) for r in per_course_avgs) / len(per_course_avgs), 2)
                 if per_course_avgs
                 else 0.0
             )
             payload['stats'] = {
-                'total_courses': all_courses.count(),
-                'published_count': all_courses.filter(approval_status='approved').count(),
-                'pending_count': all_courses.filter(approval_status='pending').count(),
+                'total_courses': len(all_courses),
+                'published_count': sum(1 for c in all_courses if c.approval_status == 'approved'),
+                'pending_count': sum(1 for c in all_courses if c.approval_status == 'pending'),
                 'total_enrollments': Enrollment.objects.filter(course__isnull=False).count(),
                 'avg_rating': avg_rating,
-                'verified_reviews_count': CourseReview.objects.filter(is_approved=True, course__isnull=False).count(),
+                'verified_reviews_count': verified_reviews_count,
             }
         return Response(payload)
 
 
 class CourseViewSet(viewsets.ModelViewSet):
-    queryset = Course.objects.all().select_related('category', 'instructor', 'updated_by').prefetch_related('sections__lessons').order_by('-id')
+    queryset = Course.objects.all().select_related('category', 'instructor', 'updated_by').order_by('-id')
     serializer_class = CourseSerializer
     permission_classes = [IsAdminOrReadOnly]
     pagination_class = CoursePagination
@@ -121,7 +122,7 @@ class CourseViewSet(viewsets.ModelViewSet):
     ordering_fields = ['id', 'title', 'price', 'created_at', 'duration_minutes']
 
     def get_queryset(self):
-        qs = Course.objects.all().select_related('category', 'instructor', 'updated_by').prefetch_related('sections__lessons').order_by('-id')
+        qs = Course.objects.all().select_related('category', 'instructor', 'updated_by').order_by('-id')
         user = getattr(self.request, 'user', None)
         is_admin_or_staff = is_admin_or_staff_user(user)
         params = getattr(self.request, 'query_params', None) or getattr(self.request, 'GET', {})
@@ -292,19 +293,65 @@ class CourseViewSet(viewsets.ModelViewSet):
         }, status=status.HTTP_200_OK)
 
 
-class CourseWishlistViewSet(viewsets.ModelViewSet):
-    serializer_class = CourseWishlistSerializer
+class CourseWishlistViewSet(viewsets.ViewSet):
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
 
-    def get_queryset(self):
-        user = self.request.user
+    def list(self, request):
+        user = request.user
         if not user or not user.is_authenticated:
-            return CourseWishlist.objects.none()
-        return CourseWishlist.objects.filter(user=user).select_related('course', 'course__category', 'course__instructor')
+            return Response([])
+        courses = Course.objects.all().select_related('category', 'instructor')
+        items = []
+        for c in courses:
+            if user.id in (c.wishlist_user_ids or []):
+                items.append({
+                    'id': c.id,
+                    'user': user.id,
+                    'course': CourseSerializer(c).data,
+                    'course_id': c.id,
+                    'created_at': c.updated_at.isoformat() if c.updated_at else None,
+                })
+        return Response(items)
 
-    def create(self, request, *args, **kwargs):
+    def create(self, request):
         if not request.user.is_authenticated:
             return Response({'error': 'Authentication required'}, status=status.HTTP_401_UNAUTHORIZED)
+        course_id = request.data.get('course_id') or request.data.get('course')
+        if not course_id:
+            return Response({'error': 'course_id is required'}, status=status.HTTP_400_BAD_REQUEST)
+        course = Course.objects.filter(id=course_id).first()
+        if not course:
+            return Response({'error': 'Course not found'}, status=status.HTTP_404_NOT_FOUND)
+        uids = list(course.wishlist_user_ids or [])
+        created = request.user.id not in uids
+        if created:
+            uids.append(request.user.id)
+            course.wishlist_user_ids = uids
+            course.save(update_fields=['wishlist_user_ids'])
+        return Response(
+            {
+                'id': course.id,
+                'user': request.user.id,
+                'course': CourseSerializer(course).data,
+                'course_id': course.id,
+                'created_at': course.updated_at.isoformat() if course.updated_at else None,
+            },
+            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+        )
+
+    def destroy(self, request, pk=None):
+        if not request.user.is_authenticated:
+            return Response({'error': 'Authentication required'}, status=status.HTTP_401_UNAUTHORIZED)
+        course = Course.objects.filter(id=pk).first()
+        if not course:
+            return Response({'error': 'Not found'}, status=status.HTTP_404_NOT_FOUND)
+        uids = [uid for uid in (course.wishlist_user_ids or []) if uid != request.user.id]
+        course.wishlist_user_ids = uids
+        course.save(update_fields=['wishlist_user_ids'])
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @action(detail=False, methods=['post'], permission_classes=[permissions.IsAuthenticated], url_path='toggle')
+    def toggle(self, request):
         course_id = request.data.get('course_id') or request.data.get('course')
         if not course_id:
             return Response({'error': 'course_id is required'}, status=status.HTTP_400_BAD_REQUEST)
@@ -313,29 +360,16 @@ class CourseWishlistViewSet(viewsets.ModelViewSet):
         if not course:
             return Response({'error': 'Course not found'}, status=status.HTTP_404_NOT_FOUND)
 
-        item, created = CourseWishlist.objects.get_or_create(
-            user=request.user,
-            course=course
-        )
-        serializer = self.get_serializer(item)
-        return Response(serializer.data, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
-
-    @action(detail=False, methods=['post'], permission_classes=[permissions.IsAuthenticated], url_path='toggle')
-    def toggle(self, request):
-        course_id = request.data.get('course_id') or request.data.get('course')
-        if not course_id:
-            return Response({'error': 'course_id is required'}, status=status.HTTP_400_BAD_REQUEST)
-
-        item = CourseWishlist.objects.filter(user=request.user, course_id=course_id).first()
-        if item:
-            item.delete()
+        uids = list(course.wishlist_user_ids or [])
+        if request.user.id in uids:
+            course.wishlist_user_ids = [uid for uid in uids if uid != request.user.id]
+            course.save(update_fields=['wishlist_user_ids'])
             return Response({'status': 'removed', 'wishlisted': False})
-        else:
-            course = Course.objects.filter(id=course_id).first()
-            if not course:
-                return Response({'error': 'Course not found'}, status=status.HTTP_404_NOT_FOUND)
-            created = CourseWishlist.objects.create(user=request.user, course=course)
-            return Response({'status': 'added', 'wishlisted': True, 'id': created.id}, status=status.HTTP_201_CREATED)
+
+        uids.append(request.user.id)
+        course.wishlist_user_ids = uids
+        course.save(update_fields=['wishlist_user_ids'])
+        return Response({'status': 'added', 'wishlisted': True, 'id': course.id}, status=status.HTTP_201_CREATED)
 
 
 __all__ = ['CourseCategoryViewSet', 'CourseViewSet', 'CourseWishlistViewSet']

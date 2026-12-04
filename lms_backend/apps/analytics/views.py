@@ -13,8 +13,6 @@ from .models import UserActivityLog, DailyAnalytics
 from .serializers import UserActivityLogSerializer, DailyAnalyticsSerializer
 from apps.courses.models import Course
 from apps.enrollments.models import Enrollment
-from apps.payments.models import Order, OrderItem
-from apps.instructors.models import InstructorProfile
 from apps.staff.models import StaffProfile
 from apps.roles_permissions.mixins import RoleQuerySetMixin
 from apps.roles_permissions.permissions import IsAdmin, IsStaffOrAdmin
@@ -85,13 +83,9 @@ class AdminDashboardView(APIView):
         published_courses = Course.objects.filter(status='published').count()
         total_enrollments = Enrollment.objects.count()
 
-        # Revenue Calculation (Completed orders + Paid enrollments fallback)
-        order_rev = Order.objects.filter(status='completed').aggregate(Sum('total_amount'))['total_amount__sum'] or 0.00
-        if float(order_rev) == 0:
-            enrolled_rev = Enrollment.objects.filter(course__price__gt=0).aggregate(Sum('course__price'))['course__price__sum'] or 0.00
-            total_revenue = float(enrolled_rev)
-        else:
-            total_revenue = float(order_rev)
+        # Revenue Calculation from paid enrollments
+        enrolled_rev = Enrollment.objects.filter(course__price__gt=0).aggregate(Sum('course__price'))['course__price__sum'] or 0.00
+        total_revenue = float(enrolled_rev)
 
         # Growth Rate Calculations (Comparing trailing window vs previous window)
         def calc_growth(current_count, prev_count):
@@ -115,10 +109,10 @@ class AdminDashboardView(APIView):
         enrollment_growth = calc_growth(e_curr, e_prev)
 
         rev_curr = float(
-            Order.objects.filter(status='completed', created_at__gte=last_window).aggregate(Sum('total_amount'))['total_amount__sum'] or 0.0
+            Enrollment.objects.filter(course__price__gt=0, enrolled_at__gte=last_window).aggregate(Sum('course__price'))['course__price__sum'] or 0.0
         )
         rev_prev = float(
-            Order.objects.filter(status='completed', created_at__gte=prev_window, created_at__lt=last_window).aggregate(Sum('total_amount'))['total_amount__sum'] or 0.0
+            Enrollment.objects.filter(course__price__gt=0, enrolled_at__gte=prev_window, enrolled_at__lt=last_window).aggregate(Sum('course__price'))['course__price__sum'] or 0.0
         )
         revenue_growth = calc_growth(rev_curr, rev_prev)
 
@@ -127,7 +121,9 @@ class AdminDashboardView(APIView):
             User.objects.filter(Q(is_staff=True) | Q(is_superuser=True)).values_list('id', flat=True)
         )
         non_client_ids.update(StaffProfile.objects.values_list('user_id', flat=True))
-        non_client_ids.update(InstructorProfile.objects.values_list('user_id', flat=True))
+        non_client_ids.update(
+            User.objects.filter(user_roles__role__code__iexact='INSTRUCTOR').values_list('id', flat=True)
+        )
 
         def build_bucket(start_dt, end_dt, date_label):
             client_count = (
@@ -206,7 +202,7 @@ class AdminDashboardView(APIView):
 
         for u in recent_users_qs:
             is_staff_user = u.is_staff or u.is_superuser or StaffProfile.objects.filter(user=u).exists()
-            is_inst_user = InstructorProfile.objects.filter(user=u).exists()
+            is_inst_user = u.user_roles.filter(role__code__iexact='INSTRUCTOR').exists()
             
             if is_staff_user:
                 role = 'Staff'
@@ -259,12 +255,12 @@ class AdminDashboardView(APIView):
 
         for idx, c in enumerate(courses_qs):
             # Calculate review rating from real approved reviews only
-            avg_r = c.reviews.filter(is_approved=True).aggregate(Avg('rating'))['rating__avg']
+            approved_ratings = [float(r.get('rating') or 0) for r in (c.reviews or []) if r.get('is_approved')]
+            avg_r = (sum(approved_ratings) / len(approved_ratings)) if approved_ratings else None
             rating_str = f"{float(avg_r):.1f}" if avg_r is not None else "0.0"
 
-            # Course revenue from completed orders or actual course price
-            order_rev = OrderItem.objects.filter(course=c, order__status='completed').aggregate(Sum('total_price'))['total_price__sum']
-            c_revenue = float(order_rev) if order_rev is not None else float(c.price * c.students_count)
+            # Course revenue from actual course price and enrollments
+            c_revenue = float(c.price * c.students_count)
 
             # Students count formatting
             st_count = c.students_count
@@ -291,7 +287,7 @@ class AdminDashboardView(APIView):
             ).values_list('id', flat=True)
         )
         instructor_ids = set(
-            active_users_qs.filter(instructor_profile__isnull=False)
+            active_users_qs.filter(user_roles__role__code__iexact='INSTRUCTOR')
             .exclude(id__in=staff_ids)
             .values_list('id', flat=True)
         )
@@ -321,7 +317,7 @@ class AdminDashboardView(APIView):
 
         # 6. Backward Compatible Overview Dictionary
         monthly_rev = float(
-            Order.objects.filter(status='completed', created_at__gte=last_30_days).aggregate(Sum('total_amount'))['total_amount__sum'] or 0.0
+            Enrollment.objects.filter(course__price__gt=0, enrolled_at__gte=last_30_days).aggregate(Sum('course__price'))['course__price__sum'] or 0.0
         )
         avg_completion = Enrollment.objects.aggregate(Avg('progress_percentage'))['progress_percentage__avg']
 

@@ -99,8 +99,6 @@ export const StudentSettings: React.FC = () => {
   const [bio, setBio] = useState(user?.profile?.bio || '');
   const [dateOfBirth, setDateOfBirth] = useState(user?.date_of_birth || '');
   const [gender, setGender] = useState<'male' | 'female' | 'other' | 'prefer_not_to_say'>(user?.gender || 'prefer_not_to_say');
-  const [timezone, setTimezone] = useState(user?.profile?.timezone || 'UTC');
-  const [language, setLanguage] = useState(user?.profile?.language || 'English (US)');
 
   // Notification Preferences
   const [notifyWebinars, setNotifyWebinars] = useState(true);
@@ -156,17 +154,11 @@ export const StudentSettings: React.FC = () => {
     setAvatarUploading(true);
     try {
       const res = await api.uploadAvatar(file);
-      if (res && res.profile_image) {
+      if (res?.profile_image) {
         if (updateUser) updateUser({ profile_image: res.profile_image });
         showToast('Profile photo updated successfully!');
       } else {
-        const reader = new FileReader();
-        reader.onload = () => {
-          const b64 = reader.result as string;
-          if (updateUser) updateUser({ profile_image: b64 });
-          showToast('Profile photo updated successfully!');
-        };
-        reader.readAsDataURL(file);
+        showToast('Failed to upload photo. Please try again.', 'error');
       }
     } catch {
       showToast('Failed to upload photo.', 'error');
@@ -215,12 +207,10 @@ export const StudentSettings: React.FC = () => {
           setUsername(currentMe.username || '');
           setDateOfBirth(currentMe.date_of_birth || '');
           if (currentMe.gender) setGender(currentMe.gender);
-          if (currentMe.is_verified) setVerificationStatus('approved');
+          setVerificationStatus(currentMe.is_verified ? 'approved' : 'unverified');
 
           if (currentMe.profile) {
             if (currentMe.profile.bio) setBio(currentMe.profile.bio);
-            if (currentMe.profile.timezone) setTimezone(currentMe.profile.timezone);
-            if (currentMe.profile.language) setLanguage(currentMe.profile.language);
             if (currentMe.profile.address) setResidentialAddress(currentMe.profile.address);
             if (currentMe.profile.city) setCity(currentMe.profile.city);
             if (currentMe.profile.state) setState(currentMe.profile.state);
@@ -232,7 +222,7 @@ export const StudentSettings: React.FC = () => {
         if (res) {
           const req = res.verification;
           setVerification(req);
-          if (res.is_verified || req?.status === 'approved') {
+          if (res.is_verified) {
             setVerificationStatus('approved');
           } else if (req?.status === 'pending') {
             setVerificationStatus('pending');
@@ -240,6 +230,9 @@ export const StudentSettings: React.FC = () => {
             setVerificationStatus('rejected');
           } else {
             setVerificationStatus('unverified');
+          }
+          if (updateUser) {
+            updateUser({ is_verified: Boolean(res.is_verified) });
           }
 
           if (req) {
@@ -286,8 +279,6 @@ export const StudentSettings: React.FC = () => {
         if (!state && user.profile.state) setState(user.profile.state);
         if (!country && user.profile.country) setCountry(user.profile.country);
         if (!postalCode && user.profile.postal_code) setPostalCode(user.profile.postal_code);
-        if (!timezone && user.profile.timezone) setTimezone(user.profile.timezone);
-        if (!language && user.profile.language) setLanguage(user.profile.language);
       }
     }
   }, [user]);
@@ -398,8 +389,6 @@ export const StudentSettings: React.FC = () => {
         gender,
         profile: {
           bio,
-          timezone,
-          language,
           address: residentialAddress,
           city,
           state,
@@ -418,8 +407,6 @@ export const StudentSettings: React.FC = () => {
             id: user?.profile?.id || 0,
             user: user?.id || 0,
             bio,
-            timezone,
-            language,
             address: residentialAddress,
             city,
             state,
@@ -1513,39 +1500,6 @@ export const StudentSettings: React.FC = () => {
                   <option value="male">Male</option>
                   <option value="female">Female</option>
                   <option value="other">Other</option>
-                </select>
-              </div>
-
-              <div className="space-y-1">
-                <label className="font-bold text-slate-700">Preferred Language</label>
-                <select
-                  value={language}
-                  onChange={(e) => setLanguage(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none"
-                >
-                  <option value="English (US)">English (US)</option>
-                  <option value="English (UK)">English (UK)</option>
-                  <option value="Spanish">Spanish</option>
-                  <option value="French">French</option>
-                  <option value="German">German</option>
-                  <option value="Hindi">Hindi</option>
-                </select>
-              </div>
-
-              <div className="space-y-1 sm:col-span-2">
-                <label className="font-bold text-slate-700">Timezone</label>
-                <select
-                  value={timezone}
-                  onChange={(e) => setTimezone(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none"
-                >
-                  <option value="America/Los_Angeles (PST)">America/Los Angeles (PST)</option>
-                  <option value="America/New_York (EST)">America/New York (EST)</option>
-                  <option value="Europe/London (GMT)">Europe/London (GMT)</option>
-                  <option value="Europe/Paris (CET)">Europe/Paris (CET)</option>
-                  <option value="Asia/Kolkata (IST)">Asia/Kolkata (IST)</option>
-                  <option value="Asia/Tokyo (JST)">Asia/Tokyo (JST)</option>
-                  <option value="UTC">UTC / Coordinated Universal Time</option>
                 </select>
               </div>
 

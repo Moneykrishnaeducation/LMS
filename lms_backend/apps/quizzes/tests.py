@@ -21,3 +21,60 @@ class QuizSampleTemplateTests(APITestCase):
         self.assertEqual(res_txt.status_code, status.HTTP_200_OK)
         self.assertEqual(res_txt['Content-Type'], 'text/plain')
         self.assertIn('assessment_question_template.txt', res_txt['Content-Disposition'])
+
+    def test_consolidated_quiz_stores_questions_and_attempts_in_single_table(self):
+        from django.contrib.auth import get_user_model
+        from apps.courses.models import Course
+        from apps.quizzes.models import Quiz
+
+        User = get_user_model()
+        admin = User.objects.create_superuser(
+            email='quiz_admin@example.com',
+            username='quiz_admin',
+            password='Password123!',
+        )
+        student = User.objects.create_user(
+            email='quiz_student@example.com',
+            username='quiz_student',
+            password='Password123!',
+        )
+        course = Course.objects.create(title='Quiz Single Table Course', instructor=admin, status='published', approval_status='approved')
+        quiz = Quiz.objects.create(course=course, title='Module Quiz', pass_percentage=50)
+
+        self.client.force_authenticate(user=admin)
+        save_res = self.client.post(
+            f'/api/v1/quizzes/quizzes/{quiz.id}/batch-save-questions/',
+            {
+                'replace_existing': True,
+                'questions': [
+                    {
+                        'question_text': 'What is 2 + 2?',
+                        'question_type': 'mcq',
+                        'marks': 10,
+                        'options': [
+                            {'option_text': '3', 'is_correct': False},
+                            {'option_text': '4', 'is_correct': True},
+                        ],
+                    }
+                ],
+            },
+            format='json',
+        )
+        self.assertEqual(save_res.status_code, status.HTTP_200_OK)
+        quiz.refresh_from_db()
+        self.assertEqual(len(quiz.questions), 1)
+        q = quiz.questions[0]
+        correct_opt = next(o for o in q['options'] if o['is_correct'])
+
+        self.client.force_authenticate(user=student)
+        submit_res = self.client.post(
+            f'/api/v1/quizzes/quizzes/{quiz.id}/submit/',
+            {'answers': {str(q['id']): correct_opt['id']}},
+            format='json',
+        )
+        self.assertEqual(submit_res.status_code, status.HTTP_200_OK)
+        self.assertTrue(submit_res.data['passed'])
+        self.assertEqual(submit_res.data['score'], 10.0)
+        quiz.refresh_from_db()
+        self.assertEqual(len(quiz.attempts), 1)
+        self.assertEqual(quiz.attempts[0]['student_id'], student.id)

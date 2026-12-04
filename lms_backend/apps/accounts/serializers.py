@@ -4,7 +4,6 @@ from .models import UserProfile
 from .emails import generate_temporary_password
 from apps.roles_permissions.models import Role, UserRole
 from apps.students.models import StudentProfile
-from apps.instructors.models import InstructorProfile
 from apps.staff.models import StaffProfile
 
 User = get_user_model()
@@ -162,16 +161,7 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
         except Exception:
             pass
 
-        if role_type == 'instructor':
-            try:
-                InstructorProfile.objects.create(
-                    user=user,
-                    instructor_code=f"INST-{user.id:04d}",
-                    approval_status='approved'
-                )
-            except Exception:
-                pass
-        elif role_type == 'staff':
+        if role_type == 'staff':
             try:
                 StaffProfile.objects.create(
                     user=user,
@@ -182,7 +172,7 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
                 )
             except Exception:
                 pass
-        elif role_type != 'admin':
+        elif role_type not in ('admin', 'instructor'):
             try:
                 StudentProfile.objects.create(
                     user=user,

@@ -3,7 +3,7 @@ from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from .models import CommunityComment, CommunityPost
+from .models import CommunityPost
 
 
 User = get_user_model()
@@ -88,7 +88,8 @@ class CommunityClientIsolationAndStaffTests(APITestCase):
         reply_url = reverse('v1:community-post-reply', kwargs={'pk': self.student_one_post.id})
         res = self.client.post(reply_url, {'comment': 'Instructor explanation.'}, format='json')
         self.assertEqual(res.status_code, status.HTTP_201_CREATED)
-        self.assertEqual(CommunityComment.objects.filter(post=self.student_one_post).count(), 1)
+        self.student_one_post.refresh_from_db()
+        self.assertEqual(len(self.student_one_post.comments), 1)
 
         self.client.force_authenticate(user=self.student_one)
         own_list = self.client.get(reverse('v1:community-post-list'))

@@ -2,91 +2,111 @@ import os
 import uuid
 from django.conf import settings
 from django.core.files.storage import default_storage
-from django.core.files.base import ContentFile
-from rest_framework import viewsets, permissions, filters, status
+from django.utils import timezone
+from rest_framework import viewsets, status
 from rest_framework.views import APIView
 from rest_framework.parsers import MultiPartParser, FormParser
 from rest_framework.response import Response
-from django.db.models import Q
-from .models import CourseSection, CourseLesson, CourseResource
-from .serializers import CourseSectionSerializer, CourseLessonSerializer, CourseResourceSerializer
+from apps.courses.models import Course
 from apps.courses.permissions import IsAdminOrReadOnly, IsAdminOnly
 
 
-class CourseSectionViewSet(viewsets.ModelViewSet):
-    queryset = CourseSection.objects.all().prefetch_related('lessons').order_by('sort_order', 'id')
-    serializer_class = CourseSectionSerializer
-    permission_classes = [IsAdminOrReadOnly]
-    filter_backends = [filters.SearchFilter, filters.OrderingFilter]
-    search_fields = ['title', 'description']
-    ordering_fields = ['sort_order', 'id', 'created_at']
-
-    def get_queryset(self):
-        qs = CourseSection.objects.all().prefetch_related('lessons').order_by('sort_order', 'id')
-        course = self.request.query_params.get('course') or self.request.query_params.get('course_id')
-        if course and course.isdigit():
-            qs = qs.filter(course_id=int(course))
-        return qs
-
-    def destroy(self, request, *args, **kwargs):
-        instance = self.get_object()
-        sec_id = instance.id
-        title = instance.title
-        self.perform_destroy(instance)
-        return Response({
-            'success': True,
-            'message': f"Module section '{title}' deleted successfully",
-            'id': sec_id
-        }, status=status.HTTP_200_OK)
-
-
-class CourseLessonViewSet(viewsets.ModelViewSet):
-    queryset = CourseLesson.objects.all().order_by('sort_order', 'id')
-    serializer_class = CourseLessonSerializer
-    permission_classes = [IsAdminOrReadOnly]
-    filter_backends = [filters.SearchFilter, filters.OrderingFilter]
-    search_fields = ['title', 'description', 'content']
-    ordering_fields = ['sort_order', 'id', 'duration_seconds']
-
-    def get_queryset(self):
-        qs = CourseLesson.objects.all().order_by('sort_order', 'id')
-        section = self.request.query_params.get('section') or self.request.query_params.get('section_id')
-        if section and section.isdigit():
-            qs = qs.filter(section_id=int(section))
-
-        course = self.request.query_params.get('course') or self.request.query_params.get('course_id')
-        if course and course.isdigit():
-            qs = qs.filter(section__course_id=int(course))
-
-        lesson_type = self.request.query_params.get('lesson_type')
-        if lesson_type:
-            qs = qs.filter(lesson_type=lesson_type)
-
-        return qs
-
-    def destroy(self, request, *args, **kwargs):
-        instance = self.get_object()
-        les_id = instance.id
-        title = instance.title
-        self.perform_destroy(instance)
-        return Response({
-            'success': True,
-            'message': f"Lesson '{title}' deleted successfully",
-            'id': les_id
-        }, status=status.HTTP_200_OK)
-
-
-class CourseResourceViewSet(viewsets.ModelViewSet):
-    queryset = CourseResource.objects.all().order_by('id')
-    serializer_class = CourseResourceSerializer
+class CourseSectionViewSet(viewsets.ViewSet):
     permission_classes = [IsAdminOrReadOnly]
 
-    def get_queryset(self):
-        qs = CourseResource.objects.all().order_by('id')
-        lesson = self.request.query_params.get('lesson') or self.request.query_params.get('lesson_id')
-        if lesson and lesson.isdigit():
-            qs = qs.filter(lesson_id=int(lesson))
-        return qs
+    def list(self, request):
+        course_param = request.query_params.get('course') or request.query_params.get('course_id')
+        qs = Course.objects.all().order_by('id')
+        if course_param and course_param.isdigit():
+            qs = qs.filter(id=int(course_param))
+        results = []
+        for c in qs:
+            for sec in (c.sections or []):
+                results.append(sec)
+        results.sort(key=lambda s: (s.get('sort_order') or 0, s.get('id') or 0))
+        return Response(results)
+
+    def retrieve(self, request, pk=None):
+        for c in Course.objects.all().only('id', 'sections'):
+            for sec in (c.sections or []):
+                if str(sec.get('id')) == str(pk):
+                    return Response(sec)
+        return Response({'detail': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+
+class CourseLessonViewSet(viewsets.ViewSet):
+    permission_classes = [IsAdminOrReadOnly]
+
+    def list(self, request):
+        section_param = request.query_params.get('section') or request.query_params.get('section_id')
+        course_param = request.query_params.get('course') or request.query_params.get('course_id')
+        lesson_type = request.query_params.get('lesson_type')
+
+        qs = Course.objects.all().order_by('id')
+        if course_param and course_param.isdigit():
+            qs = qs.filter(id=int(course_param))
+
+        results = []
+        for c in qs:
+            for sec in (c.sections or []):
+                if section_param and section_param.isdigit() and str(sec.get('id')) != str(section_param):
+                    continue
+                for les in (sec.get('lessons') or []):
+                    if lesson_type and les.get('lesson_type') != lesson_type:
+                        continue
+                    results.append(les)
+        results.sort(key=lambda l: (l.get('sort_order') or 0, l.get('id') or 0))
+        return Response(results)
+
+    def retrieve(self, request, pk=None):
+        for c in Course.objects.all().only('id', 'sections'):
+            _, les = c.find_lesson(pk)
+            if les:
+                return Response(les)
+        return Response({'detail': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+    def create(self, request):
+        section_id = request.data.get('section') or request.data.get('section_id')
+        title = (request.data.get('title') or '').strip()
+        if not section_id or not title:
+            return Response({'detail': 'section and title are required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        now_iso = timezone.now().isoformat()
+        max_les_id = 0
+        for sec_list in Course.objects.values_list('sections', flat=True):
+            for s in (sec_list or []):
+                for l in (s.get('lessons') or []):
+                    max_les_id = max(max_les_id, int(l.get('id') or 0))
+
+        for c in Course.objects.all():
+            sections = list(c.sections or [])
+            for sec in sections:
+                if str(sec.get('id')) == str(section_id):
+                    lessons = list(sec.get('lessons') or [])
+                    new_les = {
+                        'id': max_les_id + 1,
+                        'section_id': sec.get('id'),
+                        'title': title,
+                        'description': request.data.get('description') or None,
+                        'lesson_type': request.data.get('lesson_type', 'video'),
+                        'video_url': request.data.get('video_url') or None,
+                        'content': request.data.get('content') or None,
+                        'attachment_url': request.data.get('attachment_url') or None,
+                        'resources': request.data.get('resources') or [],
+                        'duration_seconds': int(request.data.get('duration_seconds') or 0),
+                        'sort_order': int(request.data.get('sort_order') or (len(lessons) + 1)),
+                        'is_preview': bool(request.data.get('is_preview', False)),
+                        'is_downloadable': bool(request.data.get('is_downloadable', False)),
+                        'is_published': bool(request.data.get('is_published', True)),
+                        'created_at': now_iso,
+                        'updated_at': now_iso,
+                    }
+                    lessons.append(new_les)
+                    sec['lessons'] = lessons
+                    c.sections = sections
+                    c.save(update_fields=['sections'])
+                    return Response(new_les, status=status.HTTP_201_CREATED)
+        return Response({'detail': 'Section not found.'}, status=status.HTTP_404_NOT_FOUND)
 
 
 class FileUploadView(APIView):
@@ -98,7 +118,6 @@ class FileUploadView(APIView):
         if not file_obj:
             return Response({'error': 'No file was provided under the "file" field.'}, status=status.HTTP_400_BAD_REQUEST)
 
-        # File classification
         ext = os.path.splitext(file_obj.name)[1].lower()
         folder = 'documents'
         file_type = 'file'
@@ -124,7 +143,7 @@ class FileUploadView(APIView):
         unique_name = f"{clean_name}_{uuid.uuid4().hex[:8]}{ext}"
         relative_path = os.path.join('uploads', folder, unique_name).replace('\\', '/')
 
-        saved_path = default_storage.save(relative_path, ContentFile(file_obj.read()))
+        saved_path = default_storage.save(relative_path, file_obj)
         media_url = settings.MEDIA_URL + saved_path.replace('\\', '/')
         full_url = request.build_absolute_uri(media_url)
 
@@ -139,4 +158,4 @@ class FileUploadView(APIView):
         }, status=status.HTTP_201_CREATED)
 
 
-__all__ = ['CourseSectionViewSet', 'CourseLessonViewSet', 'CourseResourceViewSet', 'FileUploadView']
+__all__ = ['CourseSectionViewSet', 'CourseLessonViewSet', 'FileUploadView']

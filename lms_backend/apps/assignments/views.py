@@ -8,11 +8,10 @@ from rest_framework.response import Response
 from django.core.files.storage import default_storage
 from django.db.models import Count, F, Q
 from django.utils import timezone
-from .models import Assignment, AssignmentSubmission, AssignmentSubmissionFile
+from .models import Assignment, AssignmentSubmission
 from .serializers import (
-    AssignmentSerializer, 
-    AssignmentSubmissionSerializer, 
-    AssignmentSubmissionFileSerializer
+    AssignmentSerializer,
+    AssignmentSubmissionSerializer,
 )
 from apps.roles_permissions.mixins import RoleQuerySetMixin
 from apps.roles_permissions.permissions import IsAdminOrReadOnly, IsStaffOrAdmin, is_staff_or_admin_user
@@ -273,10 +272,8 @@ class AssignmentViewSet(viewsets.ModelViewSet):
 
         # If files were uploaded, replace old attachments when re-uploading and save new ones
         if request.FILES:
-            if not created:
-                submission.files.all().delete()
             saved_file_records = []
-            for field_name, file_item in request.FILES.items():
+            for idx, (field_name, _file_item) in enumerate(request.FILES.items()):
                 for file_obj in request.FILES.getlist(field_name):
                     clean_name = re.sub(r'[^a-zA-Z0-9_.-]', '_', file_obj.name)
                     storage_path = f"assignments/submissions/{user.id}_{int(timezone.now().timestamp())}_{clean_name}"
@@ -288,14 +285,14 @@ class AssignmentViewSet(viewsets.ModelViewSet):
                     if not primary_uploaded_url:
                         primary_uploaded_url = media_url
 
-                    # Save record in AssignmentSubmissionFile
-                    sub_file = AssignmentSubmissionFile.objects.create(
-                        submission=submission,
-                        file_name=file_obj.name,
-                        file_url=media_url,
-                        file_size=file_obj.size
-                    )
-                    saved_file_records.append(sub_file)
+                    saved_file_records.append({
+                        'id': len(saved_file_records) + 1,
+                        'file_name': file_obj.name,
+                        'file_url': media_url,
+                        'file_size': file_obj.size,
+                        'uploaded_at': timezone.now().isoformat(),
+                    })
+            submission.files = saved_file_records
 
         # Determine what to store in submitted_file field:
         # Prioritize newly uploaded document URL if provided; otherwise repo_url
@@ -387,15 +384,7 @@ class AssignmentSubmissionViewSet(viewsets.ModelViewSet):
             serializer.save()
 
 
-class AssignmentSubmissionFileViewSet(RoleQuerySetMixin, viewsets.ModelViewSet):
-    queryset = AssignmentSubmissionFile.objects.all()
-    serializer_class = AssignmentSubmissionFileSerializer
-    permission_classes = [permissions.IsAuthenticated]
-    user_field = 'submission__student'
-
-
 __all__ = [
-    'AssignmentViewSet', 
-    'AssignmentSubmissionViewSet', 
-    'AssignmentSubmissionFileViewSet'
+    'AssignmentViewSet',
+    'AssignmentSubmissionViewSet',
 ]

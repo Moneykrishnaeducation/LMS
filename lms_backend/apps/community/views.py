@@ -1,41 +1,23 @@
-from django.db.models import Q
+from django.utils import timezone
 from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from django.contrib.auth import get_user_model
-from .models import CommunityGroup, CommunityPost, CommunityComment
-from .serializers import CommunityGroupSerializer, CommunityPostSerializer, CommunityCommentSerializer
-from apps.roles_permissions.permissions import IsStaffOrAdmin, is_admin_user, is_staff_or_admin_user
-
-User = get_user_model()
-
+from .models import CommunityPost
+from .serializers import CommunityPostSerializer
+from apps.roles_permissions.permissions import is_admin_user, is_staff_or_admin_user
 
 _is_admin_user = is_admin_user
 _is_staff_or_admin_user = is_staff_or_admin_user
 
 
-class CommunityGroupViewSet(viewsets.ModelViewSet):
-    queryset = CommunityGroup.objects.all().order_by('-created_at')
-    serializer_class = CommunityGroupSerializer
-    permission_classes = [permissions.IsAuthenticated]
-
-    def get_permissions(self):
-        if self.action in ['create', 'update', 'partial_update', 'destroy']:
-            return [IsStaffOrAdmin()]
-        return [permissions.IsAuthenticated()]
-
-    def perform_create(self, serializer):
-        serializer.save(created_by=self.request.user)
-
-
 class CommunityPostViewSet(viewsets.ModelViewSet):
-    queryset = CommunityPost.objects.all().select_related('user', 'group').prefetch_related('comments__user').order_by('-is_pinned', '-created_at')
+    queryset = CommunityPost.objects.all().select_related('user').order_by('-is_pinned', '-created_at')
     serializer_class = CommunityPostSerializer
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
         user = self.request.user
-        base_qs = CommunityPost.objects.select_related('user', 'group').prefetch_related('comments__user').order_by('-is_pinned', '-created_at')
+        base_qs = CommunityPost.objects.select_related('user').order_by('-is_pinned', '-created_at')
         if not user or not user.is_authenticated:
             return base_qs.none()
         if _is_staff_or_admin_user(user):
@@ -43,17 +25,7 @@ class CommunityPostViewSet(viewsets.ModelViewSet):
         return base_qs.filter(user=user)
 
     def perform_create(self, serializer):
-        user = self.request.user
-        group = serializer.validated_data.get('group')
-        if not group:
-            group = CommunityGroup.objects.first()
-            if not group:
-                group = CommunityGroup.objects.create(
-                    name='Global Community & Discussions Hub',
-                    description='Official peer discussions, technical architecture Q&A, and project feedback.',
-                    created_by=user
-                )
-        serializer.save(user=user, group=group)
+        serializer.save(user=self.request.user)
 
     @action(detail=True, methods=['post'], permission_classes=[permissions.IsAuthenticated], url_path='reply')
     def reply(self, request, pk=None):
@@ -72,12 +44,32 @@ class CommunityPostViewSet(viewsets.ModelViewSet):
             )
 
         post = self.get_object()
-        serializer = CommunityCommentSerializer(
-            data={'post': post.id, 'comment': comment_text.strip()},
-            context=self.get_serializer_context(),
+        comments = list(post.comments or [])
+        next_id = max((int(c.get('id') or 0) for c in comments), default=0) + 1
+        now_iso = timezone.now().isoformat()
+        author_name = f"{user.first_name or ''} {user.last_name or ''}".strip() or user.username or user.email
+        author_avatar = getattr(user, 'avatar', None) or getattr(user, 'profile_image', None) or ''
+        author_role = (
+            'Instructor & Moderator'
+            if (user.is_staff or user.is_superuser or getattr(user, 'role', '') in ['admin', 'staff', 'instructor'])
+            else 'Community Member'
         )
-        serializer.is_valid(raise_exception=True)
-        reply = serializer.save(user=user)
+        reply_entry = {
+            'id': next_id,
+            'post': post.id,
+            'user': user.id,
+            'author_name': author_name,
+            'author_avatar': author_avatar,
+            'author_role': author_role,
+            'parent': None,
+            'comment': comment_text.strip(),
+            'created_at': now_iso,
+            'updated_at': now_iso,
+        }
+        comments.append(reply_entry)
+        post.comments = comments
+        post.save(update_fields=['comments', 'updated_at'])
+
         try:
             if post.user_id and post.user_id != user.id:
                 from apps.notifications.services import send_notification
@@ -92,10 +84,7 @@ class CommunityPostViewSet(viewsets.ModelViewSet):
                 )
         except Exception:
             pass
-        return Response(
-            CommunityCommentSerializer(reply, context=self.get_serializer_context()).data,
-            status=status.HTTP_201_CREATED,
-        )
+        return Response(reply_entry, status=status.HTTP_201_CREATED)
 
     @action(detail=True, methods=['post'], permission_classes=[permissions.IsAuthenticated], url_path='upvote')
     def upvote(self, request, pk=None):
@@ -105,37 +94,4 @@ class CommunityPostViewSet(viewsets.ModelViewSet):
         return Response({'id': post.id, 'upvotes': post.upvotes})
 
 
-class CommunityCommentViewSet(viewsets.ModelViewSet):
-    queryset = CommunityComment.objects.all().select_related('user', 'post').order_by('created_at')
-    serializer_class = CommunityCommentSerializer
-    permission_classes = [permissions.IsAuthenticated]
-
-    def get_queryset(self):
-        user = self.request.user
-        base_qs = CommunityComment.objects.select_related('user', 'post').order_by('created_at')
-        if not user or not user.is_authenticated:
-            return base_qs.none()
-        if _is_staff_or_admin_user(user):
-            return base_qs
-        return base_qs.filter(Q(user=user) | Q(post__user=user))
-
-    def perform_create(self, serializer):
-        comment = serializer.save(user=self.request.user)
-        try:
-            post = comment.post
-            if post and post.user_id and post.user_id != self.request.user.id:
-                from apps.notifications.services import send_notification
-                replier_name = self.request.user.get_full_name() or self.request.user.username or self.request.user.email
-                send_notification(
-                    post.user,
-                    title=f"New Reply on: {post.title[:80]}",
-                    message=f"{replier_name} commented on your topic: \"{str(comment.comment)[:140]}\"",
-                    notification_type='community',
-                    reference_type='community_post',
-                    reference_id=post.id,
-                )
-        except Exception:
-            pass
-
-
-__all__ = ['CommunityGroupViewSet', 'CommunityPostViewSet', 'CommunityCommentViewSet']
+__all__ = ['CommunityPostViewSet']

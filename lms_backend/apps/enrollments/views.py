@@ -161,7 +161,7 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
             from apps.learning_progress.models import LessonProgress
             LessonProgress.objects.filter(
                 student=enrollment.student,
-                lesson__section__course=enrollment.course
+                course=enrollment.course
             ).delete()
         except Exception:
             pass

@@ -5,13 +5,17 @@ The `urlpatterns` list routes URLs to views. For more information please see:
     https://docs.djangoproject.com/en/stable/topics/http/urls/
 """
 
+import os
+import re
+import mimetypes
+from pathlib import Path
 from django.contrib import admin
 from django.urls import path, include, re_path
 from django.conf import settings
 from django.conf.urls.static import static
 from django.views.generic import RedirectView
-from django.http import HttpResponse, FileResponse
-import mimetypes
+from django.http import HttpResponse, FileResponse, Http404, StreamingHttpResponse
+from django.utils._os import safe_join
 from django.views.static import serve
 from django.views.decorators.clickjacking import xframe_options_exempt
 from rest_framework.response import Response
@@ -29,13 +33,56 @@ from apps.live_classes.views import ZoomWebhookView
 FRONTEND_DIST = settings.BASE_DIR.parent / 'lms_frontend' / 'dist'
 
 
+def _iter_file_range(file_path: str, start: int, length: int, chunk_size: int = 8192):
+    with open(file_path, 'rb') as f:
+        f.seek(start)
+        remaining = length
+        while remaining > 0:
+            chunk = f.read(min(chunk_size, remaining))
+            if not chunk:
+                break
+            remaining -= len(chunk)
+            yield chunk
+
+
 @xframe_options_exempt
 def serve_media(request, path=''):
     """
     Serves uploaded media files (PDFs, Word documents, Excel sheets, videos, images)
-    with X-Frame-Options exempted so they can be smoothly previewed inside modals and iframes.
+    with HTTP Range (206 Partial Content) support for video/audio streaming and
+    X-Frame-Options exempted for inline modal/iframe previews.
     """
-    response = serve(request, path, document_root=settings.MEDIA_ROOT)
+    full_path = safe_join(str(settings.MEDIA_ROOT), path)
+    if not os.path.isfile(full_path):
+        raise Http404('Media file not found.')
+
+    file_size = os.path.getsize(full_path)
+    content_type, _ = mimetypes.guess_type(full_path)
+    content_type = content_type or 'application/octet-stream'
+
+    range_header = request.META.get('HTTP_RANGE', '').strip()
+    range_match = re.match(r'^bytes=(\d+)-(\d*)$', range_header)
+    if range_match and file_size > 0:
+        first_byte = int(range_match.group(1))
+        last_byte = int(range_match.group(2)) if range_match.group(2) else file_size - 1
+        last_byte = min(last_byte, file_size - 1)
+        if first_byte >= file_size or first_byte > last_byte:
+            resp = HttpResponse(status=416)
+            resp['Content-Range'] = f'bytes */{file_size}'
+            return resp
+        length = last_byte - first_byte + 1
+        response = StreamingHttpResponse(
+            _iter_file_range(full_path, first_byte, length),
+            status=206,
+            content_type=content_type,
+        )
+        response['Content-Length'] = str(length)
+        response['Content-Range'] = f'bytes {first_byte}-{last_byte}/{file_size}'
+        response['Accept-Ranges'] = 'bytes'
+    else:
+        response = serve(request, path, document_root=settings.MEDIA_ROOT)
+        response['Accept-Ranges'] = 'bytes'
+
     if 'X-Frame-Options' in response:
         del response['X-Frame-Options']
     if path.lower().endswith('.pdf'):
@@ -105,10 +152,6 @@ class APIRootView(APIView):
                 'attendance': f'{base_api}attendance/',
                 'community': f'{base_api}community/',
                 'messaging': f'{base_api}messaging/',
-                'memberships': f'{base_api}memberships/',
-                'subscriptions': f'{base_api}subscriptions/',
-                'payments': f'{base_api}payments/',
-                'coupons': f'{base_api}coupons/',
                 'reviews': f'{base_api}reviews/',
                 'notifications': f'{base_api}notifications/',
                 'email_marketing': f'{base_api}email-marketing/',
@@ -150,10 +193,6 @@ api_v1_patterns = [
     path('attendance/', include('apps.attendance.urls')),
     path('community/', include('apps.community.urls')),
     path('messaging/', include('apps.messaging.urls')),
-    path('memberships/', include('apps.memberships.urls')),
-    path('subscriptions/', include('apps.subscriptions.urls')),
-    path('payments/', include('apps.payments.urls')),
-    path('coupons/', include('apps.coupons.urls')),
     path('reviews/', include('apps.reviews.urls')),
     path('notifications/', include('apps.notifications.urls')),
     path('email-marketing/', include('apps.email_marketing.urls')),

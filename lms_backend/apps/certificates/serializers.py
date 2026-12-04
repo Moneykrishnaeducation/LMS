@@ -1,11 +1,5 @@
 from rest_framework import serializers
-from .models import Certificate, CertificateTemplate
-
-
-class CertificateTemplateSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = CertificateTemplate
-        fields = '__all__'
+from .models import Certificate
 
 
 class CertificateSerializer(serializers.ModelSerializer):
@@ -41,4 +35,4 @@ class CertificateSerializer(serializers.ModelSerializer):
         return 100
 
 
-__all__ = ['CertificateTemplateSerializer', 'CertificateSerializer']
+__all__ = ['CertificateSerializer']

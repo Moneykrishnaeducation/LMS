@@ -1,10 +1,10 @@
-from rest_framework import viewsets, permissions
+from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from django.utils import timezone
-from .models import LessonProgress, CourseBookmark
-from .serializers import LessonProgressSerializer, CourseBookmarkSerializer
-from apps.lessons.models import CourseLesson
+from .models import LessonProgress
+from .serializers import LessonProgressSerializer
+from apps.courses.models import Course
 from apps.enrollments.models import Enrollment
 from apps.roles_permissions.permissions import is_staff_or_admin_user
 
@@ -30,38 +30,52 @@ class LessonProgressViewSet(viewsets.ModelViewSet):
         if not lesson_id:
             return Response({'error': 'lesson_id is required'}, status=400)
 
-        lesson = CourseLesson.objects.filter(id=lesson_id).first()
-        if not lesson:
+        matched_course = None
+        matched_lesson = None
+        for c in Course.objects.all().only('id', 'sections'):
+            _, les = c.find_lesson(lesson_id)
+            if les:
+                matched_course = c
+                matched_lesson = les
+                break
+
+        if not matched_lesson or not matched_course:
             return Response({'error': 'Lesson not found'}, status=404)
 
-        duration = lesson.duration_seconds if (lesson.duration_seconds and lesson.duration_seconds > 0) else 1800
+        raw_dur = int(matched_lesson.get('duration_seconds') or 0)
+        duration = raw_dur if raw_dur > 0 else 1800
         progress, created = LessonProgress.objects.get_or_create(
             student=request.user,
-            lesson=lesson,
-            defaults={'is_completed': True, 'completed_at': timezone.now(), 'watched_seconds': duration}
+            lesson_id=int(lesson_id),
+            defaults={
+                'course': matched_course,
+                'is_completed': True,
+                'completed_at': timezone.now(),
+                'watched_seconds': duration,
+            },
         )
         if not created:
+            progress.course = matched_course
             progress.is_completed = not progress.is_completed
             progress.completed_at = timezone.now() if progress.is_completed else None
             if progress.is_completed and (not progress.watched_seconds or progress.watched_seconds == 0):
                 progress.watched_seconds = duration
             progress.save()
 
-        # Recalculate enrollment progress if enrollment_id provided or inferred
         enrollment = None
         if enrollment_id:
             enrollment = Enrollment.objects.filter(id=enrollment_id, student=request.user).first()
-        elif hasattr(lesson, 'section') and hasattr(lesson.section, 'course'):
-            enrollment = Enrollment.objects.filter(course=lesson.section.course, student=request.user).first()
+        else:
+            enrollment = Enrollment.objects.filter(course=matched_course, student=request.user).first()
 
         new_progress = 0.0
         if enrollment and enrollment.course:
-            total_lessons = CourseLesson.objects.filter(section__course=enrollment.course).count()
+            total_lessons = enrollment.course.total_lessons_count()
             if total_lessons > 0:
                 completed_count = LessonProgress.objects.filter(
                     student=request.user,
-                    lesson__section__course=enrollment.course,
-                    is_completed=True
+                    course=enrollment.course,
+                    is_completed=True,
                 ).count()
                 new_progress = round((completed_count / total_lessons) * 100, 2)
                 enrollment.progress_percentage = new_progress
@@ -80,22 +94,24 @@ class LessonProgressViewSet(viewsets.ModelViewSet):
 
         return Response({
             'completed': progress.is_completed,
-            'newProgress': new_progress
+            'newProgress': new_progress,
         })
 
 
-class CourseBookmarkViewSet(viewsets.ModelViewSet):
-    queryset = CourseBookmark.objects.all()
-    serializer_class = CourseBookmarkSerializer
+class CourseBookmarkViewSet(viewsets.ViewSet):
     permission_classes = [permissions.IsAuthenticated]
 
-    def get_queryset(self):
-        user = self.request.user
+    def list(self, request):
+        user = request.user
         if not user.is_authenticated:
-            return CourseBookmark.objects.none()
-        if is_staff_or_admin_user(user):
-            return CourseBookmark.objects.all()
-        return CourseBookmark.objects.filter(student=user)
+            return Response([])
+        is_priv = is_staff_or_admin_user(user)
+        items = []
+        for c in Course.objects.all().only('id', 'bookmarks'):
+            for b in (c.bookmarks or []):
+                if is_priv or b.get('student') == user.id:
+                    items.append(b)
+        return Response(items)
 
 
 __all__ = ['LessonProgressViewSet', 'CourseBookmarkViewSet']

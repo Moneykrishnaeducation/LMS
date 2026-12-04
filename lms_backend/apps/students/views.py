@@ -24,7 +24,6 @@ from apps.live_classes.serializers import LiveClassSerializer
 from apps.certificates.models import Certificate
 from apps.certificates.serializers import CertificateSerializer
 from apps.learning_progress.models import LessonProgress
-from apps.lessons.models import CourseLesson
 from apps.roles_permissions.models import Role, UserRole
 from apps.roles_permissions.permissions import IsStaffOrAdmin, is_staff_or_admin_user
 
@@ -201,10 +200,31 @@ class StudentNoteViewSet(viewsets.ModelViewSet):
     permission_classes = [IsStaffOrAdmin]
 
 
+def _lesson_duration_for_progress(prog, course_lesson_map):
+    course = prog.course
+    if course:
+        _, les = course.find_lesson(prog.lesson_id)
+        if les:
+            return int(les.get('duration_seconds') or 0)
+    return course_lesson_map.get(prog.lesson_id, 0)
+
+
+def _build_lesson_duration_map():
+    d_map = {}
+    for sec_list in Course.objects.values_list('sections', flat=True):
+        for sec in (sec_list or []):
+            for les in (sec.get('lessons') or []):
+                lid = les.get('id')
+                if lid is not None:
+                    d_map[lid] = int(les.get('duration_seconds') or 0)
+    return d_map
+
+
 def _compute_student_telemetry(user):
     days_names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
     today = timezone.now().date()
     start_of_week = today - timedelta(days=today.weekday())
+    duration_map = _build_lesson_duration_map()
 
     # Weekly Activity (Monday through Sunday)
     weekly_activity = []
@@ -216,14 +236,14 @@ def _compute_student_telemetry(user):
             student=user
         ).filter(
             Q(updated_at__date=d) | Q(completed_at__date=d) | Q(last_accessed_at__date=d)
-        ).select_related('lesson')
+        ).select_related('course')
 
         day_sec = 0
         for p in progs:
             if p.watched_seconds and p.watched_seconds > 0:
                 day_sec += p.watched_seconds
             elif p.is_completed:
-                day_sec += (p.lesson.duration_seconds if (p.lesson and p.lesson.duration_seconds > 0) else 0)
+                day_sec += _lesson_duration_for_progress(p, duration_map)
             elif p.last_position_seconds > 0:
                 day_sec += p.last_position_seconds
             else:
@@ -364,14 +384,15 @@ class StudentDashboardView(APIView):
         certificates_data = CertificateSerializer(certificates_qs, many=True).data
 
         # 4. Learning progress telemetry
+        duration_map = _build_lesson_duration_map()
         completed_lessons = LessonProgress.objects.filter(student=user, is_completed=True).count()
-        all_progs = LessonProgress.objects.filter(student=user).select_related('lesson')
+        all_progs = LessonProgress.objects.filter(student=user).select_related('course')
         total_seconds = 0
         for p in all_progs:
             if p.watched_seconds and p.watched_seconds > 0:
                 total_seconds += p.watched_seconds
             elif p.is_completed:
-                total_seconds += (p.lesson.duration_seconds if (p.lesson and p.lesson.duration_seconds > 0) else 0)
+                total_seconds += _lesson_duration_for_progress(p, duration_map)
             elif p.last_position_seconds > 0:
                 total_seconds += p.last_position_seconds
         study_hours = round(total_seconds / 3600, 1)
@@ -394,6 +415,7 @@ class StudentDashboardView(APIView):
                 'first_name': user.first_name,
                 'last_name': user.last_name,
                 'username': user.username,
+                'is_verified': bool(user.is_verified),
                 'role': 'admin' if user.is_superuser else ('instructor' if user.is_staff else 'student'),
             },
             'stats': {
@@ -466,16 +488,22 @@ class StudentProgressView(APIView):
             course = enr.course
             if not course:
                 continue
-            total_lessons = CourseLesson.objects.filter(section__course=course).count()
+            total_lessons = course.total_lessons_count()
             completed_lessons = LessonProgress.objects.filter(
                 student=user,
-                lesson__section__course=course,
+                course=course,
                 is_completed=True
             ).count()
-            first_lesson = CourseLesson.objects.filter(section__course=course).order_by('section__sort_order', 'sort_order').first()
+            sorted_sections = sorted(course.sections or [], key=lambda s: (s.get('sort_order') or 0, s.get('id') or 0))
+            first_lesson_id = None
+            for sec in sorted_sections:
+                sorted_lessons = sorted(sec.get('lessons') or [], key=lambda l: (l.get('sort_order') or 0, l.get('id') or 0))
+                if sorted_lessons:
+                    first_lesson_id = sorted_lessons[0].get('id')
+                    break
             last_progress = LessonProgress.objects.filter(
                 student=user,
-                lesson__section__course=course
+                course=course
             ).order_by('-last_accessed_at').first()
             has_cert = Certificate.objects.filter(student=user, course=course, status__in=['approved', 'issued']).exists()
 
@@ -510,7 +538,7 @@ class StudentProgressView(APIView):
                 'status': status_val,
                 'total_lessons': total_lessons,
                 'completed_lessons': completed_lessons,
-                'first_lesson_id': first_lesson.id if first_lesson else None,
+                'first_lesson_id': first_lesson_id,
                 'last_accessed_at': last_progress.last_accessed_at.isoformat() if last_progress and last_progress.last_accessed_at else None,
                 'has_certificate': has_cert,
             })
@@ -520,14 +548,15 @@ class StudentProgressView(APIView):
         in_progress_count = total_enrolled - completed_count
         avg_progress = round(sum(c['progress_percentage'] for c in course_progress_list) / total_enrolled, 1) if total_enrolled > 0 else 0
 
+        duration_map = _build_lesson_duration_map()
         completed_lessons_count = LessonProgress.objects.filter(student=user, is_completed=True).count()
-        all_progs = LessonProgress.objects.filter(student=user).select_related('lesson')
+        all_progs = LessonProgress.objects.filter(student=user).select_related('course')
         total_seconds = 0
         for p in all_progs:
             if p.watched_seconds and p.watched_seconds > 0:
                 total_seconds += p.watched_seconds
             elif p.is_completed:
-                total_seconds += (p.lesson.duration_seconds if (p.lesson and p.lesson.duration_seconds > 0) else 0)
+                total_seconds += _lesson_duration_for_progress(p, duration_map)
             elif p.last_position_seconds > 0:
                 total_seconds += p.last_position_seconds
         study_hours = round(total_seconds / 3600, 1)

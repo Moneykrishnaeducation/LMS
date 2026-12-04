@@ -1,6 +1,6 @@
 from rest_framework import permissions, viewsets
-from .models import SupportTicket, SupportTicketReply
-from .serializers import SupportTicketSerializer, SupportTicketReplySerializer
+from .models import SupportTicket
+from .serializers import SupportTicketSerializer
 from apps.roles_permissions.mixins import RoleQuerySetMixin
 
 
@@ -14,14 +14,4 @@ class SupportTicketViewSet(RoleQuerySetMixin, viewsets.ModelViewSet):
         serializer.save(user=self.request.user)
 
 
-class SupportTicketReplyViewSet(RoleQuerySetMixin, viewsets.ModelViewSet):
-    queryset = SupportTicketReply.objects.all().select_related('ticket', 'sender').order_by('created_at')
-    serializer_class = SupportTicketReplySerializer
-    permission_classes = [permissions.IsAuthenticated]
-    user_field = 'ticket__user'
-
-    def perform_create(self, serializer):
-        serializer.save(sender=self.request.user)
-
-
-__all__ = ['SupportTicketViewSet', 'SupportTicketReplyViewSet']
+__all__ = ['SupportTicketViewSet']

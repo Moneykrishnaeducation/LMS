@@ -5,7 +5,6 @@ from rest_framework import status
 from rest_framework.test import APIClient
 
 from apps.courses.models import Course
-from apps.lessons.models import CourseSection, CourseLesson
 from apps.assignments.models import Assignment, AssignmentSubmission
 from apps.quizzes.models import Quiz
 
@@ -37,9 +36,31 @@ class CourseAndUploadPermissionTests(TestCase):
             slug='sample-course',
             status='published',
             approval_status='approved',
+            sections=[
+                {
+                    'id': 1,
+                    'course_id': 1,
+                    'title': 'Module 1',
+                    'description': '',
+                    'sort_order': 1,
+                    'is_published': True,
+                    'lessons': [
+                        {
+                            'id': 1,
+                            'section_id': 1,
+                            'title': 'Lesson 1',
+                            'lesson_type': 'video',
+                            'duration_seconds': 0,
+                            'sort_order': 1,
+                            'is_preview': False,
+                            'is_downloadable': False,
+                            'is_published': True,
+                        }
+                    ],
+                }
+            ],
         )
-        self.section = CourseSection.objects.create(course=self.course, title='Module 1', sort_order=1)
-        self.lesson = CourseLesson.objects.create(section=self.section, title='Lesson 1', sort_order=1)
+        self.section_id = 1
 
     def test_staff_can_view_courses_and_lessons(self):
         self.client.force_authenticate(user=self.staff_user)
@@ -65,7 +86,7 @@ class CourseAndUploadPermissionTests(TestCase):
 
         create_lesson = self.client.post(
             '/api/v1/lessons/lessons/',
-            {'section': self.section.id, 'title': 'Blocked Lesson'},
+            {'section': self.section_id, 'title': 'Blocked Lesson'},
             format='json',
         )
         self.assertEqual(create_lesson.status_code, status.HTTP_403_FORBIDDEN)
@@ -92,6 +113,31 @@ class CourseAndUploadPermissionTests(TestCase):
         upload_res = self.client.post('/api/v1/lessons/upload/', {'file': video_file}, format='multipart')
         self.assertEqual(upload_res.status_code, status.HTTP_201_CREATED)
         self.assertTrue(upload_res.data.get('success'))
+
+    def test_uploaded_video_serves_with_http_range_support(self):
+        import tempfile
+        from django.test import override_settings
+
+        with tempfile.TemporaryDirectory() as tmp_media:
+            with override_settings(MEDIA_ROOT=tmp_media):
+                self.client.force_authenticate(user=self.admin_user)
+                payload = b'0123456789abcdef'
+                video_file = SimpleUploadedFile('range_lecture.mp4', payload, content_type='video/mp4')
+                upload_res = self.client.post('/api/v1/lessons/upload/', {'file': video_file}, format='multipart')
+                self.assertEqual(upload_res.status_code, status.HTTP_201_CREATED)
+                media_url = upload_res.data['url']
+
+                full_res = self.client.get(media_url)
+                self.assertEqual(full_res.status_code, status.HTTP_200_OK)
+                self.assertEqual(full_res.get('Accept-Ranges'), 'bytes')
+                full_res.close()
+
+                range_res = self.client.get(media_url, HTTP_RANGE='bytes=0-3')
+                self.assertEqual(range_res.status_code, status.HTTP_206_PARTIAL_CONTENT)
+                self.assertEqual(range_res.get('Accept-Ranges'), 'bytes')
+                self.assertEqual(range_res.get('Content-Range'), f'bytes 0-3/{len(payload)}')
+                self.assertEqual(b''.join(range_res.streaming_content), b'0123')
+                range_res.close()
 
 
 class AssignmentAndQuizPermissionTests(TestCase):
@@ -339,8 +385,8 @@ class AssignmentAndQuizPermissionTests(TestCase):
         self.assertEqual(self.submission.status, 'submitted')
         self.assertIsNone(self.submission.marks_obtained)
         self.assertEqual(self.submission.feedback, '')
-        self.assertEqual(self.submission.files.count(), 1)
-        self.assertEqual(self.submission.files.first().file_name, 'revised_solution.pdf')
+        self.assertEqual(len(self.submission.files), 1)
+        self.assertEqual(self.submission.files[0]['file_name'], 'revised_solution.pdf')
 
         submitted_res = self.client.get('/api/v1/assignments/assignments/?tab=submitted')
         self.assertEqual(submitted_res.status_code, status.HTTP_200_OK)

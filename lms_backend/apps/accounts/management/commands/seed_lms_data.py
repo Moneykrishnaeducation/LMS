@@ -6,20 +6,14 @@ from apps.accounts.models import User, UserProfile
 from apps.roles_permissions.models import Role, Permission, RolePermission, UserRole
 from apps.organizations.models import Organization, OrganizationUser
 from apps.students.models import StudentProfile
-from apps.instructors.models import InstructorProfile
 from apps.staff.models import StaffProfile
 from apps.courses.models import CourseCategory, Course
-from apps.lessons.models import CourseSection, CourseLesson
 from apps.enrollments.models import Enrollment
-from apps.quizzes.models import Quiz, QuizQuestion, QuizOption
+from apps.quizzes.models import Quiz
 from apps.assignments.models import Assignment, AssignmentSubmission
 from apps.live_classes.models import LiveClass
-from apps.certificates.models import CertificateTemplate, Certificate
-from apps.coupons.models import Coupon
-from apps.memberships.models import MembershipPlan
-from apps.subscriptions.models import Subscription, SubscriptionInvoice
-from apps.payments.models import Order, OrderItem, Transaction
-from apps.community.models import CommunityGroup, CommunityPost, CommunityComment
+from apps.certificates.models import Certificate
+from apps.community.models import CommunityPost
 from apps.notifications.models import Notification
 from apps.cms.models import WebsitePage
 from apps.audit_logs.models import AuditLog
@@ -130,17 +124,10 @@ class Command(BaseCommand):
             )
             UserProfile.objects.create(
                 user=instructor_user,
+                headline='Full-Stack Python & React Architecture',
                 bio='Senior Software Engineer & Full-stack Instructor',
                 country='United Kingdom',
                 timezone='UTC'
-            )
-            InstructorProfile.objects.create(
-                user=instructor_user,
-                instructor_code='INST-001',
-                specialization='Full-Stack Python & React Architecture',
-                experience_years=8.5,
-                hourly_rate=95.00,
-                approval_status='approved'
             )
             UserRole.objects.create(
                 user=instructor_user,
@@ -303,159 +290,58 @@ class Command(BaseCommand):
                     'published_at': timezone.now()
                 }
             )
+            if not course.sections:
+                course.sections = [{
+                    'id': course.id * 10 + 1,
+                    'course_id': course.id,
+                    'title': 'Section 1: Architecture Foundations',
+                    'description': '',
+                    'sort_order': 1,
+                    'is_published': True,
+                    'lessons': [
+                        {
+                            'id': course.id * 100 + 1,
+                            'section_id': course.id * 10 + 1,
+                            'title': 'Lesson 1: Deep Dive & Setup',
+                            'lesson_type': 'video',
+                            'duration_seconds': 1800,
+                            'sort_order': 1,
+                            'is_preview': True,
+                            'is_published': True,
+                            'resources': [],
+                        },
+                        {
+                            'id': course.id * 100 + 2,
+                            'section_id': course.id * 10 + 1,
+                            'title': 'Lesson 2: Core Engineering Patterns',
+                            'lesson_type': 'video',
+                            'duration_seconds': 2400,
+                            'sort_order': 2,
+                            'is_preview': False,
+                            'is_published': True,
+                            'resources': [],
+                        },
+                    ],
+                }]
+                course.save(update_fields=['sections'])
             course_objs.append(course)
 
-            # Sections and Lessons
-            section1, _ = CourseSection.objects.get_or_create(
-                course=course,
-                title='Section 1: Architecture Foundations',
-                defaults={'sort_order': 1, 'is_published': True}
-            )
-            lesson1, _ = CourseLesson.objects.get_or_create(
-                section=section1,
-                title='Lesson 1: Deep Dive & Setup',
-                defaults={'lesson_type': 'video', 'duration_seconds': 1800, 'sort_order': 1, 'is_preview': True, 'is_published': True}
-            )
-            lesson2, _ = CourseLesson.objects.get_or_create(
-                section=section1,
-                title='Lesson 2: Core Engineering Patterns',
-                defaults={'lesson_type': 'video', 'duration_seconds': 2400, 'sort_order': 2, 'is_preview': False, 'is_published': True}
-            )
-
-        # 9. Certificates
-        cert_template, _ = CertificateTemplate.objects.get_or_create(
-            name='Standard Enterprise Certificate Template',
-            defaults={
-                'template_file': 'templates/cert_default.html',
-                'design_config': {'font': 'Inter', 'accent': '#4F46E5'},
-                'is_active': True
-            }
-        )
-
-        # 10. Coupons
-        coupons_data = [
-            ('LAUNCH2026', 'percentage', 20.00, 1000),
-            ('EARLYBIRD50', 'fixed', 50.00, 200),
-            ('VIPSTUDENT15', 'percentage', 15.00, 500),
-        ]
-        for code, dtype, val, limit in coupons_data:
-            Coupon.objects.get_or_create(
-                code=code,
-                defaults={
-                    'description': f'Special discount code {code}',
-                    'discount_type': dtype,
-                    'discount_value': val,
-                    'minimum_order_amount': 50.00,
-                    'usage_limit': limit,
-                    'is_active': True,
-                    'valid_from': timezone.now() - timedelta(days=1),
-                    'valid_until': timezone.now() + timedelta(days=60)
-                }
-            )
-
-        # 11. Membership Plans
-        membership_plans_data = [
-            ('Starter Monthly Access', 29.00, 'month', 1),
-            ('Pro Enterprise Annual', 299.00, 'year', 1),
-            ('All-Access Lifetime Pass', 799.00, 'year', 10),
-        ]
-        mem_objs = []
-        for name, price, interval, count in membership_plans_data:
-            plan, _ = MembershipPlan.objects.get_or_create(
-                name=name,
-                defaults={
-                    'description': f'{name} with full access to curriculum & community.',
-                    'price': price,
-                    'billing_interval': interval,
-                    'billing_interval_count': count,
-                    'is_active': True
-                }
-            )
-            mem_objs.append(plan)
-
-        # 12. Student Subscription
-        sub, _ = Subscription.objects.get_or_create(
-            user=student_user,
-            membership_plan=mem_objs[0],
-            defaults={
-                'gateway_subscription_id': 'sub_live_94821a8c9b',
-                'next_billing_date': timezone.now() + timedelta(days=15),
-                'status': 'active'
-            }
-        )
-        SubscriptionInvoice.objects.get_or_create(
-            subscription=sub,
-            invoice_number='INV-2026-0001',
-            defaults={
-                'amount': 29.00,
-                'tax_amount': 0.00,
-                'total_amount': 29.00,
-                'due_date': timezone.now() + timedelta(days=15),
-                'paid_at': timezone.now() - timedelta(days=15),
-                'status': 'paid'
-            }
-        )
-
-        # 13. Orders & Transactions
-        order, _ = Order.objects.get_or_create(
-            order_number='ORD-2026-9021',
-            defaults={
-                'user': student_user,
-                'subtotal': 199.00,
-                'discount_amount': 50.00,
-                'tax_amount': 0.00,
-                'total_amount': 149.00,
-                'currency': 'USD',
-                'status': 'completed'
-            }
-        )
-        OrderItem.objects.get_or_create(
-            order=order,
-            course=course_objs[0],
-            defaults={
-                'item_type': 'course',
-                'item_name': course_objs[0].title,
-                'quantity': 1,
-                'unit_price': 149.00,
-                'total_price': 149.00
-            }
-        )
-        Transaction.objects.get_or_create(
-            order=order,
-            gateway_transaction_id='ch_3NkdL98102381',
-            defaults={
-                'user': student_user,
-                'gateway': 'stripe',
-                'payment_method': 'card',
-                'amount': 149.00,
-                'currency': 'USD',
-                'status': 'successful'
-            }
-        )
-
-        # 14. Community
-        comm_group, _ = CommunityGroup.objects.get_or_create(
-            name='Global Full-Stack & AI Architects Hub',
-            defaults={
-                'description': 'Peer discussions, architecture reviews, and engineering collaboration.',
-                'privacy': 'public',
-                'created_by': admin_user
-            }
-        )
+        # 10. Community
         comm_post, _ = CommunityPost.objects.get_or_create(
-            group=comm_group,
             title='Production Deployment: Best practices for PostgreSQL connection pooling in Django',
             defaults={
+                'group_name': 'Global Full-Stack & AI Architects Hub',
+                'group_description': 'Peer discussions, architecture reviews, and engineering collaboration.',
+                'group_privacy': 'public',
                 'user': instructor_user,
                 'content': 'When deploying high-concurrency DRF backends, tuning PgBouncer or Django 5.1 connection pooling prevents connection pool exhaustion.',
-                'status': 'published'
-            }
-        )
-        CommunityComment.objects.get_or_create(
-            post=comm_post,
-            user=student_user,
-            defaults={
-                'comment': 'Setting CONN_MAX_AGE to 60 helped dramatically on our AWS RDS instance. Great advice!'
+                'status': 'published',
+                'comments': [{
+                    'id': 1,
+                    'user': student_user.id,
+                    'comment': 'Setting CONN_MAX_AGE to 60 helped dramatically on our AWS RDS instance. Great advice!',
+                    'created_at': timezone.now().isoformat(),
+                }],
             }
         )
 

@@ -485,33 +485,35 @@ export const api = {
     return updated;
   },
 
-  async uploadAvatar(fileOrDataUrl: File | Blob | string): Promise<User | null> {
+  async uploadAvatar(fileOrDataUrl: File | Blob | string): Promise<{ profile_image: string } | null> {
     try {
       let res;
       if (typeof fileOrDataUrl === 'string') {
         res = await apiClient.post('/accounts/users/me/avatar/', { profile_image: fileOrDataUrl });
       } else {
         const formData = new FormData();
-        formData.append('avatar', fileOrDataUrl);
         formData.append('profile_image', fileOrDataUrl);
         res = await apiClient.post('/accounts/users/me/avatar/', formData, {
           headers: { 'Content-Type': 'multipart/form-data' },
         });
       }
-      const updatedUser = res.data;
-      if (updatedUser) {
-        setStoredUser(updatedUser);
+      const data = res.data as { profile_image?: string } | undefined;
+      if (data?.profile_image) {
+        const current = getStoredUser<User>();
+        if (current) {
+          setStoredUser({ ...current, profile_image: data.profile_image });
+        }
+        return { profile_image: data.profile_image };
       }
-      return updatedUser;
+      return null;
     } catch (err) {
       console.error('Error uploading avatar:', err);
       if (typeof fileOrDataUrl === 'string') {
         const current = getStoredUser<User>();
         if (current) {
-          const updated = { ...current, profile_image: fileOrDataUrl };
-          setStoredUser(updated);
-          return updated;
+          setStoredUser({ ...current, profile_image: fileOrDataUrl });
         }
+        return { profile_image: fileOrDataUrl };
       }
       return null;
     }
@@ -812,6 +814,7 @@ export const api = {
       headers: {
         'Content-Type': 'multipart/form-data',
       },
+      timeout: 0,
     });
     return res.data;
   },

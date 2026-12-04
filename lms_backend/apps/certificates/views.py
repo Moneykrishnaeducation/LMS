@@ -2,16 +2,10 @@ from django.utils import timezone
 from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from .models import Certificate, CertificateTemplate
-from .serializers import CertificateSerializer, CertificateTemplateSerializer
+from .models import Certificate
+from .serializers import CertificateSerializer
 from .services import auto_issue_eligible_certificates, claim_certificate_for_course
-from apps.roles_permissions.permissions import IsAdmin, IsAdminOrReadOnly, IsStaffOrAdmin, is_staff_or_admin_user
-
-
-class CertificateTemplateViewSet(viewsets.ModelViewSet):
-    queryset = CertificateTemplate.objects.all()
-    serializer_class = CertificateTemplateSerializer
-    permission_classes = [IsAdminOrReadOnly]
+from apps.roles_permissions.permissions import IsAdmin, IsStaffOrAdmin, is_staff_or_admin_user
 
 
 class CertificateViewSet(viewsets.ModelViewSet):
@@ -114,4 +108,4 @@ class CertificateViewSet(viewsets.ModelViewSet):
         return Response(CertificateSerializer(cert).data)
 
 
-__all__ = ['CertificateTemplateViewSet', 'CertificateViewSet']
+__all__ = ['CertificateViewSet']

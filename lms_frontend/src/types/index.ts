@@ -669,6 +669,7 @@ export interface StudentDashboardData {
     first_name: string;
     last_name: string;
     username: string;
+    is_verified?: boolean;
     role: string;
   } | null;
   stats: StudentDashboardStats;

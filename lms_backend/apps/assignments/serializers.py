@@ -1,11 +1,5 @@
 from rest_framework import serializers
-from .models import Assignment, AssignmentSubmission, AssignmentSubmissionFile
-
-
-class AssignmentSubmissionFileSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = AssignmentSubmissionFile
-        fields = '__all__'
+from .models import Assignment, AssignmentSubmission
 
 
 class AssignmentSubmissionSerializer(serializers.ModelSerializer):
@@ -17,7 +11,6 @@ class AssignmentSubmissionSerializer(serializers.ModelSerializer):
     total_marks = serializers.DecimalField(source='assignment.total_marks', max_digits=8, decimal_places=2, read_only=True)
     passing_marks = serializers.DecimalField(source='assignment.passing_marks', max_digits=8, decimal_places=2, read_only=True)
     graded_by_name = serializers.SerializerMethodField()
-    files = AssignmentSubmissionFileSerializer(many=True, read_only=True)
 
     class Meta:
         model = AssignmentSubmission
@@ -130,9 +123,9 @@ class AssignmentSerializer(serializers.ModelSerializer):
 
     def get_submission_files(self, obj):
         sub = self._get_submission(obj)
-        if sub and hasattr(sub, 'files'):
-            return AssignmentSubmissionFileSerializer(sub.files.all().order_by('-uploaded_at'), many=True).data
+        if sub:
+            return list(sub.files or [])
         return []
 
 
-__all__ = ['AssignmentSerializer', 'AssignmentSubmissionSerializer', 'AssignmentSubmissionFileSerializer']
+__all__ = ['AssignmentSerializer', 'AssignmentSubmissionSerializer']

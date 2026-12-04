@@ -5,7 +5,7 @@ from django.db import models
 class Assignment(models.Model):
     id = models.BigAutoField(primary_key=True)
     course = models.ForeignKey('courses.Course', on_delete=models.CASCADE, related_name='assignments')
-    lesson = models.ForeignKey('lessons.CourseLesson', on_delete=models.SET_NULL, null=True, blank=True, related_name='assignments')
+    lesson_id = models.BigIntegerField(null=True, blank=True)
     instructor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='created_assignments')
     title = models.CharField(max_length=255)
     description = models.TextField(blank=True, null=True)
@@ -31,6 +31,7 @@ class AssignmentSubmission(models.Model):
     student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='assignment_submissions')
     submission_text = models.TextField(blank=True, null=True)
     submitted_file = models.CharField(max_length=1000, blank=True, null=True)
+    files = models.JSONField(default=list, blank=True)
     submitted_at = models.DateTimeField(auto_now_add=True)
     marks_obtained = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
     feedback = models.TextField(blank=True, null=True)
@@ -45,20 +46,3 @@ class AssignmentSubmission(models.Model):
 
     def __str__(self):
         return f"Submission by {self.student.email} for {self.assignment.title}"
-
-
-class AssignmentSubmissionFile(models.Model):
-    id = models.BigAutoField(primary_key=True)
-    submission = models.ForeignKey(AssignmentSubmission, on_delete=models.CASCADE, related_name='files')
-    file_name = models.CharField(max_length=255)
-    file_url = models.CharField(max_length=1000)
-    file_size = models.BigIntegerField(default=0)
-    uploaded_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        db_table = 'assignment_submission_files'
-        verbose_name = 'Assignment Submission File'
-        verbose_name_plural = 'Assignment Submission Files'
-
-    def __str__(self):
-        return self.file_name

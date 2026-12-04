@@ -83,8 +83,14 @@ export const StudentLearningPlayer: React.FC = () => {
   const [lockedToast, setLockedToast] = useState<string | null>(null);
   const [showCompletionModal, setShowCompletionModal] = useState(false);
   const [detectedDurations, setDetectedDurations] = useState<Record<number, number>>({});
+  const [videoError, setVideoError] = useState<string | null>(null);
+  const [videoRetryKey, setVideoRetryKey] = useState(0);
 
   const videoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    setVideoError(null);
+  }, [currentLesson?.id, currentLesson?.video_url]);
   const countdownTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const targetLessonId = lesson_id || lessonId;
@@ -709,26 +715,58 @@ export const StudentLearningPlayer: React.FC = () => {
                 allowFullScreen
               />
             ) : currentLesson?.video_url ? (
-              <video
-                ref={videoRef}
-                key={currentLesson.video_url}
-                controls
-                controlsList="nodownload"
-                onContextMenu={(e) => e.preventDefault()}
-                autoPlay
-                onLoadedMetadata={(e) => {
-                  const d = e.currentTarget.duration;
-                  if (Number.isFinite(d) && d > 0 && currentLesson?.id) {
-                    setDetectedDurations((prev) => ({ ...prev, [currentLesson.id]: Math.round(d) }));
-                  }
-                }}
-                onEnded={handleVideoEnded}
-                className="w-full h-full object-contain select-none z-10"
-                poster={course.thumbnail}
-              >
-                <source src={currentLesson.video_url} type="video/mp4" />
-                Your browser does not support HTML5 video.
-              </video>
+              videoError ? (
+                <div className="p-8 text-center space-y-3 z-10 max-w-md mx-auto">
+                  <div className="w-14 h-14 rounded-2xl bg-rose-500/20 text-rose-400 border border-rose-500/30 flex items-center justify-center mx-auto">
+                    <X className="w-7 h-7" />
+                  </div>
+                  <h3 className="text-base sm:text-lg font-bold text-white">Unable to Load Lecture Video</h3>
+                  <p className="text-xs text-slate-300 leading-relaxed">{videoError}</p>
+                  <p className="text-[11px] font-mono text-slate-400 break-all bg-slate-900/80 px-3 py-1.5 rounded-lg border border-slate-800">
+                    {currentLesson.video_url}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setVideoError(null);
+                      setVideoRetryKey((k) => k + 1);
+                    }}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors cursor-pointer"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Retry Video</span>
+                  </button>
+                </div>
+              ) : (
+                <video
+                  ref={videoRef}
+                  key={`${currentLesson.video_url}-${videoRetryKey}`}
+                  src={currentLesson.video_url}
+                  controls
+                  controlsList="nodownload"
+                  onContextMenu={(e) => e.preventDefault()}
+                  autoPlay
+                  playsInline
+                  preload="metadata"
+                  onLoadedMetadata={(e) => {
+                    setVideoError(null);
+                    const d = e.currentTarget.duration;
+                    if (Number.isFinite(d) && d > 0 && currentLesson?.id) {
+                      setDetectedDurations((prev) => ({ ...prev, [currentLesson.id]: Math.round(d) }));
+                    }
+                  }}
+                  onError={() => {
+                    setVideoError(
+                      'The video file could not be loaded from the server or its format is unsupported by this browser. Re-upload an H.264 MP4/WebM file in Admin Course Edit if the file is missing.'
+                    );
+                  }}
+                  onEnded={handleVideoEnded}
+                  className="w-full h-full object-contain select-none z-10"
+                  poster={course.thumbnail}
+                >
+                  Your browser does not support HTML5 video.
+                </video>
+              )
             ) : (
               <div className="p-8 text-center space-y-3 z-10">
                 <FileText className="w-12 h-12 text-slate-500 mx-auto" />

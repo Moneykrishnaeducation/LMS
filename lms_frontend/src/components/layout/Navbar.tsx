@@ -53,8 +53,10 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [nowMs, setNowMs] = useState(() => Date.now());
   const notifRef = useRef<HTMLDivElement | null>(null);
 
+  const isAdminHeader = role === 'admin' || location.pathname.startsWith('/admin');
+
   const loadNotifications = useCallback(async (showSpinner = false) => {
-    if (!isAuthenticated) return;
+    if (!isAuthenticated || isAdminHeader) return;
     if (showSpinner) setNotifLoading(true);
     try {
       const [list, count] = await Promise.all([
@@ -70,7 +72,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   }, [isAuthenticated]);
 
   useEffect(() => {
-    if (!isAuthenticated) return;
+    if (!isAuthenticated || isAdminHeader) return;
     const initTimer = window.setTimeout(() => {
       loadNotifications(false);
     }, 0);
@@ -86,7 +88,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       window.clearInterval(intervalId);
       window.removeEventListener('notifications:updated', handleRefresh);
     };
-  }, [isAuthenticated, loadNotifications]);
+  }, [isAuthenticated, isAdminHeader, loadNotifications]);
 
   useEffect(() => {
     const handleOutsideClick = (event: MouseEvent) => {
@@ -134,7 +136,6 @@ export const Navbar: React.FC<NavbarProps> = ({
       }
       return '/student/dashboard';
     }
-    if (role === 'admin') return '/admin/notifications';
     return '/staff/dashboard';
   };
 
@@ -364,8 +365,8 @@ export const Navbar: React.FC<NavbarProps> = ({
               </Link>
             )}
 
-            {/* Notification Bell & Inbox Dropdown (for authenticated users) */}
-            {isAuthenticated && (
+            {/* Notification Bell & Inbox Dropdown (hidden on Admin panel header) */}
+            {isAuthenticated && !isAdminHeader && (
               <div className="static sm:relative" ref={notifRef}>
                 <button
                   type="button"
@@ -482,16 +483,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       ) : (
                         <span className="text-[10px] text-slate-400">Real-time alerts</span>
                       )}
-                      {role === 'admin' ? (
-                        <Link
-                          to="/admin/notifications"
-                          onClick={() => setNotificationsOpen(false)}
-                          className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0C63E4] hover:underline"
-                        >
-                          <Settings className="w-3 h-3" />
-                          <span>Manage Broadcasts</span>
-                        </Link>
-                      ) : role === 'student' ? (
+                      {role === 'student' ? (
                         <Link
                           to="/student/settings?tab=notifications"
                           onClick={() => setNotificationsOpen(false)}

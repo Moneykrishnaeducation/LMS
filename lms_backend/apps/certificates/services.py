@@ -1,6 +1,6 @@
 import uuid
 from django.utils import timezone
-from .models import Certificate, CertificateTemplate
+from .models import Certificate
 
 
 def generate_certificate_for_enrollment(enrollment):
@@ -34,12 +34,12 @@ def generate_certificate_for_enrollment(enrollment):
     cert_number = f"MKE-CERT-{course_id:04d}-{student_id:05d}-{short_uuid}"
     verif_code = f"VRF-{uuid.uuid4().hex[:10].upper()}"
 
-    template = CertificateTemplate.objects.filter(is_active=True).first()
-
     cert = Certificate.objects.create(
         student=enrollment.student,
         course=enrollment.course,
-        template=template,
+        template_name='Standard Enterprise Certificate Template',
+        template_file='templates/cert_default.html',
+        design_config={'font': 'Inter', 'accent': '#4F46E5'},
         certificate_number=cert_number,
         verification_code=verif_code,
         certificate_url=f"/certificates/verify/{verif_code}",
@@ -82,9 +82,8 @@ def claim_certificate_for_course(student, course_id):
     """
     from apps.enrollments.models import Enrollment
     from apps.learning_progress.models import LessonProgress
-    from apps.lessons.models import CourseLesson
 
-    enrollment = Enrollment.objects.filter(student=student, course_id=course_id).first()
+    enrollment = Enrollment.objects.select_related('course').filter(student=student, course_id=course_id).first()
     if not enrollment:
         return None, "No enrollment found for this course."
 
@@ -94,10 +93,10 @@ def claim_certificate_for_course(student, course_id):
         return existing, None
 
     # Check progress
-    total_lessons = CourseLesson.objects.filter(section__course_id=course_id).count()
+    total_lessons = enrollment.course.total_lessons_count() if enrollment.course else 0
     completed_lessons = LessonProgress.objects.filter(
         student=student,
-        lesson__section__course_id=course_id,
+        course_id=course_id,
         is_completed=True
     ).count()
 

@@ -59,6 +59,10 @@ class Course(models.Model):
     access_type = models.CharField(max_length=30, choices=ACCESS_CHOICES, default='paid')
     status = models.CharField(max_length=30, choices=STATUS_CHOICES, default='draft', db_index=True)
     approval_status = models.CharField(max_length=30, default='draft')
+    sections = models.JSONField(default=list, blank=True)
+    reviews = models.JSONField(default=list, blank=True)
+    bookmarks = models.JSONField(default=list, blank=True)
+    wishlist_user_ids = models.JSONField(default=list, blank=True)
     published_at = models.DateTimeField(blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -76,19 +80,16 @@ class Course(models.Model):
     def __str__(self):
         return self.title
 
+    def iter_lessons(self):
+        for sec in (self.sections or []):
+            for les in (sec.get('lessons') or []):
+                yield sec, les
 
-class CourseWishlist(models.Model):
-    id = models.BigAutoField(primary_key=True)
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='course_wishlists')
-    course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name='wishlisted_by')
-    created_at = models.DateTimeField(auto_now_add=True)
+    def find_lesson(self, lesson_id):
+        for sec, les in self.iter_lessons():
+            if str(les.get('id')) == str(lesson_id):
+                return sec, les
+        return None, None
 
-    class Meta:
-        db_table = 'course_wishlists'
-        verbose_name = 'Course Wishlist'
-        verbose_name_plural = 'Course Wishlists'
-        unique_together = ('user', 'course')
-        ordering = ['-created_at']
-
-    def __str__(self):
-        return f"{self.user.email} - {self.course.title}"
+    def total_lessons_count(self):
+        return sum(len(sec.get('lessons') or []) for sec in (self.sections or []))

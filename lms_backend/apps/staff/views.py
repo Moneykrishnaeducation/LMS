@@ -12,7 +12,6 @@ from .serializers import StaffProfileSerializer
 from apps.courses.models import Course
 from apps.courses.serializers import CourseSerializer
 from apps.enrollments.models import Enrollment
-from apps.payments.models import Order
 from apps.organizations.models import Organization, OrganizationUser
 from apps.students.models import StudentProfile
 from apps.live_classes.models import LiveClass
@@ -43,15 +42,11 @@ class StaffDashboardView(APIView):
         total_courses = len(courses_data)
         total_students = sum((c.get('students_count') or 0) for c in courses_data)
         
-        # Calculate gross revenue dynamically across courses or settled orders
-        orders_total = Order.objects.filter(status__in=['completed', 'succeeded', 'paid']).aggregate(Sum('total_amount'))['total_amount__sum']
-        if orders_total and float(orders_total) > 0:
-            total_revenue = round(float(orders_total), 2)
-        else:
-            total_revenue = round(sum(
-                ((c.get('students_count') or 0) * float(c.get('discount_price') or c.get('price') or 0.0))
-                for c in courses_data
-            ), 2)
+        # Calculate gross revenue dynamically across course enrollments
+        total_revenue = round(sum(
+            ((c.get('students_count') or 0) * float(c.get('discount_price') or c.get('price') or 0.0))
+            for c in courses_data
+        ), 2)
 
         total_reviews = sum((c.get('reviews_count') or 0) for c in courses_data)
         
@@ -93,18 +88,8 @@ class StaffDashboardView(APIView):
             top_course_row = enr_qs.values('course__title').annotate(total=Count('id')).order_by('-total').first()
             top_course_title = top_course_row['course__title'] if top_course_row else ''
 
-            # Query Orders in this month
-            order_qs = Order.objects.filter(
-                created_at__gte=start_of_month,
-                created_at__lte=end_of_month,
-                status__in=['completed', 'succeeded', 'paid']
-            )
-            order_rev = order_qs.aggregate(Sum('total_amount'))['total_amount__sum']
-
-            if order_rev and float(order_rev) > 0:
-                month_rev = round(float(order_rev), 2)
-            elif enr_count > 0:
-                # Compute from enrolled course prices
+            # Compute monthly revenue from enrolled course prices
+            if enr_count > 0:
                 calculated_rev = 0.0
                 for enr in enr_qs.select_related('course'):
                     if enr.course:

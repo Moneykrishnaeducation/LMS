@@ -7,22 +7,15 @@ from django.http import HttpResponse
 from django.utils import timezone
 from django.contrib.auth import get_user_model
 
-from .models import Quiz, QuizQuestion, QuizOption, QuizAttempt, QuizAnswer
-from .serializers import (
-    QuizSerializer, 
-    QuizQuestionSerializer, 
-    QuizOptionSerializer, 
-    QuizAttemptSerializer, 
-    QuizAnswerSerializer
-)
+from .models import Quiz
+from .serializers import QuizSerializer
 from .parser import (
-    extract_text_from_file, 
-    parse_questions_from_text, 
-    generate_sample_docx_bytes, 
+    extract_text_from_file,
+    parse_questions_from_text,
+    generate_sample_docx_bytes,
     generate_sample_text,
-    docx
+    docx,
 )
-from apps.roles_permissions.mixins import RoleQuerySetMixin
 from apps.roles_permissions.permissions import IsAdmin, IsAdminOrReadOnly
 
 IsAdminOnly = IsAdmin
@@ -30,9 +23,61 @@ IsAdminOnly = IsAdmin
 User = get_user_model()
 
 
+def _next_id(items: list[dict]) -> int:
+    max_id = 0
+    for item in items:
+        try:
+            val = int(item.get('id') or 0)
+            if val > max_id:
+                max_id = val
+        except (TypeError, ValueError):
+            pass
+    return max_id + 1
+
+
+def _build_question_entries(quiz: Quiz, raw_questions: list[dict], replace_existing: bool) -> tuple[list[dict], int]:
+    existing = [] if replace_existing else list(quiz.questions or [])
+    next_q_id = _next_id(existing)
+    all_existing_opts = [opt for q in existing for opt in (q.get('options') or [])]
+    next_opt_id = _next_id(all_existing_opts)
+    order = len(existing)
+    added_count = 0
+
+    for q_data in raw_questions:
+        order += 1
+        q_id = next_q_id
+        next_q_id += 1
+        opts = []
+        opt_order = 0
+        for opt_data in q_data.get('options', []):
+            opt_order += 1
+            opts.append({
+                'id': next_opt_id,
+                'question': q_id,
+                'option_text': (opt_data.get('option_text') or '').strip(),
+                'is_correct': bool(opt_data.get('is_correct', False)),
+                'sort_order': opt_order,
+            })
+            next_opt_id += 1
+
+        existing.append({
+            'id': q_id,
+            'quiz': quiz.id,
+            'question_text': (q_data.get('question_text') or '').strip(),
+            'question_type': q_data.get('question_type', 'mcq'),
+            'marks': float(q_data.get('marks', 1.0) or 1.0),
+            'explanation': (q_data.get('explanation') or '').strip(),
+            'sort_order': order,
+            'options': opts,
+        })
+        added_count += 1
+
+    return existing, added_count
+
+
 class QuizViewSet(viewsets.ModelViewSet):
     """
-    ViewSet for Quizzes:
+    ViewSet for consolidated Quizzes (stores questions, options, attempts, and answers in quizzes table):
     - Standard CRUD operations: GET/POST/PUT/PATCH/DELETE /api/v1/quizzes/quizzes/
     - Parse Document: POST /api/v1/quizzes/quizzes/parse-document/
     - Upload Document & Save: POST /api/v1/quizzes/quizzes/{id}/upload-questions/
@@ -40,7 +85,7 @@ class QuizViewSet(viewsets.ModelViewSet):
     - Student Assessment Submit: POST /api/v1/quizzes/quizzes/{id}/submit/
     - Sample Word/Text Template: GET /api/v1/quizzes/quizzes/sample-template/
     """
-    queryset = Quiz.objects.all().select_related('course').prefetch_related('questions__options').order_by('-created_at')
+    queryset = Quiz.objects.all().select_related('course').order_by('-created_at')
     serializer_class = QuizSerializer
     permission_classes = [IsAdminOrReadOnly]
     parser_classes = [JSONParser, MultiPartParser, FormParser]
@@ -81,15 +126,11 @@ class QuizViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=['post'], parser_classes=[MultiPartParser, FormParser], url_path='parse-document')
     def parse_document(self, request):
-        """
-        Parses an uploaded Word (.docx, .doc), PDF (.pdf), or text file
-        and returns the extracted questions preview without immediately saving.
-        """
         uploaded_file = request.FILES.get('file')
         if not uploaded_file:
             return Response(
-                {'error': 'No file uploaded. Please upload a Word (.docx), PDF (.pdf), or text file.'}, 
-                status=status.HTTP_400_BAD_REQUEST
+                {'error': 'No file uploaded. Please upload a Word (.docx), PDF (.pdf), or text file.'},
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
         try:
@@ -106,10 +147,6 @@ class QuizViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=['post'], parser_classes=[MultiPartParser, FormParser, JSONParser], url_path='upload-questions')
     def upload_questions(self, request, pk=None):
-        """
-        Uploads a Word, PDF, or text file directly to a quiz and saves the questions into the database.
-        Optionally takes 'replace_existing' (bool) to clear old questions first.
-        """
         quiz = self.get_object()
         uploaded_file = request.FILES.get('file')
         raw_text = request.data.get('raw_text')
@@ -129,58 +166,27 @@ class QuizViewSet(viewsets.ModelViewSet):
             parsed_questions = parse_questions_from_text(text_content)
             if not parsed_questions:
                 return Response(
-                    {'error': 'No questions could be parsed from the provided document. Please check the template formatting.'}, 
-                    status=status.HTTP_400_BAD_REQUEST
+                    {'error': 'No questions could be parsed from the provided document. Please check the template formatting.'},
+                    status=status.HTTP_400_BAD_REQUEST,
                 )
 
-            created_questions = []
             with transaction.atomic():
-                if replace_existing:
-                    quiz.questions.all().delete()
-
-                current_order = quiz.questions.count()
-                for q_data in parsed_questions:
-                    current_order += 1
-                    question = QuizQuestion.objects.create(
-                        quiz=quiz,
-                        question_text=q_data.get('question_text', '').strip(),
-                        question_type=q_data.get('question_type', 'mcq'),
-                        marks=float(q_data.get('marks', 1.0) or 1.0),
-                        explanation=q_data.get('explanation', '').strip(),
-                        sort_order=current_order
-                    )
-
-                    opt_order = 0
-                    for opt_data in q_data.get('options', []):
-                        opt_order += 1
-                        QuizOption.objects.create(
-                            question=question,
-                            option_text=opt_data.get('option_text', '').strip(),
-                            is_correct=bool(opt_data.get('is_correct', False)),
-                            sort_order=opt_order
-                        )
-                    created_questions.append(question)
-
-                # Recompute total marks
-                total_marks = sum(q.marks for q in quiz.questions.all())
+                questions_list, added_count = _build_question_entries(quiz, parsed_questions, replace_existing)
+                total_marks = sum(float(q.get('marks') or 0) for q in questions_list)
+                quiz.questions = questions_list
                 quiz.total_marks = total_marks if total_marks > 0 else 100.0
-                quiz.save(update_fields=['total_marks'])
+                quiz.save(update_fields=['questions', 'total_marks'])
 
-            refreshed_quiz = Quiz.objects.prefetch_related('questions__options').get(pk=quiz.pk)
             return Response({
                 'success': True,
-                'message': f"Successfully imported {len(created_questions)} questions from {source_name}.",
-                'quiz': QuizSerializer(refreshed_quiz).data
+                'message': f"Successfully imported {added_count} questions from {source_name}.",
+                'quiz': QuizSerializer(quiz).data,
             }, status=status.HTTP_201_CREATED)
-
         except Exception as e:
             return Response({'error': f"Failed to upload questions: {str(e)}"}, status=status.HTTP_400_BAD_REQUEST)
 
     @action(detail=True, methods=['post'], parser_classes=[JSONParser], url_path='batch-save-questions')
     def batch_save_questions(self, request, pk=None):
-        """
-        Saves an array of questions and options directly (e.g. after staff previewed/edited them).
-        """
         quiz = self.get_object()
         questions_data = request.data.get('questions', [])
         replace_existing = request.data.get('replace_existing', False)
@@ -190,50 +196,22 @@ class QuizViewSet(viewsets.ModelViewSet):
 
         try:
             with transaction.atomic():
-                if replace_existing:
-                    quiz.questions.all().delete()
-
-                current_order = quiz.questions.count()
-                for q_data in questions_data:
-                    current_order += 1
-                    question = QuizQuestion.objects.create(
-                        quiz=quiz,
-                        question_text=q_data.get('question_text', '').strip(),
-                        question_type=q_data.get('question_type', 'mcq'),
-                        marks=float(q_data.get('marks', 1.0) or 1.0),
-                        explanation=q_data.get('explanation', '').strip(),
-                        sort_order=current_order
-                    )
-
-                    opt_order = 0
-                    for opt_data in q_data.get('options', []):
-                        opt_order += 1
-                        QuizOption.objects.create(
-                            question=question,
-                            option_text=opt_data.get('option_text', '').strip(),
-                            is_correct=bool(opt_data.get('is_correct', False)),
-                            sort_order=opt_order
-                        )
-
-                total_marks = sum(q.marks for q in quiz.questions.all())
+                questions_list, added_count = _build_question_entries(quiz, questions_data, replace_existing)
+                total_marks = sum(float(q.get('marks') or 0) for q in questions_list)
+                quiz.questions = questions_list
                 quiz.total_marks = total_marks if total_marks > 0 else 100.0
-                quiz.save(update_fields=['total_marks'])
+                quiz.save(update_fields=['questions', 'total_marks'])
 
-            refreshed = Quiz.objects.prefetch_related('questions__options').get(pk=quiz.pk)
             return Response({
                 'success': True,
-                'message': f"Saved {len(questions_data)} questions to {quiz.title}.",
-                'quiz': QuizSerializer(refreshed).data
+                'message': f"Saved {added_count} questions to {quiz.title}.",
+                'quiz': QuizSerializer(quiz).data,
             })
         except Exception as e:
             return Response({'error': f"Failed to save questions: {str(e)}"}, status=status.HTTP_400_BAD_REQUEST)
 
     @action(detail=True, methods=['post'], parser_classes=[JSONParser], url_path='submit')
     def submit_quiz(self, request, pk=None):
-        """
-        Student submits answers for an assessment quiz.
-        Grading, calculation of percentage, pass/fail status, and QuizAttempt & QuizAnswers record creation.
-        """
         quiz = self.get_object()
         user = request.user if request.user and request.user.is_authenticated else None
 
@@ -245,70 +223,77 @@ class QuizViewSet(viewsets.ModelViewSet):
                 user = User.objects.first()
 
         answers_map = request.data.get('answers', {})
-        questions = quiz.questions.prefetch_related('options').all()
+        questions = list(quiz.questions or [])
 
         total_earned = 0.0
-        q_sum = sum(float(q.marks) for q in questions)
+        q_sum = sum(float(q.get('marks') or 0) for q in questions)
         total_possible = q_sum if q_sum > 0 else float(quiz.total_marks or 100.0)
 
+        attempts = list(quiz.attempts or [])
         attempt_number = 1
         if user:
-            last_attempt = QuizAttempt.objects.filter(quiz=quiz, student=user).order_by('-attempt_number').first()
-            if last_attempt:
-                attempt_number = last_attempt.attempt_number + 1
+            user_attempts = [a for a in attempts if a.get('student_id') == user.id]
+            if user_attempts:
+                attempt_number = max(int(a.get('attempt_number') or 0) for a in user_attempts) + 1
 
-        with transaction.atomic():
-            attempt = QuizAttempt.objects.create(
-                quiz=quiz,
-                student=user,
-                attempt_number=attempt_number,
-                started_at=timezone.now(),
-                submitted_at=timezone.now(),
-                status='completed'
-            )
+        now_iso = timezone.now().isoformat()
+        answer_entries = []
+        for q in questions:
+            q_id = q.get('id')
+            chosen_opt_id = answers_map.get(str(q_id)) or answers_map.get(q_id)
+            chosen_opt = None
+            marks_awarded = 0.0
+            is_correct = False
 
-            for q in questions:
-                chosen_opt_id = answers_map.get(str(q.id)) or answers_map.get(q.id)
-                chosen_opt = None
-                marks_awarded = 0.0
+            if chosen_opt_id is not None:
+                for opt in (q.get('options') or []):
+                    if str(opt.get('id')) == str(chosen_opt_id):
+                        chosen_opt = opt
+                        break
+                if chosen_opt and chosen_opt.get('is_correct'):
+                    marks_awarded = float(q.get('marks') or 0)
+                    total_earned += marks_awarded
+                    is_correct = True
 
-                if chosen_opt_id:
-                    chosen_opt = q.options.filter(pk=chosen_opt_id).first()
-                    if chosen_opt and chosen_opt.is_correct:
-                        marks_awarded = float(q.marks)
-                        total_earned += marks_awarded
+            answer_entries.append({
+                'question_id': q_id,
+                'selected_option_id': chosen_opt.get('id') if chosen_opt else None,
+                'marks_awarded': marks_awarded,
+                'is_correct': is_correct if chosen_opt else None,
+            })
 
-                QuizAnswer.objects.create(
-                    attempt=attempt,
-                    question=q,
-                    selected_option=chosen_opt,
-                    marks_awarded=marks_awarded
-                )
+        percentage = round((total_earned / total_possible) * 100.0, 2) if total_possible > 0 else 0.0
+        passed = percentage >= float(quiz.pass_percentage or 50.0)
+        attempt_id = _next_id(attempts)
 
-            percentage = round((total_earned / total_possible) * 100.0, 2) if total_possible > 0 else 0.0
-            passed = percentage >= float(quiz.pass_percentage or 50.0)
-
-            attempt.score = total_earned
-            attempt.percentage = percentage
-            attempt.passed = passed
-            attempt.save(update_fields=['score', 'percentage', 'passed'])
+        attempts.append({
+            'id': attempt_id,
+            'student_id': user.id if user else None,
+            'attempt_number': attempt_number,
+            'started_at': now_iso,
+            'submitted_at': now_iso,
+            'score': total_earned,
+            'percentage': percentage,
+            'passed': passed,
+            'status': 'completed',
+            'answers': answer_entries,
+        })
+        quiz.attempts = attempts
+        quiz.save(update_fields=['attempts'])
 
         return Response({
             'success': True,
-            'attempt_id': attempt.id,
+            'attempt_id': attempt_id,
             'score': total_earned,
             'total_marks': total_possible,
             'percentage': percentage,
             'passed': passed,
             'pass_percentage': float(quiz.pass_percentage),
-            'message': 'Assessment passed successfully!' if passed else 'Assessment not passed. You can review the explanations and retry.'
+            'message': 'Assessment passed successfully!' if passed else 'Assessment not passed. You can review the explanations and retry.',
         })
 
     @action(detail=False, methods=['get'], url_path='sample-template')
     def sample_template(self, request):
-        """
-        Returns a downloadable question template in Word (.docx) or Text (.txt) format.
-        """
         file_format = (
             request.query_params.get('file_format')
             or request.query_params.get('format')
@@ -317,48 +302,15 @@ class QuizViewSet(viewsets.ModelViewSet):
         if file_format == 'docx' and docx is not None:
             data = generate_sample_docx_bytes()
             response = HttpResponse(
-                data, 
-                content_type='application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+                data,
+                content_type='application/vnd.openxmlformats-officedocument.wordprocessingml.document',
             )
             response['Content-Disposition'] = 'attachment; filename="assessment_question_template.docx"'
             return response
-        else:
-            txt = generate_sample_text()
-            response = HttpResponse(txt, content_type='text/plain')
-            response['Content-Disposition'] = 'attachment; filename="assessment_question_template.txt"'
-            return response
+        txt = generate_sample_text()
+        response = HttpResponse(txt, content_type='text/plain')
+        response['Content-Disposition'] = 'attachment; filename="assessment_question_template.txt"'
+        return response
 
 
-class QuizQuestionViewSet(viewsets.ModelViewSet):
-    queryset = QuizQuestion.objects.all().prefetch_related('options')
-    serializer_class = QuizQuestionSerializer
-    permission_classes = [IsAdminOrReadOnly]
-
-
-class QuizOptionViewSet(viewsets.ModelViewSet):
-    queryset = QuizOption.objects.all()
-    serializer_class = QuizOptionSerializer
-    permission_classes = [IsAdminOrReadOnly]
-
-
-class QuizAttemptViewSet(RoleQuerySetMixin, viewsets.ModelViewSet):
-    queryset = QuizAttempt.objects.all().select_related('quiz', 'student')
-    serializer_class = QuizAttemptSerializer
-    permission_classes = [permissions.IsAuthenticated]
-    user_field = 'student'
-
-
-class QuizAnswerViewSet(RoleQuerySetMixin, viewsets.ModelViewSet):
-    queryset = QuizAnswer.objects.all()
-    serializer_class = QuizAnswerSerializer
-    permission_classes = [permissions.IsAuthenticated]
-    user_field = 'attempt__student'
-
-
-__all__ = [
-    'QuizViewSet',
-    'QuizQuestionViewSet',
-    'QuizOptionViewSet',
-    'QuizAttemptViewSet',
-    'QuizAnswerViewSet',
-]
+__all__ = ['QuizViewSet']
