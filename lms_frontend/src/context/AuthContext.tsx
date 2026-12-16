@@ -141,10 +141,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = () => {
+    const accessToken = getCookie(AUTH_COOKIE_KEYS.ACCESS_TOKEN);
+    const refreshToken = getCookie(AUTH_COOKIE_KEYS.REFRESH_TOKEN);
+    if (accessToken && refreshToken) {
+      void api.logout(accessToken, refreshToken).catch(() => {
+        // Local sign-out still completes if the server cannot be reached.
+      }).finally(clearAuthCookies);
+    } else {
+      clearAuthCookies();
+    }
     setUser(null);
     setToken(null);
     setRole('student');
-    clearAuthCookies();
   };
 
   const updateUser = (data: Partial<User>) => {

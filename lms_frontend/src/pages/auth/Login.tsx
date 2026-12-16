@@ -361,8 +361,8 @@ export const Login: React.FC = () => {
 
   return (
     <div
-      className="relative -mt-[68px] sm:-mt-[76px] pt-[84px] sm:pt-[96px] pb-8 min-h-screen w-full flex items-center px-4 sm:px-6 lg:px-0 overflow-hidden bg-[#eaf3ff] bg-cover bg-left lg:bg-center bg-no-repeat"
-      style={{ backgroundImage: `url(${loginBgImage})` }}
+      className="relative pt-[84px] sm:pt-[96px] min-h-screen w-full flex items-center px-4 sm:px-6 lg:px-0 overflow-hidden bg-[#eaf3ff] bg-cover bg-left lg:bg-center bg-no-repeat"
+      style={{ backgroundImage: `url(${loginBgImage})`, backgroundSize: 'cover',backgroundPosition: 'fixed' }}
     >
       {/* Subtle scrim on mobile/tablet so card remains readable over hero illustration */}
       <div className="absolute inset-0 bg-white/35 backdrop-blur-[1px] lg:hidden pointer-events-none" />

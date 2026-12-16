@@ -11,7 +11,6 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.decorators import action
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
-from rest_framework_simplejwt.tokens import RefreshToken
 
 from .models import UserProfile
 from .serializers import UserSerializer, UserProfileSerializer, UserRegistrationSerializer
@@ -64,16 +63,11 @@ class RegisterView(APIView):
                     'email_sent': email_sent,
                 }
             )
-            refresh = RefreshToken.for_user(user)
             return Response({
                 'message': 'User created successfully',
                 'user': UserSerializer(user).data,
                 'email_sent': email_sent,
                 'email_error': email_error,
-                'tokens': {
-                    'refresh': str(refresh),
-                    'access': str(refresh.access_token),
-                }
             }, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 

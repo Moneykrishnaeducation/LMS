@@ -274,6 +274,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <nav className="hidden lg:flex items-center justify-center gap-2.5 lg:gap-3 2xl:gap-5 h-full shrink-0">
             <Link 
               to="/" 
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
               className={`relative h-full inline-flex items-center gap-1.5 px-1.5 text-[13px] 2xl:text-sm font-medium transition-colors whitespace-nowrap ${
                 location.pathname === '/' 
                   ? 'text-[#0C63E4] font-semibold after:content-[""] after:absolute after:left-0 after:right-0 after:bottom-0 after:h-[3px] after:rounded-t-full after:bg-[#0C63E4]' 
@@ -283,36 +284,26 @@ export const Navbar: React.FC<NavbarProps> = ({
               <Home className="w-4 h-4 shrink-0" />
               <span>Home</span>
             </Link>
-            <Link 
-              to="/courses" 
-              className={`relative h-full inline-flex items-center px-1.5 text-[13px] 2xl:text-sm font-medium transition-colors whitespace-nowrap ${
-                location.pathname.startsWith('/courses') 
-                  ? 'text-[#0C63E4] font-semibold after:content-[""] after:absolute after:left-0 after:right-0 after:bottom-0 after:h-[3px] after:rounded-t-full after:bg-[#0C63E4]' 
-                  : 'text-slate-700 hover:text-[#0C63E4]'
-              }`}
-            >
-              Courses
-            </Link>
-            <Link 
-              to="/live-classes" 
-              className={`relative h-full inline-flex items-center px-1.5 text-[13px] 2xl:text-sm font-medium transition-colors whitespace-nowrap ${
-                location.pathname === '/live-classes' 
-                  ? 'text-[#0C63E4] font-semibold after:content-[""] after:absolute after:left-0 after:right-0 after:bottom-0 after:h-[3px] after:rounded-t-full after:bg-[#0C63E4]' 
-                  : 'text-slate-700 hover:text-[#0C63E4]'
-              }`}
-            >
-              Live Sessions
-            </Link>
-            <Link 
-              to="/reviews" 
-              className={`relative h-full inline-flex items-center px-1.5 text-[13px] 2xl:text-sm font-medium transition-colors whitespace-nowrap ${
-                location.pathname === '/reviews' 
-                  ? 'text-[#0C63E4] font-semibold after:content-[""] after:absolute after:left-0 after:right-0 after:bottom-0 after:h-[3px] after:rounded-t-full after:bg-[#0C63E4]' 
-                  : 'text-slate-700 hover:text-[#0C63E4]'
-              }`}
-            >
-              Community Reviews
-            </Link>
+            {isAuthenticated ? (
+              <>
+                <Link to="/courses" className={`relative h-full inline-flex items-center px-1.5 text-[13px] 2xl:text-sm font-medium transition-colors whitespace-nowrap ${location.pathname.startsWith('/courses') ? 'text-[#0C63E4] font-semibold after:content-[\"\"] after:absolute after:left-0 after:right-0 after:bottom-0 after:h-[3px] after:rounded-t-full after:bg-[#0C63E4]' : 'text-slate-700 hover:text-[#0C63E4]'}`}>
+                  Courses
+                </Link>
+                <Link to="/live-classes" className={`relative h-full inline-flex items-center px-1.5 text-[13px] 2xl:text-sm font-medium transition-colors whitespace-nowrap ${location.pathname === '/live-classes' ? 'text-[#0C63E4] font-semibold after:content-[\"\"] after:absolute after:left-0 after:right-0 after:bottom-0 after:h-[3px] after:rounded-t-full after:bg-[#0C63E4]' : 'text-slate-700 hover:text-[#0C63E4]'}`}>
+                  Live Sessions
+                </Link>
+                <Link to="/reviews" className={`relative h-full inline-flex items-center px-1.5 text-[13px] 2xl:text-sm font-medium transition-colors whitespace-nowrap ${location.pathname === '/reviews' ? 'text-[#0C63E4] font-semibold after:content-[\"\"] after:absolute after:left-0 after:right-0 after:bottom-0 after:h-[3px] after:rounded-t-full after:bg-[#0C63E4]' : 'text-slate-700 hover:text-[#0C63E4]'}`}>
+                  Community Reviews
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link to="/#platform" className="relative h-full inline-flex items-center px-1.5 text-[13px] 2xl:text-sm font-medium text-slate-700 transition-colors hover:text-[#0C63E4]">Platform</Link>
+                <Link to="/#how-it-works" className="relative h-full inline-flex items-center px-1.5 text-[13px] 2xl:text-sm font-medium text-slate-700 transition-colors hover:text-[#0C63E4]">How it works</Link>
+                <Link to="/#audiences" className="relative h-full inline-flex items-center px-1.5 text-[13px] 2xl:text-sm font-medium text-slate-700 transition-colors hover:text-[#0C63E4]">For teams</Link>
+                <Link to="/#faq" className="relative h-full inline-flex items-center px-1.5 text-[13px] 2xl:text-sm font-medium text-slate-700 transition-colors hover:text-[#0C63E4]">FAQs</Link>
+              </>
+            )}
             {isAuthenticated && (
               <Link 
                 to={role === 'admin' ? '/admin/dashboard' : (role === 'instructor' || role === 'staff') ? '/staff/dashboard' : '/student/dashboard'} 
@@ -330,7 +321,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Right actions (Search + Auth/User) */}
           <div className="flex items-center gap-2 xl:gap-2.5 shrink-0">
             {/* Search bar */}
-            <div className="hidden lg:block w-[145px] xl:w-[175px] 2xl:w-[250px]">
+            {isAuthenticated && <div className="hidden lg:block w-[145px] xl:w-[175px] 2xl:w-[250px]">
               <form onSubmit={handleSearch} className="w-full relative">
                 <input
                   type="text"
@@ -341,7 +332,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 />
                 <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2" />
               </form>
-            </div>
+            </div>}
             
             {/* User Role Badge (Read-only) */}
             {isAuthenticated && (
@@ -723,7 +714,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* Mobile dropdown (for public / non-sidebar pages) */}
         {!onMobileMenuToggle && mobileMenuOpen && (
           <div className="lg:hidden py-4 border-t border-slate-200 space-y-2">
-            <form onSubmit={handleSearch} className="pb-2 relative">
+            {isAuthenticated && <form onSubmit={handleSearch} className="pb-2 relative">
               <input
                 type="text"
                 placeholder="Search courses, skills, and topics..."
@@ -732,10 +723,13 @@ export const Navbar: React.FC<NavbarProps> = ({
                 className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-full focus:bg-white focus:border-[#0C63E4] outline-none"
               />
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-            </form>
+            </form>}
             <Link
               to="/"
-              onClick={() => setMobileMenuOpen(false)}
+              onClick={() => {
+                setMobileMenuOpen(false);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
               className={`flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg ${
                 location.pathname === '/' ? 'text-[#0C63E4] bg-blue-50 font-semibold' : 'text-slate-700 hover:bg-slate-100'
               }`}
@@ -743,33 +737,20 @@ export const Navbar: React.FC<NavbarProps> = ({
               <Home className="w-4 h-4" />
               <span>Home</span>
             </Link>
-            <Link
-              to="/courses"
-              onClick={() => setMobileMenuOpen(false)}
-              className={`block px-3 py-2 text-sm font-medium rounded-lg ${
-                location.pathname.startsWith('/courses') ? 'text-[#0C63E4] bg-blue-50 font-semibold' : 'text-slate-700 hover:bg-slate-100'
-              }`}
-            >
-              Courses
-            </Link>
-            <Link
-              to="/live-classes"
-              onClick={() => setMobileMenuOpen(false)}
-              className={`block px-3 py-2 text-sm font-medium rounded-lg ${
-                location.pathname === '/live-classes' ? 'text-[#0C63E4] bg-blue-50 font-semibold' : 'text-slate-700 hover:bg-slate-100'
-              }`}
-            >
-              Live Sessions
-            </Link>
-            <Link
-              to="/reviews"
-              onClick={() => setMobileMenuOpen(false)}
-              className={`block px-3 py-2 text-sm font-medium rounded-lg ${
-                location.pathname === '/reviews' ? 'text-[#0C63E4] bg-blue-50 font-semibold' : 'text-slate-700 hover:bg-slate-100'
-              }`}
-            >
-              Community Reviews
-            </Link>
+            {isAuthenticated ? (
+              <>
+                <Link to="/courses" onClick={() => setMobileMenuOpen(false)} className="block rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">Courses</Link>
+                <Link to="/live-classes" onClick={() => setMobileMenuOpen(false)} className="block rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">Live Sessions</Link>
+                <Link to="/reviews" onClick={() => setMobileMenuOpen(false)} className="block rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">Community Reviews</Link>
+              </>
+            ) : (
+              <>
+                <Link to="/#platform" onClick={() => setMobileMenuOpen(false)} className="block rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">Platform</Link>
+                <Link to="/#how-it-works" onClick={() => setMobileMenuOpen(false)} className="block rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">How it works</Link>
+                <Link to="/#audiences" onClick={() => setMobileMenuOpen(false)} className="block rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">For teams</Link>
+                <Link to="/#faq" onClick={() => setMobileMenuOpen(false)} className="block rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">FAQs</Link>
+              </>
+            )}
             {isAuthenticated ? (
               <Link
                 to={role === 'admin' ? '/admin/dashboard' : (role === 'instructor' || role === 'staff') ? '/staff/dashboard' : '/student/dashboard'}

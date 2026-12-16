@@ -18,9 +18,12 @@ from django.http import HttpResponse, FileResponse, Http404, StreamingHttpRespon
 from django.utils._os import safe_join
 from django.views.static import serve
 from django.views.decorators.clickjacking import xframe_options_exempt
+from urllib.parse import urlsplit
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny
+from rest_framework_simplejwt.authentication import JWTAuthentication
+from apps.roles_permissions.permissions import is_admin_user
 from rest_framework_simplejwt.views import (
     TokenRefreshView,
     TokenVerifyView,
@@ -31,6 +34,69 @@ from apps.live_classes.urls import meeting_patterns
 from apps.live_classes.views import ZoomWebhookView
 
 FRONTEND_DIST = settings.BASE_DIR.parent / 'lms_frontend' / 'dist'
+
+
+def _normalized_media_reference(value):
+    if not value or not isinstance(value, str):
+        return ''
+    path = urlsplit(value).path.replace('\\', '/')
+    marker = '/media/'
+    if marker in path:
+        return path.split(marker, 1)[1].lstrip('/')
+    return path.lstrip('/')
+
+
+def _can_access_private_media(request, path):
+    normalized_path = path.replace('\\', '/').lstrip('/')
+    is_verification = normalized_path.startswith('verifications/')
+    is_submission = normalized_path.startswith('assignments/submissions/')
+    if not (is_verification or is_submission):
+        return True
+
+    user = request.user if getattr(request.user, 'is_authenticated', False) else None
+    if not user:
+        raw_token = request.COOKIES.get('zenler_access_token')
+        if raw_token:
+            request.META['HTTP_AUTHORIZATION'] = f'Bearer {raw_token}'
+            try:
+                authenticated = JWTAuthentication().authenticate(request)
+            except Exception:
+                return False
+            user = authenticated[0] if authenticated else None
+    if not user or not user.is_active:
+        return False
+    if is_admin_user(user):
+        return True
+
+    if is_verification:
+        from apps.students.models import StudentVerification
+        for verification in StudentVerification.objects.filter(user=user).only(
+            'id_proof_file', 'id_proof_url', 'address_proof_file', 'address_proof_url'
+        ):
+            references = (
+                getattr(verification.id_proof_file, 'name', ''),
+                verification.id_proof_url,
+                getattr(verification.address_proof_file, 'name', ''),
+                verification.address_proof_url,
+            )
+            if any(_normalized_media_reference(ref) == normalized_path for ref in references):
+                return True
+        return False
+
+    from django.db.models import Q
+    from apps.assignments.models import AssignmentSubmission
+    submissions = AssignmentSubmission.objects.filter(
+        Q(student=user) | Q(assignment__instructor=user)
+    ).only('submitted_file', 'files')
+    for submission in submissions:
+        references = [submission.submitted_file]
+        references.extend(
+            item.get('file_url', '') if isinstance(item, dict) else item
+            for item in (submission.files or [])
+        )
+        if any(_normalized_media_reference(ref) == normalized_path for ref in references):
+            return True
+    return False
 
 
 def _iter_file_range(file_path: str, start: int, length: int, chunk_size: int = 8192):
@@ -52,6 +118,10 @@ def serve_media(request, path=''):
     with HTTP Range (206 Partial Content) support for video/audio streaming and
     X-Frame-Options exempted for inline modal/iframe previews.
     """
+    if not _can_access_private_media(request, path):
+        # Do not disclose whether a private document exists.
+        raise Http404('Media file not found.')
+
     full_path = safe_join(str(settings.MEDIA_ROOT), path)
     if not os.path.isfile(full_path):
         raise Http404('Media file not found.')
@@ -122,6 +192,7 @@ class APIRootView(APIView):
             'name': 'Zenler-like LMS Backend API',
             'version': 'v1',
             'status': 'healthy',
+            'debug': settings.DEBUG,
             'endpoints': {
                 'django_admin': request.build_absolute_uri('/django-admin/'),
                 'admin_panel': request.build_absolute_uri('/admin/'),

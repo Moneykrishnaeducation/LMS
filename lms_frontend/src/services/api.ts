@@ -83,6 +83,20 @@ function isExpectedAuthenticationFailure(url?: string): boolean {
     || path.includes('/auth/forgot-password/');
 }
 
+const UNAUTHENTICATED_API_PATHS = new Set([
+  '/auth/login/',
+  '/auth/2fa/verify-login/',
+  '/auth/2fa/resend-login-otp/',
+  '/auth/forgot-password/send-otp/',
+  '/auth/forgot-password/verify-otp/',
+  '/auth/forgot-password/reset/',
+]);
+
+function isAllowedWithoutSession(url?: string): boolean {
+  const path = (url?.split('?')[0] || '').replace(API_BASE, '');
+  return UNAUTHENTICATED_API_PATHS.has(path);
+}
+
 function expireAuthSession(): void {
   clearAuthCookies();
   if (typeof window !== 'undefined') {
@@ -100,6 +114,10 @@ export const apiClient = axios.create({
 
 apiClient.interceptors.request.use((config) => {
   const token = getCookie(AUTH_COOKIE_KEYS.ACCESS_TOKEN);
+  const hasExplicitBearer = Boolean(config.headers?.Authorization);
+  if (!token && !hasExplicitBearer && !isAllowedWithoutSession(config.url)) {
+    return Promise.reject(new Error('Authentication is required for this request.'));
+  }
   if (token && config.headers) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -131,6 +149,20 @@ apiClient.interceptors.response.use(
           const newAccess = res.data.access;
           if (newAccess) {
             setCookie(AUTH_COOKIE_KEYS.ACCESS_TOKEN, newAccess);
+            const newRefresh = res.data.refresh;
+            if (newRefresh) {
+              setCookie(AUTH_COOKIE_KEYS.REFRESH_TOKEN, newRefresh);
+              if (originalRequest.url?.split('?')[0].endsWith('/auth/logout/')) {
+                try {
+                  const logoutPayload = typeof originalRequest.data === 'string'
+                    ? JSON.parse(originalRequest.data)
+                    : (originalRequest.data || {});
+                  originalRequest.data = { ...logoutPayload, refresh: newRefresh };
+                } catch {
+                  originalRequest.data = { refresh: newRefresh };
+                }
+              }
+            }
             if (originalRequest.headers) {
               originalRequest.headers.Authorization = `Bearer ${newAccess}`;
             }
@@ -283,6 +315,14 @@ export const api = {
   }): Promise<{ message: string }> {
     const res = await apiClient.post('/auth/change-password/', payload);
     return res.data;
+  },
+
+  async logout(accessToken: string, refreshToken: string): Promise<void> {
+    await apiClient.post(
+      '/auth/logout/',
+      { refresh: refreshToken },
+      { headers: { Authorization: `Bearer ${accessToken}` } }
+    );
   },
 
   async getTwoFactorStatus(): Promise<TwoFactorStatus | null> {

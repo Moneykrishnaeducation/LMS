@@ -11,6 +11,7 @@ import sys
 from datetime import timedelta
 from pathlib import Path
 from dotenv import load_dotenv
+from django.core.exceptions import ImproperlyConfigured
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -27,15 +28,17 @@ sys.path.insert(0, str(BASE_DIR))
 sys.path.insert(0, str(BASE_DIR / 'apps'))
 
 # Quick-start development settings - unsuitable for production
-SECRET_KEY = os.getenv(
-    'SECRET_KEY',
-    'django-insecure-zenler-lms-platform-super-secret-key-2026-production-ready'
-)
+DEBUG = os.getenv('DEBUG', 'False').lower() in ('true', '1', 'yes')
 
-DEBUG = os.getenv('DEBUG', 'True').lower() in ('true', '1', 'yes')
+SECRET_KEY = os.getenv('SECRET_KEY', '').strip()
+if not SECRET_KEY or SECRET_KEY.lower() in {'change-this-to-a-secure-secret-key-in-production', 'change-me'}:
+    if not DEBUG:
+        raise ImproperlyConfigured('Set a non-placeholder SECRET_KEY when DEBUG is disabled.')
+    if not SECRET_KEY:
+        SECRET_KEY = 'django-insecure-local-development-only-change-me'
 
-ALLOWED_HOSTS = [h.strip() for h in os.getenv('ALLOWED_HOSTS', '*').split(',') if h.strip()]
-if 'testserver' not in ALLOWED_HOSTS:
+ALLOWED_HOSTS = [h.strip() for h in os.getenv('ALLOWED_HOSTS', 'localhost,127.0.0.1,[::1]').split(',') if h.strip()]
+if DEBUG and 'testserver' not in ALLOWED_HOSTS:
     ALLOWED_HOSTS.append('testserver')
 
 # Custom User Model
@@ -50,6 +53,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'rest_framework_simplejwt.token_blacklist',
 
     # Third Party Packages
     'rest_framework',
@@ -206,7 +210,7 @@ SIMPLE_JWT = {
         days=int(os.getenv('JWT_REFRESH_TOKEN_LIFETIME_DAYS', 7))
     ),
     'ROTATE_REFRESH_TOKENS': True,
-    'BLACKLIST_AFTER_ROTATION': False,
+    'BLACKLIST_AFTER_ROTATION': True,
     'AUTH_HEADER_TYPES': ('Bearer',),
     'USER_ID_FIELD': 'id',
     'USER_ID_CLAIM': 'user_id',
