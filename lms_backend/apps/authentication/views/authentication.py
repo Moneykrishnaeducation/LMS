@@ -8,10 +8,12 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models import Q
 from django.utils import timezone
 from rest_framework import viewsets, permissions, status
+from rest_framework.authentication import SessionAuthentication
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from ..authentication__emails import send_password_reset_otp_email, send_two_factor_otp_email
@@ -22,6 +24,60 @@ from apps.admin.audit_logs__utils import log_audit_event, get_client_ip
 from apps.roles_permissions.roles_permissions__permissions import IsAdmin, is_account_manager_user
 
 User = get_user_model()
+
+
+def _set_auth_cookies(response, access_token, refresh_token=None):
+    access_lifetime = settings.SIMPLE_JWT['ACCESS_TOKEN_LIFETIME']
+    refresh_lifetime = settings.SIMPLE_JWT['REFRESH_TOKEN_LIFETIME']
+    common = {
+        'httponly': True,
+        'secure': settings.AUTH_COOKIE_SECURE,
+        'samesite': settings.AUTH_COOKIE_SAMESITE,
+        'path': settings.AUTH_COOKIE_PATH,
+        'domain': settings.AUTH_COOKIE_DOMAIN,
+    }
+    response.set_cookie(settings.AUTH_COOKIE_ACCESS_NAME, access_token,
+                        max_age=int(access_lifetime.total_seconds()), **common)
+    if refresh_token:
+        response.set_cookie(settings.AUTH_COOKIE_REFRESH_NAME, refresh_token,
+                            max_age=int(refresh_lifetime.total_seconds()), **common)
+    return response
+
+
+def _clear_auth_cookies(response):
+    common = {
+        'path': settings.AUTH_COOKIE_PATH,
+        'domain': settings.AUTH_COOKIE_DOMAIN,
+        'secure': settings.AUTH_COOKIE_SECURE,
+        'httponly': True,
+        'samesite': settings.AUTH_COOKIE_SAMESITE,
+    }
+    response.delete_cookie(settings.AUTH_COOKIE_ACCESS_NAME, **common)
+    response.delete_cookie(settings.AUTH_COOKIE_REFRESH_NAME, **common)
+    return response
+
+
+class CookieTokenRefreshView(APIView):
+    permission_classes = [permissions.AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        SessionAuthentication().enforce_csrf(request)
+        refresh_token = request.COOKIES.get(settings.AUTH_COOKIE_REFRESH_NAME)
+        if not refresh_token:
+            response = Response({'detail': 'Refresh cookie is missing.'}, status=status.HTTP_401_UNAUTHORIZED)
+            return _clear_auth_cookies(response)
+        serializer = TokenRefreshSerializer(data={'refresh': refresh_token})
+        try:
+            serializer.is_valid(raise_exception=True)
+        except Exception:
+            response = Response({'detail': 'Refresh token is invalid or expired.'}, status=status.HTTP_401_UNAUTHORIZED)
+            return _clear_auth_cookies(response)
+        tokens = serializer.validated_data
+        access = tokens.pop('access', None)
+        rotated_refresh = tokens.pop('refresh', None)
+        response = Response({'message': 'Session refreshed.'}, status=status.HTTP_200_OK)
+        return _set_auth_cookies(response, access, rotated_refresh or refresh_token)
 
 
 def _mask_email(email: str) -> str:
@@ -63,9 +119,11 @@ def _consume_backup_code(tfa: TwoFactorSetting, raw_code: str) -> bool:
 
 
 class AuditTokenObtainPairView(TokenObtainPairView):
+    authentication_classes = []
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = 'login'
     def post(self, request, *args, **kwargs):
+        SessionAuthentication().enforce_csrf(request)
         response = super().post(request, *args, **kwargs)
         email_or_user = request.data.get('email') or request.data.get('username') or ''
         client_ip = get_client_ip(request)
@@ -183,35 +241,39 @@ class AuditTokenObtainPairView(TokenObtainPairView):
                 new_values={'attempted_identifier': email_or_user, 'status_code': response.status_code},
                 ip_address=client_ip
             )
+        if response.status_code == 200 and not response.data.get('requires_2fa'):
+            access = response.data.pop('access', None)
+            refresh = response.data.pop('refresh', None)
+            if access and refresh:
+                _set_auth_cookies(response, access, refresh)
         return response
 
 
 class LogoutView(APIView):
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.AllowAny]
+    authentication_classes = []
 
     def post(self, request):
-        user = request.user
-        refresh_token = request.data.get('refresh')
-        if not refresh_token:
-            return Response({'detail': 'Refresh token is required.'}, status=status.HTTP_400_BAD_REQUEST)
-        try:
-            token = RefreshToken(refresh_token)
-            if str(token.get('user_id', '')) != str(user.id):
-                return Response({'detail': 'Refresh token does not belong to this session.'}, status=status.HTTP_400_BAD_REQUEST)
-            token.blacklist()
-        except TokenError:
-            return Response({'detail': 'Refresh token is invalid or already revoked.'}, status=status.HTTP_400_BAD_REQUEST)
-
-        log_audit_event(
-            action='USER_LOGOUT',
-            module='authentication',
-            user=user,
-            request=request,
-            object_type='User',
-            object_id=str(user.id),
-            new_values={'status': 'session_revoked'}
-        )
-        return Response({'message': 'Logged out successfully'}, status=status.HTTP_200_OK)
+        SessionAuthentication().enforce_csrf(request)
+        refresh_token = request.COOKIES.get(settings.AUTH_COOKIE_REFRESH_NAME)
+        user = getattr(request, 'user', None)
+        if refresh_token:
+            try:
+                RefreshToken(refresh_token).blacklist()
+            except TokenError:
+                pass
+        if user and user.is_authenticated:
+            log_audit_event(
+                action='USER_LOGOUT',
+                module='authentication',
+                user=user,
+                request=request,
+                object_type='User',
+                object_id=str(user.id),
+                new_values={'status': 'session_revoked'}
+            )
+        response = Response({'message': 'Logged out successfully'}, status=status.HTTP_200_OK)
+        return _clear_auth_cookies(response)
 
 
 class UserSessionViewSet(viewsets.ModelViewSet):
@@ -749,6 +811,7 @@ class TwoFactorDisableView(APIView):
 
 
 class TwoFactorVerifyLoginView(APIView):
+    authentication_classes = []
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = 'otp_verify'
     """
@@ -758,6 +821,7 @@ class TwoFactorVerifyLoginView(APIView):
     permission_classes = [permissions.AllowAny]
 
     def post(self, request):
+        SessionAuthentication().enforce_csrf(request)
         challenge_token = (request.data.get('challenge_token') or '').strip()
         code = (request.data.get('code') or '').strip()
 
@@ -853,14 +917,11 @@ class TwoFactorVerifyLoginView(APIView):
         except Exception:
             pass
 
-        return Response(
-            {
-                'access': access,
-                'refresh': str(refresh),
-                'used_backup_code': used_backup,
-            },
+        response = Response(
+            {'used_backup_code': used_backup},
             status=status.HTTP_200_OK,
         )
+        return _set_auth_cookies(response, access, str(refresh))
 
 
 class TwoFactorResendLoginOTPView(APIView):

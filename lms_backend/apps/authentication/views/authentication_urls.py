@@ -1,7 +1,13 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
-from rest_framework_simplejwt.views import TokenRefreshView
-from .authentication import AuditTokenObtainPairView, LogoutView, UserSessionViewSet, EmailVerificationViewSet, PasswordResetTokenViewSet, ForgotPasswordSendOTPView, ForgotPasswordVerifyOTPView, ForgotPasswordResetView, ChangePasswordView, TwoFactorStatusView, TwoFactorSetupView, TwoFactorEnableView, TwoFactorDisableView, TwoFactorVerifyLoginView, TwoFactorResendLoginOTPView
+from django.http import JsonResponse
+from django.views.decorators.csrf import ensure_csrf_cookie
+from .authentication import AuditTokenObtainPairView, CookieTokenRefreshView, LogoutView, UserSessionViewSet, EmailVerificationViewSet, PasswordResetTokenViewSet, ForgotPasswordSendOTPView, ForgotPasswordVerifyOTPView, ForgotPasswordResetView, ChangePasswordView, TwoFactorStatusView, TwoFactorSetupView, TwoFactorEnableView, TwoFactorDisableView, TwoFactorVerifyLoginView, TwoFactorResendLoginOTPView
+
+
+@ensure_csrf_cookie
+def csrf_cookie(request):
+    return JsonResponse({'detail': 'CSRF cookie set.'})
 
 router = DefaultRouter()
 router.register(r'sessions', UserSessionViewSet, basename='user-session')
@@ -9,8 +15,9 @@ router.register(r'email-verifications', EmailVerificationViewSet, basename='emai
 router.register(r'password-reset-tokens', PasswordResetTokenViewSet, basename='password-reset-token')
 
 urlpatterns = [
+    path('csrf/', csrf_cookie, name='csrf_cookie'),
     path('login/', AuditTokenObtainPairView.as_view(), name='token_obtain_pair'),
-    path('refresh/', TokenRefreshView.as_view(), name='token_refresh'),
+    path('refresh/', CookieTokenRefreshView.as_view(), name='token_refresh'),
     path('logout/', LogoutView.as_view(), name='auth_logout'),
     path('change-password/', ChangePasswordView.as_view(), name='change_password'),
     path('2fa/status/', TwoFactorStatusView.as_view(), name='two_factor_status'),

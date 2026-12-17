@@ -1,11 +1,9 @@
 import axios from 'axios';
 import {
-  AUTH_COOKIE_KEYS,
   AUTH_SESSION_EXPIRED_EVENT,
   clearAuthCookies,
   getCookie,
   getStoredUser,
-  setCookie,
   setStoredUser,
 } from '../utils/cookies';
 import { 
@@ -70,6 +68,7 @@ import {
 } from '../types';
 
 const API_BASE = '/api/v1';
+
 const AUTH_FAILURE_EXEMPT_PATHS = [
   '/auth/login/',
   '/auth/2fa/verify-login/',
@@ -79,22 +78,8 @@ const AUTH_FAILURE_EXEMPT_PATHS = [
 
 function isExpectedAuthenticationFailure(url?: string): boolean {
   const path = url?.split('?')[0] || '';
-  return AUTH_FAILURE_EXEMPT_PATHS.some((exemptPath) => path.endsWith(exemptPath))
+  return AUTH_FAILURE_EXEMPT_PATHS.some((item) => path.endsWith(item))
     || path.includes('/auth/forgot-password/');
-}
-
-const UNAUTHENTICATED_API_PATHS = new Set([
-  '/auth/login/',
-  '/auth/2fa/verify-login/',
-  '/auth/2fa/resend-login-otp/',
-  '/auth/forgot-password/send-otp/',
-  '/auth/forgot-password/verify-otp/',
-  '/auth/forgot-password/reset/',
-]);
-
-function isAllowedWithoutSession(url?: string): boolean {
-  const path = (url?.split('?')[0] || '').replace(API_BASE, '');
-  return UNAUTHENTICATED_API_PATHS.has(path);
 }
 
 function expireAuthSession(): void {
@@ -104,78 +89,52 @@ function expireAuthSession(): void {
   }
 }
 
+function readCsrfToken(): string | null {
+  if (typeof document === 'undefined') return null;
+  const match = document.cookie.match(/(?:^|; )csrftoken=([^;]*)/);
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
+let csrfRequest: Promise<void> | null = null;
+
 export const apiClient = axios.create({
   baseURL: API_BASE,
-  headers: {
-    'Content-Type': 'application/json',
-  },
+  withCredentials: true,
+  withXSRFToken: true,
+  xsrfCookieName: 'csrftoken',
+  xsrfHeaderName: 'X-CSRFToken',
+  headers: { 'Content-Type': 'application/json' },
   timeout: 30000,
 });
 
-apiClient.interceptors.request.use((config) => {
-  const token = getCookie(AUTH_COOKIE_KEYS.ACCESS_TOKEN);
-  const hasExplicitBearer = Boolean(config.headers?.Authorization);
-  if (!token && !hasExplicitBearer && !isAllowedWithoutSession(config.url)) {
-    return Promise.reject(new Error('Authentication is required for this request.'));
-  }
-  if (token && config.headers) {
-    config.headers.Authorization = `Bearer ${token}`;
+apiClient.interceptors.request.use(async (config) => {
+  const method = (config.method || 'get').toLowerCase();
+  if (!['get', 'head', 'options', 'trace'].includes(method)) {
+    let csrfToken = readCsrfToken();
+    if (!csrfToken && !config.url?.endsWith('/auth/csrf/')) {
+      if (!csrfRequest) {
+        csrfRequest = axios.get(`${API_BASE}/auth/csrf/`, { withCredentials: true })
+          .then(() => undefined)
+          .finally(() => { csrfRequest = null; });
+      }
+      await csrfRequest;
+      csrfToken = readCsrfToken();
+    }
+    if (csrfToken) {
+      config.headers = config.headers || {};
+      config.headers['X-CSRFToken'] = csrfToken;
+    }
   }
   return config;
 });
 
 apiClient.interceptors.response.use(
   (response) => response,
-  async (error) => {
-    const originalRequest = error.config;
-    if (
-      error.response?.status !== 401
-      || isExpectedAuthenticationFailure(originalRequest?.url)
-    ) {
-      return Promise.reject(error);
-    }
-
-    if (!originalRequest) {
+  (error) => {
+    const code = error.response?.status;
+    if ((code === 401 || code === 403) && !isExpectedAuthenticationFailure(error.config?.url)) {
       expireAuthSession();
-      return Promise.reject(error);
     }
-
-    if (!originalRequest._retry) {
-      originalRequest._retry = true;
-      const refreshToken = getCookie(AUTH_COOKIE_KEYS.REFRESH_TOKEN);
-      if (refreshToken) {
-        try {
-          const res = await axios.post('/api/v1/auth/refresh/', { refresh: refreshToken });
-          const newAccess = res.data.access;
-          if (newAccess) {
-            setCookie(AUTH_COOKIE_KEYS.ACCESS_TOKEN, newAccess);
-            const newRefresh = res.data.refresh;
-            if (newRefresh) {
-              setCookie(AUTH_COOKIE_KEYS.REFRESH_TOKEN, newRefresh);
-              if (originalRequest.url?.split('?')[0].endsWith('/auth/logout/')) {
-                try {
-                  const logoutPayload = typeof originalRequest.data === 'string'
-                    ? JSON.parse(originalRequest.data)
-                    : (originalRequest.data || {});
-                  originalRequest.data = { ...logoutPayload, refresh: newRefresh };
-                } catch {
-                  originalRequest.data = { refresh: newRefresh };
-                }
-              }
-            }
-            if (originalRequest.headers) {
-              originalRequest.headers.Authorization = `Bearer ${newAccess}`;
-            }
-            return apiClient(originalRequest);
-          }
-        } catch {
-          expireAuthSession();
-          return Promise.reject(error);
-        }
-      }
-    }
-
-    expireAuthSession();
     return Promise.reject(error);
   }
 );
@@ -256,28 +215,14 @@ function syncVerificationStatus(id: number, newStatus: 'approved' | 'rejected', 
   return null;
 }
 
-async function finalizeJwtSession(token: string, refresh?: string): Promise<{ access: string; refresh?: string; user: User }> {
-  setCookie(AUTH_COOKIE_KEYS.ACCESS_TOKEN, token);
-  if (refresh) {
-    setCookie(AUTH_COOKIE_KEYS.REFRESH_TOKEN, refresh);
-  }
-
-  const userRes = await apiClient.get('/accounts/users/me/', {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-
+async function finalizeJwtSession(): Promise<{ user: User }> {
+  const userRes = await apiClient.get('/accounts/users/me/');
   const userData: User = {
     ...userRes.data,
     role: userRes.data.role || 'student',
   };
-
   setStoredUser(userData);
-
-  return {
-    access: token,
-    refresh,
-    user: userData,
-  };
+  return { user: userData };
 }
 
 export const api = {
@@ -285,20 +230,20 @@ export const api = {
   async login(
     email: string,
     password?: string
-  ): Promise<{ access: string; refresh?: string; user: User } | TwoFactorChallengeResponse> {
+  ): Promise<{ user: User } | TwoFactorChallengeResponse> {
     const response = await apiClient.post('/auth/login/', { email, password });
     if (response.data?.requires_2fa) {
       return response.data as TwoFactorChallengeResponse;
     }
-    return finalizeJwtSession(response.data.access, response.data.refresh);
+    return finalizeJwtSession();
   },
 
   async verifyTwoFactorLogin(
     challenge_token: string,
     code: string
-  ): Promise<{ access: string; refresh?: string; user: User }> {
-    const response = await apiClient.post('/auth/2fa/verify-login/', { challenge_token, code });
-    return finalizeJwtSession(response.data.access, response.data.refresh);
+  ): Promise<{ user: User }> {
+    await apiClient.post('/auth/2fa/verify-login/', { challenge_token, code });
+    return finalizeJwtSession();
   },
 
   async resendTwoFactorLoginOtp(
@@ -317,12 +262,8 @@ export const api = {
     return res.data;
   },
 
-  async logout(accessToken: string, refreshToken: string): Promise<void> {
-    await apiClient.post(
-      '/auth/logout/',
-      { refresh: refreshToken },
-      { headers: { Authorization: `Bearer ${accessToken}` } }
-    );
+  async logout(): Promise<void> {
+    await apiClient.post('/auth/logout/', {});
   },
 
   async getTwoFactorStatus(): Promise<TwoFactorStatus | null> {
@@ -394,12 +335,6 @@ export const api = {
       role: rawUser.role || 'student',
     };
 
-    if (res.data.tokens?.access) {
-      setCookie(AUTH_COOKIE_KEYS.ACCESS_TOKEN, res.data.tokens.access);
-      if (res.data.tokens.refresh) {
-        setCookie(AUTH_COOKIE_KEYS.REFRESH_TOKEN, res.data.tokens.refresh);
-      }
-    }
     setStoredUser(user);
 
     return user;

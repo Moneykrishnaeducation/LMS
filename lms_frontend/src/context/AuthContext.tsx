@@ -2,13 +2,8 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { User, RoleType, TwoFactorChallengeResponse } from '../types';
 import { api } from '../services/api';
 import {
-  AUTH_COOKIE_KEYS,
   AUTH_SESSION_EXPIRED_EVENT,
   clearAuthCookies,
-  clearLegacyLocalStorage,
-  getCookie,
-  removeCookie,
-  setCookie,
   setStoredUser,
 } from '../utils/cookies';
 
@@ -35,70 +30,45 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     const handleExpiredSession = () => {
-      clearAuthCookies();
-      setUser(null);
-      setToken(null);
-      setRole('student');
-      setIsLoading(false);
+      void api.logout().catch(() => undefined).finally(() => {
+        clearAuthCookies();
+        setUser(null);
+        setToken(null);
+        setRole('student');
+        setIsLoading(false);
+      });
     };
-
     window.addEventListener(AUTH_SESSION_EXPIRED_EVENT, handleExpiredSession);
     return () => window.removeEventListener(AUTH_SESSION_EXPIRED_EVENT, handleExpiredSession);
   }, []);
 
   useEffect(() => {
-    clearLegacyLocalStorage();
-    removeCookie(AUTH_COOKIE_KEYS.ROLE);
-    const savedToken = getCookie(AUTH_COOKIE_KEYS.ACCESS_TOKEN);
-
-    if (savedToken) {
-      api
-        .getCurrentUser()
-        .then((fetchedUser) => {
-          if (fetchedUser) {
-            setStoredUser(fetchedUser);
-            setCookie(AUTH_COOKIE_KEYS.ROLE, fetchedUser.role || 'student');
-            setUser(fetchedUser);
-            setToken(savedToken);
-            setRole(fetchedUser.role || 'student');
-          } else {
-            clearAuthCookies();
-            setUser(null);
-            setToken(null);
-            setRole('student');
-          }
-        })
-        .catch(() => {
-          clearAuthCookies();
+    api.getCurrentUser()
+      .then((fetchedUser) => {
+        if (fetchedUser) {
+          setStoredUser(fetchedUser);
+          setUser(fetchedUser);
+          setToken('cookie-session');
+          setRole(fetchedUser.role || 'student');
+        } else {
           setUser(null);
           setToken(null);
           setRole('student');
-        })
-        .finally(() => {
-          setIsLoading(false);
-        });
-      return;
-    }
-
-    clearAuthCookies();
-    setUser(null);
-    setToken(null);
-    setRole('student');
-    setIsLoading(false);
+        }
+      })
+      .finally(() => setIsLoading(false));
   }, []);
 
-  const applyAuthenticatedSession = (res: { access: string; user: User }): User => {
+  const applyAuthenticatedSession = (res: { user: User }): User => {
     setUser(res.user);
-    setToken(res.access);
+    setToken('cookie-session');
     setRole(res.user.role);
-    setCookie(AUTH_COOKIE_KEYS.ACCESS_TOKEN, res.access);
-    setCookie(AUTH_COOKIE_KEYS.ROLE, res.user.role);
     setStoredUser(res.user);
     return res.user;
   };
 
   const isTwoFactorChallenge = (
-    res: { access: string; refresh?: string; user: User } | TwoFactorChallengeResponse
+    res: { user: User } | TwoFactorChallengeResponse
   ): res is TwoFactorChallengeResponse => {
     return 'requires_2fa' in res && res.requires_2fa === true;
   };
@@ -129,27 +99,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const register = async (data: { email: string; username: string; first_name: string; last_name: string; password?: string; role?: string }) => {
     setIsLoading(true);
     try {
-      const newUser = await api.register(data);
-      const savedToken = getCookie(AUTH_COOKIE_KEYS.ACCESS_TOKEN);
-      setUser(newUser);
-      setToken(savedToken);
-      setRole(newUser.role);
-      setCookie(AUTH_COOKIE_KEYS.ROLE, newUser.role);
+      await api.register(data);
     } finally {
       setIsLoading(false);
     }
   };
 
   const logout = () => {
-    const accessToken = getCookie(AUTH_COOKIE_KEYS.ACCESS_TOKEN);
-    const refreshToken = getCookie(AUTH_COOKIE_KEYS.REFRESH_TOKEN);
-    if (accessToken && refreshToken) {
-      void api.logout(accessToken, refreshToken).catch(() => {
-        // Local sign-out still completes if the server cannot be reached.
-      }).finally(clearAuthCookies);
-    } else {
-      clearAuthCookies();
-    }
+    void api.logout().catch(() => undefined).finally(clearAuthCookies);
     setUser(null);
     setToken(null);
     setRole('student');
@@ -169,7 +126,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         user,
         role,
         token,
-        isAuthenticated: !!token && !!user,
+        isAuthenticated: !!user,
         isLoading,
         login,
         completeTwoFactorLogin,
