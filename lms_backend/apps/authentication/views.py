@@ -274,9 +274,16 @@ class ForgotPasswordSendOTPView(APIView):
 
         user = User.objects.filter(email__iexact=email, is_active=True).first()
         if not user:
+            # Keep the response indistinguishable from a successful request to reduce
+            # account-enumeration risk on the public password-reset endpoint.
             return Response(
-                {'detail': 'No active registered account found with this email address.'},
-                status=status.HTTP_404_NOT_FOUND,
+                {
+                    'message': 'If an active account matches that email address, a verification code will be sent.',
+                    'email': _mask_email(email),
+                    'expires_in_minutes': 10,
+                    'delivery': 'email',
+                },
+                status=status.HTTP_200_OK,
             )
 
         now = timezone.now()
@@ -314,8 +321,8 @@ class ForgotPasswordSendOTPView(APIView):
         delivery_mode = 'console' if 'console' in settings.EMAIL_BACKEND.lower() else 'email'
         return Response(
             {
-                'message': f'A 6-digit OTP has been sent to {user.email}.',
-                'email': user.email,
+                'message': 'If an active account matches that email address, a verification code has been sent.',
+                'email': _mask_email(user.email),
                 'expires_in_minutes': 10,
                 'delivery': delivery_mode,
             },
