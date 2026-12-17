@@ -20,7 +20,7 @@ Domain apps such as courses, enrollments, assignments, quizzes, attendance, cert
 
 ## Profile provisioning
 
-`apps.accounts.role_profiles.ensure_role_profile` provisions the profile associated with a role and is safe to call repeatedly. Account registration and authorized role changes use this service. Existing accounts must be backfilled through an idempotent management command before rollout.
+`apps.accounts.role_profiles.ensure_role_profile` provisions the profile associated with a role and is safe to call repeatedly. Account registration and authorized role changes use this service. Existing accounts can be backfilled with the idempotent script `apps/accounts/backfill_role_profiles.py`.
 
 The backfill should respect active `UserRole` assignments. Legacy accounts without a role assignment should fall back to existing Django flags (superuser -> admin, staff -> support staff, otherwise student).
 
@@ -39,6 +39,7 @@ Before deployment, generate and inspect migrations in the backend environment:
 python manage.py makemigrations accounts instructors
 python manage.py migrate --plan
 python manage.py migrate
+python manage.py shell < apps/accounts/backfill_role_profiles.py
 python manage.py check
 python manage.py test apps.accounts
 ```
