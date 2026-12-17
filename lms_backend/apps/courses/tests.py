@@ -5,6 +5,7 @@ from rest_framework import status
 from rest_framework.test import APIClient
 
 from apps.courses.models import Course
+from apps.enrollments.models import Enrollment
 from apps.assignments.models import Assignment, AssignmentSubmission
 from apps.quizzes.models import Quiz
 
@@ -181,6 +182,7 @@ class AssignmentAndQuizPermissionTests(TestCase):
             title='Initial Assignment',
             status='published',
         )
+        Enrollment.objects.get_or_create(student=self.student_user, course=self.course)
         self.submission = AssignmentSubmission.objects.create(
             assignment=self.assignment,
             student=self.student_user,
