@@ -37,7 +37,7 @@ This change set addresses high-risk backend authorization, data-integrity, and s
 - Restricted participant creation and management to the class host or authorized staff.
 - Scoped attendance sessions and records to the relevant instructor or learner.
 - Scoped conversations and messages to recorded senders/recipients; instructor accounts no longer receive global message access.
-- Hid meeting URLs, passwords, and recordings from users who are not registered for the class.
+- Hid meeting URLs/passwords and embedded recording metadata from users who are not registered for a live class; the direct recording endpoint now requires course enrollment.
 - Removed student email addresses from public certificate verification responses and restricted certificate record creation/editing to account managers.
 - Restricted global audit logs, reports, staff dashboards, and notification broadcasting to account managers.
 
