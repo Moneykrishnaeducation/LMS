@@ -144,6 +144,11 @@ def is_staff_or_admin_user(user) -> bool:
     return user_has_role(user, ADMIN_ROLE_CODES | STAFF_ROLE_CODES)
 
 
+def is_account_manager_user(user) -> bool:
+    """True for administrators and non-instructor staff who manage user accounts."""
+    return user_has_role(user, ADMIN_ROLE_CODES | STAFF_ONLY_ROLE_CODES)
+
+
 def is_instructor_or_admin_user(user) -> bool:
     """True for Admin, Super Admin, Instructor, or Manager."""
     return user_has_role(user, ADMIN_ROLE_CODES | INSTRUCTOR_ROLE_CODES)
@@ -220,6 +225,12 @@ class IsStaffPanelUser(RoleBasedPermission):
         if is_admin_user(getattr(request, 'user', None)):
             return False
         return super().has_permission(request, view)
+
+
+class IsAccountManager(RoleBasedPermission):
+    """Restrict account provisioning and administration to admins and support staff."""
+    allowed_roles = list(ADMIN_ROLE_CODES | STAFF_ONLY_ROLE_CODES)
+    message = 'Only administrators or authorized support staff can manage user accounts.'
 
 
 class IsInstructor(RoleBasedPermission):
