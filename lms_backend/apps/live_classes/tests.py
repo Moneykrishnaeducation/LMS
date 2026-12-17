@@ -15,6 +15,7 @@ from rest_framework.test import APIClient
 
 from apps.attendance.models import AttendanceRecord
 from apps.courses.models import Course
+from apps.enrollments.models import Enrollment
 from apps.live_classes.models import LiveClass, LiveClassParticipant, ZoomRecording, ZoomWebhookLog
 from apps.live_classes.zoom_service import ZoomAPIService
 
@@ -70,6 +71,7 @@ class ZoomMeetingIntegrationTests(TestCase):
             status='published',
             approval_status='approved',
         )
+        Enrollment.objects.create(student=self.student, course=self.course)
         ZoomAPIService._memory_token = {'access_token': None, 'expires_at': 0.0, 'key': None}
 
     def _zoom_settings_ctx(self):
@@ -221,6 +223,24 @@ class ZoomMeetingIntegrationTests(TestCase):
             participant.refresh_from_db()
             self.assertEqual(participant.status, 'attended')
             self.assertEqual(re_reg.data['attended_count'], 1)
+
+    def test_unenrolled_student_cannot_register_or_join_live_class(self):
+        live_class = LiveClass.objects.create(
+            course=self.course,
+            instructor=self.staff,
+            title=f'Private Session {uuid.uuid4().hex[:6]}',
+            scheduled_start=timezone.now() + timedelta(hours=2),
+            scheduled_end=timezone.now() + timedelta(hours=3),
+            registration_required=False,
+            status='scheduled',
+        )
+        outsider = _create_test_user('outsider')
+        self.client.force_authenticate(user=outsider)
+        register_response = self.client.post(f'/api/meetings/{live_class.id}/register/')
+        join_response = self.client.post(f'/api/meetings/{live_class.id}/join/')
+        self.assertEqual(register_response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(join_response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertFalse(LiveClassParticipant.objects.filter(live_class=live_class, student=outsider).exists())
 
     @patch('apps.live_classes.zoom_service.requests.request')
     @patch('apps.live_classes.zoom_service.requests.post')
