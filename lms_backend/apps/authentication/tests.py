@@ -28,13 +28,13 @@ class ForgotPasswordOTPTests(TestCase):
             last_name='User',
         )
 
-    def test_unregistered_email_returns_not_found(self):
+    def test_unregistered_email_returns_generic_success(self):
         res = self.client.post(
             '/api/v1/auth/forgot-password/send-otp/',
             {'email': 'unknown_user@local.test'},
             format='json',
         )
-        self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertEqual(len(mail.outbox), 0)
 
     def test_send_verify_and_reset_password_via_email_otp(self):
@@ -56,7 +56,8 @@ class ForgotPasswordOTPTests(TestCase):
 
         token_row = PasswordResetToken.objects.filter(user=self.user).order_by('-created_at').first()
         self.assertIsNotNone(token_row)
-        self.assertEqual(token_row.otp_code, otp)
+        self.assertEqual(token_row.otp_code, '')
+        self.assertNotEqual(token_row.token_hash, otp)
 
         self.assertEqual(len(sent.alternatives), 1)
         html_body, mimetype = sent.alternatives[0]
@@ -234,7 +235,8 @@ class ChangePasswordAndTwoFactorTests(TestCase):
         setup_code = re.search(r'\b(\d{6})\b', mail.outbox[0].body).group(1)
         setup_challenge = TwoFactorChallenge.objects.filter(user=self.user, purpose='setup').order_by('-created_at').first()
         self.assertIsNotNone(setup_challenge)
-        self.assertEqual(setup_challenge.otp_code, setup_code)
+        self.assertEqual(setup_challenge.otp_code, '')
+        self.assertNotEqual(setup_challenge.code_hash, setup_code)
 
         enable_res = self.client.post(
             '/api/v1/auth/2fa/enable/',
