@@ -65,6 +65,7 @@ INSTALLED_APPS = [
     'apps.authentication',
     'apps.roles_permissions',
     'apps.organizations',
+    'apps.admin_panel',
     'apps.students',
     'apps.staff',
     'apps.instructors',
