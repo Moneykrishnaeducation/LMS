@@ -88,9 +88,9 @@ class UserSerializer(serializers.ModelSerializer):
             if instance.is_superuser and not is_admin_user(actor):
                 raise serializers.ValidationError({'role': 'Only an administrator can change an administrator account.'})
 
-            role_obj = Role.objects.filter(code__iexact=role_code, is_active=True).first()
-            if not role_obj:
-                raise serializers.ValidationError({'role': f'The configured role {role_code} does not exist or is inactive.'})
+            role_obj, _ = Role.objects.get_or_create(code=role_code, defaults={'name': role_code.replace('_', ' ').title(), 'is_active': True})
+            if not role_obj.is_active:
+                raise serializers.ValidationError({'role': f'The configured role {role_code} is inactive.'})
 
             with transaction.atomic():
                 instance.is_superuser = role_code == 'ADMIN'
@@ -178,9 +178,9 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
         else:
             role_code = 'STUDENT'
 
-        role_obj = Role.objects.filter(code__iexact=role_code, is_active=True).first()
-        if not role_obj:
-            raise serializers.ValidationError({'role': f'The configured role {role_code} does not exist or is inactive.'})
+        role_obj, _ = Role.objects.get_or_create(code=role_code, defaults={'name': role_code.replace('_', ' ').title(), 'is_active': True})
+        if not role_obj.is_active:
+            raise serializers.ValidationError({'role': f'The configured role {role_code} is inactive.'})
         UserRole.objects.create(user=user, role=role_obj, assigned_by=getattr(self.context.get('request'), 'user', None))
 
         if role_type in ('staff', 'support_staff'):
