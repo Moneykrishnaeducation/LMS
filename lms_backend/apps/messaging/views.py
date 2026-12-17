@@ -3,7 +3,7 @@ from rest_framework import viewsets, permissions, status
 from rest_framework.response import Response
 from django.db.models import Q
 from django.contrib.auth import get_user_model
-from apps.roles_permissions.permissions import is_staff_or_admin_user
+from apps.roles_permissions.permissions import is_account_manager_user
 from .models import Conversation
 from .serializers import ConversationSerializer
 
@@ -15,7 +15,7 @@ class ConversationViewSet(viewsets.ReadOnlyModelViewSet):
 
     def get_queryset(self):
         user = self.request.user
-        if is_staff_or_admin_user(user):
+        if is_account_manager_user(user):
             return Conversation.objects.all().order_by('-created_at')
         # The legacy conversation schema stores participants inside each message.
         # Only return conversations where the user is a sender or a declared recipient.
@@ -36,7 +36,7 @@ class MessageViewSet(viewsets.ViewSet):
         conversations = Conversation.objects.all().only('id', 'messages')
         if conv_id and str(conv_id).isdigit():
             conversations = conversations.filter(pk=int(conv_id))
-        if not is_staff_or_admin_user(request.user):
+        if not is_account_manager_user(request.user):
             conversations = conversations.filter(
                 Q(messages__contains=[{'sender': request.user.id}]) |
                 Q(messages__contains=[{'recipient_ids': [request.user.id]}])
