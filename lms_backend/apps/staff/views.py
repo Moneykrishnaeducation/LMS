@@ -248,7 +248,7 @@ class StaffMonthlyAnalyticsView(APIView):
     """
     API endpoint returning month-by-month course analytics.
     """
-    permission_classes = [IsStaffPanelUser]
+    permission_classes = [IsAccountManager]
 
     def get(self, request):
         dashboard_view = StaffDashboardView()
