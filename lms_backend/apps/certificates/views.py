@@ -65,7 +65,7 @@ class CertificateViewSet(viewsets.ModelViewSet):
         cert.save()
         return Response(CertificateSerializer(cert).data)
 
-    @action(detail=True, methods=['post', 'patch'], permission_classes=[IsStaffOrAdmin])
+    @action(detail=True, methods=['post', 'patch'], permission_classes=[IsAccountManager])
     def reject(self, request, pk=None):
         """
         Admin action to reject a certificate.
