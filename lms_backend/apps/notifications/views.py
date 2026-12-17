@@ -48,7 +48,7 @@ class NotificationViewSet(viewsets.ModelViewSet):
                 )
             serializer = self.get_serializer(data=request.data)
             serializer.is_valid(raise_exception=True)
-            instance = serializer.save()
+            instance = serializer.save(user_id=target_user_id)
             return Response(self.get_serializer(instance).data, status=status.HTTP_201_CREATED)
 
         if not _is_admin_or_staff(user):
