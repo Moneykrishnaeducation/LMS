@@ -15,6 +15,7 @@ class StudentProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = StudentProfile
         fields = '__all__'
+        read_only_fields = ['id', 'user', 'student_code', 'status', 'created_at', 'updated_at']
 
     def get_user_name(self, obj):
         if obj.user:
@@ -49,6 +50,7 @@ class StudentNoteSerializer(serializers.ModelSerializer):
     class Meta:
         model = StudentNote
         fields = '__all__'
+        read_only_fields = ['id', 'staff', 'created_at', 'updated_at']
 
 
 class StudentVerificationSerializer(serializers.ModelSerializer):
@@ -78,7 +80,7 @@ class StudentVerificationSerializer(serializers.ModelSerializer):
         read_only_fields = [
             'id', 'user', 'user_email', 'user_name', 'user_avatar',
             'status', 'status_display', 'reviewed_by', 'reviewed_by_email',
-            'reviewed_at', 'submitted_at', 'updated_at'
+            'reviewed_at', 'submitted_at', 'updated_at', 'admin_notes', 'rejection_reason'
         ]
 
     def get_user_name(self, obj):
