@@ -47,7 +47,7 @@ class CertificateViewSet(viewsets.ModelViewSet):
 
         return qs
 
-    @action(detail=True, methods=['post', 'patch'], permission_classes=[IsStaffOrAdmin])
+    @action(detail=True, methods=['post', 'patch'], permission_classes=[IsAccountManager])
     def approve(self, request, pk=None):
         """
         Admin action to approve a pending certificate.
