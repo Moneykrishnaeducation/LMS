@@ -15,7 +15,10 @@ from apps.authentication.models import PasswordResetToken, TwoFactorChallenge
 User = get_user_model()
 
 
-@override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+@override_settings(
+    EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
+    SECURE_SSL_REDIRECT=False,
+)
 class ForgotPasswordOTPTests(TestCase):
     def setUp(self):
         cache.clear()
