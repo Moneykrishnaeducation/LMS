@@ -32,6 +32,8 @@ class EnrollmentSerializer(serializers.ModelSerializer):
             for field_name in ('status', 'progress_percentage', 'completed_at', 'started_at', 'expiry_date'):
                 if field_name in fields:
                     fields[field_name].read_only = True
+        if self.instance is not None and 'course_id' in fields:
+            fields['course_id'].read_only = True
         return fields
 
     def to_internal_value(self, data):
