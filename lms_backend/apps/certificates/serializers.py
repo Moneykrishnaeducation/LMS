@@ -35,4 +35,25 @@ class CertificateSerializer(serializers.ModelSerializer):
         return 100
 
 
-__all__ = ['CertificateSerializer']
+class PublicCertificateVerificationSerializer(serializers.ModelSerializer):
+    course_title = serializers.CharField(source='course.title', read_only=True)
+    student_name = serializers.SerializerMethodField()
+    instructor_name = serializers.SerializerMethodField()
+    issue_date = serializers.DateTimeField(source='issued_at', read_only=True)
+
+    class Meta:
+        model = Certificate
+        fields = ['certificate_number', 'course_title', 'student_name', 'instructor_name', 'issue_date', 'status']
+
+    def get_student_name(self, obj):
+        if obj.student:
+            return f"{obj.student.first_name} {obj.student.last_name}".strip() or obj.student.username
+        return 'Student'
+
+    def get_instructor_name(self, obj):
+        if obj.course and obj.course.instructor:
+            return f"{obj.course.instructor.first_name} {obj.course.instructor.last_name}".strip() or obj.course.instructor.username
+        return 'Course Instructor'
+
+
+__all__ = ['CertificateSerializer', 'PublicCertificateVerificationSerializer']
