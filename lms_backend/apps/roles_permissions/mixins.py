@@ -1,5 +1,5 @@
 from apps.audit_logs.utils import log_audit_event
-from .permissions import ADMIN_ROLE_CODES, STAFF_ROLE_CODES, user_has_role
+from .permissions import ADMIN_ROLE_CODES, STAFF_ONLY_ROLE_CODES, user_has_role
 
 
 class RoleQuerySetMixin:
@@ -9,7 +9,7 @@ class RoleQuerySetMixin:
     users only see records linked to them via `user_field`.
     """
     user_field = 'user'
-    full_access_roles = list(ADMIN_ROLE_CODES | STAFF_ROLE_CODES)
+    full_access_roles = list(ADMIN_ROLE_CODES | STAFF_ONLY_ROLE_CODES)
 
     def get_queryset(self):
         queryset = super().get_queryset()
