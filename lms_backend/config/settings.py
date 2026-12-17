@@ -132,8 +132,8 @@ ASGI_APPLICATION = 'config.asgi.application'
 DB_NAME = os.getenv('DB_NAME', 'lms_db')
 DB_USER = os.getenv('DB_USER', 'lms_user')
 DB_PASSWORD = os.getenv('DB_PASSWORD', '')
-if not DEBUG and not DB_PASSWORD:
-    raise ImproperlyConfigured('Set DB_PASSWORD in the environment when DEBUG is disabled.')
+if not DEBUG and (not DB_PASSWORD or DB_PASSWORD.strip().lower() in {'lms_password', 'password', 'change-me', 'replace-with-a-strong-database-password'}):
+    raise ImproperlyConfigured('Set a non-placeholder DB_PASSWORD in the environment when DEBUG is disabled.')
 DB_HOST = os.getenv('DB_HOST', '127.0.0.1')
 DB_PORT = os.getenv('DB_PORT', '5432')
 # Default to SSL for remote PostgreSQL hosts while allowing non-SSL localhost dev.
