@@ -224,3 +224,5 @@ __marimo__/
 !**/migrations/__init__.py
 !lms_backend/apps/accounts/migrations/0003_userprofile_github_url_userprofile_headline.py
 **/migrations/*.pyc
+lms_backend/media/
+docs/LMS_CODEBASE_AUDIT.md
