@@ -2,6 +2,7 @@ from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
+from rest_framework.exceptions import ValidationError
 from django.db.models import Avg, CharField, Q
 from django.db.models.functions import Cast
 from .emails import send_course_enrollment_email
@@ -120,15 +121,33 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         user = self.request.user
         student = user
+        course = serializer.validated_data.get('course')
+        if not course:
+            raise ValidationError({'course_id': 'A course is required.'})
+
         if is_account_manager_user(user):
             student_id = self.request.data.get('student_id') or self.request.data.get('student')
             if student_id:
                 from django.contrib.auth import get_user_model
                 UserModel = get_user_model()
-                target_student = UserModel.objects.filter(id=student_id).first()
-                if target_student:
-                    student = target_student
-        enrollment = serializer.save(student=student)
+                student = UserModel.objects.filter(id=student_id, is_active=True).first()
+                if not student:
+                    raise ValidationError({'student_id': 'The selected student does not exist or is inactive.'})
+            enrollment = serializer.save(student=student)
+        else:
+            if course.status != 'published' or course.approval_status != 'approved':
+                raise ValidationError({'course_id': 'Only approved and published courses can be enrolled in.'})
+            if float(course.price or 0) > 0:
+                raise ValidationError({'course_id': 'Paid courses require a verified payment before enrollment.'})
+            enrollment = serializer.save(
+                student=user,
+                status='active',
+                progress_percentage=0,
+                completed_at=None,
+                started_at=None,
+                order_id=None,
+                expiry_date=None,
+            )
         send_course_enrollment_email(enrollment=enrollment)
         try:
             from apps.notifications.services import send_notification
