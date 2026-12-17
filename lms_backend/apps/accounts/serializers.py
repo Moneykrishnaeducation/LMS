@@ -1,10 +1,12 @@
 from rest_framework import serializers
+from django.db import transaction
 from django.contrib.auth import get_user_model
 from .models import UserProfile
 from .emails import generate_temporary_password
 from apps.roles_permissions.models import Role, UserRole
 from apps.students.models import StudentProfile
 from apps.staff.models import StaffProfile
+from apps.roles_permissions.permissions import is_admin_user, is_staff_or_admin_user
 
 User = get_user_model()
 
@@ -54,37 +56,46 @@ class UserSerializer(serializers.ModelSerializer):
 
     def update(self, instance, validated_data):
         request = self.context.get('request')
-        role_type = None
-        if request and 'role' in request.data:
-            role_type = str(request.data.get('role')).lower()
-        elif 'role' in validated_data:
-            role_type = str(validated_data.pop('role')).lower()
+        role_value = request.data.get('role') if request and hasattr(request, 'data') else None
+        if role_value is None:
+            role_value = validated_data.pop('role', None)
 
-        if role_type:
-            if role_type == 'admin':
-                role_code = 'ADMIN'
-                instance.is_superuser = True
-                instance.is_staff = True
-            elif role_type == 'staff':
-                role_code = 'SUPPORT_STAFF'
-                instance.is_superuser = False
-                instance.is_staff = True
-            elif role_type == 'instructor':
-                role_code = 'INSTRUCTOR'
-                instance.is_superuser = False
-                instance.is_staff = True
-            else:
-                role_code = 'STUDENT'
-                instance.is_superuser = False
-                instance.is_staff = False
+        if role_value is not None:
+            actor = getattr(request, 'user', None)
+            if not is_staff_or_admin_user(actor):
+                raise serializers.ValidationError({'role': 'Only authorized staff can change account roles.'})
 
-            try:
-                role_obj = Role.objects.filter(code=role_code).first()
-                if role_obj:
-                    UserRole.objects.filter(user=instance).delete()
-                    UserRole.objects.create(user=instance, role=role_obj)
-            except Exception:
-                pass
+            role_type = str(role_value).strip().lower()
+            role_codes = {
+                'admin': 'ADMIN',
+                'administrator': 'ADMIN',
+                'super_admin': 'ADMIN',
+                'staff': 'SUPPORT_STAFF',
+                'support_staff': 'SUPPORT_STAFF',
+                'instructor': 'INSTRUCTOR',
+                'manager': 'INSTRUCTOR',
+                'student': 'STUDENT',
+                'learner': 'STUDENT',
+                'client': 'STUDENT',
+            }
+            role_code = role_codes.get(role_type)
+            if not role_code:
+                raise serializers.ValidationError({'role': 'Unsupported role.'})
+            if role_code == 'ADMIN' and not is_admin_user(actor):
+                raise serializers.ValidationError({'role': 'Only an administrator can grant administrator access.'})
+            if instance.is_superuser and not is_admin_user(actor):
+                raise serializers.ValidationError({'role': 'Only an administrator can change an administrator account.'})
+
+            role_obj = Role.objects.filter(code__iexact=role_code, is_active=True).first()
+            if not role_obj:
+                raise serializers.ValidationError({'role': f'The configured role {role_code} does not exist or is inactive.'})
+
+            with transaction.atomic():
+                instance.is_superuser = role_code == 'ADMIN'
+                instance.is_staff = role_code in {'ADMIN', 'SUPPORT_STAFF', 'INSTRUCTOR'}
+                instance.save(update_fields=['is_superuser', 'is_staff', 'updated_at'])
+                UserRole.objects.filter(user=instance).delete()
+                UserRole.objects.create(user=instance, role=role_obj, assigned_by=actor)
 
         return super().update(instance, validated_data)
 
@@ -98,7 +109,8 @@ class UserSerializer(serializers.ModelSerializer):
             'profile'
         ]
         read_only_fields = [
-            'id', 'is_superuser', 'last_login', 'created_at', 'updated_at'
+            'id', 'is_active', 'is_verified', 'is_staff', 'is_superuser',
+            'last_login', 'created_at', 'updated_at'
         ]
 
 
@@ -115,6 +127,15 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
         ]
 
     def validate(self, attrs):
+        role_type = str(attrs.get('role') or 'student').strip().lower()
+        allowed_roles = {'student', 'learner', 'client', 'staff', 'support_staff', 'instructor', 'manager', 'admin', 'administrator', 'super_admin'}
+        if role_type not in allowed_roles:
+            raise serializers.ValidationError({'role': 'Unsupported role.'})
+        request = self.context.get('request')
+        if role_type in {'admin', 'administrator', 'super_admin'} and not is_admin_user(getattr(request, 'user', None)):
+            raise serializers.ValidationError({'role': 'Only an administrator can create an administrator account.'})
+        attrs['role'] = role_type
+
         password = attrs.get('password') or ''
         password_confirm = attrs.get('password_confirm') or ''
 
@@ -130,6 +151,7 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
 
         return attrs
 
+    @transaction.atomic
     def create(self, validated_data):
         validated_data.pop('password_confirm', None)
         role_type = validated_data.pop('role', 'student').lower()
@@ -154,12 +176,10 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
         else:
             role_code = 'STUDENT'
 
-        try:
-            role_obj = Role.objects.filter(code=role_code).first()
-            if role_obj:
-                UserRole.objects.create(user=user, role=role_obj)
-        except Exception:
-            pass
+        role_obj = Role.objects.filter(code__iexact=role_code, is_active=True).first()
+        if not role_obj:
+            raise serializers.ValidationError({'role': f'The configured role {role_code} does not exist or is inactive.'})
+        UserRole.objects.create(user=user, role=role_obj, assigned_by=getattr(self.context.get('request'), 'user', None))
 
         if role_type == 'staff':
             try:
