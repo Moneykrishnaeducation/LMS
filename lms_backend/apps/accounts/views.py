@@ -15,7 +15,7 @@ from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from .models import UserProfile
 from .serializers import UserSerializer, UserProfileSerializer, UserRegistrationSerializer
 from .emails import send_account_credentials_email
-from apps.audit_logs.utils import log_audit_event
+from apps.admin.modules.audit_logs.utils import log_audit_event
 from apps.roles_permissions.mixins import RoleQuerySetMixin
 from apps.roles_permissions.permissions import IsAccountManager, is_account_manager_user, is_admin_user, user_has_role, INSTRUCTOR_ROLE_CODES
 

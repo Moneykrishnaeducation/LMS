@@ -24,7 +24,7 @@ from .models import (
 )
 from .serializers import UserSessionSerializer, EmailVerificationSerializer, PasswordResetTokenSerializer
 from .totp import build_otpauth_uri, generate_base32_secret, verify_totp_code
-from apps.audit_logs.utils import log_audit_event, get_client_ip
+from apps.admin.modules.audit_logs.utils import log_audit_event, get_client_ip
 from apps.roles_permissions.permissions import IsAdmin, is_account_manager_user
 
 User = get_user_model()
@@ -168,7 +168,7 @@ class AuditTokenObtainPairView(TokenObtainPairView):
             )
             if user:
                 try:
-                    from apps.notifications.services import send_notification
+                    from apps.students.modules.notifications.services import send_notification
                     send_notification(
                         user,
                         title='New Sign-In Detected',
@@ -486,7 +486,7 @@ class ChangePasswordView(APIView):
             ip_address=get_client_ip(request),
         )
         try:
-            from apps.notifications.services import send_notification
+            from apps.students.modules.notifications.services import send_notification
             send_notification(
                 user,
                 title='Password Updated',
@@ -678,7 +678,7 @@ class TwoFactorEnableView(APIView):
             ip_address=get_client_ip(request),
         )
         try:
-            from apps.notifications.services import send_notification
+            from apps.students.modules.notifications.services import send_notification
             send_notification(
                 user,
                 title='Two-Factor Authentication Enabled',
@@ -736,7 +736,7 @@ class TwoFactorDisableView(APIView):
             ip_address=get_client_ip(request),
         )
         try:
-            from apps.notifications.services import send_notification
+            from apps.students.modules.notifications.services import send_notification
             send_notification(
                 user,
                 title='Two-Factor Authentication Disabled',
@@ -847,7 +847,7 @@ class TwoFactorVerifyLoginView(APIView):
             ip_address=client_ip,
         )
         try:
-            from apps.notifications.services import send_notification
+            from apps.students.modules.notifications.services import send_notification
             send_notification(
                 user,
                 title='New Sign-In Verified (2FA)',

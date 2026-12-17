@@ -30,8 +30,8 @@ from rest_framework_simplejwt.views import (
 )
 from apps.authentication.views import AuditTokenObtainPairView
 from apps.accounts.views import RegisterView
-from apps.live_classes.urls import meeting_patterns
-from apps.live_classes.views import ZoomWebhookView
+from apps.instructors.modules.live_classes.urls import meeting_patterns
+from apps.instructors.modules.live_classes.views import ZoomWebhookView
 
 FRONTEND_DIST = settings.BASE_DIR.parent / 'lms_frontend' / 'dist'
 
@@ -84,7 +84,7 @@ def _can_access_private_media(request, path):
         return False
 
     from django.db.models import Q
-    from apps.assignments.models import AssignmentSubmission
+    from apps.instructors.modules.assignments.models import AssignmentSubmission
     submissions = AssignmentSubmission.objects.filter(
         Q(student=user) | Q(assignment__instructor=user)
     ).only('submitted_file', 'files')
@@ -249,30 +249,30 @@ api_v1_patterns = [
     path('accounts/', include('apps.accounts.urls')),
     path('roles-permissions/', include('apps.roles_permissions.urls')),
     path('organizations/', include('apps.organizations.urls')),
-    path('admin-panel/', include('apps.admin_panel.urls')),
+    path('admin-panel/', include('apps.admin.urls')),
     path('students/', include('apps.students.urls')),
     path('staff/', include('apps.staff.urls')),
     path('instructors/', include('apps.instructors.urls')),
-    path('courses/', include('apps.courses.urls')),
-    path('lessons/', include('apps.lessons.urls')),
-    path('enrollments/', include('apps.enrollments.urls')),
-    path('learning-progress/', include('apps.learning_progress.urls')),
-    path('assignments/', include('apps.assignments.urls')),
-    path('quizzes/', include('apps.quizzes.urls')),
-    path('certificates/', include('apps.certificates.urls')),
-    path('live-classes/', include('apps.live_classes.urls')),
+    path('courses/', include('apps.instructors.modules.courses.urls')),
+    path('lessons/', include('apps.instructors.modules.lessons.urls')),
+    path('enrollments/', include('apps.students.modules.enrollments.urls')),
+    path('learning-progress/', include('apps.students.modules.learning_progress.urls')),
+    path('assignments/', include('apps.instructors.modules.assignments.urls')),
+    path('quizzes/', include('apps.instructors.modules.quizzes.urls')),
+    path('certificates/', include('apps.instructors.modules.certificates.urls')),
+    path('live-classes/', include('apps.instructors.modules.live_classes.urls')),
     path('meetings/', include((meeting_patterns, 'meetings'), namespace='v1-meetings')),
     path('webhooks/zoom/', ZoomWebhookView.as_view(), name='v1-zoom-webhook'),
-    path('attendance/', include('apps.attendance.urls')),
-    path('community/', include('apps.community.urls')),
-    path('messaging/', include('apps.messaging.urls')),
-    path('reviews/', include('apps.reviews.urls')),
-    path('notifications/', include('apps.notifications.urls')),
-    path('email-marketing/', include('apps.email_marketing.urls')),
-    path('support/', include('apps.support.urls')),
-    path('cms/', include('apps.cms.urls')),
-    path('analytics/', include('apps.analytics.urls')),
-    path('audit-logs/', include('apps.audit_logs.urls')),
+    path('attendance/', include('apps.staff.modules.attendance.urls')),
+    path('community/', include('apps.students.modules.community.urls')),
+    path('messaging/', include('apps.staff.modules.messaging.urls')),
+    path('reviews/', include('apps.students.modules.reviews.urls')),
+    path('notifications/', include('apps.students.modules.notifications.urls')),
+    path('email-marketing/', include('apps.admin.modules.email_marketing.urls')),
+    path('support/', include('apps.staff.modules.support.urls')),
+    path('cms/', include('apps.admin.modules.cms.urls')),
+    path('analytics/', include('apps.admin.modules.analytics.urls')),
+    path('audit-logs/', include('apps.admin.modules.audit_logs.urls')),
 ]
 
 urlpatterns = [

@@ -9,8 +9,8 @@ from rest_framework.response import Response
 from rest_framework.test import APIClient, APIRequestFactory, force_authenticate
 from rest_framework.views import APIView
 
-from apps.courses.models import Course
-from apps.enrollments.models import Enrollment
+from apps.instructors.modules.courses.models import Course
+from apps.students.modules.enrollments.models import Enrollment
 from apps.roles_permissions.models import Permission, Role, RolePermission, UserRole
 from apps.roles_permissions.permissions import (
     get_primary_role,

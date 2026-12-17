@@ -1,4 +1,4 @@
-from apps.audit_logs.utils import log_audit_event
+from apps.admin.modules.audit_logs.utils import log_audit_event
 from .permissions import ADMIN_ROLE_CODES, STAFF_ONLY_ROLE_CODES, user_has_role
 
 

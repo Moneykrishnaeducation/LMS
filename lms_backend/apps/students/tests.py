@@ -4,8 +4,8 @@ from django.test import override_settings
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from apps.courses.models import Course
-from apps.enrollments.models import Enrollment
+from apps.instructors.modules.courses.models import Course
+from apps.students.modules.enrollments.models import Enrollment
 from apps.students.models import StudentProfile
 
 User = get_user_model()
