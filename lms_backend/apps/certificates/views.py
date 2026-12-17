@@ -3,7 +3,7 @@ from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from .models import Certificate
-from .serializers import CertificateSerializer
+from .serializers import CertificateSerializer, PublicCertificateVerificationSerializer
 from .services import auto_issue_eligible_certificates, claim_certificate_for_course
 from apps.roles_permissions.permissions import IsAdmin, IsAccountManager, is_account_manager_user, is_instructor_or_admin_user
 
@@ -107,7 +107,7 @@ class CertificateViewSet(viewsets.ModelViewSet):
             return Response({'error': 'Certificate not found or invalid verification code'}, status=status.HTTP_404_NOT_FOUND)
         if cert.status not in ['approved', 'issued']:
             return Response({'error': f'Certificate is currently {cert.status} and not yet officially verified.'}, status=status.HTTP_400_BAD_REQUEST)
-        return Response(CertificateSerializer(cert).data)
+        return Response(PublicCertificateVerificationSerializer(cert).data)
 
 
 __all__ = ['CertificateViewSet']
