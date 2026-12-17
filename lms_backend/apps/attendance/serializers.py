@@ -2,6 +2,7 @@ from rest_framework import serializers
 
 from apps.live_classes.models import LiveClassParticipant
 from .models import AttendanceRecord, AttendanceSession
+from apps.roles_permissions.permissions import is_account_manager_user
 
 
 class AttendanceSessionSerializer(serializers.ModelSerializer):
@@ -11,6 +12,16 @@ class AttendanceSessionSerializer(serializers.ModelSerializer):
     class Meta:
         model = AttendanceSession
         fields = '__all__'
+
+    def get_fields(self):
+        fields = super().get_fields()
+        request = self.context.get('request')
+        user = getattr(request, 'user', None) if request else None
+        if self.instance is not None and not is_account_manager_user(user):
+            for field_name in ('instructor',):
+                if field_name in fields:
+                    fields[field_name].read_only = True
+        return fields
 
     def get_instructor_name(self, obj):
         if obj.instructor:
@@ -32,6 +43,16 @@ class AttendanceRecordSerializer(serializers.ModelSerializer):
     class Meta:
         model = AttendanceRecord
         fields = '__all__'
+
+    def get_fields(self):
+        fields = super().get_fields()
+        request = self.context.get('request')
+        user = getattr(request, 'user', None) if request else None
+        if self.instance is not None and not is_account_manager_user(user):
+            for field_name in ('attendance_session', 'student'):
+                if field_name in fields:
+                    fields[field_name].read_only = True
+        return fields
 
     def _get_participant(self, obj):
         if not hasattr(obj, '_cached_live_participant'):
