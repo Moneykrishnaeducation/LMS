@@ -49,7 +49,7 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action in ['tab_summary', 'tab_summary_alias', 'check']:
             return [permissions.AllowAny()]
-        if self.action in ['reset_progress', 'revoke', 'reactivate', 'destroy']:
+        if self.action in ['reset_progress', 'revoke', 'reactivate', 'destroy', 'update', 'partial_update']:
             return [IsStaffOrAdmin()]
         return [permissions.IsAuthenticated()]
 
