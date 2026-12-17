@@ -4,12 +4,34 @@ from .models import AttendanceRecord, AttendanceSession
 from .serializers import AttendanceRecordSerializer, AttendanceSessionSerializer
 from apps.roles_permissions.mixins import RoleQuerySetMixin
 from apps.roles_permissions.permissions import IsStaffOrAdminOrAuthenticatedReadOnly, is_account_manager_user, is_instructor_or_admin_user
+from apps.enrollments.models import Enrollment
+from rest_framework.exceptions import PermissionDenied
 
 
 class AttendanceSessionViewSet(viewsets.ModelViewSet):
     queryset = AttendanceSession.objects.all().select_related('live_class', 'instructor').order_by('-session_date', '-id')
     serializer_class = AttendanceSessionSerializer
     permission_classes = [IsStaffOrAdminOrAuthenticatedReadOnly]
+
+    def perform_create(self, serializer):
+        user = self.request.user
+        live_class = serializer.validated_data.get('live_class')
+        if not is_account_manager_user(user):
+            if not is_instructor_or_admin_user(user) or not live_class or live_class.instructor_id != user.id:
+                raise PermissionDenied('You can only create attendance sessions for your own live classes.')
+            serializer.save(instructor=user)
+        else:
+            serializer.save()
+
+    def perform_update(self, serializer):
+        user = self.request.user
+        if not is_account_manager_user(user):
+            live_class = serializer.validated_data.get('live_class', serializer.instance.live_class)
+            if live_class and live_class.instructor_id != user.id:
+                raise PermissionDenied('You can only manage attendance sessions for your own live classes.')
+            serializer.save(instructor=user)
+        else:
+            serializer.save()
 
     def get_queryset(self):
         user = self.request.user
@@ -30,6 +52,23 @@ class AttendanceRecordViewSet(RoleQuerySetMixin, viewsets.ModelViewSet):
     serializer_class = AttendanceRecordSerializer
     permission_classes = [IsStaffOrAdminOrAuthenticatedReadOnly]
     user_field = 'student'
+
+    def perform_create(self, serializer):
+        user = self.request.user
+        session = serializer.validated_data.get('attendance_session')
+        student = serializer.validated_data.get('student')
+        if not session or not student:
+            raise PermissionDenied('An attendance session and learner are required.')
+        if not is_account_manager_user(user):
+            if not is_instructor_or_admin_user(user) or session.instructor_id != user.id:
+                raise PermissionDenied('You can only mark attendance for your own sessions.')
+            if session.live_class_id and not Enrollment.objects.filter(
+                student=student,
+                course=session.live_class.course,
+                status__in=['active', 'completed'],
+            ).exists():
+                raise PermissionDenied('The learner is not enrolled in this course.')
+        serializer.save(marked_by=user)
 
     def get_queryset(self):
         user = self.request.user
