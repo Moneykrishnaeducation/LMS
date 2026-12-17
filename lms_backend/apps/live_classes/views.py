@@ -996,6 +996,14 @@ class LiveClassViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=['get'], url_path='recording', permission_classes=[permissions.IsAuthenticated])
     def recording(self, request, pk=None):
         live_class = self.get_object()
+        if not _can_manage_live_class(request.user, live_class):
+            enrolled = Enrollment.objects.filter(
+                student=request.user,
+                course=live_class.course,
+                status__in=['active', 'completed'],
+            ).exists()
+            if not enrolled:
+                return Response({'detail': 'An active course enrollment is required to access this recording.'}, status=status.HTTP_403_FORBIDDEN)
         synced_from_zoom = False
         sync_error = None
 
