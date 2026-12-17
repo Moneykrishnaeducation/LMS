@@ -210,7 +210,7 @@ class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
 
         return response
 
-    @action(detail=False, methods=['post'], permission_classes=[permissions.IsAuthenticated])
+    @action(detail=False, methods=['post'], permission_classes=[IsAccountManager])
     def record(self, request):
         action_name = request.data.get('action')
         module_name = request.data.get('module', 'system')
