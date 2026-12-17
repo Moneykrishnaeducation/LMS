@@ -202,6 +202,8 @@ class LiveClassSerializer(serializers.ModelSerializer):
             if not is_reg:
                 data['meeting_password'] = None
                 data['meeting_url'] = None
+                data['recording_url'] = None
+                data['recordings'] = []
         return data
 
 
