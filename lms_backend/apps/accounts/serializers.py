@@ -194,7 +194,7 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
                 )
             except Exception:
                 pass
-        elif role_type not in ('admin', 'instructor'):
+        elif role_type not in ('admin', 'administrator', 'super_admin', 'instructor', 'manager', 'staff', 'support_staff'):
             try:
                 StudentProfile.objects.create(
                     user=user,
