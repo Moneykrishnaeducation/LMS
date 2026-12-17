@@ -8,11 +8,12 @@ from .serializers import CourseSerializer, CourseCategorySerializer
 from .permissions import IsAdminOrReadOnly, is_staff_or_admin_user
 from django.contrib.auth import get_user_model
 from apps.audit_logs.utils import log_audit_event
+from apps.roles_permissions.permissions import is_account_manager_user
 
 User = get_user_model()
 
 
-is_admin_or_staff_user = is_staff_or_admin_user
+is_admin_or_staff_user = is_account_manager_user
 
 
 class CourseCategoryViewSet(viewsets.ModelViewSet):
