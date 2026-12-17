@@ -1079,6 +1079,24 @@ class LiveClassParticipantViewSet(viewsets.ModelViewSet):
             return [IsStaffOrAdmin()]
         return [permissions.IsAuthenticated()]
 
+
+    def perform_create(self, serializer):
+        live_class = serializer.validated_data.get('live_class')
+        student = serializer.validated_data.get('student')
+        if not live_class or not _can_manage_live_class(self.request.user, live_class):
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied('You can only manage participants for classes you are authorized to host.')
+        if student and not is_account_manager_user(self.request.user):
+            enrolled = Enrollment.objects.filter(
+                student=student,
+                course=live_class.course,
+                status__in=['active', 'completed'],
+            ).exists()
+            if not enrolled:
+                from rest_framework.exceptions import PermissionDenied
+                raise PermissionDenied('The selected learner is not enrolled in this course.')
+        serializer.save()
+
     def get_queryset(self):
         user = self.request.user
         if not user.is_authenticated:
