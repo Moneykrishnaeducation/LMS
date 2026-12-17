@@ -15,7 +15,7 @@ class StudentProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = StudentProfile
         fields = '__all__'
-        read_only_fields = ['id', 'user', 'student_code', 'status', 'created_at', 'updated_at']
+        read_only_fields = ['id', 'student_code', 'status', 'created_at', 'updated_at']
 
     def get_user_name(self, obj):
         if obj.user:
