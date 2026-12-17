@@ -45,7 +45,7 @@ class MessageViewSet(viewsets.ViewSet):
         for conv in conversations:
             all_msgs.extend(conv.messages or [])
         # Do not return messages authored by or addressed to unrelated users.
-        if not is_staff_or_admin_user(request.user):
+        if not is_account_manager_user(request.user):
             all_msgs = [
                 message for message in all_msgs
                 if str(message.get('sender')) == str(request.user.id)
