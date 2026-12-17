@@ -16,7 +16,7 @@ from .parser import (
     generate_sample_text,
     docx,
 )
-from apps.roles_permissions.permissions import IsAdmin, IsAdminOrReadOnly, is_staff_or_admin_user
+from apps.roles_permissions.permissions import IsAdmin, IsAdminOrReadOnly, is_staff_or_admin_user, is_account_manager_user, is_instructor_or_admin_user
 from apps.enrollments.models import Enrollment
 
 IsAdminOnly = IsAdmin
@@ -102,7 +102,12 @@ class QuizViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         qs = Quiz.objects.all().select_related('course').order_by('-created_at')
-        if not is_staff_or_admin_user(self.request.user):
+        user = self.request.user
+        if is_account_manager_user(user):
+            return qs
+        if is_instructor_or_admin_user(user):
+            qs = qs.filter(course__instructor=user)
+        else:
             qs = qs.filter(status='published', course__approval_status='approved')
         return qs
 
