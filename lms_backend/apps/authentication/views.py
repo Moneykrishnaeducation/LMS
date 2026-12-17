@@ -10,6 +10,7 @@ from django.utils import timezone
 from rest_framework import viewsets, permissions, status
 from rest_framework.views import APIView
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
@@ -68,6 +69,8 @@ def _consume_backup_code(tfa: TwoFactorSetting, raw_code: str) -> bool:
 
 
 class AuditTokenObtainPairView(TokenObtainPairView):
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'login'
     def post(self, request, *args, **kwargs):
         response = super().post(request, *args, **kwargs)
         email_or_user = request.data.get('email') or request.data.get('username') or ''
@@ -254,6 +257,8 @@ def _get_latest_valid_otp_token(user, otp):
 
 
 class ForgotPasswordSendOTPView(APIView):
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'password_reset'
     """
     Sends a 6-digit password reset OTP to an active user's registered email address.
     """
@@ -319,6 +324,8 @@ class ForgotPasswordSendOTPView(APIView):
 
 
 class ForgotPasswordVerifyOTPView(APIView):
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'otp_verify'
     """
     Verifies a 6-digit password reset OTP for a registered email address.
     """
@@ -344,6 +351,8 @@ class ForgotPasswordVerifyOTPView(APIView):
 
 
 class ForgotPasswordResetView(APIView):
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'otp_verify'
     """
     Resets an active user's password after verifying their 6-digit email OTP.
     """
@@ -731,6 +740,8 @@ class TwoFactorDisableView(APIView):
 
 
 class TwoFactorVerifyLoginView(APIView):
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'otp_verify'
     """
     Completes sign-in by verifying a 6-digit 2FA code (Email OTP, TOTP, or single-use backup code)
     and issuing SimpleJWT access & refresh tokens.
@@ -844,6 +855,8 @@ class TwoFactorVerifyLoginView(APIView):
 
 
 class TwoFactorResendLoginOTPView(APIView):
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'password_reset'
     """
     Resends a fresh 6-digit email OTP for an active email 2FA login challenge.
     """
