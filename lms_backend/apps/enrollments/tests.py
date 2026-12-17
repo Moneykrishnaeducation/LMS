@@ -53,6 +53,7 @@ class CourseEnrollmentEmailTests(APITestCase):
             course_level='intermediate',
             access_type='free',
             status='published',
+            approval_status='approved',
         )
 
     def test_client_enrolling_in_course_sends_confirmation_email(self):
@@ -96,6 +97,45 @@ class CourseEnrollmentEmailTests(APITestCase):
         self.assertEqual(res.status_code, status.HTTP_201_CREATED)
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(mail.outbox[0].to, [self.student.email])
+
+    def test_student_cannot_self_complete_enrollment(self):
+        self.client.force_authenticate(user=self.student)
+        response = self.client.post(
+            '/api/v1/enrollments/enrollments/',
+            {
+                'course': self.course.id,
+                'status': 'completed',
+                'progress_percentage': 100,
+                'completed_at': '2026-12-01T10:00:00Z',
+                'order_id': 12345,
+            },
+            format='json',
+        )
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        enrollment = Enrollment.objects.get(student=self.student, course=self.course)
+        self.assertEqual(enrollment.status, 'active')
+        self.assertEqual(float(enrollment.progress_percentage), 0.0)
+        self.assertIsNone(enrollment.completed_at)
+        self.assertIsNone(enrollment.order_id)
+
+    def test_student_cannot_enroll_in_paid_course_without_verified_payment(self):
+        paid_course = Course.objects.create(
+            title='Paid Course',
+            slug=f'paid-course-{uuid.uuid4().hex[:8]}',
+            instructor=self.instructor,
+            access_type='paid',
+            price=99,
+            status='published',
+            approval_status='approved',
+        )
+        self.client.force_authenticate(user=self.student)
+        response = self.client.post(
+            '/api/v1/enrollments/enrollments/',
+            {'course': paid_course.id, 'order_id': 12345},
+            format='json',
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(Enrollment.objects.filter(student=self.student, course=paid_course).exists())
 
     def test_enrollment_succeeds_gracefully_when_smtp_fails(self):
         self.client.force_authenticate(user=self.student)
