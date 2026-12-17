@@ -17,7 +17,7 @@ from .serializers import UserSerializer, UserProfileSerializer, UserRegistration
 from .emails import send_account_credentials_email
 from apps.audit_logs.utils import log_audit_event
 from apps.roles_permissions.mixins import RoleQuerySetMixin
-from apps.roles_permissions.permissions import IsStaffOrAdmin, is_staff_or_admin_user
+from apps.roles_permissions.permissions import IsAccountManager, is_account_manager_user, is_admin_user, user_has_role, INSTRUCTOR_ROLE_CODES
 
 User = get_user_model()
 
@@ -30,10 +30,10 @@ class RegisterView(APIView):
     Public client registration is disabled.
     Only authenticated Staff/Admin users may provision accounts through this endpoint.
     """
-    permission_classes = [IsStaffOrAdmin]
+    permission_classes = [IsAccountManager]
 
     def post(self, request):
-        if not _is_staff_or_admin_user(request.user):
+        if not is_account_manager_user(request.user):
             return Response(
                 {'detail': 'Public registration is disabled. Only staff or administrators can create accounts.'},
                 status=status.HTTP_403_FORBIDDEN,
@@ -188,12 +188,16 @@ class UserViewSet(viewsets.ModelViewSet):
 
     def get_permissions(self):
         if self.action in ['create', 'update', 'partial_update', 'destroy', 'toggle_active']:
-            return [IsStaffOrAdmin()]
+            return [IsAccountManager()]
         return [permissions.IsAuthenticated()]
 
     def get_queryset(self):
         user = self.request.user
-        if user.is_authenticated and not (user.is_superuser or user.is_staff):
+        if not is_account_manager_user(user):
+            if user_has_role(user, INSTRUCTOR_ROLE_CODES):
+                return User.objects.filter(
+                    Q(id=user.id) | Q(enrollments__course__instructor=user)
+                ).distinct().select_related('profile').prefetch_related('user_roles__role')
             return User.objects.filter(id=user.id).select_related('profile').prefetch_related('user_roles__role')
 
         qs = User.objects.all().select_related('profile').prefetch_related('user_roles__role').order_by('-created_at', '-id')
@@ -234,7 +238,7 @@ class UserViewSet(viewsets.ModelViewSet):
 
         return qs
 
-    @action(detail=True, methods=['post'], url_path='toggle-active', permission_classes=[IsStaffOrAdmin])
+    @action(detail=True, methods=['post'], url_path='toggle-active', permission_classes=[IsAccountManager])
     def toggle_active(self, request, pk=None):
         target_user = self.get_object()
         target_user.is_active = not target_user.is_active
