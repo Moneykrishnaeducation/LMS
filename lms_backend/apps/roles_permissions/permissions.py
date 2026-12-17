@@ -326,7 +326,7 @@ class IsOwnerOrStaffOrAdmin(permissions.BasePermission):
         return bool(user and user.is_authenticated and user.is_active)
 
     def has_object_permission(self, request, view, obj):
-        if is_staff_or_admin_user(request.user):
+        if is_account_manager_user(request.user):
             return True
         owner_field = getattr(view, 'owner_field', 'user')
         owner_id = getattr(obj, f'{owner_field}_id', None)
