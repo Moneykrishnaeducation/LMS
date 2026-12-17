@@ -291,8 +291,12 @@ class ChangePasswordAndTwoFactorTests(TestCase):
             format='json',
         )
         self.assertEqual(verify_res.status_code, status.HTTP_200_OK)
-        self.assertIn('access', verify_res.data)
-        self.assertIn('refresh', verify_res.data)
+        self.assertNotIn('access', verify_res.data)
+        self.assertNotIn('refresh', verify_res.data)
+        self.assertIn('lms_access', self.client.cookies)
+        self.assertIn('lms_refresh', self.client.cookies)
+        self.assertTrue(self.client.cookies['lms_access']['httponly'])
+        self.assertTrue(self.client.cookies['lms_refresh']['httponly'])
 
         # Verify single-use backup code works too, then disable with password
         login_res_2 = self.client.post(
@@ -307,8 +311,8 @@ class ChangePasswordAndTwoFactorTests(TestCase):
         )
         self.assertEqual(backup_verify.status_code, status.HTTP_200_OK)
         self.assertTrue(backup_verify.data['used_backup_code'])
-
-        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {backup_verify.data['access']}")
+        self.assertNotIn('access', backup_verify.data)
+        self.assertIn('lms_access', self.client.cookies)
         disable_res = self.client.post(
             '/api/v1/auth/2fa/disable/',
             {'password': self.password},
