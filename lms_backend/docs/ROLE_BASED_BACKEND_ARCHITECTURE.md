@@ -22,7 +22,7 @@ Domain apps such as courses, enrollments, assignments, quizzes, attendance, cert
 
 `apps.accounts.role_profiles.ensure_role_profile` provisions the profile associated with a role and is safe to call repeatedly. Account registration and authorized role changes use this service. Existing accounts can be backfilled with the idempotent script `apps/accounts/backfill_role_profiles.py`.
 
-The backfill should respect active `UserRole` assignments. Legacy accounts without a role assignment should fall back to existing Django flags (superuser -> admin, staff -> support staff, otherwise student).
+The backfill respects active, non-expired `UserRole` assignments. Legacy accounts without a role assignment should fall back to existing Django flags (superuser -> admin, staff -> support staff, otherwise student).
 
 ## API and compatibility
 
@@ -44,4 +44,4 @@ python manage.py check
 python manage.py test apps.accounts
 ```
 
-Take a database backup before applying migrations in production. The rollout is additive: it does not replace `accounts.User`, rename existing tables, or delete legacy profiles. Keep the change on `fix/backend-hardening` until CI and API compatibility checks pass.
+Important: the repository currently lacks committed initial migrations for several legacy apps. Do not run generated initial migrations blindly against an existing production database. First compare the generated migration operations with the live schema and migration history, establish a baseline for existing tables, and ensure the two new profile tables are created exactly once. Back up the database before any production migration. The rollout is additive: it does not replace `accounts.User`, rename existing tables, or delete legacy profiles. Keep the change on `fix/backend-hardening` until CI and API compatibility checks pass.
