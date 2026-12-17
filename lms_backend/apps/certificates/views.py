@@ -16,7 +16,9 @@ class CertificateViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action == 'verify':
             return [permissions.AllowAny()]
-        if self.action in ['approve', 'reject']:
+        if self.action == 'claim':
+            return [permissions.IsAuthenticated()]
+        if self.action in ['approve', 'reject', 'create', 'update', 'partial_update']:
             return [IsAccountManager()]
         if self.action == 'destroy':
             return [IsAdmin()]
