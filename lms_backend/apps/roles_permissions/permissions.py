@@ -25,16 +25,13 @@ def get_active_user_roles(user):
     if not hasattr(user, 'user_roles'):
         return []
     now = timezone.now()
-    try:
-        return list(
-            user.user_roles.select_related('role').filter(
-                role__is_active=True
-            ).filter(
-                Q(expires_at__isnull=True) | Q(expires_at__gt=now)
-            )
+    return list(
+        user.user_roles.select_related('role').filter(
+            role__is_active=True
+        ).filter(
+            Q(expires_at__isnull=True) | Q(expires_at__gt=now)
         )
-    except Exception:
-        return []
+    )
 
 
 def get_user_role_codes(user) -> set[str]:
