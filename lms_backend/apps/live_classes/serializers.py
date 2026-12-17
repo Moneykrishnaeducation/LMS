@@ -201,6 +201,7 @@ class LiveClassSerializer(serializers.ModelSerializer):
             is_reg = data.get('is_registered', False)
             if not is_reg:
                 data['meeting_password'] = None
+                data['meeting_url'] = None
         return data
 
 
