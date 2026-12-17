@@ -356,7 +356,7 @@ class AdminDashboardView(APIView):
 
 
 class ReportsView(APIView):
-    permission_classes = [IsStaffOrAdmin]
+    permission_classes = [IsAccountManager]
 
     def get(self, request):
         enrollments_by_course = Enrollment.objects.values('course__title').annotate(count=Count('id')).order_by('-count')[:10]
