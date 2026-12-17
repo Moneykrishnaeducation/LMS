@@ -6,10 +6,10 @@ from .models import LessonProgress
 from .serializers import LessonProgressSerializer
 from apps.courses.models import Course
 from apps.enrollments.models import Enrollment
-from apps.roles_permissions.permissions import is_staff_or_admin_user
+from apps.roles_permissions.permissions import is_staff_or_admin_user, is_account_manager_user, is_instructor_or_admin_user
 
 
-class LessonProgressViewSet(viewsets.ModelViewSet):
+class LessonProgressViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = LessonProgress.objects.all()
     serializer_class = LessonProgressSerializer
     permission_classes = [permissions.IsAuthenticated]
@@ -18,8 +18,10 @@ class LessonProgressViewSet(viewsets.ModelViewSet):
         user = self.request.user
         if not user.is_authenticated:
             return LessonProgress.objects.none()
-        if is_staff_or_admin_user(user):
+        if is_account_manager_user(user):
             return LessonProgress.objects.all()
+        if is_instructor_or_admin_user(user):
+            return LessonProgress.objects.filter(course__instructor=user)
         return LessonProgress.objects.filter(student=user)
 
     @action(detail=False, methods=['post'], permission_classes=[permissions.IsAuthenticated])
@@ -122,7 +124,7 @@ class CourseBookmarkViewSet(viewsets.ViewSet):
         user = request.user
         if not user.is_authenticated:
             return Response([])
-        is_priv = is_staff_or_admin_user(user)
+        is_priv = is_account_manager_user(user)
         items = []
         for c in Course.objects.all().only('id', 'bookmarks'):
             for b in (c.bookmarks or []):
