@@ -225,10 +225,18 @@ class UserSessionViewSet(viewsets.ModelViewSet):
     serializer_class = UserSessionSerializer
     permission_classes = [permissions.IsAuthenticated]
 
+    def get_permissions(self):
+        if self.action in ['update', 'partial_update', 'destroy']:
+            return [IsAdmin()]
+        return [permissions.IsAuthenticated()]
+
     def get_queryset(self):
         if is_account_manager_user(self.request.user):
             return UserSession.objects.all()
         return UserSession.objects.filter(user=self.request.user)
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
 
 
 class EmailVerificationViewSet(viewsets.ModelViewSet):
