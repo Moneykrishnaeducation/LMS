@@ -42,7 +42,30 @@ class LessonProgressViewSet(viewsets.ModelViewSet):
         if not matched_lesson or not matched_course:
             return Response({'error': 'Lesson not found'}, status=404)
 
-        raw_dur = int(matched_lesson.get('duration_seconds') or 0)
+        enrollment = None
+        if enrollment_id:
+            enrollment = Enrollment.objects.filter(
+                id=enrollment_id,
+                student=request.user,
+                course=matched_course,
+            ).first()
+            if not enrollment:
+                return Response({'error': 'Enrollment does not belong to this course or user.'}, status=status.HTTP_404_NOT_FOUND)
+        else:
+            enrollment = Enrollment.objects.filter(
+                course=matched_course,
+                student=request.user,
+            ).first()
+
+        if not enrollment and not matched_lesson.get('is_preview', False) and not is_staff_or_admin_user(request.user):
+            return Response({'error': 'An active course enrollment is required to update lesson progress.'}, status=status.HTTP_403_FORBIDDEN)
+        if enrollment and enrollment.status not in ('active', 'completed'):
+            return Response({'error': 'This enrollment is not active.'}, status=status.HTTP_403_FORBIDDEN)
+
+        try:
+            raw_dur = int(matched_lesson.get('duration_seconds') or 0)
+        except (TypeError, ValueError):
+            raw_dur = 0
         duration = raw_dur if raw_dur > 0 else 1800
         progress, created = LessonProgress.objects.get_or_create(
             student=request.user,
@@ -61,12 +84,6 @@ class LessonProgressViewSet(viewsets.ModelViewSet):
             if progress.is_completed and (not progress.watched_seconds or progress.watched_seconds == 0):
                 progress.watched_seconds = duration
             progress.save()
-
-        enrollment = None
-        if enrollment_id:
-            enrollment = Enrollment.objects.filter(id=enrollment_id, student=request.user).first()
-        else:
-            enrollment = Enrollment.objects.filter(course=matched_course, student=request.user).first()
 
         new_progress = 0.0
         if enrollment and enrollment.course:
