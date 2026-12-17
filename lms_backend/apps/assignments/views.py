@@ -15,6 +15,8 @@ from .serializers import (
 )
 from apps.roles_permissions.mixins import RoleQuerySetMixin
 from apps.roles_permissions.permissions import IsAdminOrReadOnly, IsStaffOrAdmin, is_staff_or_admin_user, is_account_manager_user, is_instructor_or_admin_user
+from apps.enrollments.models import Enrollment
+from rest_framework.exceptions import PermissionDenied
 
 
 _is_staff_or_admin_user = is_staff_or_admin_user
@@ -240,6 +242,16 @@ class AssignmentViewSet(viewsets.ModelViewSet):
         """
         assignment = self.get_object()
         user = request.user
+        if not is_account_manager_user(user) and not is_instructor_or_admin_user(user):
+            enrolled = Enrollment.objects.filter(
+                student=user,
+                course=assignment.course,
+                status__in=['active', 'completed'],
+            ).exists()
+            if not enrolled:
+                return Response({'error': 'An active course enrollment is required to submit this assignment.'}, status=status.HTTP_403_FORBIDDEN)
+        if assignment.due_date and timezone.now() > assignment.due_date:
+            return Response({'error': 'The assignment submission deadline has passed.'}, status=status.HTTP_400_BAD_REQUEST)
         if not user or not user.is_authenticated:
             return Response({'error': 'Authentication required'}, status=status.HTTP_401_UNAUTHORIZED)
 
@@ -278,6 +290,8 @@ class AssignmentViewSet(viewsets.ModelViewSet):
             saved_file_records = []
             for idx, (field_name, _file_item) in enumerate(request.FILES.items()):
                 for file_obj in request.FILES.getlist(field_name):
+                    if file_obj.size > 20 * 1024 * 1024:
+                        return Response({'error': 'Each uploaded file must be 20 MB or smaller.'}, status=status.HTTP_400_BAD_REQUEST)
                     clean_name = re.sub(r'[^a-zA-Z0-9_.-]', '_', file_obj.name)
                     storage_path = f"assignments/submissions/{user.id}_{int(timezone.now().timestamp())}_{clean_name}"
                     saved_path = default_storage.save(storage_path, file_obj)
@@ -354,6 +368,32 @@ class AssignmentSubmissionViewSet(viewsets.ModelViewSet):
             qs = qs.filter(student_id=student_id)
 
         return qs
+
+    def perform_create(self, serializer):
+        user = self.request.user
+        assignment = serializer.validated_data.get('assignment')
+        if not assignment:
+            raise PermissionDenied('An assignment is required.')
+        if is_instructor_or_admin_user(user) and not is_account_manager_user(user):
+            raise PermissionDenied('Instructors cannot submit learner assignments.')
+        if not is_account_manager_user(user):
+            enrolled = Enrollment.objects.filter(
+                student=user,
+                course=assignment.course,
+                status__in=['active', 'completed'],
+            ).exists()
+            if not enrolled:
+                raise PermissionDenied('An active course enrollment is required to submit this assignment.')
+        if assignment.due_date and timezone.now() > assignment.due_date:
+            raise PermissionDenied('The assignment submission deadline has passed.')
+        serializer.save(
+            student=user,
+            status='submitted',
+            marks_obtained=None,
+            feedback='',
+            graded_by=None,
+            graded_at=None,
+        )
 
     def perform_update(self, serializer):
         req_status = self.request.data.get('status')
