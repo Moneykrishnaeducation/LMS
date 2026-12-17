@@ -5,7 +5,7 @@ from rest_framework.response import Response
 from .models import Certificate
 from .serializers import CertificateSerializer
 from .services import auto_issue_eligible_certificates, claim_certificate_for_course
-from apps.roles_permissions.permissions import IsAdmin, IsStaffOrAdmin, is_staff_or_admin_user
+from apps.roles_permissions.permissions import IsAdmin, IsAccountManager, is_account_manager_user, is_instructor_or_admin_user
 
 
 class CertificateViewSet(viewsets.ModelViewSet):
@@ -17,7 +17,7 @@ class CertificateViewSet(viewsets.ModelViewSet):
         if self.action == 'verify':
             return [permissions.AllowAny()]
         if self.action in ['approve', 'reject']:
-            return [IsStaffOrAdmin()]
+            return [IsAccountManager()]
         if self.action == 'destroy':
             return [IsAdmin()]
         return [permissions.IsAuthenticated()]
@@ -27,7 +27,7 @@ class CertificateViewSet(viewsets.ModelViewSet):
         if not user.is_authenticated:
             return Certificate.objects.none()
 
-        is_privileged = is_staff_or_admin_user(user)
+        is_privileged = is_account_manager_user(user)
         # Automatically issue certificates for any completed course enrollments
         auto_issue_eligible_certificates(
             student=user if not is_privileged else None
@@ -37,6 +37,8 @@ class CertificateViewSet(viewsets.ModelViewSet):
 
         if is_privileged:
             qs = Certificate.objects.all().select_related('course', 'student', 'course__instructor').order_by('-issued_at')
+        elif is_instructor_or_admin_user(user):
+            qs = Certificate.objects.filter(course__instructor=user).select_related('course', 'student', 'course__instructor').order_by('-issued_at')
         else:
             qs = Certificate.objects.filter(student=user).select_related('course', 'student', 'course__instructor').order_by('-issued_at')
 
@@ -52,7 +54,7 @@ class CertificateViewSet(viewsets.ModelViewSet):
         POST /api/v1/certificates/certificates/<id>/approve/
         """
         user = request.user
-        if not (user.is_staff or getattr(user, 'role', '') in ['admin', 'staff']):
+        if not is_account_manager_user(user):
             return Response({'error': 'Only administrators or staff can approve certificates.'}, status=status.HTTP_403_FORBIDDEN)
 
         cert = self.get_object()
