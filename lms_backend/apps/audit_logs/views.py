@@ -20,7 +20,7 @@ class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
 
     def get_permissions(self):
         if self.action == 'record':
-            return [permissions.IsAuthenticated()]
+            return [IsAccountManager()]
         return [IsAccountManager()]
 
     def get_queryset(self):
