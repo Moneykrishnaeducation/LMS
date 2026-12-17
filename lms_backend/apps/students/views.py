@@ -25,7 +25,7 @@ from apps.certificates.models import Certificate
 from apps.certificates.serializers import CertificateSerializer
 from apps.learning_progress.models import LessonProgress
 from apps.roles_permissions.models import Role, UserRole
-from apps.roles_permissions.permissions import IsStaffOrAdmin, is_staff_or_admin_user
+from apps.roles_permissions.permissions import IsStaffOrAdmin, IsAccountManager, is_staff_or_admin_user, is_account_manager_user, is_instructor_or_admin_user
 
 User = get_user_model()
 
@@ -64,15 +64,15 @@ class StudentProfileViewSet(viewsets.ModelViewSet):
     pagination_class = StaffStudentPagination
 
     def get_permissions(self):
-        if self.action in ['create', 'create_student', 'destroy']:
-            return [IsStaffOrAdmin()]
+        if self.action in ['create', 'create_student', 'destroy', 'update', 'partial_update']:
+            return [IsAccountManager()]
         return [permissions.IsAuthenticated()]
 
     def get_queryset(self):
         user = self.request.user
         if not user.is_authenticated:
             return StudentProfile.objects.none()
-        if _is_staff_or_admin(user):
+        if is_account_manager_user(user):
             queryset = StudentProfile.objects.select_related('user').order_by('-created_at', '-id')
             search = self.request.query_params.get('search', '').strip()
             status_filter = self.request.query_params.get('status', '').strip()
@@ -86,11 +86,15 @@ class StudentProfileViewSet(viewsets.ModelViewSet):
             if status_filter in ['active', 'inactive']:
                 queryset = queryset.filter(status=status_filter)
             return queryset
+        if is_instructor_or_admin_user(user):
+            return StudentProfile.objects.filter(
+                user__enrollments__course__instructor=user
+            ).select_related('user').distinct()
         return StudentProfile.objects.filter(user=user).select_related('user')
 
-    @action(detail=False, methods=['post'], url_path='create-student', permission_classes=[IsStaffOrAdmin])
+    @action(detail=False, methods=['post'], url_path='create-student', permission_classes=[IsAccountManager])
     def create_student(self, request):
-        if not _is_staff_or_admin(request.user):
+        if not is_account_manager_user(request.user):
             return Response(
                 {'detail': 'Only staff or administrators can create student accounts.'},
                 status=status.HTTP_403_FORBIDDEN,
@@ -198,6 +202,23 @@ class StudentNoteViewSet(viewsets.ModelViewSet):
     queryset = StudentNote.objects.all()
     serializer_class = StudentNoteSerializer
     permission_classes = [IsStaffOrAdmin]
+
+    def get_queryset(self):
+        user = self.request.user
+        qs = StudentNote.objects.select_related('student', 'student__user', 'staff')
+        if is_account_manager_user(user):
+            return qs
+        if is_instructor_or_admin_user(user):
+            return qs.filter(student__user__enrollments__course__instructor=user).distinct()
+        return qs.none()
+
+    def perform_create(self, serializer):
+        user = self.request.user
+        student_profile = serializer.validated_data.get('student')
+        if not is_account_manager_user(user) and not student_profile.user.enrollments.filter(course__instructor=user).exists():
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied('You can only add notes for students enrolled in your courses.')
+        serializer.save(staff=user)
 
 
 def _lesson_duration_for_progress(prog, course_lesson_map):
@@ -589,7 +610,7 @@ class StudentVerificationViewSet(viewsets.ModelViewSet):
         user = self.request.user
         if not user.is_authenticated:
             return StudentVerification.objects.none()
-        if _is_staff_or_admin(user):
+        if is_account_manager_user(user):
             qs = StudentVerification.objects.all().select_related('user', 'reviewed_by')
             status_param = self.request.query_params.get('status')
             if status_param and status_param != 'all':
@@ -649,9 +670,9 @@ class StudentVerificationViewSet(viewsets.ModelViewSet):
             'verification': serializer.data
         })
 
-    @action(detail=True, methods=['post'], permission_classes=[IsStaffOrAdmin])
+    @action(detail=True, methods=['post'], permission_classes=[IsAccountManager])
     def approve(self, request, pk=None):
-        if not (request.user.is_superuser or request.user.is_staff or getattr(request.user, 'role', '') in ['admin', 'staff']):
+        if not is_account_manager_user(request.user):
             return Response({'detail': 'Only administrators can approve verification requests.'}, status=status.HTTP_403_FORBIDDEN)
         
         verification = self.get_object()
