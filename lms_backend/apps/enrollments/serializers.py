@@ -2,6 +2,7 @@ from rest_framework import serializers
 from .models import Enrollment
 from apps.courses.serializers import CourseSerializer
 from apps.courses.models import Course
+from apps.roles_permissions.permissions import is_account_manager_user
 
 
 class EnrollmentSerializer(serializers.ModelSerializer):
@@ -21,7 +22,17 @@ class EnrollmentSerializer(serializers.ModelSerializer):
     class Meta:
         model = Enrollment
         fields = '__all__'
-        read_only_fields = ['student', 'enrolled_at']
+        read_only_fields = ['student', 'enrolled_at', 'order_id']
+
+    def get_fields(self):
+        fields = super().get_fields()
+        request = self.context.get('request')
+        user = getattr(request, 'user', None) if request else None
+        if not is_account_manager_user(user):
+            for field_name in ('status', 'progress_percentage', 'completed_at', 'started_at', 'expiry_date'):
+                if field_name in fields:
+                    fields[field_name].read_only = True
+        return fields
 
     def to_internal_value(self, data):
         data = data.copy() if hasattr(data, 'copy') else dict(data)
