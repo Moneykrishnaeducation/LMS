@@ -61,6 +61,8 @@ class UserSerializer(serializers.ModelSerializer):
             role_value = validated_data.pop('role', None)
 
         if role_value is not None:
+            if not self.context.get('allow_role_update', False):
+                raise serializers.ValidationError({'role': 'Role changes must use the authorized account-management endpoint.'})
             actor = getattr(request, 'user', None)
             if not is_staff_or_admin_user(actor):
                 raise serializers.ValidationError({'role': 'Only authorized staff can change account roles.'})
