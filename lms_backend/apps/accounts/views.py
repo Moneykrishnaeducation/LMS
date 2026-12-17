@@ -22,7 +22,6 @@ from apps.roles_permissions.permissions import IsAccountManager, is_account_mana
 User = get_user_model()
 
 
-_is_staff_or_admin_user = is_staff_or_admin_user
 
 
 class RegisterView(APIView):
@@ -165,7 +164,7 @@ class UserPagination(PageNumberPagination):
         }
         request = getattr(self, 'request', None)
         params = (getattr(request, 'query_params', None) or getattr(request, 'GET', {})) if request else {}
-        if str(params.get('include_stats', '')).lower() in ('1', 'true') and _is_staff_or_admin_user(getattr(request, 'user', None)):
+        if str(params.get('include_stats', '')).lower() in ('1', 'true') and is_account_manager_user(getattr(request, 'user', None)):
             all_users = User.objects.all()
             payload['stats'] = {
                 'total_count': all_users.count(),
@@ -255,9 +254,9 @@ class UserViewSet(viewsets.ModelViewSet):
         return Response(UserSerializer(target_user).data, status=status.HTTP_200_OK)
 
     def destroy(self, request, *args, **kwargs):
-        if not _is_staff_or_admin_user(request.user):
+        if not is_account_manager_user(request.user):
             return Response(
-                {'detail': 'Only staff or administrators can delete user accounts.'},
+                {'detail': 'Only administrators or authorized support staff can delete user accounts.'},
                 status=status.HTTP_403_FORBIDDEN,
             )
 
