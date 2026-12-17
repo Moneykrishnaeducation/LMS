@@ -256,3 +256,50 @@ class UserPaginationAndFilterTests(APITestCase):
         self.assertEqual(staff_only.status_code, status.HTTP_200_OK)
         self.assertEqual(staff_only.data['count'], 1)
         self.assertEqual(staff_only.data['results'][0]['email'], 'staff_pager@example.com')
+
+
+class RoleSpecificProfileProvisioningTests(APITestCase):
+    def setUp(self):
+        self.admin_user = User.objects.create_user(
+            email='profile_admin@example.com',
+            username='profile_admin',
+            password='AdminPass123!',
+            first_name='Profile',
+            last_name='Admin',
+            is_staff=True,
+            is_superuser=True,
+        )
+        self.client.force_authenticate(user=self.admin_user)
+
+    def _register(self, role, email, username):
+        return self.client.post(
+            '/api/v1/accounts/auth/register/',
+            {
+                'email': email,
+                'username': username,
+                'first_name': 'Test',
+                'last_name': role.title(),
+                'password': 'RolePass#2026',
+                'password_confirm': 'RolePass#2026',
+                'role': role,
+            },
+            format='json',
+        )
+
+    def test_instructor_registration_creates_instructor_profile(self):
+        from apps.instructors.models import InstructorProfile
+
+        response = self._register('instructor', 'profile.instructor@example.com', 'profile_instructor')
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        user = User.objects.get(email='profile.instructor@example.com')
+        profile = InstructorProfile.objects.get(user=user)
+        self.assertEqual(profile.instructor_code, f'INS-{user.pk:04d}')
+
+    def test_admin_registration_creates_admin_profile(self):
+        from .models import AdminProfile
+
+        response = self._register('admin', 'profile.admin@example.com', 'profile_admin_new')
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        user = User.objects.get(email='profile.admin@example.com')
+        profile = AdminProfile.objects.get(user=user)
+        self.assertEqual(profile.admin_code, f'ADM-{user.pk:04d}')
