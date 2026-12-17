@@ -13,6 +13,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.audit_logs.utils import log_audit_event
+from apps.enrollments.models import Enrollment
 from apps.roles_permissions.permissions import IsStaffOrAdmin, is_account_manager_user, is_instructor_or_admin_user
 
 from .emails import send_live_class_meeting_emails
@@ -748,6 +749,22 @@ class LiveClassViewSet(viewsets.ModelViewSet):
         live_class = self.get_object()
         role = get_user_role(request.user)
         can_join, policy_message, available_at = compute_join_policy(live_class)
+        manages_class = _can_manage_live_class(request.user, live_class)
+
+        if not manages_class:
+            enrolled = Enrollment.objects.filter(
+                student=request.user,
+                course=live_class.course,
+                status__in=['active', 'completed'],
+            ).exists()
+            if not enrolled:
+                return Response({'detail': 'An active course enrollment is required to join this live class.'}, status=status.HTTP_403_FORBIDDEN)
+            if live_class.registration_required and not LiveClassParticipant.objects.filter(
+                live_class=live_class,
+                student=request.user,
+                status__in=['registered', 'attended'],
+            ).exists():
+                return Response({'detail': 'Please register for this live class before joining.'}, status=status.HTTP_403_FORBIDDEN)
 
         if role == 'student' and not can_join:
             return Response(
@@ -785,17 +802,32 @@ class LiveClassViewSet(viewsets.ModelViewSet):
         target_user = request.user
         explicit_student_id = request.data.get('student_id') or request.data.get('user_id')
         admin_adding = False
+        manages_class = _can_manage_live_class(request.user, live_class)
 
-        if explicit_student_id and int(explicit_student_id) != request.user.id:
-            if role not in ('admin', 'staff', 'instructor'):
-                return Response(
-                    {'detail': 'Only staff or administrators can register other students.'},
-                    status=status.HTTP_403_FORBIDDEN,
-                )
-            target_user = User.objects.filter(id=explicit_student_id).first()
-            if not target_user:
-                return Response({'detail': 'Target student not found.'}, status=status.HTTP_404_NOT_FOUND)
-            admin_adding = True
+        if explicit_student_id:
+            try:
+                requested_user_id = int(explicit_student_id)
+            except (TypeError, ValueError):
+                return Response({'detail': 'student_id must be a valid user ID.'}, status=status.HTTP_400_BAD_REQUEST)
+            if requested_user_id != request.user.id:
+                if not manages_class:
+                    return Response(
+                        {'detail': 'Only the class host or authorized staff can register another student.'},
+                        status=status.HTTP_403_FORBIDDEN,
+                    )
+                target_user = User.objects.filter(id=requested_user_id, is_active=True).first()
+                if not target_user:
+                    return Response({'detail': 'Target student not found.'}, status=status.HTTP_404_NOT_FOUND)
+                admin_adding = True
+
+        if not manages_class:
+            enrolled = Enrollment.objects.filter(
+                student=target_user,
+                course=live_class.course,
+                status__in=['active', 'completed'],
+            ).exists()
+            if not enrolled:
+                return Response({'detail': 'An active course enrollment is required to register for this live class.'}, status=status.HTTP_403_FORBIDDEN)
 
         participant = LiveClassParticipant.objects.filter(
             live_class=live_class,
