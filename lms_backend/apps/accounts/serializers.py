@@ -184,24 +184,18 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
         UserRole.objects.create(user=user, role=role_obj, assigned_by=getattr(self.context.get('request'), 'user', None))
 
         if role_type in ('staff', 'support_staff'):
-            try:
-                StaffProfile.objects.create(
-                    user=user,
-                    employee_code=f"STF-{user.id:04d}",
-                    department='Academic Operations',
-                    designation='Course Coordinator',
-                    status='active'
-                )
-            except Exception:
-                pass
-        elif role_type not in ('admin', 'administrator', 'super_admin', 'instructor', 'manager', 'staff', 'support_staff'):
-            try:
-                StudentProfile.objects.create(
-                    user=user,
-                    student_code=f"STU-{user.id:04d}",
-                    status='active'
-                )
-            except Exception:
-                pass
+            StaffProfile.objects.create(
+                user=user,
+                employee_code=f"STF-{user.id:04d}",
+                department='Academic Operations',
+                designation='Course Coordinator',
+                status='active'
+            )
+        elif role_type not in ('admin', 'administrator', 'super_admin', 'instructor', 'manager'):
+            StudentProfile.objects.create(
+                user=user,
+                student_code=f"STU-{user.id:04d}",
+                status='active'
+            )
 
         return user
