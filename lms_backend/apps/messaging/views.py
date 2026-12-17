@@ -62,7 +62,7 @@ class MessageViewSet(viewsets.ViewSet):
             conv = Conversation.objects.filter(pk=conv_id).first()
             if not conv:
                 return Response({'detail': 'Conversation not found.'}, status=status.HTTP_404_NOT_FOUND)
-            if not is_staff_or_admin_user(request.user):
+            if not is_account_manager_user(request.user):
                 allowed = (
                     Conversation.objects.filter(pk=conv.pk).filter(
                         Q(messages__contains=[{'sender': request.user.id}]) |
