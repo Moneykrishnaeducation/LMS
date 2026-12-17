@@ -96,3 +96,26 @@ class UserProfile(models.Model):
 
     def __str__(self):
         return f"Profile of {self.user.email}"
+
+
+class AdminProfile(models.Model):
+    """Administrative metadata kept separate from shared authentication identity."""
+    id = models.BigAutoField(primary_key=True)
+    user = models.OneToOneField(
+        'accounts.User', on_delete=models.CASCADE, related_name='admin_profile'
+    )
+    admin_code = models.CharField(max_length=50, unique=True)
+    department = models.CharField(max_length=100, blank=True)
+    designation = models.CharField(max_length=100, blank=True)
+    access_level = models.CharField(max_length=30, default='admin')
+    status = models.CharField(max_length=30, default='active')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'admin_profiles'
+        verbose_name = 'Admin Profile'
+        verbose_name_plural = 'Admin Profiles'
+
+    def __str__(self):
+        return f"{self.admin_code} - {self.user.email}"
