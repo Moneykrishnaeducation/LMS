@@ -14,7 +14,7 @@ from .serializers import (
     AssignmentSubmissionSerializer,
 )
 from apps.roles_permissions.mixins import RoleQuerySetMixin
-from apps.roles_permissions.permissions import IsAdminOrReadOnly, IsStaffOrAdmin, is_staff_or_admin_user
+from apps.roles_permissions.permissions import IsAdminOrReadOnly, IsStaffOrAdmin, is_staff_or_admin_user, is_account_manager_user, is_instructor_or_admin_user
 
 
 _is_staff_or_admin_user = is_staff_or_admin_user
@@ -34,7 +34,7 @@ class AssignmentPagination(PageNumberPagination):
         }
         request = getattr(self, 'request', None)
         params = (getattr(request, 'query_params', None) or getattr(request, 'GET', {})) if request else {}
-        if str(params.get('include_stats', '')).lower() in ('1', 'true') and _is_staff_or_admin_user(getattr(request, 'user', None)):
+        if str(params.get('include_stats', '')).lower() in ('1', 'true') and is_account_manager_user(getattr(request, 'user', None)):
             payload['stats'] = {
                 'total_count': Assignment.objects.count(),
                 'submissions_count': AssignmentSubmission.objects.count(),
@@ -115,8 +115,11 @@ class AssignmentViewSet(viewsets.ModelViewSet):
         user = self.request.user
         qs = Assignment.objects.all().select_related('course', 'instructor').prefetch_related('submissions')
 
-        is_staff_or_admin = _is_staff_or_admin_user(user)
-        if not is_staff_or_admin:
+        is_account_manager = is_account_manager_user(user)
+        is_instructor = is_instructor_or_admin_user(user) and not is_account_manager
+        if is_instructor:
+            qs = qs.filter(instructor=user)
+        elif not is_account_manager:
             qs = qs.filter(status='published')
 
         # Status filter for admin/staff
@@ -132,7 +135,7 @@ class AssignmentViewSet(viewsets.ModelViewSet):
         # Active tab filtering (?tab=all | ?tab=pending | ?tab=submitted | ?tab=graded)
         tab = self.request.query_params.get('tab', 'all').lower()
 
-        if user and user.is_authenticated and not is_staff_or_admin:
+        if user and user.is_authenticated and not (is_account_manager or is_instructor):
             if tab == 'pending':
                 # No submission yet OR resubmission requested by evaluator
                 submitted_or_graded_ids = AssignmentSubmission.objects.filter(
@@ -154,7 +157,7 @@ class AssignmentViewSet(viewsets.ModelViewSet):
                     Q(status='graded') | (Q(marks_obtained__isnull=False) & ~Q(status='resubmit'))
                 ).values_list('assignment_id', flat=True)
                 qs = qs.filter(id__in=graded_ids)
-        elif not is_staff_or_admin and tab in ['submitted', 'graded']:
+        elif not (is_account_manager or is_instructor) and tab in ['submitted', 'graded']:
             return Assignment.objects.none()
 
         # Course filtering (?course=1 or ?course_id=1)
@@ -335,8 +338,10 @@ class AssignmentSubmissionViewSet(viewsets.ModelViewSet):
         if not user or not user.is_authenticated:
             return AssignmentSubmission.objects.none()
 
-        if _is_staff_or_admin_user(user):
+        if is_account_manager_user(user):
             qs = AssignmentSubmission.objects.all().select_related('assignment', 'student', 'graded_by', 'assignment__course')
+        elif is_instructor_or_admin_user(user):
+            qs = AssignmentSubmission.objects.filter(assignment__instructor=user).select_related('assignment', 'student', 'graded_by', 'assignment__course')
         else:
             qs = AssignmentSubmission.objects.filter(student=user).select_related('assignment', 'student', 'graded_by', 'assignment__course')
 
