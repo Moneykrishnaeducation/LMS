@@ -5,6 +5,7 @@ from django.utils import timezone
 from rest_framework import serializers
 
 from .models import LiveClass, LiveClassParticipant, ZoomRecording, ZoomWebhookLog
+from apps.roles_permissions.permissions import is_account_manager_user
 
 
 def get_user_role(user) -> str:
@@ -96,6 +97,14 @@ class LiveClassParticipantSerializer(serializers.ModelSerializer):
     class Meta:
         model = LiveClassParticipant
         fields = '__all__'
+
+    def get_fields(self):
+        fields = super().get_fields()
+        if self.instance is not None and not is_account_manager_user(getattr(self.context.get('request'), 'user', None)):
+            for field_name in ('live_class', 'student'):
+                if field_name in fields:
+                    fields[field_name].read_only = True
+        return fields
 
     def get_student_name(self, obj):
         if obj.participant_name:
