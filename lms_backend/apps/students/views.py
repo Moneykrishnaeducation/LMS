@@ -725,7 +725,7 @@ class StudentVerificationViewSet(viewsets.ModelViewSet):
             'verification': serializer.data
         }, status=status.HTTP_200_OK)
 
-    @action(detail=True, methods=['post'], permission_classes=[IsStaffOrAdmin])
+    @action(detail=True, methods=['post'], permission_classes=[IsAccountManager])
     def reject(self, request, pk=None):
         if not (request.user.is_superuser or request.user.is_staff or getattr(request.user, 'role', '') in ['admin', 'staff']):
             return Response({'detail': 'Only administrators can reject verification requests.'}, status=status.HTTP_403_FORBIDDEN)
