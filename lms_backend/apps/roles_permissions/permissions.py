@@ -213,10 +213,10 @@ class IsStaff(RoleBasedPermission):
 
 
 class IsStaffPanelUser(RoleBasedPermission):
-    """Allow staff and instructors to use staff-panel APIs, but deny administrators."""
-    allowed_roles = list(STAFF_ROLE_CODES)
+    """Allow support/content staff to use staff-panel APIs, but deny admins and instructors."""
+    allowed_roles = list(STAFF_ONLY_ROLE_CODES)
     allow_admin_override = False
-    message = 'Only staff members or instructors are permitted to access the staff panel.'
+    message = 'Only authorized support or content staff are permitted to access the staff panel.'
 
     def has_permission(self, request, view):
         if is_admin_user(getattr(request, 'user', None)):
