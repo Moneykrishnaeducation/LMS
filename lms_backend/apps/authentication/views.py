@@ -25,7 +25,7 @@ from .models import (
 from .serializers import UserSessionSerializer, EmailVerificationSerializer, PasswordResetTokenSerializer
 from .totp import build_otpauth_uri, generate_base32_secret, verify_totp_code
 from apps.audit_logs.utils import log_audit_event, get_client_ip
-from apps.roles_permissions.permissions import IsAdmin, is_staff_or_admin_user
+from apps.roles_permissions.permissions import IsAdmin, is_account_manager_user
 
 User = get_user_model()
 
@@ -226,7 +226,7 @@ class UserSessionViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
-        if is_staff_or_admin_user(self.request.user):
+        if is_account_manager_user(self.request.user):
             return UserSession.objects.all()
         return UserSession.objects.filter(user=self.request.user)
 
