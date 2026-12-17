@@ -63,7 +63,7 @@ This change set addresses high-risk backend authorization, data-integrity, and s
 
 - The payment, membership, subscription, and coupon applications are not yet fully wired into the versioned API. Paid self-enrollment is therefore blocked rather than trusting a client-supplied order ID. A verified payment-to-enrollment workflow still needs implementation.
 - Legacy conversation records do not contain a normalized participant relation. Access is now based on sender/recipient metadata stored in message JSON. A future schema migration should introduce a proper participant table or many-to-many relation and backfill existing conversations.
-- This repository review environment did not provide a runnable PostgreSQL-backed test environment. Regression tests were added/updated, but the suite has not been executed here.
+- The PostgreSQL-backed GitHub Actions workflow runs Django system checks and the backend test suite. The CI result should be reviewed before merge.
 - File upload validation should be expanded to verify MIME type and file signatures, not only size and filename extension.
 - The backend still needs a complete end-to-end review of payment webhooks, email delivery, Zoom webhook replay/idempotency, and production infrastructure configuration.
 
