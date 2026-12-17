@@ -1,16 +1,6 @@
-from django.contrib import admin
-from .models import *
-
-# Register all models in admin panel
-import inspect
-import sys
-
-current_module = sys.modules[__name__]
-from . import models
-
-for name, obj in inspect.getmembers(models, inspect.isclass):
-    if issubclass(obj, models.models.Model) and not obj._meta.abstract:
-        try:
-            admin.site.register(obj)
-        except admin.sites.AlreadyRegistered:
-            pass
+from . import community_admin  # noqa: F401
+from . import enrollments_admin  # noqa: F401
+from . import learning_progress_admin  # noqa: F401
+from . import notifications_admin  # noqa: F401
+from . import reviews_admin  # noqa: F401
+from . import students_admin  # noqa: F401

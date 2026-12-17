@@ -1,20 +1,15 @@
-from django.urls import path, include
-from rest_framework.routers import DefaultRouter
-from .views import (
-    StudentProfileViewSet, 
-    StudentNoteViewSet, 
-    StudentDashboardView, 
-    StudentProgressView,
-    StudentVerificationViewSet
-)
+from importlib import import_module
 
-router = DefaultRouter()
-router.register(r'student-profiles', StudentProfileViewSet, basename='student-profile')
-router.register(r'student-notes', StudentNoteViewSet, basename='student-note')
-router.register(r'verifications', StudentVerificationViewSet, basename='student-verification')
-
-urlpatterns = [
-    path('dashboard/', StudentDashboardView.as_view(), name='student-dashboard'),
-    path('progress/', StudentProgressView.as_view(), name='student-progress'),
-    path('', include(router.urls)),
-]
+urlpatterns = []
+_url_module = import_module("apps.students.views.community_urls")
+urlpatterns.extend(getattr(_url_module, "urlpatterns", []))
+_url_module = import_module("apps.students.views.enrollments_urls")
+urlpatterns.extend(getattr(_url_module, "urlpatterns", []))
+_url_module = import_module("apps.students.views.learning_progress_urls")
+urlpatterns.extend(getattr(_url_module, "urlpatterns", []))
+_url_module = import_module("apps.students.views.notifications_urls")
+urlpatterns.extend(getattr(_url_module, "urlpatterns", []))
+_url_module = import_module("apps.students.views.reviews_urls")
+urlpatterns.extend(getattr(_url_module, "urlpatterns", []))
+_url_module = import_module("apps.students.views.students_urls")
+urlpatterns.extend(getattr(_url_module, "urlpatterns", []))

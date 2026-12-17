@@ -2,6 +2,153 @@ from django.conf import settings
 from django.db import models
 
 
+class CommunityPost(models.Model):
+    id = models.BigAutoField(primary_key=True)
+    group_name = models.CharField(max_length=200, blank=True, default='Global Community & Discussions Hub')
+    group_description = models.TextField(blank=True, null=True)
+    group_privacy = models.CharField(max_length=30, default='public')
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='community_posts')
+    title = models.CharField(max_length=255)
+    content = models.TextField()
+    category = models.CharField(max_length=150, default='Architecture & Security', blank=True, null=True)
+    upvotes = models.IntegerField(default=0)
+    is_pinned = models.BooleanField(default=False)
+    attachment_url = models.CharField(max_length=1000, blank=True, null=True)
+    comments = models.JSONField(default=list, blank=True)
+    status = models.CharField(max_length=30, default='published')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'community_posts'
+        verbose_name = 'Community Post'
+        verbose_name_plural = 'Community Posts'
+
+    def __str__(self):
+        return self.title
+
+
+class Enrollment(models.Model):
+    STATUS_CHOICES = (
+        ('active', 'Active'),
+        ('completed', 'Completed'),
+        ('expired', 'Expired'),
+        ('cancelled', 'Cancelled'),
+    )
+
+    id = models.BigAutoField(primary_key=True)
+    student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='enrollments')
+    course = models.ForeignKey('instructors.Course', on_delete=models.CASCADE, related_name='enrollments')
+    order_id = models.BigIntegerField(null=True, blank=True)
+    enrolled_at = models.DateTimeField(auto_now_add=True)
+    started_at = models.DateTimeField(blank=True, null=True)
+    completed_at = models.DateTimeField(blank=True, null=True)
+    expiry_date = models.DateTimeField(blank=True, null=True)
+    progress_percentage = models.DecimalField(max_digits=5, decimal_places=2, default=0.00)
+    status = models.CharField(max_length=30, choices=STATUS_CHOICES, default='active')
+
+    class Meta:
+        db_table = 'enrollments'
+        verbose_name = 'Enrollment'
+        verbose_name_plural = 'Enrollments'
+        constraints = [
+            models.UniqueConstraint(fields=['student', 'course'], name='unique_student_course_enrollment')
+        ]
+        indexes = [
+            models.Index(fields=['student'], name='idx_enrollment_student'),
+            models.Index(fields=['course'], name='idx_enrollment_course'),
+        ]
+
+    def save(self, *args, **kwargs):
+        if self.progress_percentage is not None and float(self.progress_percentage) < 100 and self.status == 'completed':
+            self.status = 'active'
+            self.completed_at = None
+        elif self.status == 'completed' and (self.progress_percentage is None or float(self.progress_percentage) < 100):
+            self.progress_percentage = 100.00
+        elif self.progress_percentage is not None and float(self.progress_percentage) >= 100 and self.status in ['active', 'in_progress']:
+            self.status = 'completed'
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.student.email} in {self.course.title} ({self.status})"
+
+
+class LessonProgress(models.Model):
+    id = models.BigAutoField(primary_key=True)
+    student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='lesson_progress')
+    course = models.ForeignKey('instructors.Course', on_delete=models.CASCADE, null=True, blank=True, related_name='lesson_progress')
+    lesson_id = models.BigIntegerField()
+    last_position_seconds = models.IntegerField(default=0)
+    watched_seconds = models.IntegerField(default=0)
+    is_completed = models.BooleanField(default=False)
+    completed_at = models.DateTimeField(blank=True, null=True)
+    last_accessed_at = models.DateTimeField(auto_now=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'lesson_progress'
+        verbose_name = 'Lesson Progress'
+        verbose_name_plural = 'Lesson Progresses'
+        constraints = [
+            models.UniqueConstraint(fields=['student', 'lesson_id'], name='unique_student_lesson_progress')
+        ]
+        indexes = [
+            models.Index(fields=['student'], name='idx_lprogress_student'),
+        ]
+
+    def __str__(self):
+        return f"{self.student.email} - Lesson {self.lesson_id}: {'Completed' if self.is_completed else 'In Progress'}"
+
+
+class Notification(models.Model):
+    id = models.BigAutoField(primary_key=True)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='notifications')
+    title = models.CharField(max_length=255)
+    message = models.TextField()
+    notification_type = models.CharField(max_length=50, default='system')
+    reference_type = models.CharField(max_length=50, blank=True, null=True)
+    reference_id = models.BigIntegerField(null=True, blank=True)
+    is_read = models.BooleanField(default=False)
+    read_at = models.DateTimeField(blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'notifications'
+        verbose_name = 'Notification'
+        verbose_name_plural = 'Notifications'
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['user'], name='idx_notif_user'),
+            models.Index(fields=['user', 'is_read'], name='idx_notif_user_read'),
+        ]
+
+    def __str__(self):
+        return f"Notification for {self.user.email}: {self.title}"
+
+
+class NotificationPreference(models.Model):
+    id = models.BigAutoField(primary_key=True)
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='notification_preference')
+    email_enabled = models.BooleanField(default=True)
+    push_enabled = models.BooleanField(default=True)
+    in_app_enabled = models.BooleanField(default=True)
+    sms_enabled = models.BooleanField(default=False)
+    webinars_enabled = models.BooleanField(default=True)
+    assignments_enabled = models.BooleanField(default=True)
+    community_enabled = models.BooleanField(default=True)
+    security_enabled = models.BooleanField(default=True)
+    marketing_enabled = models.BooleanField(default=False)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'notification_preferences'
+        verbose_name = 'Notification Preference'
+        verbose_name_plural = 'Notification Preferences'
+
+    def __str__(self):
+        return f"Preferences of {self.user.email}"
+
+
 class StudentProfile(models.Model):
     id = models.BigAutoField(primary_key=True)
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='student_profile')

@@ -1,8 +1,21 @@
-from rest_framework.routers import DefaultRouter
+from importlib import import_module
 
-from .views import AdminProfileViewSet
-
-router = DefaultRouter()
-router.register('profiles', AdminProfileViewSet, basename='admin-profile')
-
-urlpatterns = router.urls
+urlpatterns = []
+_url_module = import_module("apps.admin.views.admin_panel_urls")
+urlpatterns.extend(getattr(_url_module, "urlpatterns", []))
+_url_module = import_module("apps.admin.views.analytics_urls")
+urlpatterns.extend(getattr(_url_module, "urlpatterns", []))
+_url_module = import_module("apps.admin.views.audit_logs_urls")
+urlpatterns.extend(getattr(_url_module, "urlpatterns", []))
+_url_module = import_module("apps.admin.views.cms_urls")
+urlpatterns.extend(getattr(_url_module, "urlpatterns", []))
+_url_module = import_module("apps.admin.views.coupons_urls")
+urlpatterns.extend(getattr(_url_module, "urlpatterns", []))
+_url_module = import_module("apps.admin.views.email_marketing_urls")
+urlpatterns.extend(getattr(_url_module, "urlpatterns", []))
+_url_module = import_module("apps.admin.views.memberships_urls")
+urlpatterns.extend(getattr(_url_module, "urlpatterns", []))
+_url_module = import_module("apps.admin.views.payments_urls")
+urlpatterns.extend(getattr(_url_module, "urlpatterns", []))
+_url_module = import_module("apps.admin.views.subscriptions_urls")
+urlpatterns.extend(getattr(_url_module, "urlpatterns", []))

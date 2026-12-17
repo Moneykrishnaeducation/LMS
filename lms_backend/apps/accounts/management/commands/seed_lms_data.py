@@ -7,17 +7,17 @@ from apps.roles_permissions.models import Role, Permission, RolePermission, User
 from apps.organizations.models import Organization, OrganizationUser
 from apps.students.models import StudentProfile
 from apps.staff.models import StaffProfile
-from apps.instructors.modules.courses.models import CourseCategory, Course
-from apps.students.modules.enrollments.models import Enrollment
-from apps.instructors.modules.quizzes.models import Quiz
-from apps.instructors.modules.assignments.models import Assignment, AssignmentSubmission
-from apps.instructors.modules.live_classes.models import LiveClass
-from apps.instructors.modules.certificates.models import Certificate
-from apps.students.modules.community.models import CommunityPost
-from apps.students.modules.notifications.models import Notification
-from apps.admin.modules.cms.models import WebsitePage
-from apps.admin.modules.audit_logs.models import AuditLog
-from apps.admin.modules.email_marketing.models import EmailCampaign
+from apps.instructors.models import CourseCategory, Course
+from apps.students.models import Enrollment
+from apps.instructors.models import Quiz
+from apps.instructors.models import Assignment, AssignmentSubmission
+from apps.instructors.models import LiveClass
+from apps.instructors.models import Certificate
+from apps.students.models import CommunityPost
+from apps.students.models import Notification
+from apps.admin.models import WebsitePage
+from apps.admin.models import AuditLog
+from apps.admin.models import EmailCampaign
 
 
 class Command(BaseCommand):

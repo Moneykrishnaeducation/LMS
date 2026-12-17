@@ -1,19 +1,11 @@
-from django.urls import path, include
-from rest_framework.routers import DefaultRouter
-from .views import (
-    StaffProfileViewSet,
-    StaffDashboardView,
-    StaffMonthlyAnalyticsView,
-    StaffClientsView,
-)
+from importlib import import_module
 
-router = DefaultRouter()
-router.register(r'staff-profiles', StaffProfileViewSet, basename='staff-profile')
-
-urlpatterns = [
-    # Single unified dashboard endpoint for Staff Dashboard
-    path('dashboard/', StaffDashboardView.as_view(), name='staff-dashboard'),
-    path('monthly-analytics/', StaffMonthlyAnalyticsView.as_view(), name='staff-monthly-analytics'),
-    path('clients/', StaffClientsView.as_view(), name='staff-clients'),
-    path('', include(router.urls)),
-]
+urlpatterns = []
+_url_module = import_module("apps.staff.views.attendance_urls")
+urlpatterns.extend(getattr(_url_module, "urlpatterns", []))
+_url_module = import_module("apps.staff.views.messaging_urls")
+urlpatterns.extend(getattr(_url_module, "urlpatterns", []))
+_url_module = import_module("apps.staff.views.staff_urls")
+urlpatterns.extend(getattr(_url_module, "urlpatterns", []))
+_url_module = import_module("apps.staff.views.support_urls")
+urlpatterns.extend(getattr(_url_module, "urlpatterns", []))

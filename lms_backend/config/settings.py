@@ -60,37 +60,16 @@ INSTALLED_APPS = [
     'rest_framework_simplejwt',
     'corsheaders',
 
-    # LMS Core & Modular Apps
+    # Eight consolidated LMS apps
     'apps.accounts',
     'apps.authentication',
     'apps.roles_permissions',
     'apps.organizations',
     'apps.admin',
-    'apps.students',
     'apps.staff',
     'apps.instructors',
-    'apps.instructors.modules.courses',
-    'apps.instructors.modules.lessons',
-    'apps.students.modules.enrollments',
-    'apps.students.modules.learning_progress',
-    'apps.instructors.modules.assignments',
-    'apps.instructors.modules.quizzes',
-    'apps.instructors.modules.certificates',
-    'apps.instructors.modules.live_classes',
-    'apps.staff.modules.attendance',
-    'apps.students.modules.community',
-    'apps.staff.modules.messaging',
-    'apps.admin.modules.memberships',
-    'apps.admin.modules.subscriptions',
-    'apps.admin.modules.payments',
-    'apps.admin.modules.coupons',
-    'apps.students.modules.reviews',
-    'apps.students.modules.notifications',
-    'apps.admin.modules.email_marketing',
-    'apps.staff.modules.support',
-    'apps.admin.modules.cms',
-    'apps.admin.modules.analytics',
-    'apps.admin.modules.audit_logs',
+    'apps.students',
+
 ]
 
 MIDDLEWARE = [

@@ -1,20 +1,17 @@
-from django.urls import path, include
-from rest_framework.routers import DefaultRouter
-from . import views
-from . import models
-import inspect
+from importlib import import_module
 
-router = DefaultRouter()
-
-for name, obj in inspect.getmembers(models, inspect.isclass):
-    if issubclass(obj, models.models.Model) and not obj._meta.abstract:
-        # Convert CamelCase to kebab-case
-        import re
-        endpoint = re.sub(r'(?<!^)(?=[A-Z])', '-', name).lower() + 's'
-        viewset = getattr(views, f"{name}ViewSet", None)
-        if viewset:
-            router.register(endpoint, viewset)
-
-urlpatterns = [
-    path('', include(router.urls)),
-]
+urlpatterns = []
+_url_module = import_module("apps.instructors.views.assignments_urls")
+urlpatterns.extend(getattr(_url_module, "urlpatterns", []))
+_url_module = import_module("apps.instructors.views.certificates_urls")
+urlpatterns.extend(getattr(_url_module, "urlpatterns", []))
+_url_module = import_module("apps.instructors.views.courses_urls")
+urlpatterns.extend(getattr(_url_module, "urlpatterns", []))
+_url_module = import_module("apps.instructors.views.instructors_urls")
+urlpatterns.extend(getattr(_url_module, "urlpatterns", []))
+_url_module = import_module("apps.instructors.views.lessons_urls")
+urlpatterns.extend(getattr(_url_module, "urlpatterns", []))
+_url_module = import_module("apps.instructors.views.live_classes_urls")
+urlpatterns.extend(getattr(_url_module, "urlpatterns", []))
+_url_module = import_module("apps.instructors.views.quizzes_urls")
+urlpatterns.extend(getattr(_url_module, "urlpatterns", []))

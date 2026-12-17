@@ -1,20 +1,5 @@
-from django.urls import path, include
-from rest_framework.routers import DefaultRouter
-from .views import (
-    RoleViewSet,
-    PermissionViewSet,
-    RolePermissionViewSet,
-    UserRoleViewSet,
-    MyPermissionsView,
-)
+from importlib import import_module
 
-router = DefaultRouter()
-router.register(r'roles', RoleViewSet, basename='role')
-router.register(r'permissions', PermissionViewSet, basename='permission')
-router.register(r'role-permissions', RolePermissionViewSet, basename='role-permission')
-router.register(r'user-roles', UserRoleViewSet, basename='user-role')
-
-urlpatterns = [
-    path('me/', MyPermissionsView.as_view(), name='my-permissions'),
-    path('', include(router.urls)),
-]
+urlpatterns = []
+_url_module = import_module("apps.roles_permissions.views.roles_permissions_urls")
+urlpatterns.extend(getattr(_url_module, "urlpatterns", []))

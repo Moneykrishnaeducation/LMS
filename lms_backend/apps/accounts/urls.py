@@ -1,14 +1,5 @@
-from django.urls import path, include
-from rest_framework.routers import DefaultRouter
-from .views import UserViewSet, UserProfileViewSet, CurrentUserView, RegisterView, AvatarUploadView
+from importlib import import_module
 
-router = DefaultRouter()
-router.register(r'users', UserViewSet, basename='user')
-router.register(r'profiles', UserProfileViewSet, basename='user-profile')
-
-urlpatterns = [
-    path('auth/register/', RegisterView.as_view(), name='auth-register'),
-    path('users/me/avatar/', AvatarUploadView.as_view(), name='user-avatar'),
-    path('users/me/', CurrentUserView.as_view(), name='user-me'),
-    path('', include(router.urls)),
-]
+urlpatterns = []
+_url_module = import_module("apps.accounts.views.accounts_urls")
+urlpatterns.extend(getattr(_url_module, "urlpatterns", []))
