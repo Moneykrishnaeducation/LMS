@@ -12,6 +12,7 @@ for user in User.objects.prefetch_related("user_roles__role").iterator(chunk_siz
         assignment.role.code.strip().upper()
         for assignment in user.user_roles.all()
         if assignment.role and assignment.role.is_active
+        and (assignment.expires_at is None or assignment.expires_at > timezone.now())
     }
     if not role_codes:
         if user.is_superuser:
