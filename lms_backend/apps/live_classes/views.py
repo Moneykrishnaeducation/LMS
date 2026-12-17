@@ -13,6 +13,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.audit_logs.utils import log_audit_event
+from apps.roles_permissions.permissions import IsStaffOrAdmin, is_account_manager_user, is_instructor_or_admin_user
 
 from .emails import send_live_class_meeting_emails
 from .models import LiveClass, LiveClassParticipant, ZoomRecording, ZoomWebhookLog
@@ -1033,14 +1034,22 @@ class LiveClassParticipantViewSet(viewsets.ModelViewSet):
     serializer_class = LiveClassParticipantSerializer
     permission_classes = [permissions.IsAuthenticated]
 
+    def get_permissions(self):
+        if self.action in ['create', 'update', 'partial_update', 'destroy']:
+            return [IsStaffOrAdmin()]
+        return [permissions.IsAuthenticated()]
+
     def get_queryset(self):
         user = self.request.user
         if not user.is_authenticated:
             return LiveClassParticipant.objects.none()
-        if get_user_role(user) in ('admin', 'staff', 'instructor'):
-            qs = LiveClassParticipant.objects.all().select_related('live_class', 'student')
+        qs = LiveClassParticipant.objects.all().select_related('live_class', 'student')
+        if is_account_manager_user(user):
+            pass
+        elif is_instructor_or_admin_user(user):
+            qs = qs.filter(live_class__instructor=user)
         else:
-            qs = LiveClassParticipant.objects.filter(student=user).select_related('live_class', 'student')
+            qs = qs.filter(student=user)
 
         live_class_id = self.request.query_params.get('live_class')
         if live_class_id:
