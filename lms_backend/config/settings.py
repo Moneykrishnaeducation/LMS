@@ -131,7 +131,9 @@ ASGI_APPLICATION = 'config.asgi.application'
 # Database Configuration with PostgreSQL and .env fallback
 DB_NAME = os.getenv('DB_NAME', 'lms_db')
 DB_USER = os.getenv('DB_USER', 'lms_user')
-DB_PASSWORD = os.getenv('DB_PASSWORD', 'lms_password')
+DB_PASSWORD = os.getenv('DB_PASSWORD', '')
+if not DEBUG and not DB_PASSWORD:
+    raise ImproperlyConfigured('Set DB_PASSWORD in the environment when DEBUG is disabled.')
 DB_HOST = os.getenv('DB_HOST', '127.0.0.1')
 DB_PORT = os.getenv('DB_PORT', '5432')
 # Default to SSL for remote PostgreSQL hosts while allowing non-SSL localhost dev.
@@ -199,6 +201,17 @@ REST_FRAMEWORK = {
     ),
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     'PAGE_SIZE': 20,
+    'DEFAULT_THROTTLE_CLASSES': [
+        'rest_framework.throttling.AnonRateThrottle',
+        'rest_framework.throttling.UserRateThrottle',
+    ],
+    'DEFAULT_THROTTLE_RATES': {
+        'anon': os.getenv('API_ANON_RATE', '100/hour'),
+        'user': os.getenv('API_USER_RATE', '1000/hour'),
+        'login': os.getenv('API_LOGIN_RATE', '10/minute'),
+        'password_reset': os.getenv('API_PASSWORD_RESET_RATE', '5/hour'),
+        'otp_verify': os.getenv('API_OTP_VERIFY_RATE', '10/minute'),
+    },
 }
 
 # JWT Authentication Settings
@@ -264,3 +277,20 @@ EMAIL_BACKEND = os.getenv(
     else ('django.core.mail.backends.console.EmailBackend' if DEBUG else 'django.core.mail.backends.smtp.EmailBackend'),
 )
 
+
+# Production transport and browser security. Configure the reverse proxy to overwrite
+# X-Forwarded-Proto before enabling SECURE_PROXY_SSL_HEADER.
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+SECURE_SSL_REDIRECT = os.getenv('SECURE_SSL_REDIRECT', 'False' if DEBUG else 'True').lower() in ('true', '1', 'yes')
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
+SESSION_COOKIE_HTTPONLY = True
+CSRF_COOKIE_HTTPONLY = os.getenv('CSRF_COOKIE_HTTPONLY', 'False').lower() in ('true', '1', 'yes')
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
+SECURE_HSTS_SECONDS = int(os.getenv('SECURE_HSTS_SECONDS', '0' if DEBUG else '31536000'))
+SECURE_HSTS_INCLUDE_SUBDOMAINS = os.getenv('SECURE_HSTS_INCLUDE_SUBDOMAINS', 'True').lower() in ('true', '1', 'yes')
+SECURE_HSTS_PRELOAD = os.getenv('SECURE_HSTS_PRELOAD', 'False').lower() in ('true', '1', 'yes')
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip() for origin in os.getenv('CSRF_TRUSTED_ORIGINS', '').split(',') if origin.strip()
+]
