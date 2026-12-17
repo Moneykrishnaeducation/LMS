@@ -39,7 +39,7 @@ class RegisterView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
-        serializer = UserRegistrationSerializer(data=request.data)
+        serializer = UserRegistrationSerializer(data=request.data, context={'request': request})
         if serializer.is_valid():
             user = serializer.save()
             plain_password = getattr(user, '_plain_password', '') or request.data.get('password', '')
@@ -180,6 +180,11 @@ class UserViewSet(viewsets.ModelViewSet):
     serializer_class = UserSerializer
     permission_classes = [permissions.IsAuthenticated]
     pagination_class = UserPagination
+
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        context['allow_role_update'] = self.action in ['update', 'partial_update']
+        return context
 
     def get_permissions(self):
         if self.action in ['create', 'update', 'partial_update', 'destroy', 'toggle_active']:
