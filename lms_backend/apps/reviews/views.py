@@ -4,7 +4,7 @@ from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from apps.courses.models import Course
-from apps.roles_permissions.permissions import IsStaffOrAdmin, is_admin_user, is_staff_or_admin_user
+from apps.roles_permissions.permissions import IsStaffOrAdmin, is_admin_user, is_account_manager_user, is_instructor_or_admin_user
 
 User = get_user_model()
 
@@ -47,13 +47,16 @@ class CourseReviewViewSet(viewsets.ViewSet):
 
     def _collect_reviews(self, request):
         user = request.user
-        is_admin_or_staff = is_staff_or_admin_user(user)
+        is_admin_or_staff = is_account_manager_user(user)
+        is_instructor = is_instructor_or_admin_user(user) and not is_admin_or_staff
         approved_param = request.query_params.get('is_approved')
         course_param = request.query_params.get('course') or request.query_params.get('course_id')
 
         qs = Course.objects.select_related('category').all()
         if course_param and str(course_param).isdigit():
             qs = qs.filter(id=int(course_param))
+        if is_instructor:
+            qs = qs.filter(instructor=user)
 
         courses = list(qs)
         student_ids = {
@@ -151,6 +154,8 @@ class CourseReviewViewSet(viewsets.ViewSet):
         course, reviews, idx = self._find_review(pk)
         if course is None:
             return Response({'detail': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
+        if not is_account_manager_user(request.user) and course.instructor_id != request.user.id:
+            return Response({'detail': 'You can only manage reviews for your own courses.'}, status=status.HTTP_403_FORBIDDEN)
         reviews.pop(idx)
         course.reviews = reviews
         course.save(update_fields=['reviews'])
@@ -161,6 +166,8 @@ class CourseReviewViewSet(viewsets.ViewSet):
         course, reviews, idx = self._find_review(pk)
         if course is None:
             return Response({'detail': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
+        if not is_account_manager_user(request.user) and course.instructor_id != request.user.id:
+            return Response({'detail': 'You can only moderate reviews for your own courses.'}, status=status.HTTP_403_FORBIDDEN)
         reviews[idx]['is_approved'] = True
         reviews[idx]['updated_at'] = timezone.now().isoformat()
         course.reviews = reviews
@@ -173,6 +180,8 @@ class CourseReviewViewSet(viewsets.ViewSet):
         course, reviews, idx = self._find_review(pk)
         if course is None:
             return Response({'detail': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
+        if not is_account_manager_user(request.user) and course.instructor_id != request.user.id:
+            return Response({'detail': 'You can only moderate reviews for your own courses.'}, status=status.HTTP_403_FORBIDDEN)
         reviews[idx]['is_approved'] = False
         reviews[idx]['updated_at'] = timezone.now().isoformat()
         course.reviews = reviews
