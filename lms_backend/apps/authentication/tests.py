@@ -271,7 +271,7 @@ class ChangePasswordAndTwoFactorTests(TestCase):
         self.assertEqual(login_challenge.otp_code, '')
         self.assertNotEqual(login_challenge.code_hash, login_code)
 
-        # Resending login OTP updates otp_code on the challenge
+        # Resending login OTP updates only the stored OTP hash
         mail.outbox.clear()
         resend_res = self.client.post(
             '/api/v1/auth/2fa/resend-login-otp/',
@@ -282,7 +282,8 @@ class ChangePasswordAndTwoFactorTests(TestCase):
         self.assertEqual(len(mail.outbox), 1)
         login_code = re.search(r'\b(\d{6})\b', mail.outbox[0].body).group(1)
         login_challenge.refresh_from_db()
-        self.assertEqual(login_challenge.otp_code, login_code)
+        self.assertEqual(login_challenge.otp_code, '')
+        self.assertNotEqual(login_challenge.code_hash, login_code)
 
         verify_res = self.client.post(
             '/api/v1/auth/2fa/verify-login/',
