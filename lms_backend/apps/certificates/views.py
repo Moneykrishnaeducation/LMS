@@ -72,7 +72,7 @@ class CertificateViewSet(viewsets.ModelViewSet):
         POST /api/v1/certificates/certificates/<id>/reject/
         """
         user = request.user
-        if not (user.is_staff or getattr(user, 'role', '') in ['admin', 'staff']):
+        if not is_account_manager_user(user):
             return Response({'error': 'Only administrators or staff can reject certificates.'}, status=status.HTTP_403_FORBIDDEN)
 
         cert = self.get_object()
