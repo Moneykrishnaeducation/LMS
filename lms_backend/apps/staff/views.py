@@ -16,7 +16,7 @@ from apps.organizations.models import Organization, OrganizationUser
 from apps.students.models import StudentProfile
 from apps.live_classes.models import LiveClass
 from apps.live_classes.serializers import LiveClassSerializer
-from apps.roles_permissions.permissions import AdminOrStaffReadOnly, IsStaffPanelUser, IsAccountManager, is_account_manager_user
+from apps.roles_permissions.permissions import AdminOrStaffReadOnly, IsStaffPanelUser, is_account_manager_user
 
 User = get_user_model()
 
@@ -27,7 +27,7 @@ class StaffDashboardView(APIView):
     GET /api/v1/staff/dashboard/?period=12m
     100% dynamically computed from database records - ZERO hardcoded data.
     """
-    permission_classes = [IsAccountManager]
+    permission_classes = [IsStaffPanelUser]
 
     def get(self, request):
         period = request.query_params.get('period', '12m')
