@@ -3,6 +3,8 @@
 Run from lms_backend:
     python manage.py shell < apps/accounts/backfill_role_profiles.py
 """
+from django.utils import timezone
+
 from apps.accounts.models import User
 from apps.accounts.role_profiles import ensure_role_profile
 
