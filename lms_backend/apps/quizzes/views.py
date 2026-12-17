@@ -16,7 +16,8 @@ from .parser import (
     generate_sample_text,
     docx,
 )
-from apps.roles_permissions.permissions import IsAdmin, IsAdminOrReadOnly
+from apps.roles_permissions.permissions import IsAdmin, IsAdminOrReadOnly, is_staff_or_admin_user
+from apps.enrollments.models import Enrollment
 
 IsAdminOnly = IsAdmin
 
@@ -91,11 +92,19 @@ class QuizViewSet(viewsets.ModelViewSet):
     parser_classes = [JSONParser, MultiPartParser, FormParser]
 
     def get_permissions(self):
-        if self.action in ['submit_quiz', 'sample_template']:
+        if self.action == 'sample_template':
             return [permissions.AllowAny()]
+        if self.action == 'submit_quiz':
+            return [permissions.IsAuthenticated()]
         if self.action in ['parse_document', 'upload_questions', 'batch_save_questions']:
             return [IsAdminOnly()]
         return [IsAdminOrReadOnly()]
+
+    def get_queryset(self):
+        qs = Quiz.objects.all().select_related('course').order_by('-created_at')
+        if not is_staff_or_admin_user(self.request.user):
+            qs = qs.filter(status='published', course__approval_status='approved')
+        return qs
 
     def perform_content_negotiation(self, request, force=False):
         if self.action == 'sample_template':
@@ -213,14 +222,17 @@ class QuizViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=['post'], parser_classes=[JSONParser], url_path='submit')
     def submit_quiz(self, request, pk=None):
         quiz = self.get_object()
-        user = request.user if request.user and request.user.is_authenticated else None
-
-        if not user:
-            student_id = request.data.get('student_id')
-            if student_id:
-                user = User.objects.filter(pk=student_id).first()
-            if not user:
-                user = User.objects.first()
+        user = request.user
+        if not is_staff_or_admin_user(user):
+            if quiz.status != 'published':
+                return Response({'error': 'This quiz is not available.'}, status=status.HTTP_404_NOT_FOUND)
+            enrolled = Enrollment.objects.filter(
+                student=user,
+                course=quiz.course,
+                status__in=['active', 'completed'],
+            ).exists()
+            if not enrolled:
+                return Response({'error': 'An active course enrollment is required to submit this quiz.'}, status=status.HTTP_403_FORBIDDEN)
 
         answers_map = request.data.get('answers', {})
         questions = list(quiz.questions or [])
@@ -230,11 +242,11 @@ class QuizViewSet(viewsets.ModelViewSet):
         total_possible = q_sum if q_sum > 0 else float(quiz.total_marks or 100.0)
 
         attempts = list(quiz.attempts or [])
-        attempt_number = 1
-        if user:
-            user_attempts = [a for a in attempts if a.get('student_id') == user.id]
-            if user_attempts:
-                attempt_number = max(int(a.get('attempt_number') or 0) for a in user_attempts) + 1
+        user_attempts = [a for a in attempts if str(a.get('student_id')) == str(user.id)]
+        attempt_number = max((int(a.get('attempt_number') or 0) for a in user_attempts), default=0) + 1
+        attempts_allowed = int(quiz.attempts_allowed or 0)
+        if attempts_allowed > 0 and len(user_attempts) >= attempts_allowed:
+            return Response({'error': 'You have used all allowed attempts for this quiz.'}, status=status.HTTP_400_BAD_REQUEST)
 
         now_iso = timezone.now().isoformat()
         answer_entries = []
@@ -268,7 +280,7 @@ class QuizViewSet(viewsets.ModelViewSet):
 
         attempts.append({
             'id': attempt_id,
-            'student_id': user.id if user else None,
+            'student_id': user.id,
             'attempt_number': attempt_number,
             'started_at': now_iso,
             'submitted_at': now_iso,
