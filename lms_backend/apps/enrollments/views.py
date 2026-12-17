@@ -7,7 +7,7 @@ from django.db.models.functions import Cast
 from .emails import send_course_enrollment_email
 from .models import Enrollment
 from .serializers import EnrollmentSerializer
-from apps.roles_permissions.permissions import IsStaffOrAdmin, is_staff_or_admin_user
+from apps.roles_permissions.permissions import IsStaffOrAdmin, is_staff_or_admin_user, is_account_manager_user, is_instructor_or_admin_user
 
 
 _is_admin_or_staff_user = is_staff_or_admin_user
@@ -27,7 +27,7 @@ class EnrollmentPagination(PageNumberPagination):
         }
         request = getattr(self, 'request', None)
         params = (getattr(request, 'query_params', None) or getattr(request, 'GET', {})) if request else {}
-        if str(params.get('include_stats', '')).lower() in ('1', 'true') and _is_admin_or_staff_user(getattr(request, 'user', None)):
+        if str(params.get('include_stats', '')).lower() in ('1', 'true') and is_account_manager_user(getattr(request, 'user', None)):
             base_qs = Enrollment.objects.all()
             avg_prog = base_qs.aggregate(avg=Avg('progress_percentage'))['avg']
             payload['stats'] = {
@@ -58,8 +58,12 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
         if not user or not user.is_authenticated:
             return Enrollment.objects.none()
 
-        if _is_admin_or_staff_user(user):
+        if is_account_manager_user(user):
             qs = Enrollment.objects.all().select_related(
+                'course', 'course__category', 'course__instructor', 'student'
+            )
+        elif is_instructor_or_admin_user(user):
+            qs = Enrollment.objects.filter(course__instructor=user).select_related(
                 'course', 'course__category', 'course__instructor', 'student'
             )
         else:
@@ -116,7 +120,7 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         user = self.request.user
         student = user
-        if _is_admin_or_staff_user(user):
+        if is_account_manager_user(user):
             student_id = self.request.data.get('student_id') or self.request.data.get('student')
             if student_id:
                 from django.contrib.auth import get_user_model
@@ -150,7 +154,7 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=['post', 'patch'], url_path='reset-progress', permission_classes=[IsStaffOrAdmin])
     def reset_progress(self, request, pk=None):
-        enrollment = Enrollment.objects.filter(pk=pk).first() if pk else self.get_object()
+        enrollment = self.get_queryset().filter(pk=pk).first() if pk else self.get_object()
         if not enrollment:
             return Response({'error': 'Enrollment not found'}, status=status.HTTP_404_NOT_FOUND)
         enrollment.progress_percentage = 0.00
@@ -195,8 +199,10 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
         if not user or not user.is_authenticated:
             return Response({'all': 0, 'in_progress': 0, 'completed': 0})
 
-        if _is_admin_or_staff_user(user):
+        if is_account_manager_user(user):
             base_qs = Enrollment.objects.all()
+        elif is_instructor_or_admin_user(user):
+            base_qs = Enrollment.objects.filter(course__instructor=user)
         else:
             base_qs = Enrollment.objects.filter(student=user)
 
