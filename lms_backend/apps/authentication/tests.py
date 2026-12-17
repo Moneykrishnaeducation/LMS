@@ -4,6 +4,7 @@ from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.core import mail
+from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.utils import timezone
 from rest_framework import status
@@ -17,6 +18,7 @@ User = get_user_model()
 @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
 class ForgotPasswordOTPTests(TestCase):
     def setUp(self):
+        cache.clear()
         self.client = APIClient()
         uid = uuid.uuid4().hex[:8]
         self.email = f'reset_{uid}@local.test'
@@ -266,7 +268,8 @@ class ChangePasswordAndTwoFactorTests(TestCase):
             challenge_token=login_res.data['challenge_token']
         ).first()
         self.assertIsNotNone(login_challenge)
-        self.assertEqual(login_challenge.otp_code, login_code)
+        self.assertEqual(login_challenge.otp_code, '')
+        self.assertNotEqual(login_challenge.code_hash, login_code)
 
         # Resending login OTP updates otp_code on the challenge
         mail.outbox.clear()
