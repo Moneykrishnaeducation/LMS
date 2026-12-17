@@ -4,8 +4,7 @@ from django.contrib.auth import get_user_model
 from .models import UserProfile
 from .emails import generate_temporary_password
 from apps.roles_permissions.models import Role, UserRole
-from apps.students.models import StudentProfile
-from apps.staff.models import StaffProfile
+from .role_profiles import ensure_role_profile
 from apps.roles_permissions.permissions import is_admin_user, is_staff_or_admin_user
 
 User = get_user_model()
@@ -98,6 +97,7 @@ class UserSerializer(serializers.ModelSerializer):
                 instance.save(update_fields=['is_superuser', 'is_staff', 'updated_at'])
                 UserRole.objects.filter(user=instance).delete()
                 UserRole.objects.create(user=instance, role=role_obj, assigned_by=actor)
+                ensure_role_profile(instance, role_code)
 
         return super().update(instance, validated_data)
 
@@ -183,19 +183,6 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({'role': f'The configured role {role_code} is inactive.'})
         UserRole.objects.create(user=user, role=role_obj, assigned_by=getattr(self.context.get('request'), 'user', None))
 
-        if role_type in ('staff', 'support_staff'):
-            StaffProfile.objects.create(
-                user=user,
-                employee_code=f"STF-{user.id:04d}",
-                department='Academic Operations',
-                designation='Course Coordinator',
-                status='active'
-            )
-        elif role_type not in ('admin', 'administrator', 'super_admin', 'instructor', 'manager'):
-            StudentProfile.objects.create(
-                user=user,
-                student_code=f"STU-{user.id:04d}",
-                status='active'
-            )
+        ensure_role_profile(user, role_code)
 
         return user
