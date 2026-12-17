@@ -83,8 +83,8 @@ class UserSerializer(serializers.ModelSerializer):
             role_code = role_codes.get(role_type)
             if not role_code:
                 raise serializers.ValidationError({'role': 'Unsupported role.'})
-            if role_code == 'ADMIN' and not is_admin_user(actor):
-                raise serializers.ValidationError({'role': 'Only an administrator can grant administrator access.'})
+            if role_code != 'STUDENT' and not is_admin_user(actor):
+                raise serializers.ValidationError({'role': 'Only an administrator can assign staff, instructor, or administrator roles.'})
             if instance.is_superuser and not is_admin_user(actor):
                 raise serializers.ValidationError({'role': 'Only an administrator can change an administrator account.'})
 
@@ -134,8 +134,8 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
         if role_type not in allowed_roles:
             raise serializers.ValidationError({'role': 'Unsupported role.'})
         request = self.context.get('request')
-        if role_type in {'admin', 'administrator', 'super_admin'} and not is_admin_user(getattr(request, 'user', None)):
-            raise serializers.ValidationError({'role': 'Only an administrator can create an administrator account.'})
+        if role_type in {'admin', 'administrator', 'super_admin', 'staff', 'support_staff', 'instructor', 'manager'} and not is_admin_user(getattr(request, 'user', None)):
+            raise serializers.ValidationError({'role': 'Only an administrator can create staff, instructor, or administrator accounts.'})
         attrs['role'] = role_type
 
         password = attrs.get('password') or ''
