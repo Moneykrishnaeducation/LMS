@@ -3,13 +3,22 @@ from rest_framework import viewsets
 from .models import AttendanceRecord, AttendanceSession
 from .serializers import AttendanceRecordSerializer, AttendanceSessionSerializer
 from apps.roles_permissions.mixins import RoleQuerySetMixin
-from apps.roles_permissions.permissions import IsStaffOrAdminOrAuthenticatedReadOnly
+from apps.roles_permissions.permissions import IsStaffOrAdminOrAuthenticatedReadOnly, is_account_manager_user, is_instructor_or_admin_user
 
 
 class AttendanceSessionViewSet(viewsets.ModelViewSet):
     queryset = AttendanceSession.objects.all().select_related('live_class', 'instructor').order_by('-session_date', '-id')
     serializer_class = AttendanceSessionSerializer
     permission_classes = [IsStaffOrAdminOrAuthenticatedReadOnly]
+
+    def get_queryset(self):
+        user = self.request.user
+        qs = AttendanceSession.objects.all().select_related('live_class', 'instructor')
+        if is_account_manager_user(user):
+            return qs.order_by('-session_date', '-id')
+        if is_instructor_or_admin_user(user):
+            return qs.filter(instructor=user).order_by('-session_date', '-id')
+        return qs.filter(records__student=user).distinct().order_by('-session_date', '-id')
 
 
 class AttendanceRecordViewSet(RoleQuerySetMixin, viewsets.ModelViewSet):
@@ -21,6 +30,17 @@ class AttendanceRecordViewSet(RoleQuerySetMixin, viewsets.ModelViewSet):
     serializer_class = AttendanceRecordSerializer
     permission_classes = [IsStaffOrAdminOrAuthenticatedReadOnly]
     user_field = 'student'
+
+    def get_queryset(self):
+        user = self.request.user
+        qs = AttendanceRecord.objects.all().select_related(
+            'attendance_session', 'attendance_session__live_class', 'student'
+        ).order_by('-marked_at', '-id')
+        if is_account_manager_user(user):
+            return qs
+        if is_instructor_or_admin_user(user):
+            return qs.filter(attendance_session__instructor=user)
+        return qs.filter(student=user)
 
 
 __all__ = ['AttendanceSessionViewSet', 'AttendanceRecordViewSet']
