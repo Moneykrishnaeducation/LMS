@@ -54,6 +54,27 @@ class CurrentUserProfileUpdateTests(APITestCase):
         self.assertEqual(response.data['profile']['github_url'], 'https://github.com/instructor')
 
 
+    def test_student_cannot_escalate_role_or_staff_flags_through_profile(self):
+        student = User.objects.create_user(
+            email='self-escalation@example.com',
+            username='self_escalation',
+            password='test-password',
+            first_name='Self',
+            last_name='Escalation',
+            is_staff=False,
+        )
+        self.client.force_authenticate(user=student)
+        response = self.client.patch(
+            self.url,
+            {'role': 'admin', 'is_staff': True, 'is_superuser': True},
+            format='json',
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        student.refresh_from_db()
+        self.assertFalse(student.is_staff)
+        self.assertFalse(student.is_superuser)
+
+
 @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
 class AccountCreationEmailTests(APITestCase):
     def setUp(self):
