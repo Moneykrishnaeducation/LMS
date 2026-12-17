@@ -158,7 +158,7 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
         validated_data.pop('password_confirm', None)
         role_type = validated_data.pop('role', 'student').lower()
         password = validated_data.pop('password')
-        is_staff = role_type in ('instructor', 'staff', 'admin')
+        is_staff = role_type in ('instructor', 'manager', 'staff', 'support_staff', 'admin', 'administrator', 'super_admin')
         user = User.objects.create_user(password=password, is_staff=is_staff, **validated_data)
         user._plain_password = password
         user._assigned_role = role_type
@@ -167,13 +167,13 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
         UserProfile.objects.create(user=user)
 
         # Assign Role & Specific Profile
-        if role_type == 'admin':
+        if role_type in ('admin', 'administrator', 'super_admin'):
             role_code = 'ADMIN'
             user.is_superuser = True
             user.save(update_fields=['is_superuser'])
-        elif role_type == 'staff':
+        elif role_type in ('staff', 'support_staff'):
             role_code = 'SUPPORT_STAFF'
-        elif role_type == 'instructor':
+        elif role_type in ('instructor', 'manager'):
             role_code = 'INSTRUCTOR'
         else:
             role_code = 'STUDENT'
@@ -183,7 +183,7 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({'role': f'The configured role {role_code} does not exist or is inactive.'})
         UserRole.objects.create(user=user, role=role_obj, assigned_by=getattr(self.context.get('request'), 'user', None))
 
-        if role_type == 'staff':
+        if role_type in ('staff', 'support_staff'):
             try:
                 StaffProfile.objects.create(
                     user=user,
