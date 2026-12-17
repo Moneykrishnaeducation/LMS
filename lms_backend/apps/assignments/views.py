@@ -274,6 +274,11 @@ class AssignmentViewSet(viewsets.ModelViewSet):
             request.FILES.get('submitted_file')
         )
 
+        # Reject oversized uploads before creating records or writing any file.
+        for field_name in request.FILES:
+            if any(file_obj.size > 20 * 1024 * 1024 for file_obj in request.FILES.getlist(field_name)):
+                return Response({'error': 'Each uploaded file must be 20 MB or smaller.'}, status=status.HTTP_400_BAD_REQUEST)
+
         # Get existing submission or create new
         submission, created = AssignmentSubmission.objects.get_or_create(
             assignment=assignment,
@@ -290,8 +295,6 @@ class AssignmentViewSet(viewsets.ModelViewSet):
             saved_file_records = []
             for idx, (field_name, _file_item) in enumerate(request.FILES.items()):
                 for file_obj in request.FILES.getlist(field_name):
-                    if file_obj.size > 20 * 1024 * 1024:
-                        return Response({'error': 'Each uploaded file must be 20 MB or smaller.'}, status=status.HTTP_400_BAD_REQUEST)
                     clean_name = re.sub(r'[^a-zA-Z0-9_.-]', '_', file_obj.name)
                     storage_path = f"assignments/submissions/{user.id}_{int(timezone.now().timestamp())}_{clean_name}"
                     saved_path = default_storage.save(storage_path, file_obj)
