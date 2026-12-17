@@ -103,7 +103,7 @@ class AuditTokenObtainPairView(TokenObtainPairView):
                             purpose='login',
                             method='email',
                             code_hash=code_hash,
-                            otp_code=otp,
+                            otp_code='',
                             expires_at=now + timedelta(minutes=10),
                         )
                         try:
@@ -281,7 +281,7 @@ class ForgotPasswordSendOTPView(APIView):
         reset_token = PasswordResetToken.objects.create(
             user=user,
             token_hash=make_password(otp),
-            otp_code=otp,
+            otp_code='',
             expires_at=now + timedelta(minutes=10),
         )
 
