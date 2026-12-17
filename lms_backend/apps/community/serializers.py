@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from .models import CommunityPost
+from apps.roles_permissions.permissions import is_staff_or_admin_user
 
 
 class CommunityPostSerializer(serializers.ModelSerializer):
@@ -14,6 +15,16 @@ class CommunityPostSerializer(serializers.ModelSerializer):
         model = CommunityPost
         fields = '__all__'
         read_only_fields = ['id', 'user', 'created_at', 'updated_at']
+
+    def get_fields(self):
+        fields = super().get_fields()
+        request = self.context.get('request')
+        user = getattr(request, 'user', None) if request else None
+        if not is_staff_or_admin_user(user):
+            for field_name in ('is_pinned', 'upvotes', 'comments', 'status', 'group_name', 'group_description', 'group_privacy'):
+                if field_name in fields:
+                    fields[field_name].read_only = True
+        return fields
 
     def get_author_name(self, obj):
         if obj.user:
