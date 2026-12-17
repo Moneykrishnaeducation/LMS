@@ -8,7 +8,7 @@ from .models import Conversation
 from .serializers import ConversationSerializer
 
 
-class ConversationViewSet(viewsets.ModelViewSet):
+class ConversationViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = Conversation.objects.all().order_by('-created_at')
     serializer_class = ConversationSerializer
     permission_classes = [permissions.IsAuthenticated]
