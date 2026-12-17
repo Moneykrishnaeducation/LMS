@@ -559,7 +559,7 @@ class TwoFactorSetupView(APIView):
             purpose='setup',
             method='email',
             code_hash=make_password(otp),
-            otp_code=otp,
+            otp_code='',
             expires_at=now + timedelta(minutes=10),
         )
 
@@ -894,10 +894,9 @@ class TwoFactorResendLoginOTPView(APIView):
 
         otp = f"{secrets.randbelow(1_000_000):06d}"
         challenge.code_hash = make_password(otp)
-        challenge.otp_code = otp
         challenge.attempts = 0
         challenge.expires_at = now + timedelta(minutes=10)
-        challenge.save(update_fields=['code_hash', 'otp_code', 'attempts', 'expires_at'])
+        challenge.save(update_fields=['code_hash', 'attempts', 'expires_at'])
 
         try:
             send_two_factor_otp_email(user=challenge.user, otp=otp, expiry_minutes=10, purpose='login')
