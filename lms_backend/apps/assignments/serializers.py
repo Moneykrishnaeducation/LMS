@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from .models import Assignment, AssignmentSubmission
+from apps.roles_permissions.permissions import is_staff_or_admin_user
 
 
 class AssignmentSubmissionSerializer(serializers.ModelSerializer):
@@ -15,7 +16,20 @@ class AssignmentSubmissionSerializer(serializers.ModelSerializer):
     class Meta:
         model = AssignmentSubmission
         fields = '__all__'
-        read_only_fields = ['id', 'assignment', 'student', 'status', 'marks_obtained', 'feedback', 'graded_by', 'graded_at', 'submitted_at', 'files']
+        read_only_fields = ['id', 'student', 'status', 'marks_obtained', 'feedback', 'graded_by', 'graded_at', 'submitted_at', 'files']
+
+    def get_fields(self):
+        fields = super().get_fields()
+        # Assignment can be selected at creation, but an existing submission cannot be moved.
+        if self.instance is not None and 'assignment' in fields:
+            fields['assignment'].read_only = True
+        request = self.context.get('request')
+        user = getattr(request, 'user', None) if request else None
+        if is_staff_or_admin_user(user):
+            for field_name in ('status', 'marks_obtained', 'feedback'):
+                if field_name in fields:
+                    fields[field_name].read_only = False
+        return fields
 
     def get_student_name(self, obj):
         if obj.student:
