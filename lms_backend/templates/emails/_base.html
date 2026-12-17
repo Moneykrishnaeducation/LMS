@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{% block title %}LMS Portal{% endblock %}</title>
+  </head>
+  <body style="margin:0;padding:0;background-color:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,Helvetica,sans-serif;color:#0f172a;-webkit-font-smoothing:antialiased;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color:#f1f5f9;padding:32px 16px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width:560px;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;box-shadow:0 4px 20px rgba(15,23,42,0.06);">
+            <!-- Header Banner -->
+            <tr>
+              <td style="background-color:#065f46;background:linear-gradient(135deg,#064e3b 0%,#059669 100%);padding:28px 32px;color:#ffffff;">
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
+                  <tr>
+                    <td>
+                      <span style="display:inline-block;padding:4px 10px;border-radius:999px;background-color:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.28);font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#ecfdf5;">
+                        {% block badge %}LMS Portal{% endblock %}
+                      </span>
+                      <h1 style="margin:12px 0 4px;font-size:22px;line-height:1.3;font-weight:800;color:#ffffff;">
+                        {% block header_title %}MoneyKrishnaEducation{% endblock %}
+                      </h1>
+                      <p style="margin:0;font-size:13px;line-height:1.5;color:#d1fae5;">
+                        {% block header_subtitle %}MoneyKrishnaEducation &bull; LMS Portal{% endblock %}
+                      </p>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- Main Content -->
+            <tr>
+              <td style="padding:32px 32px 24px;">
+                {% block content %}{% endblock %}
+              </td>
+            </tr>
+
+            <!-- Footer -->
+            <tr>
+              <td style="background-color:#f8fafc;border-top:1px solid #e2e8f0;padding:18px 32px;text-align:center;">
+                <p style="margin:0 0 4px;font-size:12px;font-weight:600;color:#475569;">
+                  MoneyKrishnaEducation &mdash; LMS Portal
+                </p>
+                <p style="margin:0;font-size:11px;line-height:1.5;color:#94a3b8;">
+                  {% block footer_note %}This automated notification was sent to {{ recipient_email }}.{% endblock %}
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

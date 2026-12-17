@@ -1,0 +1,88 @@
+{% extends "emails/_base.html" %}
+
+{% block title %}{{ provider_label }} Invitation: {{ session_title }}{% endblock %}
+{% block badge %}{{ provider_label }} Scheduled{% endblock %}
+{% block header_title %}{{ session_title }}{% endblock %}
+{% block header_subtitle %}MoneyKrishnaEducation &bull; {{ course_title }}{% endblock %}
+
+{% block content %}
+<p style="margin:0 0 14px;font-size:15px;line-height:1.5;color:#0f172a;">
+  Hello <strong>{{ student_name }}</strong>,
+</p>
+<p style="margin:0 0 22px;font-size:14px;line-height:1.6;color:#475569;">
+  You are invited to join an upcoming <strong>{{ provider_label }}</strong> session on LMS Portal. Here are your session details:
+</p>
+
+<!-- Session Details Card -->
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;margin-bottom:20px;font-size:13px;">
+  <tr>
+    <td style="padding:11px 16px;font-weight:600;color:#64748b;border-bottom:1px solid #e2e8f0;width:130px;">Session</td>
+    <td style="padding:11px 16px;font-weight:700;color:#0f172a;border-bottom:1px solid #e2e8f0;">{{ session_title }}</td>
+  </tr>
+  <tr>
+    <td style="padding:11px 16px;font-weight:600;color:#64748b;border-bottom:1px solid #e2e8f0;">Course</td>
+    <td style="padding:11px 16px;color:#0f172a;border-bottom:1px solid #e2e8f0;">{{ course_title }}</td>
+  </tr>
+  <tr>
+    <td style="padding:11px 16px;font-weight:600;color:#64748b;border-bottom:1px solid #e2e8f0;">Instructor</td>
+    <td style="padding:11px 16px;color:#0f172a;border-bottom:1px solid #e2e8f0;">{{ host_name }}</td>
+  </tr>
+  <tr>
+    <td style="padding:11px 16px;font-weight:600;color:#64748b;border-bottom:1px solid #e2e8f0;">Schedule</td>
+    <td style="padding:11px 16px;color:#0f172a;border-bottom:1px solid #e2e8f0;">{{ schedule_str }} ({{ duration }} mins)</td>
+  </tr>
+  {% if zoom_id %}
+  <tr>
+    <td style="padding:11px 16px;font-weight:600;color:#64748b;border-bottom:1px solid #e2e8f0;">Meeting ID</td>
+    <td style="padding:11px 16px;font-family:'Courier New',Consolas,Monaco,monospace;font-weight:600;color:#0f172a;border-bottom:1px solid #e2e8f0;">{{ zoom_id }}</td>
+  </tr>
+  {% endif %}
+  {% if passcode %}
+  <tr>
+    <td style="padding:11px 16px;font-weight:600;color:#64748b;border-bottom:1px solid #e2e8f0;">Passcode</td>
+    <td style="padding:11px 16px;border-bottom:1px solid #e2e8f0;">
+      <span style="display:inline-block;padding:3px 10px;border-radius:6px;background-color:#ecfdf5;border:1px solid #a7f3d0;font-family:'Courier New',Consolas,Monaco,monospace;font-weight:800;color:#065f46;">
+        {{ passcode }}
+      </span>
+    </td>
+  </tr>
+  {% endif %}
+  <tr>
+    <td style="padding:11px 16px;font-weight:600;color:#64748b;">Meeting Link</td>
+    <td style="padding:11px 16px;word-break:break-all;">
+      <a href="{{ join_url }}" style="color:#059669;font-weight:600;text-decoration:none;">{{ join_url }}</a>
+    </td>
+  </tr>
+</table>
+
+{% if description %}
+<!-- Agenda / Notes Callout -->
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color:#ecfdf5;border:1px solid #a7f3d0;border-left:4px solid #059669;border-radius:8px;margin-bottom:22px;">
+  <tr>
+    <td style="padding:12px 16px;">
+      <div style="font-size:12px;font-weight:700;color:#065f46;margin-bottom:4px;">Agenda / Notes</div>
+      <p style="margin:0;font-size:13px;line-height:1.55;color:#334155;">{{ description }}</p>
+    </td>
+  </tr>
+</table>
+{% endif %}
+
+<!-- CTA Button -->
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-bottom:20px;">
+  <tr>
+    <td align="center">
+      <a href="{{ join_url }}" style="display:inline-block;background-color:#059669;color:#ffffff;text-decoration:none;font-size:13px;font-weight:700;padding:12px 26px;border-radius:10px;">
+        Join {{ provider_label }}
+      </a>
+    </td>
+  </tr>
+</table>
+
+<!-- Secondary Portal Link -->
+<p style="margin:0;font-size:12px;line-height:1.6;color:#64748b;text-align:center;">
+  You can also view all scheduled sessions on your
+  <a href="{{ portal_url }}" style="color:#059669;font-weight:600;">LMS Live Classes Portal</a>.
+</p>
+{% endblock %}
+
+{% block footer_note %}This automated class invitation was sent to {{ student_email }}.{% endblock %}
