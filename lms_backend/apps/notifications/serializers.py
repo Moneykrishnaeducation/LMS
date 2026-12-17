@@ -20,7 +20,7 @@ class NotificationSerializer(serializers.ModelSerializer):
             'read_at',
             'created_at',
         ]
-        read_only_fields = ['id', 'user_email', 'read_at', 'created_at']
+        read_only_fields = ['id', 'user', 'user_email', 'read_at', 'created_at']
         extra_kwargs = {
             'user': {'required': False},
         }
