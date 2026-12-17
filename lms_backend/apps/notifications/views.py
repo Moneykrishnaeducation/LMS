@@ -5,10 +5,10 @@ from rest_framework.response import Response
 from .models import Notification, NotificationPreference
 from .serializers import NotificationSerializer, NotificationPreferenceSerializer
 from .services import broadcast_notification, get_or_create_preferences
-from apps.roles_permissions.permissions import is_staff_or_admin_user
+from apps.roles_permissions.permissions import is_account_manager_user
 
 
-_is_admin_or_staff = is_staff_or_admin_user
+_is_admin_or_staff = is_account_manager_user
 
 
 class NotificationViewSet(viewsets.ModelViewSet):
