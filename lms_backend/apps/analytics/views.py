@@ -15,7 +15,7 @@ from apps.courses.models import Course
 from apps.enrollments.models import Enrollment
 from apps.staff.models import StaffProfile
 from apps.roles_permissions.mixins import RoleQuerySetMixin
-from apps.roles_permissions.permissions import IsAdmin, IsStaffOrAdmin
+from apps.roles_permissions.permissions import IsAdmin, IsStaffOrAdmin, IsAccountManager
 
 User = get_user_model()
 
