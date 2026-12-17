@@ -89,7 +89,7 @@ class CurrentUserView(APIView):
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def get(self, request):
-        serializer = UserSerializer(request.user)
+        serializer = UserSerializer(request.user, context={'request': request})
         return Response(serializer.data)
 
     def put(self, request):
@@ -108,7 +108,7 @@ class CurrentUserView(APIView):
         if avatar_file and 'profile_image' in data:
             data['profile_image'] = user.profile_image
 
-        serializer = UserSerializer(user, data=data, partial=partial)
+        serializer = UserSerializer(user, data=data, partial=partial, context={'request': request})
         if serializer.is_valid():
             user = serializer.save()
             profile_data = request.data.get('profile') if isinstance(request.data.get('profile'), dict) else request.data
@@ -126,7 +126,7 @@ class CurrentUserView(APIView):
                 object_id=str(user.id),
                 new_values={'updated_fields': [k for k in ['headline', 'bio', 'city', 'country', 'website', 'github_url', 'linkedin_url'] if k in profile_data]}
             )
-            return Response(UserSerializer(user).data)
+            return Response(UserSerializer(user, context={'request': request}).data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
