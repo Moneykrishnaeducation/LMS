@@ -15,6 +15,7 @@ class AssignmentSubmissionSerializer(serializers.ModelSerializer):
     class Meta:
         model = AssignmentSubmission
         fields = '__all__'
+        read_only_fields = ['id', 'student', 'status', 'marks_obtained', 'feedback', 'graded_by', 'graded_at', 'submitted_at', 'files']
 
     def get_student_name(self, obj):
         if obj.student:
