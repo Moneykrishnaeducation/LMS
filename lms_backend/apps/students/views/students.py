@@ -16,13 +16,13 @@ from ..serializers.students import StudentProfileSerializer, StudentNoteSerializ
 from apps.accounts.accounts__emails import send_account_credentials_email
 from apps.accounts.models import UserProfile
 from apps.admin.audit_logs__utils import log_audit_event
-from apps.instructors.models import Course
+from apps.staff.models import Course
 from apps.students.models import Enrollment
 from apps.students.serializers.enrollments import EnrollmentSerializer
-from apps.instructors.models import LiveClass
-from apps.instructors.serializers.live_classes import LiveClassSerializer
-from apps.instructors.models import Certificate
-from apps.instructors.serializers.certificates import CertificateSerializer
+from apps.staff.models import LiveClass
+from apps.staff.serializers.live_classes import LiveClassSerializer
+from apps.staff.models import Certificate
+from apps.staff.serializers.certificates import CertificateSerializer
 from apps.students.models import LessonProgress
 from apps.roles_permissions.models import Role, UserRole
 from apps.roles_permissions.roles_permissions__permissions import IsStaffOrAdmin, IsAccountManager, is_staff_or_admin_user, is_account_manager_user, is_instructor_or_admin_user
@@ -397,7 +397,7 @@ class StudentDashboardView(APIView):
 
         # 3. Certificates (Auto-issue if eligible completed enrollments exist)
         try:
-            from apps.instructors.certificates__services import auto_issue_eligible_certificates
+            from apps.staff.certificates__services import auto_issue_eligible_certificates
             auto_issue_eligible_certificates(student=user)
         except Exception:
             pass
@@ -495,7 +495,7 @@ class StudentProgressView(APIView):
 
         # Auto-issue certificates for completed enrollments
         try:
-            from apps.instructors.certificates__services import auto_issue_eligible_certificates
+            from apps.staff.certificates__services import auto_issue_eligible_certificates
             auto_issue_eligible_certificates(student=user)
         except Exception:
             pass
