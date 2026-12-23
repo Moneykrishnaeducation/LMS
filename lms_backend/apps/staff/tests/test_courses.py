@@ -4,10 +4,10 @@ from django.test import TestCase
 from rest_framework import status
 from rest_framework.test import APIClient
 
-from apps.instructors.models import Course
+from apps.staff.models import Course
 from apps.students.models import Enrollment
-from apps.instructors.models import Assignment, AssignmentSubmission
-from apps.instructors.models import Quiz
+from apps.staff.models import Assignment, AssignmentSubmission
+from apps.staff.models import Quiz
 
 User = get_user_model()
 

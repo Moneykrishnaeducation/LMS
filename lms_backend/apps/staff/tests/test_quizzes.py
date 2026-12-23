@@ -24,8 +24,8 @@ class QuizSampleTemplateTests(APITestCase):
 
     def test_consolidated_quiz_stores_questions_and_attempts_in_single_table(self):
         from django.contrib.auth import get_user_model
-        from apps.instructors.models import Course
-        from apps.instructors.models import Quiz
+        from apps.staff.models import Course
+        from apps.staff.models import Quiz
         from apps.students.models import Enrollment
 
         User = get_user_model()
@@ -88,8 +88,8 @@ class QuizSampleTemplateTests(APITestCase):
 
     def test_anonymous_user_cannot_submit_quiz_for_another_account(self):
         from django.contrib.auth import get_user_model
-        from apps.instructors.models import Course
-        from apps.instructors.models import Quiz
+        from apps.staff.models import Course
+        from apps.staff.models import Quiz
 
         User = get_user_model()
         instructor = User.objects.create_superuser(

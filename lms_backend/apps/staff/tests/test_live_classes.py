@@ -14,10 +14,10 @@ from rest_framework import status
 from rest_framework.test import APIClient
 
 from apps.staff.models import AttendanceRecord
-from apps.instructors.models import Course
+from apps.staff.models import Course
 from apps.students.models import Enrollment
-from apps.instructors.models import LiveClass, LiveClassParticipant, ZoomRecording, ZoomWebhookLog
-from apps.instructors.live_classes__zoom_service import ZoomAPIService
+from apps.staff.models import LiveClass, LiveClassParticipant, ZoomRecording, ZoomWebhookLog
+from apps.staff.live_classes__zoom_service import ZoomAPIService
 
 User = get_user_model()
 
@@ -84,8 +84,8 @@ class ZoomMeetingIntegrationTests(TestCase):
             ZOOM_JOIN_WINDOW_MINUTES_BEFORE=15,
         )
 
-    @patch('apps.instructors.live_classes__zoom_service.requests.request')
-    @patch('apps.instructors.live_classes__zoom_service.requests.post')
+    @patch('apps.staff.live_classes__zoom_service.requests.request')
+    @patch('apps.staff.live_classes__zoom_service.requests.post')
     def test_admin_create_zoom_meeting_and_protect_start_url(self, mock_post, mock_request):
         meeting_id = _rand_meeting_id()
         access_token = _rand_token('s2s')
@@ -161,8 +161,8 @@ class ZoomMeetingIntegrationTests(TestCase):
             self.assertEqual(staff_start.data['start_url'], refreshed_start_url)
             self.assertEqual(staff_start.data['status'], 'live')
 
-    @patch('apps.instructors.live_classes__zoom_service.requests.request')
-    @patch('apps.instructors.live_classes__zoom_service.requests.post')
+    @patch('apps.staff.live_classes__zoom_service.requests.request')
+    @patch('apps.staff.live_classes__zoom_service.requests.post')
     def test_student_join_policy_and_registration(self, mock_post, mock_request):
         meeting_id = _rand_meeting_id()
         registrant_id = _rand_token('reg')
@@ -242,8 +242,8 @@ class ZoomMeetingIntegrationTests(TestCase):
         self.assertEqual(join_response.status_code, status.HTTP_403_FORBIDDEN)
         self.assertFalse(LiveClassParticipant.objects.filter(live_class=live_class, student=outsider).exists())
 
-    @patch('apps.instructors.live_classes__zoom_service.requests.request')
-    @patch('apps.instructors.live_classes__zoom_service.requests.post')
+    @patch('apps.staff.live_classes__zoom_service.requests.request')
+    @patch('apps.staff.live_classes__zoom_service.requests.post')
     def test_zoom_webhooks_validation_and_events(self, mock_post, mock_request):
         mock_post.return_value = _mock_response(
             200,
@@ -400,8 +400,8 @@ class ZoomMeetingIntegrationTests(TestCase):
         live_class.refresh_from_db()
         self.assertEqual(live_class.staff_report, report_text)
 
-    @patch('apps.instructors.live_classes__zoom_service.requests.request')
-    @patch('apps.instructors.live_classes__zoom_service.requests.post')
+    @patch('apps.staff.live_classes__zoom_service.requests.request')
+    @patch('apps.staff.live_classes__zoom_service.requests.post')
     def test_end_live_meeting_closes_zoom_session_and_stores_attendees(self, mock_post, mock_request):
         meeting_id = _rand_meeting_id()
         guest_email = f'guest_{uuid.uuid4().hex[:8]}@external.test'
@@ -547,8 +547,8 @@ class ZoomMeetingIntegrationTests(TestCase):
         self.assertEqual(bad_rec_res.status_code, status.HTTP_400_BAD_REQUEST)
 
     @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
-    @patch('apps.instructors.live_classes__zoom_service.requests.request')
-    @patch('apps.instructors.live_classes__zoom_service.requests.post')
+    @patch('apps.staff.live_classes__zoom_service.requests.request')
+    @patch('apps.staff.live_classes__zoom_service.requests.post')
     def test_admin_create_zoom_meeting_emails_all_active_students(self, mock_post, mock_request):
         student_two = _create_test_user('client')
         inactive_student = _create_test_user('inactive')
@@ -624,7 +624,7 @@ class ZoomMeetingIntegrationTests(TestCase):
             self.assertIn(passcode, html_body)
             self.assertNotIn(start_url, html_body)
 
-    @patch('apps.instructors.live_classes__emails.get_connection', side_effect=ConnectionRefusedError('SMTP offline'))
+    @patch('apps.staff.live_classes__emails.get_connection', side_effect=ConnectionRefusedError('SMTP offline'))
     def test_admin_create_manual_meeting_succeeds_when_smtp_offline(self, _mock_conn):
         self.client.force_authenticate(user=self.admin)
         start = timezone.now() + timedelta(hours=2)
@@ -648,7 +648,7 @@ class ZoomMeetingIntegrationTests(TestCase):
         self.assertIn('SMTP offline', res.data['email_error'])
 
     @override_settings(EMAIL_BACKEND='django.core.mail.backends.smtp.EmailBackend')
-    @patch('apps.instructors.live_classes__emails.get_connection')
+    @patch('apps.staff.live_classes__emails.get_connection')
     def test_admin_create_meeting_dispatches_background_thread_for_smtp(self, mock_get_conn):
         mock_conn = MagicMock()
         mock_get_conn.return_value = mock_conn
