@@ -14,7 +14,7 @@ for name, obj in inspect.getmembers(models, inspect.isclass):
     if issubclass(obj, models.models.Model) and not obj._meta.abstract and name != 'InstructorProfile':
         viewset_name = f"{name}ViewSet"
         serializer_name = f"{name}Serializer"
-        ser_cls = getattr(sys.modules['apps.instructors.serializers.instructors'], serializer_name, None)
+        ser_cls = getattr(sys.modules['apps.staff.serializers.teaching'], serializer_name, None)
         
         viewset_cls = type(
             viewset_name,

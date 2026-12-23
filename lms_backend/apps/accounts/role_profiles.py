@@ -22,7 +22,7 @@ def ensure_role_profile(user, role_code):
                 "access_level": "admin",
             },
         )
-    elif code in {"SUPPORT_STAFF", "STAFF", "INSTRUCTOR", "MANAGER", "CONTENT_MANAGER"}:
+    elif code in {"SUPPORT_STAFF", "STAFF", "MANAGER", "CONTENT_MANAGER"}:
         StaffProfile.objects.get_or_create(
             user=user,
             defaults={

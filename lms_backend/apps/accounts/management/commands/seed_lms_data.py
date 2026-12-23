@@ -109,7 +109,7 @@ class Command(BaseCommand):
             defaults={'designation': 'Executive Director', 'status': 'active'}
         )
 
-        # 5. Demo Instructor
+        # 5. Demo Staff
         staff_email = 'staff@lmsplatform.com'
         if not User.objects.filter(email=staff_email).exists():
             staff_user = User.objects.create_user(
@@ -125,7 +125,7 @@ class Command(BaseCommand):
             UserProfile.objects.create(
                 user=staff_user,
                 headline='Full-Stack Python & React Architecture',
-                bio='Senior Software Engineer & Full-stack Instructor',
+                bio='Senior Software Engineer & Teaching Staff',
                 country='United Kingdom',
                 timezone='UTC'
             )
