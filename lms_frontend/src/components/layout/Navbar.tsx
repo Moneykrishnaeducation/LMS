@@ -31,12 +31,14 @@ import { RoleType, UserNotification } from '../../types';
 
 export interface NavbarProps {
   fluid?: boolean;
+  disableRemoteData?: boolean;
   onMobileMenuToggle?: () => void;
   isMobileMenuOpen?: boolean;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
   fluid = false,
+  disableRemoteData = false,
   onMobileMenuToggle,
   isMobileMenuOpen = false,
 }) => {
@@ -56,7 +58,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const isAdminHeader = role === 'admin' || location.pathname.startsWith('/admin');
 
   const loadNotifications = useCallback(async (showSpinner = false) => {
-    if (!isAuthenticated || isAdminHeader) return;
+    if (disableRemoteData || !isAuthenticated || isAdminHeader) return;
     if (showSpinner) setNotifLoading(true);
     try {
       const [list, count] = await Promise.all([
@@ -69,7 +71,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     } finally {
       if (showSpinner) setNotifLoading(false);
     }
-  }, [isAuthenticated]);
+  }, [disableRemoteData, isAuthenticated, isAdminHeader]);
 
   useEffect(() => {
     if (!isAuthenticated || isAdminHeader) return;
@@ -88,7 +90,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       window.clearInterval(intervalId);
       window.removeEventListener('notifications:updated', handleRefresh);
     };
-  }, [isAuthenticated, isAdminHeader, loadNotifications]);
+  }, [disableRemoteData, isAuthenticated, isAdminHeader, loadNotifications]);
 
   useEffect(() => {
     const handleOutsideClick = (event: MouseEvent) => {
