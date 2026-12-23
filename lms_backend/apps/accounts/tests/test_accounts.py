@@ -295,6 +295,20 @@ class RoleSpecificProfileProvisioningTests(APITestCase):
         profile = StaffProfile.objects.get(user=user)
         self.assertEqual(profile.employee_code, f'STF-{user.pk:04d}')
 
+    def test_legacy_instructor_registration_creates_staff_role_and_profile(self):
+        from apps.roles_permissions.models import UserRole
+        from apps.staff.models import StaffProfile
+
+        response = self._register('instructor', 'legacy.instructor@example.com', 'legacy_instructor')
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+
+        user = User.objects.get(email='legacy.instructor@example.com')
+        assignment = UserRole.objects.get(user=user)
+        self.assertEqual(assignment.role.code, 'STAFF')
+        self.assertTrue(StaffProfile.objects.filter(user=user).exists())
+        self.assertEqual(response.data['user']['role'], 'staff')
+        self.assertNotIn('INSTRUCTOR', response.data['user']['roles'])
+
     def test_admin_registration_creates_admin_profile(self):
         from ..models import AdminProfile
 
