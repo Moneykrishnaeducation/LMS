@@ -22,7 +22,7 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const AuthProvider: React.FC<{ children: React.ReactNode; skipInitialAuthCheck?: boolean }> = ({ children, skipInitialAuthCheck = false }) => {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [role, setRole] = useState<RoleType>('student');
@@ -43,8 +43,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   useEffect(() => {
+    // The public landing page is static and must not initialize an API session.
+    if (skipInitialAuthCheck) {
+      setIsLoading(false);
+      return;
+    }
+
+    let active = true;
+    setIsLoading(true);
     api.getCurrentUser()
       .then((fetchedUser) => {
+        if (!active) return;
         if (fetchedUser) {
           setStoredUser(fetchedUser);
           setUser(fetchedUser);
@@ -56,8 +65,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setRole('student');
         }
       })
-      .finally(() => setIsLoading(false));
-  }, []);
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [skipInitialAuthCheck]);
 
   const applyAuthenticatedSession = (res: { user: User }): User => {
     setUser(res.user);
