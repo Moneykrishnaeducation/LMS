@@ -3,8 +3,7 @@ from django.utils import timezone
 from rest_framework import permissions
 
 ADMIN_ROLE_CODES = frozenset({'super_admin', 'admin', 'administrator'})
-INSTRUCTOR_ROLE_CODES = frozenset({'instructor', 'manager'})
-STAFF_ONLY_ROLE_CODES = frozenset({'staff', 'support_staff', 'content_manager'})
+STAFF_ONLY_ROLE_CODES = frozenset({'staff', 'support_staff', 'content_manager', 'manager'})
 STAFF_ROLE_CODES = STAFF_ONLY_ROLE_CODES
 STUDENT_ROLE_CODES = frozenset({'student', 'client', 'learner', 'user'})
 
@@ -13,7 +12,6 @@ ROLE_ALIASES = {
     'super_admin': ADMIN_ROLE_CODES,
     'staff': STAFF_ROLE_CODES,
     'support_staff': {'support_staff', 'staff'},
-    'instructor': INSTRUCTOR_ROLE_CODES,
     'student': STUDENT_ROLE_CODES,
 }
 
@@ -67,12 +65,10 @@ def get_user_role_codes(user) -> set[str]:
 
 
 def get_primary_role(user) -> str:
-    """Return the normalized primary role key: admin, instructor, staff, or student."""
+    """Return the normalized primary role key: admin, staff, or student."""
     codes = get_user_role_codes(user)
     if codes & ADMIN_ROLE_CODES:
         return 'admin'
-    if codes & INSTRUCTOR_ROLE_CODES:
-        return 'instructor'
     if codes & STAFF_ONLY_ROLE_CODES:
         return 'staff'
     return 'student'
@@ -137,18 +133,18 @@ def is_admin_user(user) -> bool:
 
 
 def is_staff_or_admin_user(user) -> bool:
-    """True for Admin, Super Admin, Staff, Support Staff, Instructor, Manager, or Content Manager."""
+    """True for Admin, Super Admin, Staff, Support Staff, Manager, or Content Manager."""
     return user_has_role(user, ADMIN_ROLE_CODES | STAFF_ROLE_CODES)
 
 
 def is_account_manager_user(user) -> bool:
-    """True for administrators and non-instructor staff who manage user accounts."""
+    """True for administrators and staff who manage user accounts."""
     return user_has_role(user, ADMIN_ROLE_CODES | STAFF_ONLY_ROLE_CODES)
 
 
 def is_instructor_or_admin_user(user) -> bool:
-    """True for Admin, Super Admin, Instructor, or Manager."""
-    return user_has_role(user, ADMIN_ROLE_CODES | INSTRUCTOR_ROLE_CODES)
+    """Compatibility helper: true for Admin, Super Admin, or Staff."""
+    return user_has_role(user, ADMIN_ROLE_CODES | STAFF_ROLE_CODES)
 
 
 class RoleBasedPermission(permissions.BasePermission):
@@ -207,13 +203,13 @@ class IsAdmin(RoleBasedPermission):
 
 
 class IsStaff(RoleBasedPermission):
-    """Allow Staff, Support Staff, Instructors, Managers, Content Managers (and Admins)."""
+    """Allow Staff, Support Staff, Managers, Content Managers (and Admins)."""
     allowed_roles = list(STAFF_ROLE_CODES)
-    message = 'Only staff members or instructors are permitted to perform this action.'
+    message = 'Only staff members are permitted to perform this action.'
 
 
 class IsStaffPanelUser(RoleBasedPermission):
-    """Allow support/content staff to use staff-panel APIs, but deny admins and instructors."""
+    """Allow staff roles to use staff-panel APIs, but deny admins."""
     allowed_roles = list(STAFF_ONLY_ROLE_CODES)
     allow_admin_override = False
     message = 'Only authorized support or content staff are permitted to access the staff panel.'
@@ -230,10 +226,9 @@ class IsAccountManager(RoleBasedPermission):
     message = 'Only administrators or authorized support staff can manage user accounts.'
 
 
-class IsInstructor(RoleBasedPermission):
-    """Allow Instructors and Managers (and Admins)."""
-    allowed_roles = list(INSTRUCTOR_ROLE_CODES)
-    message = 'Only instructors are permitted to perform this action.'
+# Backwards-compatible import name; there is no separate Instructor role.
+IsInstructor = IsStaff
+
 
 
 class IsStudent(RoleBasedPermission):
@@ -243,15 +238,14 @@ class IsStudent(RoleBasedPermission):
 
 
 class IsStaffOrAdmin(RoleBasedPermission):
-    """Allow Admin, Super Admin, Staff, Support Staff, Instructor, Manager, and Content Manager."""
+    """Allow Admin, Super Admin, Staff, Support Staff, Manager, and Content Manager."""
     allowed_roles = list(ADMIN_ROLE_CODES | STAFF_ROLE_CODES)
     message = 'Only staff or administrators are permitted to perform this action.'
 
 
-class IsInstructorOrAdmin(RoleBasedPermission):
-    """Allow Admin, Super Admin, Instructor, and Manager."""
-    allowed_roles = list(ADMIN_ROLE_CODES | INSTRUCTOR_ROLE_CODES)
-    message = 'Only instructors or administrators are permitted to perform this action.'
+# Backwards-compatible import name; Staff permissions replace the old Instructor role.
+IsInstructorOrAdmin = IsStaffOrAdmin
+
 
 
 class IsAdminOrReadOnly(RoleBasedPermission):
@@ -269,7 +263,7 @@ class IsAdminOrAuthenticatedReadOnly(RoleBasedPermission):
 
 
 class AdminOrStaffReadOnly(RoleBasedPermission):
-    """Admin has full access; Staff/Instructors have read-only access; Students are denied."""
+    """Admin has full access; Staff has read-only access; Students are denied."""
     allowed_roles = list(ADMIN_ROLE_CODES)
     read_only_roles = list(STAFF_ROLE_CODES)
     message = 'Admin access is required to modify this resource; staff have read-only access.'
