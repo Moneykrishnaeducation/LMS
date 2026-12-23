@@ -7,8 +7,8 @@ from rest_framework import viewsets, status
 from rest_framework.views import APIView
 from rest_framework.parsers import MultiPartParser, FormParser
 from rest_framework.response import Response
-from apps.instructors.models import Course
-from apps.instructors.courses__permissions import IsAdminOrReadOnly, IsAdminOnly
+from apps.staff.models import Course
+from apps.staff.courses__permissions import IsAdminOrReadOnly, IsAdminOnly
 
 
 class CourseSectionViewSet(viewsets.ViewSet):

@@ -1,7 +1,7 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from .courses import CourseCategoryViewSet, CourseViewSet, CourseWishlistViewSet
-from apps.instructors.views.lessons import FileUploadView
+from apps.staff.views.lessons import FileUploadView
 
 router = DefaultRouter()
 router.register(r'categories', CourseCategoryViewSet, basename='course-category')

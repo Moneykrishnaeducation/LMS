@@ -11,7 +11,7 @@ from .. import models
 __all__ = []
 
 for name, obj in inspect.getmembers(models, inspect.isclass):
-    if issubclass(obj, models.models.Model) and not obj._meta.abstract and name != 'InstructorProfile':
+    if issubclass(obj, models.models.Model) and not obj._meta.abstract:
         viewset_name = f"{name}ViewSet"
         serializer_name = f"{name}Serializer"
         ser_cls = getattr(sys.modules['apps.staff.serializers.teaching'], serializer_name, None)

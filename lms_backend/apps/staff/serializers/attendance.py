@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from apps.instructors.models import LiveClassParticipant
+from apps.staff.models import LiveClassParticipant
 from ..models import AttendanceRecord, AttendanceSession
 from apps.roles_permissions.roles_permissions__permissions import is_account_manager_user
 
