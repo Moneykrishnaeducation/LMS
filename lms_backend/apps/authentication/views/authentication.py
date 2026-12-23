@@ -45,11 +45,11 @@ def _set_auth_cookies(response, access_token, refresh_token=None):
 
 
 def _clear_auth_cookies(response):
+    # HttpResponse.delete_cookie() accepts path, domain and samesite.
+    # secure and httponly are not valid keyword arguments for this method.
     common = {
         'path': settings.AUTH_COOKIE_PATH,
         'domain': settings.AUTH_COOKIE_DOMAIN,
-        'secure': settings.AUTH_COOKIE_SECURE,
-        'httponly': True,
         'samesite': settings.AUTH_COOKIE_SAMESITE,
     }
     response.delete_cookie(settings.AUTH_COOKIE_ACCESS_NAME, **common)
@@ -458,7 +458,7 @@ class ForgotPasswordResetView(APIView):
             validate_password(new_password, user)
         except DjangoValidationError as exc:
             return Response(
-                {'detail': ' '.join(exc.messages)},
+                {'detail': ' '.join(exc.messages)}, 
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -652,8 +652,7 @@ class TwoFactorSetupView(APIView):
 
 class TwoFactorEnableView(APIView):
     """
-    Verifies the 6-digit setup code and enables 2FA for the authenticated user,
-    returning one-time backup recovery codes.
+    Verifies the 6-digit setup code and enables 2FA, returning one-time backup recovery codes.
     """
     permission_classes = [permissions.IsAuthenticated]
 
@@ -815,8 +814,7 @@ class TwoFactorVerifyLoginView(APIView):
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = 'otp_verify'
     """
-    Completes sign-in by verifying a 6-digit 2FA code (Email OTP, TOTP, or single-use backup code)
-    and issuing SimpleJWT access & refresh tokens.
+    Completes sign-in by verifying a 6-digit 2FA code and issuing SimpleJWT access & refresh tokens.
     """
     permission_classes = [permissions.AllowAny]
 
