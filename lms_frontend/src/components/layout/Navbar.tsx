@@ -74,7 +74,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   }, [disableRemoteData, isAuthenticated, isAdminHeader]);
 
   useEffect(() => {
-    if (!isAuthenticated || isAdminHeader) return;
+    if (disableRemoteData || !isAuthenticated || isAdminHeader) return;
     const initTimer = window.setTimeout(() => {
       loadNotifications(false);
     }, 0);
