@@ -2,7 +2,7 @@ name: Backend tests
 
 on:
   push:
-    branches: ["main", "fix/backend-hardening"]
+    branches: ["main", "fix/backend-hardening", "feature/eight-app-backend-restructure"]
     paths:
       - "lms_backend/**"
       - ".github/workflows/backend-tests.yml"
