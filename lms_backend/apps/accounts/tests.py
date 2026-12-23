@@ -17,7 +17,7 @@ class CurrentUserProfileUpdateTests(APITestCase):
     def setUp(self):
         self.user = User.objects.create_user(
             email='instructor@example.com',
-            username='instructor',
+            username='staff',
             password='test-password',
             first_name='Course',
             last_name='Instructor',
@@ -98,7 +98,7 @@ class AccountCreationEmailTests(APITestCase):
             'last_name': 'Verma',
             'password': 'InstructorPass#2026',
             'password_confirm': 'InstructorPass#2026',
-            'role': 'instructor',
+            'role': 'staff',
         }
         res = self.client.post('/api/v1/accounts/auth/register/', payload, format='json')
         self.assertEqual(res.status_code, status.HTTP_201_CREATED)
@@ -286,14 +286,14 @@ class RoleSpecificProfileProvisioningTests(APITestCase):
             format='json',
         )
 
-    def test_instructor_registration_creates_instructor_profile(self):
-        from apps.instructors.models import InstructorProfile
+    def test_staff_registration_creates_staff_profile(self):
+        from apps.staff.models import StaffProfile
 
-        response = self._register('instructor', 'profile.instructor@example.com', 'profile_instructor')
+        response = self._register('staff', 'profile.staff@example.com', 'profile_staff')
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
-        user = User.objects.get(email='profile.instructor@example.com')
-        profile = InstructorProfile.objects.get(user=user)
-        self.assertEqual(profile.instructor_code, f'INS-{user.pk:04d}')
+        user = User.objects.get(email='profile.staff@example.com')
+        profile = StaffProfile.objects.get(user=user)
+        self.assertEqual(profile.employee_code, f'STF-{user.pk:04d}')
 
     def test_admin_registration_creates_admin_profile(self):
         from .models import AdminProfile
