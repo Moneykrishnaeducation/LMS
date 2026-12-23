@@ -41,11 +41,13 @@ def get_user_role_codes(user) -> set[str]:
     if not user or not getattr(user, 'is_authenticated', False) or not getattr(user, 'is_active', False):
         return set()
 
-    codes = {
-        ur.role.code.strip().lower()
-        for ur in get_active_user_roles(user)
-        if ur.role and ur.role.code
-    }
+    codes = set()
+    for user_role in get_active_user_roles(user):
+        if not user_role.role or not user_role.role.code:
+            continue
+        role_code = user_role.role.code.strip().lower()
+        # Legacy Instructor assignments resolve to the consolidated Staff role.
+        codes.add('staff' if role_code == 'instructor' else role_code)
 
     if getattr(user, 'is_superuser', False):
         codes.update({'super_admin', 'admin'})
