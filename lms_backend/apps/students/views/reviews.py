@@ -3,7 +3,7 @@ from django.utils import timezone
 from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from apps.instructors.models import Course
+from apps.staff.models import Course
 from apps.roles_permissions.roles_permissions__permissions import IsStaffOrAdmin, is_admin_user, is_account_manager_user, is_instructor_or_admin_user
 
 User = get_user_model()

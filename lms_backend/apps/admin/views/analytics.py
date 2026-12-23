@@ -11,7 +11,7 @@ from rest_framework.response import Response
 
 from ..models import UserActivityLog, DailyAnalytics
 from ..serializers.analytics import UserActivityLogSerializer, DailyAnalyticsSerializer
-from apps.instructors.models import Course
+from apps.staff.models import Course
 from apps.students.models import Enrollment
 from apps.staff.models import StaffProfile
 from apps.roles_permissions.roles_permissions__mixins import RoleQuerySetMixin

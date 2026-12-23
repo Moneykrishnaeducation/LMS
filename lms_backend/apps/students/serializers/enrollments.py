@@ -1,7 +1,7 @@
 from rest_framework import serializers
 from ..models import Enrollment
-from apps.instructors.serializers.courses import CourseSerializer
-from apps.instructors.models import Course
+from apps.staff.serializers.courses import CourseSerializer
+from apps.staff.models import Course
 from apps.roles_permissions.roles_permissions__permissions import is_account_manager_user
 
 

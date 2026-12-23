@@ -166,7 +166,7 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
         instance = serializer.save()
         if instance.status == 'completed' or float(instance.progress_percentage or 0) >= 100:
             try:
-                from apps.instructors.certificates__services import generate_certificate_for_enrollment
+                from apps.staff.certificates__services import generate_certificate_for_enrollment
                 generate_certificate_for_enrollment(instance)
             except Exception:
                 pass

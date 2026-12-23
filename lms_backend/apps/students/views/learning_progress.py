@@ -4,7 +4,7 @@ from rest_framework.response import Response
 from django.utils import timezone
 from ..models import LessonProgress
 from ..serializers.learning_progress import LessonProgressSerializer
-from apps.instructors.models import Course
+from apps.staff.models import Course
 from apps.students.models import Enrollment
 from apps.roles_permissions.roles_permissions__permissions import is_staff_or_admin_user, is_account_manager_user, is_instructor_or_admin_user
 
@@ -106,7 +106,7 @@ class LessonProgressViewSet(viewsets.ReadOnlyModelViewSet):
 
                 if new_progress >= 100 or enrollment.status == 'completed':
                     try:
-                        from apps.instructors.certificates__services import generate_certificate_for_enrollment
+                        from apps.staff.certificates__services import generate_certificate_for_enrollment
                         generate_certificate_for_enrollment(enrollment)
                     except Exception:
                         pass
