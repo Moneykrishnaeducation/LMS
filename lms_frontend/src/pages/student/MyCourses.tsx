@@ -114,28 +114,28 @@ export const MyCourses: React.FC = () => {
   }, [validEnrollments]);
 
   return (
-    <div className="w-full max-w-[1600px] mx-auto space-y-6 sm:space-y-8 pb-12 sm:pb-16 font-sans min-w-0">
+    <div className="w-full max-w-[1440px] mx-auto space-y-5 sm:space-y-6 pb-10 font-sans min-w-0">
       
       {/* ============================================================== */}
       {/* 1. EXECUTIVE LEARNING COMMAND BANNER                           */}
       {/* ============================================================== */}
-      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-900 border border-slate-800/80 shadow-2xl p-5 sm:p-10 text-white">
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-[28px] bg-gradient-to-br from-slate-950 via-emerald-950 to-teal-950 border border-slate-800/80 shadow-lg shadow-slate-900/10 p-5 sm:px-8 sm:py-7 text-white">
         {/* Ambient atmospheric lighting */}
         <div className="absolute top-0 right-0 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-10 -left-10 w-80 h-80 bg-teal-600/10 rounded-full blur-3xl pointer-events-none" />
 
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6 sm:gap-8">
-          <div className="space-y-4 max-w-2xl min-w-0">
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5 sm:gap-6">
+          <div className="space-y-3 max-w-2xl min-w-0">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-semibold backdrop-blur-md">
               <Sparkles className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
               <span>Learner Command Center</span>
             </div>
 
             <div>
-              <h1 className="text-xl sm:text-4xl font-black tracking-tight text-white leading-tight">
+              <h1 className="text-2xl sm:text-3xl lg:text-[2rem] font-bold tracking-tight text-white leading-tight">
                 My Enrolled Programs &amp; Library
               </h1>
-              <p className="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">
+              <p className="text-sm text-slate-300 mt-2 leading-relaxed max-w-xl">
                 Track your syllabus milestones, continue active video bootcamps, and claim accredited certificates of mastery.
               </p>
             </div>
@@ -163,26 +163,26 @@ export const MyCourses: React.FC = () => {
           </div>
 
           {/* Quick Metrics Pillar */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2.5 sm:gap-3 shrink-0">
-            <div className="bg-slate-800/60 backdrop-blur-md border border-slate-700/60 p-3.5 sm:p-4 rounded-2xl min-w-0">
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2 sm:gap-2.5 shrink-0 lg:w-[300px]">
+            <div className="bg-slate-800/60 backdrop-blur-md border border-slate-700/60 p-3 sm:p-3.5 rounded-xl min-w-0">
               <span className="text-[10px] sm:text-[11px] font-semibold text-slate-400 uppercase tracking-wider block truncate">Total Programs</span>
               <p className="text-xl sm:text-2xl font-black text-white mt-1">{tabCounts.all}</p>
               <span className="text-[10px] text-emerald-300 font-medium">Enrolled tracks</span>
             </div>
 
-            <div className="bg-slate-800/60 backdrop-blur-md border border-slate-700/60 p-3.5 sm:p-4 rounded-2xl min-w-0">
+            <div className="bg-slate-800/60 backdrop-blur-md border border-slate-700/60 p-3 sm:p-3.5 rounded-xl min-w-0">
               <span className="text-[10px] sm:text-[11px] font-semibold text-slate-400 uppercase tracking-wider block truncate">In Progress</span>
               <p className="text-xl sm:text-2xl font-black text-amber-400 mt-1">{tabCounts.in_progress}</p>
               <span className="text-[10px] text-slate-400 font-medium">Active bootcamps</span>
             </div>
 
-            <div className="bg-slate-800/60 backdrop-blur-md border border-slate-700/60 p-3.5 sm:p-4 rounded-2xl min-w-0">
+            <div className="bg-slate-800/60 backdrop-blur-md border border-slate-700/60 p-3 sm:p-3.5 rounded-xl min-w-0">
               <span className="text-[10px] sm:text-[11px] font-semibold text-slate-400 uppercase tracking-wider block truncate">Completed</span>
               <p className="text-xl sm:text-2xl font-black text-emerald-400 mt-1">{tabCounts.completed}</p>
               <span className="text-[10px] text-slate-400 font-medium">100% finished</span>
             </div>
 
-            <div className="bg-slate-800/60 backdrop-blur-md border border-slate-700/60 p-3.5 sm:p-4 rounded-2xl min-w-0">
+            <div className="bg-slate-800/60 backdrop-blur-md border border-slate-700/60 p-3 sm:p-3.5 rounded-xl min-w-0">
               <span className="text-[10px] sm:text-[11px] font-semibold text-slate-400 uppercase tracking-wider block truncate">Avg. Progress</span>
               <p className="text-xl sm:text-2xl font-black text-teal-400 mt-1">{averageProgress}%</p>
               <span className="text-[10px] text-slate-400 font-medium">Curriculum pace</span>
@@ -194,7 +194,7 @@ export const MyCourses: React.FC = () => {
       {/* ============================================================== */}
       {/* 2. FILTER, SEARCH & VIEW TOOLBAR                               */}
       {/* ============================================================== */}
-      <div className="bg-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 border border-slate-200/90 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
+      <div className="bg-white rounded-2xl p-3 sm:p-4 border border-slate-200/90 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
         
         {/* Segmented Filter Tab Pills */}
         <div className="flex items-center gap-1 p-1 bg-slate-100/90 rounded-2xl w-full lg:w-auto overflow-x-auto">
@@ -314,9 +314,9 @@ export const MyCourses: React.FC = () => {
       {/* 3. COURSES CONTENT AREA                                        */}
       {/* ============================================================== */}
       {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-80 bg-white border border-slate-200 rounded-3xl p-6 animate-pulse space-y-4">
+            <div key={i} className="h-72 bg-white border border-slate-200 rounded-2xl p-5 animate-pulse space-y-4">
               <div className="h-40 bg-slate-200 rounded-2xl" />
               <div className="h-4 bg-slate-200 rounded w-3/4" />
               <div className="h-3 bg-slate-200 rounded w-1/2" />
@@ -325,12 +325,12 @@ export const MyCourses: React.FC = () => {
           ))}
         </div>
       ) : sortedEnrollments.length === 0 ? (
-        <div className="bg-white rounded-3xl p-12 text-center border border-slate-200 shadow-2xs space-y-4">
-          <div className="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
+        <div className="bg-white rounded-2xl p-7 sm:p-9 text-center border border-slate-200 shadow-sm space-y-3">
+          <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center mx-auto">
             <BookOpen className="w-8 h-8" />
           </div>
           <div className="space-y-1">
-            <h3 className="text-lg font-bold text-slate-800">
+            <h3 className="text-base sm:text-lg font-bold text-slate-900">
               {search
                 ? `No courses matching "${search}"`
                 : filter === 'completed'
@@ -339,7 +339,7 @@ export const MyCourses: React.FC = () => {
                 ? 'No active courses in progress'
                 : 'No course enrollments found'}
             </h3>
-            <p className="text-xs text-slate-500 max-w-md mx-auto">
+            <p className="text-sm text-slate-500 max-w-md mx-auto leading-6">
               {search
                 ? 'Try searching with different keywords or clear your current filter.'
                 : filter === 'completed'
@@ -372,7 +372,7 @@ export const MyCourses: React.FC = () => {
             return (
               <div
                 key={enr.id}
-                className="group bg-white rounded-3xl border border-slate-200/90 shadow-2xs hover:shadow-xl hover:border-emerald-300 transition-all duration-300 flex flex-col justify-between overflow-hidden"
+                className="group bg-white rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-lg hover:border-emerald-300 transition-all duration-300 flex flex-col justify-between overflow-hidden"
               >
                 <div>
                   {/* Course Thumbnail Container */}
