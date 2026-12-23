@@ -9,11 +9,12 @@ from rest_framework.response import Response
 from rest_framework.test import APIClient, APIRequestFactory, force_authenticate
 from rest_framework.views import APIView
 
-from apps.instructors.models import Course
+from apps.staff.models import Course
 from apps.students.models import Enrollment
 from apps.roles_permissions.models import Permission, Role, RolePermission, UserRole
 from apps.roles_permissions.roles_permissions__permissions import (
     get_primary_role,
+    get_user_role_codes,
     IsStaff,
     is_admin_user,
     is_staff_or_admin_user,
@@ -77,7 +78,9 @@ class RoleBasedPermissionUnitTests(TestCase):
 
         self.assertFalse(is_admin_user(self.instructor))
         self.assertTrue(is_staff_or_admin_user(self.instructor))
-        self.assertEqual(get_primary_role(self.instructor), 'instructor')
+        self.assertEqual(get_primary_role(self.instructor), 'staff')
+        self.assertIn('staff', get_user_role_codes(self.instructor))
+        self.assertNotIn('instructor', get_user_role_codes(self.instructor))
 
         self.assertFalse(is_admin_user(self.student))
         self.assertFalse(is_staff_or_admin_user(self.student))
@@ -216,6 +219,14 @@ class RoleBasedEndpointAccessTests(TestCase):
         )
         self.assertEqual(create_res.status_code, status.HTTP_201_CREATED)
         self.assertEqual(set(create_res.data['permissions']), {'assignment.grade', 'reports.view'})
+
+        # The old Instructor role cannot be recreated; teaching access is now Staff.
+        legacy_role_res = self.client.post(
+            '/api/v1/roles-permissions/roles/',
+            {'name': 'Instructor', 'code': 'INSTRUCTOR'},
+            format='json',
+        )
+        self.assertEqual(legacy_role_res.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_accounts_and_staff_endpoints_enforce_roles(self):
         # Unauthenticated requests are rejected before role checks.
