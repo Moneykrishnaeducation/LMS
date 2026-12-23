@@ -30,6 +30,13 @@ class RoleSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['id', 'created_at', 'users_count']
 
+    def validate_code(self, value):
+        if str(value).strip().upper() == 'INSTRUCTOR':
+            raise serializers.ValidationError(
+                'The Instructor role has been consolidated into Staff. Use the STAFF role.'
+            )
+        return value
+
     def get_users_count(self, obj):
         return obj.user_roles.count()
 
