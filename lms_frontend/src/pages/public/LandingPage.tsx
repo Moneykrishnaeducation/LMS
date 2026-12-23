@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import {
   ArrowDown,
   ArrowRight,
+  ArrowUp,
   Award,
   Building2,
   BookOpen,
@@ -12,7 +13,6 @@ import {
   CirclePlay,
   ClipboardCheck,
   GraduationCap,
-  House,
   Layers3,
   MessageCircle,
   Play,
@@ -84,7 +84,7 @@ const lmsRoles = [
 const commonQuestions = [
   {
     question: 'How do I get started?',
-    answer: 'Choose “Sign in” to open your learning workspace. Once you are signed in, you can browse the available courses and continue into your learner dashboard.',
+    answer: 'Browse the available courses directly from the Courses page. Sign in when you are ready to access your learner workspace and continue your enrolled learning.',
   },
   {
     question: 'What can I do inside a course?',
@@ -144,10 +144,10 @@ export const LandingPage: React.FC = () => {
           </p>
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row lg:justify-start">
             <Link
-              to="/login"
+              to="/courses"
               className="inline-flex items-center justify-center gap-2 rounded-full bg-[#1769E8] px-7 py-3.5 text-sm font-bold text-white shadow-lg shadow-blue-600/20 transition hover:-translate-y-0.5 hover:bg-[#0F57C9]"
             >
-              Start learning
+              Browse courses
               <ArrowRight className="h-4 w-4" />
             </Link>
             <a
@@ -213,7 +213,7 @@ export const LandingPage: React.FC = () => {
               <p className="mt-6 text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">{eyebrow}</p>
               <h3 className="mt-2 text-xl font-bold leading-snug text-[#0B1B3B]">{title}</h3>
               <p className="mt-3 text-sm leading-6 text-slate-600">{description}</p>
-              <Link to="/login" className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-[#1769E8] transition group-hover:gap-3">
+              <Link to="/courses" className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-[#1769E8] transition group-hover:gap-3">
                 Get started <ArrowRight className="h-4 w-4" />
               </Link>
             </article>
@@ -274,8 +274,8 @@ export const LandingPage: React.FC = () => {
         ))}
       </div>
       <div className="mt-8 text-center">
-        <Link to="/login?redirect=%2Fcourses" className="inline-flex items-center gap-2 text-sm font-bold text-[#1769E8] hover:text-blue-800">
-          Browse courses after sign in <ArrowRight className="h-4 w-4" />
+        <Link to="/courses" className="inline-flex items-center gap-2 text-sm font-bold text-[#1769E8] hover:text-blue-800">
+          Explore available courses <ArrowRight className="h-4 w-4" />
         </Link>
       </div>
     </section>
@@ -344,8 +344,8 @@ export const LandingPage: React.FC = () => {
           <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-blue-100 sm:text-base">
             Sign in to access your courses, continue learning, and keep your progress moving forward.
           </p>
-          <Link to="/login" className="mt-7 inline-flex items-center justify-center gap-2 rounded-full bg-white px-7 py-3.5 text-sm font-extrabold text-[#0B1B3B] shadow-lg transition hover:-translate-y-0.5 hover:bg-blue-50">
-            Go to sign in <ArrowRight className="h-4 w-4" />
+          <Link to="/courses" className="mt-7 inline-flex items-center justify-center gap-2 rounded-full bg-white px-7 py-3.5 text-sm font-extrabold text-[#0B1B3B] shadow-lg transition hover:-translate-y-0.5 hover:bg-blue-50">
+            Explore courses <ArrowRight className="h-4 w-4" />
           </Link>
           <p className="mt-5 text-xs text-blue-200">A focused learning space from Money Krishna Education</p>
         </div>
@@ -359,7 +359,7 @@ export const LandingPage: React.FC = () => {
       className={`fixed bottom-5 right-5 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-[#1769E8] text-white shadow-lg shadow-blue-900/20 transition duration-200 hover:-translate-y-1 hover:bg-[#0B1B3B] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300 ${showScrollTop ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-3 opacity-0'}`}
       tabIndex={showScrollTop ? 0 : -1}
     >
-      <House className="h-5 w-5" aria-hidden="true" />
+      <ArrowUp className="h-5 w-5" aria-hidden="true" />
     </button>
     </div>
   );
