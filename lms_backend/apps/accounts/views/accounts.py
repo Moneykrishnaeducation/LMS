@@ -227,6 +227,7 @@ class UserViewSet(viewsets.ModelViewSet):
                 | Q(user_roles__role__code__iexact='SUPPORT_STAFF')
                 | Q(user_roles__role__code__iexact='MANAGER')
                 | Q(user_roles__role__code__iexact='CONTENT_MANAGER')
+                | Q(user_roles__role__code__iexact='INSTRUCTOR')  # legacy assignments are Staff
                 | Q(is_staff=True)
             )
             # Keep old client filters working while exposing only the consolidated Staff role.
