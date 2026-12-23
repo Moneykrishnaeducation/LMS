@@ -43,6 +43,46 @@ class Command(BaseCommand):
             )
             roles_dict[code] = role
 
+        # Consolidate legacy Instructor role assignments into the single Staff role.
+        legacy_instructor_role = Role.objects.filter(code__iexact='INSTRUCTOR').first()
+        if legacy_instructor_role:
+            staff_role = roles_dict['STAFF']
+
+            for role_permission in RolePermission.objects.filter(
+                role=legacy_instructor_role
+            ).select_related('permission'):
+                RolePermission.objects.get_or_create(
+                    role=staff_role,
+                    permission=role_permission.permission,
+                )
+
+            legacy_assignments = list(
+                UserRole.objects.filter(role=legacy_instructor_role).select_related('user', 'assigned_by')
+            )
+            for legacy_assignment in legacy_assignments:
+                UserRole.objects.get_or_create(
+                    user=legacy_assignment.user,
+                    role=staff_role,
+                    defaults={
+                        'assigned_by': legacy_assignment.assigned_by,
+                        'expires_at': legacy_assignment.expires_at,
+                    },
+                )
+                StaffProfile.objects.get_or_create(
+                    user=legacy_assignment.user,
+                    defaults={
+                        'employee_code': f'STF-{legacy_assignment.user.pk:04d}',
+                        'department': 'Academic Operations',
+                        'designation': 'Teaching Staff',
+                        'status': 'active',
+                    },
+                )
+
+            legacy_instructor_role.delete()
+            self.stdout.write(self.style.SUCCESS(
+                '  [Migrated] Legacy Instructor role assignments and permissions to Staff'
+            ))
+
         # 2. Create Permissions
         perms_data = [
             ('course.view', 'View Courses', 'courses', 'Can view course catalog and details'),
