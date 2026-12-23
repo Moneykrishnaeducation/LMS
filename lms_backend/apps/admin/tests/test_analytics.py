@@ -7,7 +7,7 @@ from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APIClient
 
-from apps.instructors.models import Course
+from apps.staff.models import Course
 from apps.students.models import Enrollment
 
 User = get_user_model()
