@@ -5,7 +5,7 @@ from ..models import UserProfile
 from ..accounts__emails import generate_temporary_password
 from apps.roles_permissions.models import Role, UserRole
 from ..accounts__role_profiles import ensure_role_profile
-from apps.roles_permissions.roles_permissions__permissions import is_admin_user, is_staff_or_admin_user
+from apps.roles_permissions.roles_permissions__permissions import get_primary_role, is_admin_user, is_staff_or_admin_user
 
 User = get_user_model()
 
@@ -28,23 +28,15 @@ class UserSerializer(serializers.ModelSerializer):
     roles = serializers.SerializerMethodField()
 
     def get_role(self, obj):
-        if obj.is_superuser:
-            return 'admin'
-        first_role = obj.user_roles.select_related('role').first()
-        if first_role:
-            code = first_role.role.code.lower()
-            if 'admin' in code:
-                return 'admin'
-            if 'staff' in code or 'support' in code:
-                return 'staff'
-            if 'instructor' in code or 'manager' in code:
-                return 'instructor'
-        if obj.is_staff:
-            return 'staff'
-        return 'student'
+        # API exposes only the consolidated top-level roles.
+        return get_primary_role(obj)
 
     def get_roles(self, obj):
-        return list(obj.user_roles.values_list('role__code', flat=True))
+        # Normalize legacy database assignments so clients never see a separate Instructor role.
+        return [
+            'STAFF' if str(code).strip().upper() == 'INSTRUCTOR' else code
+            for code in obj.user_roles.values_list('role__code', flat=True)
+        ]
 
     student_code = serializers.SerializerMethodField()
 
@@ -71,10 +63,11 @@ class UserSerializer(serializers.ModelSerializer):
                 'admin': 'ADMIN',
                 'administrator': 'ADMIN',
                 'super_admin': 'ADMIN',
-                'staff': 'SUPPORT_STAFF',
+                'staff': 'STAFF',
                 'support_staff': 'SUPPORT_STAFF',
-                'instructor': 'INSTRUCTOR',
-                'manager': 'INSTRUCTOR',
+                # Accept the old input as an alias, but persist only the Staff role.
+                'instructor': 'STAFF',
+                'manager': 'MANAGER',
                 'student': 'STUDENT',
                 'learner': 'STUDENT',
                 'client': 'STUDENT',
@@ -83,7 +76,7 @@ class UserSerializer(serializers.ModelSerializer):
             if not role_code:
                 raise serializers.ValidationError({'role': 'Unsupported role.'})
             if role_code != 'STUDENT' and not is_admin_user(actor):
-                raise serializers.ValidationError({'role': 'Only an administrator can assign staff, instructor, or administrator roles.'})
+                raise serializers.ValidationError({'role': 'Only an administrator can assign staff or administrator roles.'})
             if instance.is_superuser and not is_admin_user(actor):
                 raise serializers.ValidationError({'role': 'Only an administrator can change an administrator account.'})
 
@@ -93,7 +86,7 @@ class UserSerializer(serializers.ModelSerializer):
 
             with transaction.atomic():
                 instance.is_superuser = role_code == 'ADMIN'
-                instance.is_staff = role_code in {'ADMIN', 'SUPPORT_STAFF', 'INSTRUCTOR'}
+                instance.is_staff = role_code in {'ADMIN', 'STAFF', 'SUPPORT_STAFF', 'MANAGER', 'CONTENT_MANAGER'}
                 instance.save(update_fields=['is_superuser', 'is_staff', 'updated_at'])
                 UserRole.objects.filter(user=instance).delete()
                 UserRole.objects.create(user=instance, role=role_obj, assigned_by=actor)
@@ -135,7 +128,7 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({'role': 'Unsupported role.'})
         request = self.context.get('request')
         if role_type in {'admin', 'administrator', 'super_admin', 'staff', 'support_staff', 'instructor', 'manager'} and not is_admin_user(getattr(request, 'user', None)):
-            raise serializers.ValidationError({'role': 'Only an administrator can create staff, instructor, or administrator accounts.'})
+            raise serializers.ValidationError({'role': 'Only an administrator can create staff or administrator accounts.'})
         attrs['role'] = role_type
 
         password = attrs.get('password') or ''
@@ -161,7 +154,7 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
         is_staff = role_type in ('instructor', 'manager', 'staff', 'support_staff', 'admin', 'administrator', 'super_admin')
         user = User.objects.create_user(password=password, is_staff=is_staff, **validated_data)
         user._plain_password = password
-        user._assigned_role = role_type
+        user._assigned_role = 'staff' if role_type == 'instructor' else role_type
         
         # Create corresponding empty profile
         UserProfile.objects.create(user=user)
@@ -171,10 +164,13 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
             role_code = 'ADMIN'
             user.is_superuser = True
             user.save(update_fields=['is_superuser'])
-        elif role_type in ('staff', 'support_staff'):
+        elif role_type == 'support_staff':
             role_code = 'SUPPORT_STAFF'
-        elif role_type in ('instructor', 'manager'):
-            role_code = 'INSTRUCTOR'
+        elif role_type == 'manager':
+            role_code = 'MANAGER'
+        elif role_type in ('staff', 'instructor'):
+            # Instructor is accepted only as a legacy alias for Staff.
+            role_code = 'STAFF'
         else:
             role_code = 'STUDENT'
 
