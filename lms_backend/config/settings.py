@@ -67,7 +67,6 @@ INSTALLED_APPS = [
     'apps.organizations',
     'apps.admin',
     'apps.staff',
-    'apps.instructors',
     'apps.students',
 
 ]

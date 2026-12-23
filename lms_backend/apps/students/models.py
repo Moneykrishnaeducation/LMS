@@ -38,7 +38,7 @@ class Enrollment(models.Model):
 
     id = models.BigAutoField(primary_key=True)
     student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='enrollments')
-    course = models.ForeignKey('instructors.Course', on_delete=models.CASCADE, related_name='enrollments')
+    course = models.ForeignKey('staff.Course', on_delete=models.CASCADE, related_name='enrollments')
     order_id = models.BigIntegerField(null=True, blank=True)
     enrolled_at = models.DateTimeField(auto_now_add=True)
     started_at = models.DateTimeField(blank=True, null=True)
@@ -76,7 +76,7 @@ class Enrollment(models.Model):
 class LessonProgress(models.Model):
     id = models.BigAutoField(primary_key=True)
     student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='lesson_progress')
-    course = models.ForeignKey('instructors.Course', on_delete=models.CASCADE, null=True, blank=True, related_name='lesson_progress')
+    course = models.ForeignKey('staff.Course', on_delete=models.CASCADE, null=True, blank=True, related_name='lesson_progress')
     lesson_id = models.BigIntegerField()
     last_position_seconds = models.IntegerField(default=0)
     watched_seconds = models.IntegerField(default=0)

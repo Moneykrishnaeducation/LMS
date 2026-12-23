@@ -5,7 +5,7 @@ from rest_framework import permissions
 ADMIN_ROLE_CODES = frozenset({'super_admin', 'admin', 'administrator'})
 INSTRUCTOR_ROLE_CODES = frozenset({'instructor', 'manager'})
 STAFF_ONLY_ROLE_CODES = frozenset({'staff', 'support_staff', 'content_manager'})
-STAFF_ROLE_CODES = STAFF_ONLY_ROLE_CODES | INSTRUCTOR_ROLE_CODES
+STAFF_ROLE_CODES = STAFF_ONLY_ROLE_CODES
 STUDENT_ROLE_CODES = frozenset({'student', 'client', 'learner', 'user'})
 
 ROLE_ALIASES = {

@@ -1,7 +1,7 @@
 from rest_framework import viewsets
-from apps.roles_permissions.permissions import IsAdminOrReadOnly
+from apps.roles_permissions.roles_permissions__permissions import IsAdminOrReadOnly
 from .models import *
-from .serializers import *
+from .serializers.staff import *
 
 import inspect
 import sys
@@ -11,10 +11,10 @@ from . import models
 __all__ = []
 
 for name, obj in inspect.getmembers(models, inspect.isclass):
-    if issubclass(obj, models.models.Model) and not obj._meta.abstract and name != 'InstructorProfile':
+    if issubclass(obj, models.models.Model) and not obj._meta.abstract :
         viewset_name = f"{name}ViewSet"
         serializer_name = f"{name}Serializer"
-        ser_cls = getattr(sys.modules['apps.instructors.serializers'], serializer_name, None)
+        ser_cls = getattr(sys.modules['apps.staff.serializers.staff'], serializer_name, None)
         
         viewset_cls = type(
             viewset_name,

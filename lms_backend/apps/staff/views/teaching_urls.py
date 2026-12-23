@@ -1,6 +1,6 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
-from . import instructors as views
+from . import teaching as views
 from .. import models
 import inspect
 

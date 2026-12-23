@@ -7,12 +7,12 @@ from apps.roles_permissions.models import Role, Permission, RolePermission, User
 from apps.organizations.models import Organization, OrganizationUser
 from apps.students.models import StudentProfile
 from apps.staff.models import StaffProfile
-from apps.instructors.models import CourseCategory, Course
+from apps.staff.models import CourseCategory, Course
 from apps.students.models import Enrollment
-from apps.instructors.models import Quiz
-from apps.instructors.models import Assignment, AssignmentSubmission
-from apps.instructors.models import LiveClass
-from apps.instructors.models import Certificate
+from apps.staff.models import Quiz
+from apps.staff.models import Assignment, AssignmentSubmission
+from apps.staff.models import LiveClass
+from apps.staff.models import Certificate
 from apps.students.models import CommunityPost
 from apps.students.models import Notification
 from apps.admin.models import WebsitePage
@@ -31,7 +31,7 @@ class Command(BaseCommand):
             ('SUPER_ADMIN', 'Super Administrator', 'Full platform access and management'),
             ('ADMIN', 'Administrator', 'Administrative management and reporting'),
             ('MANAGER', 'Academy Manager', 'Course and student management'),
-            ('INSTRUCTOR', 'Instructor', 'Course creation, teaching, and grading'),
+            ('STAFF', 'Staff', 'Course creation, teaching, grading, and learner support'),
             ('SUPPORT_STAFF', 'Support Staff', 'Learner support and ticket handling'),
             ('STUDENT', 'Student / Learner', 'Access purchased courses and community'),
         ]
@@ -65,7 +65,7 @@ class Command(BaseCommand):
             RolePermission.objects.get_or_create(role=roles_dict['SUPER_ADMIN'], permission=perm)
             RolePermission.objects.get_or_create(role=roles_dict['ADMIN'], permission=perm)
             if module == 'courses':
-                RolePermission.objects.get_or_create(role=roles_dict['INSTRUCTOR'], permission=perm)
+                RolePermission.objects.get_or_create(role=roles_dict['STAFF'], permission=perm)
 
         # 3. Super Admin User
         admin_email = 'admin@lmsplatform.com'
@@ -110,12 +110,12 @@ class Command(BaseCommand):
         )
 
         # 5. Demo Instructor
-        instructor_email = 'instructor@lmsplatform.com'
-        if not User.objects.filter(email=instructor_email).exists():
-            instructor_user = User.objects.create_user(
-                email=instructor_email,
-                username='instructor1',
-                password='InstructorPassword123!',
+        staff_email = 'staff@lmsplatform.com'
+        if not User.objects.filter(email=staff_email).exists():
+            staff_user = User.objects.create_user(
+                email=staff_email,
+                username='staff1',
+                password='StaffPassword123!',
                 first_name='Sarah',
                 last_name='Jenkins',
                 phone='+1234567891',
@@ -123,20 +123,21 @@ class Command(BaseCommand):
                 is_verified=True
             )
             UserProfile.objects.create(
-                user=instructor_user,
+                user=staff_user,
                 headline='Full-Stack Python & React Architecture',
                 bio='Senior Software Engineer & Full-stack Instructor',
                 country='United Kingdom',
                 timezone='UTC'
             )
             UserRole.objects.create(
-                user=instructor_user,
-                role=roles_dict['INSTRUCTOR'],
+                user=staff_user,
+                role=roles_dict['STAFF'],
                 assigned_by=admin_user
             )
-            self.stdout.write(self.style.SUCCESS(f"  [Created] Instructor: {instructor_email}"))
+            self.stdout.write(self.style.SUCCESS(f"  [Created] Staff: {staff_email}"))
+            StaffProfile.objects.get_or_create(user=staff_user, defaults={'employee_code': f'STF-{staff_user.pk:04d}', 'department': 'Academic Operations', 'designation': 'Teaching Staff'})
         else:
-            instructor_user = User.objects.get(email=instructor_email)
+            staff_user = User.objects.get(email=staff_email)
 
         # 6. Demo Student
         student_email = 'student@lmsplatform.com'
@@ -275,7 +276,7 @@ class Command(BaseCommand):
                 slug=cdata['slug'],
                 defaults={
                     'category': cdata['category'],
-                    'instructor': instructor_user,
+                    'instructor': staff_user,
                     'title': cdata['title'],
                     'subtitle': cdata['subtitle'],
                     'description': cdata['description'],
@@ -333,7 +334,7 @@ class Command(BaseCommand):
                 'group_name': 'Global Full-Stack & AI Architects Hub',
                 'group_description': 'Peer discussions, architecture reviews, and engineering collaboration.',
                 'group_privacy': 'public',
-                'user': instructor_user,
+                'user': staff_user,
                 'content': 'When deploying high-concurrency DRF backends, tuning PgBouncer or Django 5.1 connection pooling prevents connection pool exhaustion.',
                 'status': 'published',
                 'comments': [{
@@ -379,9 +380,9 @@ class Command(BaseCommand):
 
         # 17. Audit Logs
         audit_samples = [
-            (admin_user, 'USER_ROLE_ASSIGNED', 'roles_permissions', 'User', str(instructor_user.id)),
+            (admin_user, 'USER_ROLE_ASSIGNED', 'roles_permissions', 'User', str(staff_user.id)),
             (admin_user, 'COURSE_PUBLISHED', 'courses', 'Course', str(course_objs[0].id)),
-            (instructor_user, 'ASSIGNMENT_GRADED', 'assignments', 'AssignmentSubmission', '1'),
+            (staff_user, 'ASSIGNMENT_GRADED', 'assignments', 'AssignmentSubmission', '1'),
             (admin_user, 'SYSTEM_CONFIG_UPDATED', 'settings', 'Config', 'global_stripe_settings')
         ]
         for user_ref, act, mod, otype, oid in audit_samples:

@@ -1,7 +1,7 @@
 from rest_framework import viewsets
 from apps.roles_permissions.roles_permissions__permissions import IsAdminOrReadOnly
 from ..models import *
-from ..serializers.instructors import *
+from ..serializers.teaching import *
 
 import inspect
 import sys

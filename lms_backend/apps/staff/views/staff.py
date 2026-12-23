@@ -9,13 +9,13 @@ from django.contrib.auth import get_user_model
 
 from ..models import StaffProfile
 from ..serializers.staff import StaffProfileSerializer
-from apps.instructors.models import Course
-from apps.instructors.serializers.courses import CourseSerializer
+from apps.staff.models import Course
+from apps.staff.serializers.courses import CourseSerializer
 from apps.students.models import Enrollment
 from apps.organizations.models import Organization, OrganizationUser
 from apps.students.models import StudentProfile
-from apps.instructors.models import LiveClass
-from apps.instructors.serializers.live_classes import LiveClassSerializer
+from apps.staff.models import LiveClass
+from apps.staff.serializers.live_classes import LiveClassSerializer
 from apps.roles_permissions.roles_permissions__permissions import AdminOrStaffReadOnly, IsStaffPanelUser, is_account_manager_user
 
 User = get_user_model()
