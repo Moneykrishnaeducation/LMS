@@ -120,10 +120,10 @@ export const MyProgress: React.FC = () => {
   }, [stats.weekly_study_hours]);
 
   return (
-    <div className="w-full max-w-[1600px] mx-auto space-y-6 sm:space-y-8 pb-12 sm:pb-20 font-sans min-w-0">
+    <div className="w-full max-w-[1440px] mx-auto space-y-5 sm:space-y-6 pb-10 font-sans min-w-0">
       
       {/* 1. Modern Enterprise Hero Banner */}
-      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-900 text-white p-5 sm:p-8 lg:p-10 border border-slate-800 shadow-xl">
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-[28px] bg-gradient-to-br from-slate-950 via-emerald-950 to-teal-950 text-white p-5 sm:p-7 lg:p-8 border border-slate-800 shadow-lg shadow-slate-900/10">
         {/* Ambient Glows */}
         <div className="absolute -top-24 -right-24 w-96 h-96 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-24 -left-24 w-80 h-80 bg-teal-500/10 rounded-full blur-3xl pointer-events-none" />
@@ -132,14 +132,14 @@ export const MyProgress: React.FC = () => {
           <div className="space-y-3 max-w-2xl min-w-0">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-[11px] sm:text-xs font-semibold backdrop-blur-md">
               <Zap className="w-3.5 h-3.5 text-emerald-400 fill-emerald-400 shrink-0" />
-              <span className="truncate">Real-Time Learning Telemetry &amp; Milestones</span>
+              <span className="truncate">Your learning at a glance</span>
             </div>
             
-            <h1 className="text-xl sm:text-4xl font-black tracking-tight text-white leading-tight">
+            <h1 className="text-2xl sm:text-3xl lg:text-[2rem] font-bold tracking-tight text-white leading-tight">
               Learning Progress &amp; Performance Analytics
             </h1>
             
-            <p className="text-xs sm:text-sm text-slate-300 font-normal leading-relaxed">
+            <p className="text-sm text-slate-300 font-normal leading-relaxed max-w-xl">
               Track your daily study streaks, completed video lectures, mastery milestones, and accredited certifications across all enrolled curriculums.
             </p>
           </div>
@@ -161,17 +161,17 @@ export const MyProgress: React.FC = () => {
               className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 transition-all shadow-lg shadow-emerald-600/30 active:scale-95 whitespace-nowrap"
             >
               <BookOpen className="w-3.5 h-3.5 shrink-0" />
-              <span>Browse My Courses</span>
+              <span>View My Courses</span>
               <ArrowRight className="w-3.5 h-3.5 ml-0.5 shrink-0" />
             </Link>
           </div>
         </div>
 
         {/* Milestone Badges Ribbon */}
-        <div className="relative z-10 grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 pt-5 sm:pt-6 mt-5 sm:mt-6 border-t border-white/10 text-[11px] sm:text-xs text-slate-300">
+        <div className="relative z-10 grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 pt-4 sm:pt-5 mt-4 sm:mt-5 border-t border-white/10 text-[11px] sm:text-xs text-slate-300">
           <div className="flex items-center gap-2 bg-white/5 px-3 py-2 rounded-xl border border-white/5 min-w-0">
             <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
-            <span className="font-semibold text-white truncate">Live Classroom Sync</span>
+            <span className="font-semibold text-white truncate">Learning overview</span>
           </div>
           <div className="flex items-center gap-2 bg-white/5 px-3 py-2 rounded-xl border border-white/5 min-w-0">
             <Flame className="w-3.5 h-3.5 text-amber-400 fill-amber-400 shrink-0" />
@@ -189,10 +189,10 @@ export const MyProgress: React.FC = () => {
       </div>
 
       {/* 2. Primary KPI Metrics Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
         
         {/* Metric 1: Streak */}
-        <div className="bg-white p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-2xs hover:shadow-md hover:border-slate-300 transition-all group relative overflow-hidden min-w-0">
+        <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-md hover:border-slate-300 transition-all group relative overflow-hidden min-w-0">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider truncate">Study Streak</span>
             <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-gradient-to-br from-amber-50 to-orange-100/70 border border-amber-200/60 text-amber-600 flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform shrink-0">
@@ -226,7 +226,7 @@ export const MyProgress: React.FC = () => {
         </div>
 
         {/* Metric 2: Total Study Time */}
-        <div className="bg-white p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-2xs hover:shadow-md hover:border-slate-300 transition-all group relative overflow-hidden min-w-0">
+        <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-md hover:border-slate-300 transition-all group relative overflow-hidden min-w-0">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider truncate">Total Study Time</span>
             <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-gradient-to-br from-emerald-50 to-emerald-100/70 border border-emerald-200/60 text-emerald-600 flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform shrink-0">
@@ -251,7 +251,7 @@ export const MyProgress: React.FC = () => {
         </div>
 
         {/* Metric 3: Average Completion */}
-        <div className="bg-white p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-2xs hover:shadow-md hover:border-slate-300 transition-all group relative overflow-hidden min-w-0">
+        <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-md hover:border-slate-300 transition-all group relative overflow-hidden min-w-0">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider truncate">Avg Completion</span>
             <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-gradient-to-br from-emerald-50 to-emerald-100/70 border border-emerald-200/60 text-emerald-600 flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform shrink-0">
@@ -276,9 +276,9 @@ export const MyProgress: React.FC = () => {
         </div>
 
         {/* Metric 4: Completed Programs */}
-        <div className="bg-white p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-2xs hover:shadow-md hover:border-slate-300 transition-all group relative overflow-hidden min-w-0">
+        <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-md hover:border-slate-300 transition-all group relative overflow-hidden min-w-0">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider truncate">Graduated Courses</span>
+            <span className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider truncate">Completed Courses</span>
             <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-gradient-to-br from-teal-50 to-teal-100/70 border border-teal-200/60 text-teal-600 flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform shrink-0">
               <GraduationCap className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
@@ -304,19 +304,19 @@ export const MyProgress: React.FC = () => {
       </div>
 
       {/* 3. Professional Weekly Study Telemetry Analytics Component */}
-      <div className="bg-white p-4 sm:p-8 rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-2xs space-y-5 sm:space-y-6">
+      <div className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200/90 shadow-sm space-y-4 sm:space-y-5">
         
         {/* Telemetry Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-100">
           <div>
             <div className="flex items-center gap-2">
               <BarChart3 className="w-5 h-5 text-emerald-600 shrink-0" />
-              <h3 className="text-base sm:text-lg font-black text-slate-900 tracking-tight">
+              <h3 className="text-base sm:text-base sm:text-lg font-bold text-slate-900 tracking-tight">
                 Weekly Study Telemetry
               </h3>
             </div>
             <p className="text-xs text-slate-500 mt-1">
-              Daily classroom interaction time, video watch seconds, and attendance tracked across the current calendar week.
+              Your study activity across the current calendar week.
             </p>
           </div>
 
@@ -335,7 +335,7 @@ export const MyProgress: React.FC = () => {
         </div>
 
         {/* Modern Bar Chart Container */}
-        <div className="bg-gradient-to-b from-slate-50/70 to-slate-50/30 rounded-2xl p-3 sm:p-6 border border-slate-100/90 relative">
+        <div className="bg-slate-50/70 rounded-xl p-3 sm:p-5 border border-slate-100 relative">
           
           {/* Subtle Horizontal Reference Guidelines */}
           <div className="absolute inset-x-4 sm:inset-x-6 top-10 bottom-16 flex flex-col justify-between pointer-events-none opacity-40">
@@ -435,14 +435,14 @@ export const MyProgress: React.FC = () => {
       </div>
 
       {/* 4. Professional Course Completion Status Table */}
-      <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-2xs overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
         
         {/* Table Header & Toolbar */}
         <div className="p-4 sm:p-7 border-b border-slate-100 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
               <Layers className="w-5 h-5 text-emerald-600 shrink-0" />
-              <h3 className="text-base sm:text-lg font-black text-slate-900 tracking-tight">
+              <h3 className="text-base sm:text-base sm:text-lg font-bold text-slate-900 tracking-tight">
                 Course Completion Status
               </h3>
             </div>
@@ -530,12 +530,12 @@ export const MyProgress: React.FC = () => {
           </div>
         ) : allCourses.length === 0 ? (
           /* Empty: No active courses */
-          <div className="py-16 px-6 text-center">
-            <div className="w-16 h-16 bg-emerald-50 text-emerald-600 rounded-3xl flex items-center justify-center mx-auto mb-4 border border-emerald-100 shadow-sm">
+          <div className="py-10 sm:py-12 px-5 text-center">
+            <div className="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-emerald-100 shadow-sm">
               <BookOpen className="w-8 h-8" />
             </div>
-            <h4 className="text-lg font-black text-slate-900 tracking-tight">No active course enrollments</h4>
-            <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1 mb-6 leading-relaxed">
+            <h4 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">No active course enrollments</h4>
+            <p className="text-sm text-slate-500 max-w-md mx-auto mt-1.5 mb-5 leading-relaxed">
               You haven't enrolled in any learning programs yet. Browse our comprehensive curriculum to start learning and unlocking certificates.
             </p>
             <Link
