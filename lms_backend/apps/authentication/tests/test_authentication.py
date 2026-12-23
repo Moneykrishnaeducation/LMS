@@ -2,6 +2,7 @@ import re
 import uuid
 from datetime import timedelta
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core import mail
 from django.core.cache import cache
@@ -357,4 +358,5 @@ class ChangePasswordAndTwoFactorTests(TestCase):
             format='json',
         )
         self.assertEqual(verify_res.status_code, status.HTTP_200_OK)
-        self.assertIn('access', verify_res.data)
+        self.assertIn(settings.AUTH_COOKIE_ACCESS_NAME, verify_res.cookies)
+        self.assertIn(settings.AUTH_COOKIE_REFRESH_NAME, verify_res.cookies)

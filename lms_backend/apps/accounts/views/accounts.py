@@ -71,8 +71,27 @@ class RegisterView(APIView):
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
+ALLOWED_AVATAR_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.webp'}
+MAX_AVATAR_SIZE_BYTES = 5 * 1024 * 1024
+
+
 def _handle_avatar_file(user, file_obj):
-    ext = os.path.splitext(file_obj.name)[1].lower() or '.jpg'
+    from PIL import Image, UnidentifiedImageError
+    from rest_framework.exceptions import ValidationError
+
+    ext = os.path.splitext(file_obj.name)[1].lower()
+    if ext not in ALLOWED_AVATAR_EXTENSIONS:
+        raise ValidationError({'avatar': 'Unsupported image format. Allowed formats: JPG, JPEG, PNG, WEBP.'})
+    if file_obj.size and file_obj.size > MAX_AVATAR_SIZE_BYTES:
+        raise ValidationError({'avatar': 'Avatar image must be 5 MB or smaller.'})
+    try:
+        img = Image.open(file_obj)
+        img.verify()
+    except (UnidentifiedImageError, Exception) as exc:
+        raise ValidationError({'avatar': 'Uploaded file is not a valid image.'}) from exc
+    finally:
+        file_obj.seek(0)
+
     filename = f"avatars/avatar_{user.id}_{int(timezone.now().timestamp())}{ext}"
     saved_path = default_storage.save(filename, file_obj)
     media_url = default_storage.url(saved_path)
@@ -180,6 +199,11 @@ class UserViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated]
     pagination_class = UserPagination
 
+    def get_serializer_class(self):
+        if self.action == 'create':
+            return UserRegistrationSerializer
+        return UserSerializer
+
     def get_serializer_context(self):
         context = super().get_serializer_context()
         context['allow_role_update'] = self.action in ['update', 'partial_update']
@@ -245,6 +269,16 @@ class UserViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=['post'], url_path='toggle-active', permission_classes=[IsAccountManager])
     def toggle_active(self, request, pk=None):
         target_user = self.get_object()
+        if str(target_user.id) == str(request.user.id):
+            return Response(
+                {'detail': 'You cannot deactivate your own currently signed-in account.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if is_admin_user(target_user) and not is_admin_user(request.user):
+            return Response(
+                {'detail': 'Only an administrator can activate or deactivate an administrator account.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
         target_user.is_active = not target_user.is_active
         target_user.save(update_fields=['is_active'])
         log_audit_event(
@@ -270,6 +304,11 @@ class UserViewSet(viewsets.ModelViewSet):
             return Response(
                 {'detail': 'You cannot delete your own currently signed-in account.'},
                 status=status.HTTP_400_BAD_REQUEST,
+            )
+        if is_admin_user(target_user) and not is_admin_user(request.user):
+            return Response(
+                {'detail': 'Only an administrator can delete an administrator account.'},
+                status=status.HTTP_403_FORBIDDEN,
             )
 
         deleted_id = target_user.id
@@ -298,3 +337,19 @@ class UserProfileViewSet(RoleQuerySetMixin, viewsets.ModelViewSet):
     serializer_class = UserProfileSerializer
     permission_classes = [permissions.IsAuthenticated]
     user_field = 'user'
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
+
+    def perform_update(self, serializer):
+        target_user = serializer.instance.user
+        if target_user.id != self.request.user.id and is_admin_user(target_user) and not is_admin_user(self.request.user):
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied('Only an administrator can modify an administrator profile.')
+        serializer.save()
+
+    def perform_destroy(self, instance):
+        if instance.user_id != self.request.user.id and not is_admin_user(self.request.user):
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied('Only an administrator can delete another user profile.')
+        instance.delete()

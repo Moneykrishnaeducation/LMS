@@ -1,29 +1,19 @@
 from rest_framework import viewsets
-from apps.roles_permissions.roles_permissions__permissions import IsAdminOrReadOnly
-from ..models import *
-from ..serializers.organizations import *
+from apps.roles_permissions.roles_permissions__permissions import IsAdminOrReadOnly, IsStaffOrAdmin
+from ..models import Organization, OrganizationUser
+from ..serializers.organizations import OrganizationSerializer, OrganizationUserSerializer
 
-import inspect
-import sys
-from .. import models
 
-# Dynamically export ModelViewSets for all models in the app
-__all__ = []
+class OrganizationViewSet(viewsets.ModelViewSet):
+    queryset = Organization.objects.all()
+    serializer_class = OrganizationSerializer
+    permission_classes = [IsAdminOrReadOnly]
 
-for name, obj in inspect.getmembers(models, inspect.isclass):
-    if issubclass(obj, models.models.Model) and not obj._meta.abstract:
-        viewset_name = f"{name}ViewSet"
-        serializer_name = f"{name}Serializer"
-        ser_cls = getattr(sys.modules['apps.organizations.serializers.organizations'], serializer_name, None)
-        
-        viewset_cls = type(
-            viewset_name,
-            (viewsets.ModelViewSet,),
-            {
-                'queryset': obj.objects.all(),
-                'serializer_class': ser_cls,
-                'permission_classes': [IsAdminOrReadOnly],
-            }
-        )
-        setattr(sys.modules[__name__], viewset_name, viewset_cls)
-        __all__.append(viewset_name)
+
+class OrganizationUserViewSet(viewsets.ModelViewSet):
+    queryset = OrganizationUser.objects.all().select_related('organization', 'user')
+    serializer_class = OrganizationUserSerializer
+    permission_classes = [IsStaffOrAdmin]
+
+
+__all__ = ['OrganizationViewSet', 'OrganizationUserViewSet']

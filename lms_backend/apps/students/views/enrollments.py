@@ -201,7 +201,7 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=['post', 'patch'], url_path='reactivate', permission_classes=[IsStaffOrAdmin])
     def reactivate(self, request, pk=None):
-        enrollment = Enrollment.objects.filter(pk=pk).first() if pk else self.get_object()
+        enrollment = self.get_queryset().filter(pk=pk).first() if pk else self.get_object()
         if not enrollment:
             return Response({'error': 'Enrollment not found'}, status=status.HTTP_404_NOT_FOUND)
         enrollment.status = 'active'

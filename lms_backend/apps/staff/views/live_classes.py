@@ -2,6 +2,7 @@ import json
 import logging
 from datetime import timezone as dt_timezone
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db.models import Count, Q
 from django.utils import timezone
@@ -1146,8 +1147,14 @@ class ZoomWebhookView(APIView):
             except ZoomConfigError as exc:
                 return Response({'detail': str(exc)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-        # 2. Verify Webhook HMAC Signature when ZOOM_WEBHOOK_SECRET_TOKEN is configured
-        if zoom_service.webhook_secret_token:
+        # 2. Verify Webhook HMAC Signature
+        if not zoom_service.webhook_secret_token:
+            if not settings.DEBUG:
+                return Response(
+                    {'detail': 'Zoom webhook secret token is not configured.'},
+                    status=status.HTTP_503_SERVICE_UNAVAILABLE,
+                )
+        else:
             ts = request.headers.get('x-zm-request-timestamp', '')
             sig = request.headers.get('x-zm-signature', '')
             if not zoom_service.verify_webhook_signature(raw_body, ts, sig):

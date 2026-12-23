@@ -1,29 +1,19 @@
 from rest_framework import viewsets
 from apps.roles_permissions.roles_permissions__permissions import IsStaffOrAdmin
-from ..models import *
-from ..serializers.email_marketing import *
+from ..models import EmailCampaign, EmailTemplate
+from ..serializers.email_marketing import EmailCampaignSerializer, EmailTemplateSerializer
 
-import inspect
-import sys
-from .. import models
 
-# Dynamically export ModelViewSets for all models in the app
-__all__ = []
+class EmailCampaignViewSet(viewsets.ModelViewSet):
+    queryset = EmailCampaign.objects.all()
+    serializer_class = EmailCampaignSerializer
+    permission_classes = [IsStaffOrAdmin]
 
-for name, obj in inspect.getmembers(models, inspect.isclass):
-    if issubclass(obj, models.models.Model) and not obj._meta.abstract:
-        viewset_name = f"{name}ViewSet"
-        serializer_name = f"{name}Serializer"
-        ser_cls = getattr(sys.modules['apps.admin.serializers.email_marketing'], serializer_name, None)
-        
-        viewset_cls = type(
-            viewset_name,
-            (viewsets.ModelViewSet,),
-            {
-                'queryset': obj.objects.all(),
-                'serializer_class': ser_cls,
-                'permission_classes': [IsStaffOrAdmin],
-            }
-        )
-        setattr(sys.modules[__name__], viewset_name, viewset_cls)
-        __all__.append(viewset_name)
+
+class EmailTemplateViewSet(viewsets.ModelViewSet):
+    queryset = EmailTemplate.objects.all()
+    serializer_class = EmailTemplateSerializer
+    permission_classes = [IsStaffOrAdmin]
+
+
+__all__ = ['EmailCampaignViewSet', 'EmailTemplateViewSet']

@@ -55,7 +55,7 @@ def _can_access_private_media(request, path):
 
     user = request.user if getattr(request.user, 'is_authenticated', False) else None
     if not user:
-        raw_token = request.COOKIES.get('zenler_access_token')
+        raw_token = request.COOKIES.get(settings.AUTH_COOKIE_ACCESS_NAME)
         if raw_token:
             request.META['HTTP_AUTHORIZATION'] = f'Bearer {raw_token}'
             try:

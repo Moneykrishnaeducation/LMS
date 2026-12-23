@@ -2,6 +2,8 @@ from datetime import timedelta
 import re
 from django.utils import timezone
 from django.contrib.auth import get_user_model
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from rest_framework import viewsets, permissions, status
 from rest_framework.pagination import PageNumberPagination
@@ -119,8 +121,10 @@ class StudentProfileViewSet(viewsets.ModelViewSet):
             return Response({'error': 'First name is required.'}, status=status.HTTP_400_BAD_REQUEST)
         if not last_name:
             return Response({'error': 'Last name is required.'}, status=status.HTTP_400_BAD_REQUEST)
-        if len(password) < 8:
-            return Response({'error': 'Password must be at least 8 characters long.'}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            validate_password(password)
+        except DjangoValidationError as exc:
+            return Response({'error': ' '.join(exc.messages)}, status=status.HTTP_400_BAD_REQUEST)
 
         if User.objects.filter(email__iexact=email).exists():
             return Response({'error': 'A user with this email address already exists.'}, status=status.HTTP_400_BAD_REQUEST)

@@ -98,3 +98,15 @@ class AdminDashboardAnalyticsTests(TestCase):
         self.assertEqual(chart2['Week']['total'], 2)
         self.assertEqual(chart2['Month']['total'], 4)
         self.assertEqual(chart2['Year']['total'], 4)
+
+    def test_cms_and_organizations_do_not_leak_sensitive_models(self):
+        self.assertEqual(self.client.get('/api/v1/cms/audit-logs/').status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(self.client.get('/api/v1/cms/user-activity-logs/').status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(
+            self.client.get('/api/v1/organizations/organization-users/').status_code,
+            status.HTTP_401_UNAUTHORIZED,
+        )
+
+        self.client.force_authenticate(user=self.student)
+        post_log = self.client.post('/api/v1/analytics/activity-logs/', {'action': 'fake'}, format='json')
+        self.assertEqual(post_log.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)

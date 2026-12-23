@@ -41,7 +41,7 @@ def format_time_ago(dt):
     return f"{months} mo{'s' if months > 1 else ''} ago"
 
 
-class UserActivityLogViewSet(RoleQuerySetMixin, viewsets.ModelViewSet):
+class UserActivityLogViewSet(RoleQuerySetMixin, viewsets.ReadOnlyModelViewSet):
     queryset = UserActivityLog.objects.all().order_by('-created_at')
     serializer_class = UserActivityLogSerializer
     permission_classes = [permissions.IsAuthenticated]

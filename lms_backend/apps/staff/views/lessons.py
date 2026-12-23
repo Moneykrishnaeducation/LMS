@@ -113,30 +113,57 @@ class FileUploadView(APIView):
     permission_classes = [IsAdminOnly]
     parser_classes = [MultiPartParser, FormParser]
 
+    ALLOWED_EXTENSIONS = {
+        'videos': {'.mp4', '.webm', '.ogg', '.mov', '.mkv', '.avi', '.m4v'},
+        'pdfs': {'.pdf'},
+        'presentations': {'.ppt', '.pptx', '.pps', '.odp', '.key'},
+        'images': {'.jpg', '.jpeg', '.png', '.webp', '.gif'},
+        'archives': {'.zip', '.rar', '.tar', '.gz', '.7z'},
+        'documents': {'.doc', '.docx', '.xls', '.xlsx', '.csv', '.txt', '.md', '.rtf'},
+    }
+    MAX_MEDIA_BYTES = 100 * 1024 * 1024
+    MAX_DOC_BYTES = 25 * 1024 * 1024
+
     def post(self, request, *args, **kwargs):
         file_obj = request.FILES.get('file')
         if not file_obj:
             return Response({'error': 'No file was provided under the "file" field.'}, status=status.HTTP_400_BAD_REQUEST)
 
         ext = os.path.splitext(file_obj.name)[1].lower()
-        folder = 'documents'
+        folder = None
         file_type = 'file'
 
-        if ext in ['.mp4', '.webm', '.ogg', '.mov', '.mkv', '.avi', '.m4v']:
+        if ext in self.ALLOWED_EXTENSIONS['videos']:
             folder = 'videos'
             file_type = 'video'
-        elif ext in ['.pdf']:
+        elif ext in self.ALLOWED_EXTENSIONS['pdfs']:
             folder = 'pdfs'
             file_type = 'pdf'
-        elif ext in ['.ppt', '.pptx', '.pps', '.odp', '.key']:
+        elif ext in self.ALLOWED_EXTENSIONS['presentations']:
             folder = 'presentations'
             file_type = 'ppt'
-        elif ext in ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.svg']:
+        elif ext in self.ALLOWED_EXTENSIONS['images']:
             folder = 'images'
             file_type = 'image'
-        elif ext in ['.zip', '.rar', '.tar', '.gz', '.7z']:
+        elif ext in self.ALLOWED_EXTENSIONS['archives']:
             folder = 'archives'
             file_type = 'zip'
+        elif ext in self.ALLOWED_EXTENSIONS['documents']:
+            folder = 'documents'
+            file_type = 'file'
+        else:
+            return Response(
+                {'error': f'Unsupported file extension "{ext or "none"}".'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        max_bytes = self.MAX_MEDIA_BYTES if folder in ('videos', 'archives') else self.MAX_DOC_BYTES
+        if file_obj.size and file_obj.size > max_bytes:
+            max_mb = max_bytes // (1024 * 1024)
+            return Response(
+                {'error': f'File size exceeds the {max_mb} MB limit for {folder}.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         clean_name = os.path.splitext(file_obj.name)[0].replace(' ', '_')
         clean_name = "".join(c for c in clean_name if c.isalnum() or c in ('_', '-'))[:40] or 'file'

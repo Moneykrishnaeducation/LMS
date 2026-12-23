@@ -317,3 +317,41 @@ class RoleSpecificProfileProvisioningTests(APITestCase):
         user = User.objects.get(email='profile.admin@example.com')
         profile = AdminProfile.objects.get(user=user)
         self.assertEqual(profile.admin_code, f'ADM-{user.pk:04d}')
+
+
+class SecurityHardeningRegressionTests(APITestCase):
+    def setUp(self):
+        self.admin_user = User.objects.create_superuser(
+            email='sec_admin@example.com',
+            username='sec_admin',
+            password='AdminPass123!',
+            first_name='Sec',
+            last_name='Admin',
+        )
+        self.staff_user = User.objects.create_user(
+            email='sec_staff@example.com',
+            username='sec_staff',
+            password='StaffPass123!',
+            first_name='Sec',
+            last_name='Staff',
+            is_staff=True,
+        )
+
+    def test_staff_cannot_deactivate_or_delete_admin(self):
+        self.client.force_authenticate(user=self.staff_user)
+        toggle_res = self.client.post(f'/api/v1/accounts/users/{self.admin_user.id}/toggle-active/')
+        self.assertEqual(toggle_res.status_code, status.HTTP_403_FORBIDDEN)
+        self.admin_user.refresh_from_db()
+        self.assertTrue(self.admin_user.is_active)
+
+        del_res = self.client.delete(f'/api/v1/accounts/users/{self.admin_user.id}/')
+        self.assertEqual(del_res.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertTrue(User.objects.filter(id=self.admin_user.id).exists())
+
+    def test_svg_avatar_upload_is_rejected(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        self.client.force_authenticate(user=self.staff_user)
+        svg = SimpleUploadedFile('evil.svg', b'<svg onload="alert(1)"></svg>', content_type='image/svg+xml')
+        res = self.client.post('/api/v1/accounts/users/me/avatar/', {'avatar': svg}, format='multipart')
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)

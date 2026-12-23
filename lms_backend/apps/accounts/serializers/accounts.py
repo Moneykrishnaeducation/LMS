@@ -1,6 +1,8 @@
 from rest_framework import serializers
 from django.db import transaction
 from django.contrib.auth import get_user_model
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from ..models import UserProfile
 from ..accounts__emails import generate_temporary_password
 from apps.roles_permissions.models import Role, UserRole
@@ -136,10 +138,12 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
         password_confirm = attrs.get('password_confirm') or ''
 
         if password:
-            if len(password) < 8:
-                raise serializers.ValidationError({"password": "Ensure this field has at least 8 characters."})
             if password_confirm and password != password_confirm:
                 raise serializers.ValidationError({"password": "Passwords do not match."})
+            try:
+                validate_password(password)
+            except DjangoValidationError as exc:
+                raise serializers.ValidationError({"password": list(exc.messages)})
         else:
             generated = generate_temporary_password()
             attrs['password'] = generated
