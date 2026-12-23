@@ -16,13 +16,13 @@ from .serializers import StudentProfileSerializer, StudentNoteSerializer, Studen
 from apps.accounts.emails import send_account_credentials_email
 from apps.accounts.models import UserProfile
 from apps.admin.modules.audit_logs.utils import log_audit_event
-from apps.instructors.modules.courses.models import Course
+from apps.staff.models import Course
 from apps.students.modules.enrollments.models import Enrollment
 from apps.students.modules.enrollments.serializers import EnrollmentSerializer
-from apps.instructors.modules.live_classes.models import LiveClass
-from apps.instructors.modules.live_classes.serializers import LiveClassSerializer
-from apps.instructors.modules.certificates.models import Certificate
-from apps.instructors.modules.certificates.serializers import CertificateSerializer
+from apps.staff.models import LiveClass
+from apps.staff.serializers.live_classes import LiveClassSerializer
+from apps.staff.models import Certificate
+from apps.staff.serializers.certificates import CertificateSerializer
 from apps.students.modules.learning_progress.models import LessonProgress
 from apps.roles_permissions.models import Role, UserRole
 from apps.roles_permissions.permissions import IsStaffOrAdmin, IsAccountManager, is_staff_or_admin_user, is_account_manager_user, is_instructor_or_admin_user
@@ -397,7 +397,7 @@ class StudentDashboardView(APIView):
 
         # 3. Certificates (Auto-issue if eligible completed enrollments exist)
         try:
-            from apps.instructors.modules.certificates.services import auto_issue_eligible_certificates
+            from apps.staff.certificates__services import auto_issue_eligible_certificates
             auto_issue_eligible_certificates(student=user)
         except Exception:
             pass
@@ -495,7 +495,7 @@ class StudentProgressView(APIView):
 
         # Auto-issue certificates for completed enrollments
         try:
-            from apps.instructors.modules.certificates.services import auto_issue_eligible_certificates
+            from apps.staff.certificates__services import auto_issue_eligible_certificates
             auto_issue_eligible_certificates(student=user)
         except Exception:
             pass

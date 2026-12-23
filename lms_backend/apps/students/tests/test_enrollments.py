@@ -7,7 +7,7 @@ from django.test import override_settings
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from apps.instructors.models import Course, CourseCategory
+from apps.staff.models import Course, CourseCategory
 from apps.students.models import Enrollment
 
 User = get_user_model()
