@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { MainLayout } from './components/layout/MainLayout';
 import { DashboardLayout } from './components/layout/DashboardLayout';
@@ -82,10 +82,10 @@ import {
   AdminVerifications,
 } from './pages/admin';
 
-export const App: React.FC = () => {
+const AppRoutes: React.FC = () => {
+  const { pathname } = useLocation();
   return (
-    <AuthProvider>
-      <BrowserRouter>
+    <AuthProvider skipInitialAuthCheck={pathname === '/'}>
         <Routes>
           {/* Public Views in MainLayout */}
           <Route element={<MainLayout />}>
@@ -186,9 +186,14 @@ export const App: React.FC = () => {
           {/* Fallback */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
-      </BrowserRouter>
     </AuthProvider>
   );
 };
+
+export const App: React.FC = () => (
+  <BrowserRouter>
+    <AppRoutes />
+  </BrowserRouter>
+);
 
 export default App;
