@@ -4,7 +4,7 @@ from django.test import override_settings
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from apps.instructors.modules.courses.models import Course
+from apps.staff.models import Course
 from apps.students.modules.enrollments.models import Enrollment
 from apps.students.models import StudentProfile
 
