@@ -17,7 +17,7 @@ from ..serializers.accounts import UserSerializer, UserProfileSerializer, UserRe
 from ..accounts__emails import send_account_credentials_email
 from apps.admin.audit_logs__utils import log_audit_event
 from apps.roles_permissions.roles_permissions__mixins import RoleQuerySetMixin
-from apps.roles_permissions.roles_permissions__permissions import IsAccountManager, is_account_manager_user, is_admin_user, user_has_role, INSTRUCTOR_ROLE_CODES
+from apps.roles_permissions.roles_permissions__permissions import IsAccountManager, STAFF_ROLE_CODES, is_account_manager_user, is_admin_user, user_has_role
 
 User = get_user_model()
 
@@ -193,7 +193,7 @@ class UserViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         user = self.request.user
         if not is_account_manager_user(user):
-            if user_has_role(user, INSTRUCTOR_ROLE_CODES):
+            if user_has_role(user, STAFF_ROLE_CODES):
                 return User.objects.filter(
                     Q(id=user.id) | Q(enrollments__course__instructor=user)
                 ).distinct().select_related('profile').prefetch_related('user_roles__role')
@@ -222,18 +222,22 @@ class UserViewSet(viewsets.ModelViewSet):
         role_filter = (params.get('role') or '').strip().lower()
         if role_filter and role_filter != 'all':
             admin_q = Q(is_superuser=True) | Q(user_roles__role__code__icontains='admin')
-            staff_role_q = Q(user_roles__role__code__icontains='staff') | Q(user_roles__role__code__icontains='support')
-            instructor_role_q = Q(user_roles__role__code__icontains='instructor') | Q(user_roles__role__code__icontains='manager')
+            staff_role_q = (
+                Q(user_roles__role__code__iexact='STAFF')
+                | Q(user_roles__role__code__iexact='SUPPORT_STAFF')
+                | Q(user_roles__role__code__iexact='MANAGER')
+                | Q(user_roles__role__code__iexact='CONTENT_MANAGER')
+                | Q(is_staff=True)
+            )
+            # Keep old client filters working while exposing only the consolidated Staff role.
+            if role_filter == 'instructor':
+                role_filter = 'staff'
             if role_filter == 'admin':
                 qs = qs.filter(admin_q).distinct()
-            elif role_filter == 'instructor':
-                qs = qs.exclude(admin_q).exclude(staff_role_q).filter(instructor_role_q).distinct()
             elif role_filter == 'staff':
-                qs = qs.exclude(admin_q).filter(
-                    staff_role_q | (Q(is_staff=True) & ~instructor_role_q)
-                ).distinct()
+                qs = qs.exclude(admin_q).filter(staff_role_q).distinct()
             elif role_filter == 'student':
-                qs = qs.exclude(admin_q).exclude(staff_role_q).exclude(instructor_role_q).filter(is_staff=False).distinct()
+                qs = qs.exclude(admin_q).exclude(staff_role_q).distinct()
 
         return qs
 
