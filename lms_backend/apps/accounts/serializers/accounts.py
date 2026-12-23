@@ -33,10 +33,11 @@ class UserSerializer(serializers.ModelSerializer):
 
     def get_roles(self, obj):
         # Normalize legacy database assignments so clients never see a separate Instructor role.
-        return [
+        normalized_codes = [
             'STAFF' if str(code).strip().upper() == 'INSTRUCTOR' else code
             for code in obj.user_roles.values_list('role__code', flat=True)
         ]
+        return list(dict.fromkeys(normalized_codes))
 
     student_code = serializers.SerializerMethodField()
 
