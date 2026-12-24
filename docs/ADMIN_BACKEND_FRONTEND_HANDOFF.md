@@ -530,3 +530,6 @@ Migration:
 - Student profile ownership, Student Code, account email, account status and registration source are server-controlled/read-only.
 - Students can update their learning/profile fields; Staff/Admin can manage student records under the existing role permissions.
 - Students can update general personal/profile information through `/api/v1/auth/me/`; self-service changes to the login email are rejected. Email changes require an administrator-controlled process.
+
+
+The Staff dashboard also exposes assigned-course count, average student progress and pending KYC review count. KYC totals are returned only to users with `kyc.read` or Admin/Superuser access.
