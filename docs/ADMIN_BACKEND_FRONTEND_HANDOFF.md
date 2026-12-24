@@ -545,3 +545,5 @@ The Staff dashboard also exposes assigned-course count, average student progress
 
 Migration:
 - `0006_quiz_star_reward_rules`: creates `admin_quiz_star_reward_rules`.
+
+The Student reward status and dashboard also return `is_premium`, computed from the active reward tier threshold. A zero-star base tier is treated as Standard; premium thresholds are defined by Admin.
