@@ -34,6 +34,8 @@ PERMISSIONS = {
     "course_requests.read": ("View all student course access requests", "course_requests"),
     "course_requests.review": ("Review student course access requests", "course_requests"),
     "rewards.award": ("Award verified stars to students", "rewards"),
+    "rewards.tiers.read": ("View student reward tiers", "rewards"),
+    "rewards.tiers.manage": ("Create and manage student reward tiers", "rewards"),
 }
 
 
