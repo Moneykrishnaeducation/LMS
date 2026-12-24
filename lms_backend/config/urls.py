@@ -62,6 +62,19 @@ def _can_access_private_media(request, path):
                 return False
             user = authenticated[0] if authenticated else None
     if not user or not user.is_active:
+        if is_course_video:
+            # Legacy generic uploads are not course-gated unless a lesson references them.
+            from apps.staff.models import Course
+            matched_lesson = False
+            for course in Course.objects.only('id', 'sections', 'access_type').iterator():
+                for section in (course.sections or []):
+                    for lesson in (section.get('lessons') or []):
+                        if _normalized_media_reference(lesson.get('video_url', '')) != normalized_path:
+                            continue
+                        matched_lesson = True
+                        if lesson.get('is_preview', False) or course.access_type == 'free':
+                            return True
+            return not matched_lesson
         return False
     if is_admin_user(user):
         return True
