@@ -1,4 +1,6 @@
 from rest_framework import viewsets, permissions, status
+from rest_framework.permissions import BasePermission
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
@@ -10,13 +12,32 @@ from django.contrib.auth import get_user_model
 from ..models import Quiz
 from ..serializers.quizzes import QuizSerializer
 from ..quizzes__parser import extract_text_from_file, parse_questions_from_text, generate_sample_docx_bytes, generate_sample_text, docx
-from apps.roles_permissions.roles_permissions__permissions import IsAdmin, IsAdminOrReadOnly, is_staff_or_admin_user, is_account_manager_user, is_instructor_or_admin_user
+from apps.roles_permissions.roles_permissions__permissions import IsAdmin, IsAdminOrReadOnly, is_staff_or_admin_user, is_account_manager_user, is_instructor_or_admin_user, is_admin_user, user_has_permission
 from apps.students.models import Enrollment, Notification
+from apps.staff.models import StaffCourseAssignment
 from apps.admin_operations.workflow_models import QuizStarRewardRule, StarTransaction
 
 IsAdminOnly = IsAdmin
 
 User = get_user_model()
+
+
+class QuizStaffAccessPermission(BasePermission):
+    message = "You do not have permission to manage or view these quizzes."
+
+    def has_permission(self, request, view):
+        user = request.user
+        if not user or not user.is_authenticated or not user.is_active:
+            return False
+        if is_admin_user(user):
+            return True
+        if is_staff_or_admin_user(user):
+            required = "quizzes.read" if request.method in permissions.SAFE_METHODS else "quizzes.manage"
+            return user_has_permission(user, required)
+        return request.method in permissions.SAFE_METHODS
+
+
+
 
 
 def _next_id(items: list[dict]) -> int:
@@ -91,20 +112,41 @@ class QuizViewSet(viewsets.ModelViewSet):
             return [permissions.AllowAny()]
         if self.action == 'submit_quiz':
             return [permissions.IsAuthenticated()]
-        if self.action in ['parse_document', 'upload_questions', 'batch_save_questions']:
-            return [IsAdminOnly()]
-        return [IsAdminOrReadOnly()]
+        return [QuizStaffAccessPermission()]
 
     def get_queryset(self):
         qs = Quiz.objects.all().select_related('course').order_by('-created_at')
         user = self.request.user
-        if is_account_manager_user(user):
+        if is_admin_user(user):
             return qs
-        if is_instructor_or_admin_user(user):
-            qs = qs.filter(course__instructor=user)
-        else:
-            qs = qs.filter(status='published', course__approval_status='approved')
-        return qs
+        if is_staff_or_admin_user(user):
+            assigned_course_ids = StaffCourseAssignment.objects.filter(
+                staff_id=user.pk, status='active'
+            ).values_list('course_id', flat=True)
+            return qs.filter(
+                Q(course__instructor=user) | Q(course_id__in=assigned_course_ids)
+            ).distinct()
+        return qs.filter(status='published', course__approval_status='approved')
+
+    def _validate_staff_course_scope(self, course):
+        user = self.request.user
+        if is_admin_user(user):
+            return
+        assigned = course.instructor_id == user.pk or StaffCourseAssignment.objects.filter(
+            staff_id=user.pk, course_id=course.pk, status='active'
+        ).exists()
+        if not assigned:
+            raise PermissionDenied("Staff can manage quizzes only for courses assigned to them.")
+
+    def perform_create(self, serializer):
+        course = serializer.validated_data.get('course')
+        self._validate_staff_course_scope(course)
+        serializer.save()
+
+    def perform_update(self, serializer):
+        course = serializer.validated_data.get('course', serializer.instance.course)
+        self._validate_staff_course_scope(course)
+        serializer.save()
 
     def perform_content_negotiation(self, request, force=False):
         if self.action == 'sample_template':
