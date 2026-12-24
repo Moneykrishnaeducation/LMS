@@ -100,7 +100,7 @@ class CourseAccessRequestListCreateView(APIView):
         course_id = request.data.get("course_id")
         if not course_id:
             raise ValidationError({"course_id": "A course is required."})
-        course = Course.objects.filter(pk=course_id, status="published").first()
+        course = Course.objects.filter(pk=course_id, approval_status="approved").first()
         if not course:
             raise ValidationError({"course_id": "The requested course is not available."})
         duplicate = CourseAccessRequest.objects.filter(
