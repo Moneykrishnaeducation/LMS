@@ -356,14 +356,14 @@ class UserSessionViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
-        if is_admin_user(self.request.user):
+        if self.request.user.is_superuser or is_admin_user(self.request.user):
             return UserSession.objects.select_related("user").all()
         return UserSession.objects.filter(user=self.request.user)
 
     @action(detail=True, methods=["post"])
     def revoke(self, request, pk=None):
         session = self.get_object()
-        if session.user_id != request.user.pk and not is_admin_user(request.user):
+        if session.user_id != request.user.pk and not (request.user.is_superuser or is_admin_user(request.user)):
             raise PermissionDenied("Only an administrator can revoke another user's session.")
         if session.revoked_at is None:
             session.revoked_at = timezone.now()
