@@ -533,3 +533,15 @@ Migration:
 
 
 The Staff dashboard also exposes assigned-course count, average student progress and pending KYC review count. KYC totals are returned only to users with `kyc.read` or Admin/Superuser access.
+
+
+### Quiz & Play star rewards
+
+- Admin configures quiz reward rules through `/api/v1/admin-operations/quiz-star-reward-rules/` (permission: `quizzes.rewards.manage`).
+- Each rule links to one existing quiz, sets a positive star award, minimum score percentage, active flag, and whether the reward is once per student or per successful attempt.
+- When a student passes and meets the configured threshold, the quiz submission API credits the star ledger and creates a student notification.
+- The quiz submission response includes `stars_awarded`.
+- No fixed reward amount is assumed; Admin configures the value for each quiz.
+
+Migration:
+- `0006_quiz_star_reward_rules`: creates `admin_quiz_star_reward_rules`.
