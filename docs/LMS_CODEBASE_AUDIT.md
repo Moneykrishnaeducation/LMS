@@ -176,3 +176,29 @@ API paths:
 - `POST /api/v1/admin-operations/staff/stars/award/`
 
 Important: the change does not modify frontend files, apply migrations to production, create external mailboxes/Zoom meetings, implement private video streaming authorization, or activate automated referral payouts. Run migration and permission seeding in staging first, and perform API/authorization tests before rollout.
+
+
+## Staff/Student backend extension — 2026-12-24
+
+The Staff and Student requirements are implemented as extensions of the existing Django domains. No frontend files were changed.
+
+### Implemented backend changes
+- Course access request table and student/staff APIs with status workflow and enrollment activation on approval.
+- Staff workspace dashboard metrics, scoped to Staff course assignments and assigned support tickets; Admin sees system-wide aggregates.
+- Student dashboard engagement metrics: pending course requests, referral count, star balance, unread notifications.
+- Star transaction ledger, permission-controlled Staff awards, idempotency, audit logging and student notifications.
+- Student referral create/list APIs, referral code generation, Staff/Admin-configured reward points and one-time star credit on referral reward.
+- Student official mailbox request create/list APIs; requester and review fields are server-controlled.
+- Premium lesson redaction in course serializers and lesson endpoints; local uploaded video files are protected at the media-serving endpoint.
+- Student self-service login email changes are blocked; student code remains read-only.
+- Progress updates reject unapproved courses and unpublished lessons; free-course progress does not require an enrollment.
+
+### Database changes
+- `0002_staff_student_workflows`: `admin_course_access_requests` and `admin_star_transactions`.
+- `0003_referral_star_rewards`: `reward_points` on `admin_referrals`.
+
+### Explicit remaining integrations
+- Referral code attribution into public registration/approval still needs to be wired.
+- External video providers must use private/signed playback settings; backend checks cannot secure a publicly accessible third-party URL.
+- Google Workspace/Microsoft 365 account provisioning and Zoom meeting creation remain provider integrations.
+- Star-based premium tier thresholds and redemption rules require product configuration.
