@@ -1,12 +1,9 @@
-"""Admin API routes.
-
-Public endpoints are mounted directly under /admin/ by config.urls.
-"""
+"""Admin API routes mounted under /admin-api/ by config.urls."""
 from django.urls import include, path
 
 urlpatterns = [
     # Dashboard, reports and analytics resources:
-    # /admin/dashboard/, /admin/reports/, /admin/activity-logs/, /admin/daily/
+    # /admin-api/dashboard/, /admin-api/reports/, /admin-api/activity-logs/, /admin-api/daily/
     path('', include('apps.admin.views.analytics_urls')),
     path('', include('apps.admin.views.admin_panel_urls')),
     path('audit-logs/', include('apps.admin.views.audit_logs_urls')),
