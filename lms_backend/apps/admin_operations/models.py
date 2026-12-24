@@ -29,6 +29,7 @@ class RegistrationRequest(models.Model):
     course_id = models.BigIntegerField(null=True, blank=True, db_index=True)
     message = models.TextField(blank=True, default="")
     source = models.CharField(max_length=100, blank=True, default="")
+    referral_code = models.CharField(max_length=24, blank=True, default="")
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending", db_index=True)
     reviewed_by_id = models.BigIntegerField(null=True, blank=True)
     reviewed_at = models.DateTimeField(null=True, blank=True)
