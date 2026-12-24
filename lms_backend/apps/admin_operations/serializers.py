@@ -17,6 +17,12 @@ from .models import (
 
 
 class RegistrationRequestSerializer(serializers.ModelSerializer):
+    def validate(self, attrs):
+        course_id = attrs.get("course_id")
+        if course_id and not Course.objects.filter(pk=course_id).exists():
+            raise serializers.ValidationError({"course_id": "The selected course does not exist."})
+        return attrs
+
     class Meta:
         model = RegistrationRequest
         fields = "__all__"
@@ -75,6 +81,9 @@ class BatchScheduleSerializer(serializers.ModelSerializer):
         batch_id = attrs.get("batch_id", getattr(self.instance, "batch_id", None))
         if batch_id and not CourseBatch.objects.filter(pk=batch_id).exists():
             raise serializers.ValidationError({"batch_id": "The selected batch does not exist."})
+        instructor_id = attrs.get("instructor_user_id", getattr(self.instance, "instructor_user_id", None))
+        if instructor_id and not User.objects.filter(pk=instructor_id).exists():
+            raise serializers.ValidationError({"instructor_user_id": "The selected instructor account does not exist."})
         return attrs
 
 
@@ -120,6 +129,17 @@ class VideoAssetSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({"storage_key": "A storage key is required for uploaded media."})
         if source_type in ("youtube", "external") and not source_url:
             raise serializers.ValidationError({"source_url": "A source URL is required for this source type."})
+        if source_type == "hosted" and not (
+            attrs.get("provider_asset_id", getattr(self.instance, "provider_asset_id", ""))
+            or storage_key
+        ):
+            raise serializers.ValidationError({"provider_asset_id": "A hosted provider asset ID or storage key is required."})
+        category_id = attrs.get("category_id", getattr(self.instance, "category_id", None))
+        if category_id and not VideoCategory.objects.filter(pk=category_id).exists():
+            raise serializers.ValidationError({"category_id": "The selected video category does not exist."})
+        course_id = attrs.get("course_id", getattr(self.instance, "course_id", None))
+        if course_id and not Course.objects.filter(pk=course_id).exists():
+            raise serializers.ValidationError({"course_id": "The selected course does not exist."})
         return attrs
 
 
