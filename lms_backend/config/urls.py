@@ -36,7 +36,7 @@ FRONTEND_DIST = settings.BASE_DIR.parent / 'lms_frontend' / 'dist'
 def _normalized_media_reference(value):
     if not value or not isinstance(value, str):
         return ''
-    path = urlsplit(value).path.replace('\\', '/')
+    path = urlsplit(value).path.replace('\\\\', '/')
     marker = '/media/'
     if marker in path:
         return path.split(marker, 1)[1].lstrip('/')
@@ -44,7 +44,7 @@ def _normalized_media_reference(value):
 
 
 def _can_access_private_media(request, path):
-    normalized_path = path.replace('\\', '/').lstrip('/')
+    normalized_path = path.replace('\\\\', '/').lstrip('/')
     is_verification = normalized_path.startswith('verifications/')
     is_submission = normalized_path.startswith('assignments/submissions/')
     is_course_video = normalized_path.startswith(('uploads/videos/', 'videos/'))
@@ -156,7 +156,7 @@ def serve_media(request, path=''):
     content_type = content_type or 'application/octet-stream'
 
     range_header = request.META.get('HTTP_RANGE', '').strip()
-    range_match = re.match(r'^bytes=(\d+)-(\d*)$', range_header)
+    range_match = re.match(r'^bytes=(\\d+)-(\\d*)$', range_header)
     if range_match and file_size > 0:
         first_byte = int(range_match.group(1))
         last_byte = int(range_match.group(2)) if range_match.group(2) else file_size - 1
@@ -217,15 +217,15 @@ class APIRootView(APIView):
             'debug': settings.DEBUG,
             'endpoints': {
                 'django_admin': request.build_absolute_uri('/django-admin/'),
-                'admin': request.build_absolute_uri('/admin/'),
-                'staff': request.build_absolute_uri('/staff/'),
-                'student': request.build_absolute_uri('/student/'),
+                'admin': request.build_absolute_uri('/admin-api/'),
+                'staff': request.build_absolute_uri('/staff-api/'),
+                'student': request.build_absolute_uri('/student-api/'),
                 'auth': request.build_absolute_uri('/auth/'),
             },
             'panels': {
-                'admin': f'{base}admin/',
-                'staff': f'{base}staff/',
-                'student': f'{base}student/',
+                'admin': f'{base}admin-api/',
+                'staff': f'{base}staff-api/',
+                'student': f'{base}student-api/',
             },
             'core_modules': {
                 'authentication': f'{base}auth/',
@@ -243,10 +243,10 @@ urlpatterns = [
     # Django's built-in administration remains separate from the LMS Admin API.
     path('django-admin/', admin.site.urls),
 
-    # Role-based APIs. These are intentionally unversioned and have no /api/ prefix.
-    path('admin/', include('apps.admin.urls')),
-    path('staff/', include('apps.staff.urls')),
-    path('student/', include('apps.students.urls')),
+    # Role-based APIs: unversioned and without an /api/ prefix.
+    path('admin-api/', include('apps.admin.urls')),
+    path('staff-api/', include('apps.staff.urls')),
+    path('student-api/', include('apps.students.urls')),
 
     # Shared platform APIs.
     path('auth/login/', AuditTokenObtainPairView.as_view(), name='token_obtain_pair'),
@@ -269,9 +269,12 @@ urlpatterns = [
 if settings.DEBUG:
     urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
 
-# React Frontend SPA catch-all (serves React app at http://localhost:8000/)
-# Excludes /api/, /django-admin/, /media/, and /static/ so API 404s return JSON, not HTML
+# React Frontend SPA catch-all: reserve API namespaces so missing API routes stay 404s.
 urlpatterns += [
     path('', serve_frontend_app, {'path': ''}, name='frontend-root'),
-    re_path(r'^(?!api/|django-admin/|media/|static/)(?P<path>.*)$', serve_frontend_app, name='frontend-spa'),
+    re_path(
+        r'^(?!admin-api/|staff-api/|student-api/|django-admin/|media/|static/)(?P<path>.*)$',
+        serve_frontend_app,
+        name='frontend-spa',
+    ),
 ]
