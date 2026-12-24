@@ -18,7 +18,7 @@ from ..serializers.students import StudentProfileSerializer, StudentNoteSerializ
 from apps.accounts.accounts__emails import send_account_credentials_email
 from apps.accounts.models import UserProfile
 from apps.admin_operations.models import CourseAccessRequest, Referral
-from apps.admin_operations.workflow_models import StarTransaction
+from apps.admin_operations.workflow_models import RewardTier, StarTransaction
 from apps.admin.audit_logs__utils import log_audit_event
 from apps.staff.models import Course
 from apps.students.models import Enrollment
@@ -367,6 +367,7 @@ class StudentDashboardView(APIView):
                     'referrals_count': 0,
                     'star_balance': 0,
                     'unread_notifications': 0,
+                    'premium_tier': 'Standard',
                 },
                 'weekly_activity': empty_week,
                 'recent_course': None,
@@ -435,6 +436,8 @@ class StudentDashboardView(APIView):
         pending_course_requests = CourseAccessRequest.objects.filter(student_user_id=user.pk, status__in=("pending", "under_review", "needs_info")).count()
         referral_count = Referral.objects.filter(referrer_user_id=user.pk).count()
         star_balance = StarTransaction.objects.filter(student_user_id=user.pk).aggregate(total=Sum("points_delta"))["total"] or 0
+        current_reward_tier = RewardTier.objects.filter(is_active=True, minimum_stars__lte=star_balance).order_by("-minimum_stars", "sort_order").first()
+        next_reward_tier = RewardTier.objects.filter(is_active=True, minimum_stars__gt=star_balance).order_by("minimum_stars", "sort_order").first()
         unread_notifications = Notification.objects.filter(user=user, is_read=False).count()
 
         # 7. Recent active course to continue learning
@@ -470,12 +473,16 @@ class StudentDashboardView(APIView):
                 'referrals_count': referral_count,
                 'star_balance': star_balance,
                 'unread_notifications': unread_notifications,
+                'premium_tier': current_reward_tier.name if current_reward_tier else 'Standard',
             },
             'weekly_activity': telemetry['weekly_activity'],
             'recent_course': recent_course,
             'enrollments': enrollments_data,
             'upcoming_live_classes': live_classes_data,
             'certificates': certificates_data,
+            'reward_tier': ({'code': current_reward_tier.code, 'name': current_reward_tier.name, 'minimum_stars': current_reward_tier.minimum_stars, 'benefits': current_reward_tier.benefits} if current_reward_tier else None),
+            'next_reward_tier': ({'code': next_reward_tier.code, 'name': next_reward_tier.name, 'minimum_stars': next_reward_tier.minimum_stars, 'benefits': next_reward_tier.benefits} if next_reward_tier else None),
+            'stars_to_next_tier': max(0, next_reward_tier.minimum_stars - star_balance) if next_reward_tier else 0,
         })
 
 
