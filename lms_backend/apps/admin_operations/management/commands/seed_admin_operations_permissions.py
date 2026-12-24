@@ -30,6 +30,7 @@ PERMISSIONS = {
     "email_provisioning.delete": ("Delete mailbox request records", "email_provisioning"),
     "email_provisioning.approve": ("Approve official mailbox requests", "email_provisioning"),
     "email_provisioning.provision": ("Mark a mailbox as provisioned by the provider", "email_provisioning"),
+    "staff.dashboard.read": ("View Staff workspace dashboard metrics", "staff_dashboard"),
     "course_requests.read": ("View all student course access requests", "course_requests"),
     "course_requests.review": ("Review student course access requests", "course_requests"),
     "rewards.award": ("Award verified stars to students", "rewards"),
