@@ -2,7 +2,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.db.models import Sum
 from django.utils import timezone
-from rest_framework import status
+from rest_framework import serializers, status, viewsets
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -14,6 +14,7 @@ from apps.staff.models import AssignmentSubmission, Course, LiveClass, StaffCour
 from apps.students.models import Enrollment, Notification, StudentProfile
 from apps.roles_permissions.roles_permissions__permissions import is_admin_user, user_has_permission
 from .models import CourseAccessRequest, EmailProvisioningRequest, Referral, StarTransaction
+from .workflow_models import RewardTier
 
 
 def _require_code(user, code):
@@ -282,6 +283,80 @@ class StudentReferralView(APIView):
             "status": item.status,
             "created_at": item.created_at,
         }, status=status.HTTP_201_CREATED)
+
+
+
+class RewardTierSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = RewardTier
+        fields = "__all__"
+        read_only_fields = ("id", "created_by_id", "created_at", "updated_at")
+
+    def validate_code(self, value):
+        return value.strip().lower()
+
+
+class RewardTierViewSet(viewsets.ModelViewSet):
+    queryset = RewardTier.objects.all()
+    serializer_class = RewardTierSerializer
+    permission_classes = (IsAuthenticated,)
+
+    def initial(self, request, *args, **kwargs):
+        super().initial(request, *args, **kwargs)
+        permission_code = "rewards.tiers.read" if request.method in ("GET", "HEAD", "OPTIONS") else "rewards.tiers.manage"
+        _require_code(request.user, permission_code)
+
+    def perform_create(self, serializer):
+        serializer.save(created_by_id=self.request.user.pk)
+        _audit_workflow_action(
+            self.request, "REWARD_TIER_CREATED", "rewards", "RewardTier",
+            serializer.instance.pk,
+            {"code": serializer.instance.code, "minimum_stars": serializer.instance.minimum_stars},
+        )
+
+    def perform_update(self, serializer):
+        instance = serializer.save()
+        _audit_workflow_action(
+            self.request, "REWARD_TIER_UPDATED", "rewards", "RewardTier",
+            instance.pk,
+            {"code": instance.code, "minimum_stars": instance.minimum_stars, "is_active": instance.is_active},
+        )
+
+    def perform_destroy(self, instance):
+        _audit_workflow_action(
+            self.request, "REWARD_TIER_DELETED", "rewards", "RewardTier",
+            instance.pk, {"code": instance.code},
+        )
+        instance.delete()
+
+
+class StudentRewardStatusView(APIView):
+    permission_classes = (IsAuthenticated,)
+
+    def get(self, request):
+        if not StudentProfile.objects.filter(user_id=request.user.pk, status="active").exists():
+            raise PermissionDenied("Only active students can access reward tiers.")
+        balance = StarTransaction.objects.filter(student_user_id=request.user.pk).aggregate(total=Sum("points_delta"))["total"] or 0
+        current = RewardTier.objects.filter(is_active=True, minimum_stars__lte=balance).order_by("-minimum_stars", "sort_order").first()
+        next_tier = RewardTier.objects.filter(is_active=True, minimum_stars__gt=balance).order_by("minimum_stars", "sort_order").first()
+
+        def serialize_tier(tier):
+            if not tier:
+                return None
+            return {
+                "id": tier.pk,
+                "code": tier.code,
+                "name": tier.name,
+                "minimum_stars": tier.minimum_stars,
+                "benefits": tier.benefits,
+            }
+
+        return Response({
+            "star_balance": balance,
+            "current_tier": serialize_tier(current),
+            "next_tier": serialize_tier(next_tier),
+            "stars_to_next_tier": max(0, next_tier.minimum_stars - balance) if next_tier else 0,
+        })
 
 
 class StudentStarsView(APIView):
