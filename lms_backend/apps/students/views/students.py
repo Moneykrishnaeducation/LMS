@@ -428,9 +428,9 @@ class StudentDashboardView(APIView):
         telemetry = _compute_student_telemetry(user)
 
         # 6. Student engagement: requests, referrals, rewards and notifications
-        pending_course_requests = CourseAccessRequest.objects.filter(student_user_id=user.pk, status__in=(\"pending\", \"under_review\", \"needs_info\")).count()
+        pending_course_requests = CourseAccessRequest.objects.filter(student_user_id=user.pk, status__in=("pending", "under_review", "needs_info")).count()
         referral_count = Referral.objects.filter(referrer_user_id=user.pk).count()
-        star_balance = StarTransaction.objects.filter(student_user_id=user.pk).aggregate(total=Sum(\"points_delta\"))[\"total\"] or 0
+        star_balance = StarTransaction.objects.filter(student_user_id=user.pk).aggregate(total=Sum("points_delta"))["total"] or 0
         unread_notifications = Notification.objects.filter(user=user, is_read=False).count()
 
         # 7. Recent active course to continue learning
