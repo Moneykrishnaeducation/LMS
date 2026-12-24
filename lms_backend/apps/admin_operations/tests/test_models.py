@@ -1,6 +1,7 @@
 from django.db import IntegrityError, transaction
 from django.test import TestCase
 
+from apps.admin_operations.serializers import VideoAssetSerializer
 from apps.admin_operations.models import (
     BatchEnrollment,
     CourseBatch,
@@ -36,6 +37,6 @@ class AdminOperationsModelTests(TestCase):
                 BatchEnrollment.objects.create(batch_id=batch.pk, student_user_id=9001)
 
     def test_uploaded_video_requires_storage_key_at_api_layer(self):
-        asset = VideoAsset(title="Lesson video")
-        self.assertEqual(asset.source_type, "upload")
-        self.assertEqual(asset.storage_key, "")
+        serializer = VideoAssetSerializer(data={"title": "Lesson video", "source_type": "upload"})
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("storage_key", serializer.errors)
