@@ -209,3 +209,5 @@ The Staff and Student requirements are implemented as extensions of the existing
 - Configurable reward tiers: Admin manages minimum-star thresholds and benefit metadata; Student APIs expose current and next premium tier. Migration `0005_reward_tiers` creates the tier table. No arbitrary threshold defaults are seeded.
 
 - Student self-service profile updates are now owner-scoped. Student Code, linked user identity, registration source, account email and account status are protected from student self-editing.
+
+- Quiz reward automation: Admin-configured per-quiz star rules now award students through the star ledger after a passing attempt, with configurable threshold and once-per-student/per-attempt behavior. Migration `0006_quiz_star_reward_rules` creates the rules table.
