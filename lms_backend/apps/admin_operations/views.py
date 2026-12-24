@@ -100,12 +100,13 @@ class RegistrationRequestViewSet(AuditedModelViewSet):
         item = self.get_object()
         if item.status not in ("pending", "under_review"):
             raise ValidationError({"status": "Only pending or under-review requests can be approved."})
+        previous_status = item.status
         item.status = "approved"
         item.reviewed_by_id = request.user.pk
         item.reviewed_at = timezone.now()
         item.decision_reason = str(request.data.get("reason", "")).strip()
         item.save(update_fields=("status", "reviewed_by_id", "reviewed_at", "decision_reason", "updated_at"))
-        _audit_event(request, "approve", item, old_values={"status": "pending"}, new_values={"status": item.status})
+        _audit_event(request, "approve", item, old_values={"status": previous_status}, new_values={"status": item.status})
         return Response(self.get_serializer(item).data)
 
     @action(detail=True, methods=("post",))
@@ -116,12 +117,13 @@ class RegistrationRequestViewSet(AuditedModelViewSet):
         reason = str(request.data.get("reason", "")).strip()
         if not reason:
             raise ValidationError({"reason": "A rejection reason is required."})
+        previous_status = item.status
         item.status = "rejected"
         item.reviewed_by_id = request.user.pk
         item.reviewed_at = timezone.now()
         item.decision_reason = reason
         item.save(update_fields=("status", "reviewed_by_id", "reviewed_at", "decision_reason", "updated_at"))
-        _audit_event(request, "reject", item, old_values={"status": "pending"}, new_values={"status": item.status})
+        _audit_event(request, "reject", item, old_values={"status": previous_status}, new_values={"status": item.status})
         return Response(self.get_serializer(item).data)
 
 
@@ -162,7 +164,8 @@ class BatchScheduleViewSet(AuditedModelViewSet):
     }
 
     def perform_create(self, serializer):
-        serializer.save(created_by_id=self.request.user.pk)
+        instance = serializer.save(created_by_id=self.request.user.pk)
+        _audit_event(self.request, "create", instance, new_values={"id": instance.pk})
 
 
 class BatchEnrollmentViewSet(AuditedModelViewSet):
@@ -187,7 +190,8 @@ class VideoCategoryViewSet(AuditedModelViewSet):
     }
 
     def perform_create(self, serializer):
-        serializer.save(created_by_id=self.request.user.pk)
+        instance = serializer.save(created_by_id=self.request.user.pk)
+        _audit_event(self.request, "create", instance, new_values={"id": instance.pk})
 
 
 class VideoAssetViewSet(AuditedModelViewSet):
@@ -213,11 +217,28 @@ class EmailProvisioningRequestViewSet(AuditedModelViewSet):
         "list": "email_provisioning.read", "retrieve": "email_provisioning.read",
         "create": "email_provisioning.create", "update": "email_provisioning.update",
         "partial_update": "email_provisioning.update", "destroy": "email_provisioning.delete",
-        "approve": "email_provisioning.approve", "mark_provisioned": "email_provisioning.provision",
+        "approve": "email_provisioning.approve", "reject": "email_provisioning.approve", "mark_provisioned": "email_provisioning.provision",
     }
 
     def perform_create(self, serializer):
-        serializer.save(requested_by_id=self.request.user.pk)
+        instance = serializer.save(requested_by_id=self.request.user.pk)
+        _audit_event(self.request, "create", instance, new_values={"requested_email": instance.requested_email})
+
+    @action(detail=True, methods=("post",))
+    def reject(self, request, pk=None):
+        item = self.get_object()
+        if item.status != "pending":
+            raise ValidationError({"status": "Only pending mailbox requests can be rejected."})
+        reason = str(request.data.get("reason", "")).strip()
+        if not reason:
+            raise ValidationError({"reason": "A rejection reason is required."})
+        item.status = "rejected"
+        item.reviewed_by_id = request.user.pk
+        item.reviewed_at = timezone.now()
+        item.decision_notes = reason
+        item.save(update_fields=("status", "reviewed_by_id", "reviewed_at", "decision_notes", "updated_at"))
+        _audit_event(request, "reject", item, old_values={"status": "pending"}, new_values={"status": item.status})
+        return Response(self.get_serializer(item).data)
 
     @action(detail=True, methods=("post",))
     def approve(self, request, pk=None):
