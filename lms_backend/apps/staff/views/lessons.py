@@ -48,7 +48,9 @@ class CourseSectionViewSet(viewsets.ViewSet):
 
     def list(self, request):
         course_param = request.query_params.get('course') or request.query_params.get('course_id')
-        qs = Course.objects.all().only('id', 'sections', 'access_type').order_by('id')
+        qs = Course.objects.all().only('id', 'sections', 'access_type', 'approval_status').order_by('id')
+        if not is_staff_or_admin_user(request.user):
+            qs = qs.filter(approval_status="approved")
         if course_param and course_param.isdigit():
             qs = qs.filter(id=int(course_param))
         results = []
@@ -61,7 +63,10 @@ class CourseSectionViewSet(viewsets.ViewSet):
         return Response(results)
 
     def retrieve(self, request, pk=None):
-        for c in Course.objects.all().only('id', 'sections', 'access_type'):
+        courses = Course.objects.all().only('id', 'sections', 'access_type', 'approval_status')
+        if not is_staff_or_admin_user(request.user):
+            courses = courses.filter(approval_status="approved")
+        for c in courses:
             for sec in (c.sections or []):
                 if str(sec.get('id')) == str(pk):
                     section = dict(sec)
@@ -79,6 +84,8 @@ class CourseLessonViewSet(viewsets.ViewSet):
         lesson_type = request.query_params.get('lesson_type')
 
         qs = Course.objects.all().order_by('id')
+        if not is_staff_or_admin_user(request.user):
+            qs = qs.filter(approval_status="approved")
         if course_param and course_param.isdigit():
             qs = qs.filter(id=int(course_param))
 
@@ -95,7 +102,10 @@ class CourseLessonViewSet(viewsets.ViewSet):
         return Response(results)
 
     def retrieve(self, request, pk=None):
-        for c in Course.objects.all().only('id', 'sections', 'access_type'):
+        courses = Course.objects.all().only('id', 'sections', 'access_type', 'approval_status')
+        if not is_staff_or_admin_user(request.user):
+            courses = courses.filter(approval_status="approved")
+        for c in courses:
             _, les = c.find_lesson(pk)
             if les:
                 return Response(_lesson_payload(request, c, les))
