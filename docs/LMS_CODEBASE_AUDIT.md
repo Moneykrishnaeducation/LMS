@@ -1,12 +1,12 @@
 # LMS Codebase Analysis and Audit
 
 **Reviewed:** 2026-12-23
-**Updated:** 2026-12-23
+**Updated:** 2026-12-24
 **Scope:** Repository source, configuration, API wiring, authentication, and existing project documentation. Actual `.env` values and production systems were not inspected. Initial migrations were generated and applied to the database selected by the local environment; no application records were inspected. Tests were not run. The backend example config had non-placeholder Zoom credentials; they were replaced with placeholders. Rotate them if they were active credentials.
 
 ## Executive summary
 
-The project is a Django REST Framework API paired with a React/TypeScript single-page application. It has a wide LMS feature surface (accounts, courses, lessons, enrollments, quizzes, progress, assignments, certificates, live classes, messaging, reviews, analytics, and administration), but the implementation is uneven. Initial schema migrations are now generated and applied locally, while several modules and screens remain without corresponding API routes or functional payment models; course content is partly stored as nested JSON. Authentication now uses backend-issued HttpOnly JWT cookies with CSRF checks for state-changing requests; see the current [architecture documentation](LMS_BACKEND_FRONTEND_ARCHITECTURE.md) for verified flows and remaining integration caveats.
+The project is a Django REST Framework API paired with a React/TypeScript single-page application. It has a wide LMS feature surface (accounts, courses, lessons, enrollments, quizzes, progress, assignments, certificates, live classes, messaging, reviews, analytics, and administration), but the implementation is uneven. Initial schema migrations are now generated and applied locally, while several modules and screens remain without corresponding API routes or functional payment models; course content is partly stored as nested JSON. Authentication now uses backend-issued HttpOnly JWT cookies with CSRF checks for state-changing requests; a dedicated Admin Operations app has also been added for registration intake, referrals, batches/schedules, video metadata, mailbox requests, and KYC review history. See the current [architecture documentation](LMS_BACKEND_FRONTEND_ARCHITECTURE.md) and [Admin frontend handoff](ADMIN_BACKEND_FRONTEND_HANDOFF.md) for verified flows and remaining integration caveats.
 
 **Overall assessment:** several high-priority issues have been corrected in this working tree, including generated initial migrations, safer settings defaults, refresh revocation, provisioning token exposure, and private-media ownership checks. The media view's cookie fallback does not currently match the configured auth cookie name, so private document access still needs verification. Migration setup is now applied to the local environment; production readiness still depends on independent deployment verification and the remaining items below.
 
@@ -26,7 +26,16 @@ The project is a Django REST Framework API paired with a React/TypeScript single
 2. **Course authoring and discovery:** admins manage categories/courses; lessons and sections are nested in a course's `sections` JSON field; public catalog/detail views read approved courses; staff-facing UI supports course editing, subject to backend permission rules.
 3. **Enrollment and study:** enrollment records associate a learner with a course; lesson progress records completion; completion can trigger certificate generation. Wishlist state is represented as user IDs on a course rather than a separate relation.
 4. **Assessment and communication:** quizzes, assignments/submissions, reviews, community posts, messages, attendance, and notifications each have app-level models/views, with mixed role and ownership scoping.
-5. **Operations:** staff/admin dashboard and analytics endpoints aggregate enrollment, course, and user data; audit logs record selected events; Zoom integrations handle meeting lifecycle and webhooks.
+5. **Operations:** staff/admin dashboard and analytics endpoints aggregate enrollment, course, and user data; audit logs record selected events; Zoom integrations handle meeting lifecycle and webhooks. The new `apps.admin_operations` app adds registration intake/review, referral tracking, course batches and schedules, batch enrolments, video asset metadata, official mailbox provisioning requests, and KYC review history.
+
+### Admin Operations extension (2026-12-24)
+
+- The new \`apps.admin_operations\` Django app is registered and mounted at \`/api/v1/admin-operations/\`.
+- It has its own initial migration, \`apps/admin_operations/migrations/0001_initial.py\`. Its first schema deliberately uses scalar IDs for references to legacy User/Course/KYC records rather than cross-app foreign keys. The consolidated legacy apps still lack committed initial migration files in this branch; this keeps the new migration independent and avoids accidentally treating existing tables as newly managed tables.
+- The API uses a dedicated permission class. Django Superusers bypass the permission matrix; regular Admin users must receive explicit permission codes. Run \`python manage.py seed_admin_operations_permissions\` to create the catalogue, then assign grants through the existing Roles & Permissions module. The command does not grant permissions automatically.
+- State-changing operations create audit events in the existing \`AuditLog\` table. KYC reviews additionally append \`KYCReviewEvent\` rows.
+- Integration is intentionally staged: registration approval does not yet create a User or send an invitation; mailbox requests do not call a mail-provider API; video assets store metadata and rely on existing upload/media routes; batch schedules do not create Zoom/Google Meet sessions. Existing Zoom LiveClass and recording flows remain unchanged.
+- The new migration has not been applied to a hosted/production database by this repository change. Apply and verify it in a disposable/staging PostgreSQL environment before production rollout.
 
 ### Backend design and reliability findings
 
