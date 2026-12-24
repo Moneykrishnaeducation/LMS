@@ -287,3 +287,7 @@ class KYCReviewEvent(models.Model):
 
     def __str__(self):
         return f"KYC {self.verification_id}: {self.decision}"
+
+
+# Register the additional Staff/Student workflow models with Django's app registry.
+from .workflow_models import CourseAccessRequest, StarTransaction  # noqa: E402,F401
