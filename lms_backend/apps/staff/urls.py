@@ -1,12 +1,12 @@
-"""Role-level URL configuration for Staff APIs.
+"""Staff API routes.
 
-The prefixes below preserve the existing public API paths while keeping all
-staff-owned endpoints discoverable from one URL configuration.
+Public endpoints are mounted directly under /staff/ by config.urls.
 """
 from django.urls import include, path
 
 urlpatterns = [
-    path('staff/', include('apps.staff.views.staff_urls')),
+    # /staff/dashboard/, /staff/monthly-analytics/, /staff/clients/
+    path('', include('apps.staff.views.staff_urls')),
     path('courses/', include('apps.staff.views.courses_urls')),
     path('lessons/', include('apps.staff.views.lessons_urls')),
     path('assignments/', include('apps.staff.views.assignments_urls')),
