@@ -67,7 +67,7 @@ import {
   AdminDashboardData
 } from '../types';
 
-const API_BASE = '/api/v1';
+const API_BASE = '';
 
 const AUTH_FAILURE_EXEMPT_PATHS = [
   '/auth/login/',
@@ -497,7 +497,7 @@ export const api = {
   // Student Identity & Address Verification (KYC)
   async getStudentVerificationStatus(): Promise<StudentVerificationStatusResponse> {
     try {
-      const res = await apiClient.get('/students/verifications/my_status/');
+      const res = await apiClient.get('/student/verifications/my_status/');
       return res.data;
     } catch {
       const user = getStoredUser<User>();
@@ -519,7 +519,7 @@ export const api = {
     try {
       const isFormData = payload instanceof FormData;
       const headers = isFormData ? { 'Content-Type': undefined } : undefined;
-      const res = await apiClient.post('/students/verifications/', payload, { headers });
+      const res = await apiClient.post('/student/verifications/', payload, { headers });
       if (res.data) {
         syncVerificationToLocalStore(res.data);
       }
@@ -595,7 +595,7 @@ export const api = {
       const params: any = {};
       if (status && status !== 'all') params.status = status;
       if (search) params.search = search;
-      const res = await apiClient.get('/students/verifications/', { params });
+      const res = await apiClient.get('/student/verifications/', { params });
       const serverList = safeArray<StudentVerification>(res.data);
       const localList = getStoredVerifications();
       
@@ -635,7 +635,7 @@ export const api = {
 
   async approveVerificationRequest(id: number, adminNotes?: string): Promise<StudentVerification | null> {
     try {
-      const res = await apiClient.post(`/students/verifications/${id}/approve/`, { admin_notes: adminNotes });
+      const res = await apiClient.post(`/student/verifications/${id}/approve/`, { admin_notes: adminNotes });
       const updated = res.data?.verification || res.data;
       if (updated) syncVerificationStatus(id, 'approved', adminNotes);
       return updated;
@@ -646,7 +646,7 @@ export const api = {
 
   async rejectVerificationRequest(id: number, rejectionReason: string, adminNotes?: string): Promise<StudentVerification | null> {
     try {
-      const res = await apiClient.post(`/students/verifications/${id}/reject/`, {
+      const res = await apiClient.post(`/student/verifications/${id}/reject/`, {
         rejection_reason: rejectionReason,
         admin_notes: adminNotes,
       });
@@ -661,7 +661,7 @@ export const api = {
   // Course Categories
   async getCategories(params?: { is_active?: boolean }): Promise<CourseCategory[]> {
     try {
-      const res = await apiClient.get('/courses/categories/', { params });
+      const res = await apiClient.get('/staff/courses/categories/', { params });
       return safeArray<CourseCategory>(res.data);
     } catch {
       return [];
@@ -670,7 +670,7 @@ export const api = {
 
   async createCategory(data: Partial<CourseCategory>): Promise<CourseCategory | null> {
     try {
-      const res = await apiClient.post('/courses/categories/', data);
+      const res = await apiClient.post('/staff/courses/categories/', data);
       return res.data;
     } catch {
       return null;
@@ -679,7 +679,7 @@ export const api = {
 
   async updateCategory(id: number, data: Partial<CourseCategory>): Promise<CourseCategory | null> {
     try {
-      const res = await apiClient.patch(`/courses/categories/${id}/`, data);
+      const res = await apiClient.patch(`/staff/courses/categories/${id}/`, data);
       return res.data;
     } catch {
       return null;
@@ -688,7 +688,7 @@ export const api = {
 
   async deleteCategory(id: number): Promise<boolean> {
     try {
-      await apiClient.delete(`/courses/categories/${id}/`);
+      await apiClient.delete(`/staff/courses/categories/${id}/`);
       return true;
     } catch {
       return false;
@@ -698,7 +698,7 @@ export const api = {
   // Courses
   async getCourses(params?: { category?: string; level?: string; search?: string; approval_status?: string; instructor?: string | number }): Promise<Course[]> {
     try {
-      const res = await apiClient.get('/courses/courses/', { params });
+      const res = await apiClient.get('/staff/courses/courses/', { params });
       const rawList = safeArray<any>(res.data);
       return rawList.map(normalizeCourse);
     } catch {
@@ -717,7 +717,7 @@ export const api = {
     instructor?: string | number;
     include_stats?: boolean;
   }): Promise<CoursesPage> {
-    const res = await apiClient.get('/courses/courses/', {
+    const res = await apiClient.get('/staff/courses/courses/', {
       params: {
         page: params?.page || 1,
         page_size: params?.page_size || 10,
@@ -743,7 +743,7 @@ export const api = {
 
   async getCourseById(id: number | string): Promise<Course | null> {
     try {
-      const res = await apiClient.get(`/courses/courses/${id}/`);
+      const res = await apiClient.get(`/staff/courses/courses/${id}/`);
       const c = res.data;
       if (!c) return null;
       return normalizeCourse(c);
@@ -753,18 +753,18 @@ export const api = {
   },
 
   async createCourse(courseData: Partial<Course>): Promise<Course> {
-    const res = await apiClient.post('/courses/courses/', courseData);
+    const res = await apiClient.post('/staff/courses/courses/', courseData);
     return res.data;
   },
 
   async updateCourse(id: number, updates: Partial<Course>): Promise<Course> {
-    const res = await apiClient.patch(`/courses/courses/${id}/`, updates);
+    const res = await apiClient.patch(`/staff/courses/courses/${id}/`, updates);
     return res.data;
   },
 
   async deleteCourse(id: number): Promise<boolean> {
     try {
-      await apiClient.delete(`/courses/courses/${id}/`);
+      await apiClient.delete(`/staff/courses/courses/${id}/`);
       return true;
     } catch {
       return false;
@@ -785,7 +785,7 @@ export const api = {
     if (folder) {
       formData.append('folder', folder);
     }
-    const res = await apiClient.post('/lessons/upload/', formData, {
+    const res = await apiClient.post('/staff/lessons/upload/', formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },
@@ -798,7 +798,7 @@ export const api = {
   async getSections(courseId?: number): Promise<CourseSection[]> {
     try {
       const params = courseId ? { course: courseId } : {};
-      const res = await apiClient.get('/lessons/sections/', { params });
+      const res = await apiClient.get('/staff/lessons/sections/', { params });
       return safeArray<CourseSection>(res.data);
     } catch {
       return [];
@@ -807,7 +807,7 @@ export const api = {
 
   async createSection(data: Partial<CourseSection>): Promise<CourseSection | null> {
     try {
-      const res = await apiClient.post('/lessons/sections/', data);
+      const res = await apiClient.post('/staff/lessons/sections/', data);
       return res.data;
     } catch {
       return null;
@@ -816,7 +816,7 @@ export const api = {
 
   async updateSection(id: number, data: Partial<CourseSection>): Promise<CourseSection | null> {
     try {
-      const res = await apiClient.patch(`/lessons/sections/${id}/`, data);
+      const res = await apiClient.patch(`/staff/lessons/sections/${id}/`, data);
       return res.data;
     } catch {
       return null;
@@ -825,7 +825,7 @@ export const api = {
 
   async deleteSection(id: number): Promise<boolean> {
     try {
-      await apiClient.delete(`/lessons/sections/${id}/`);
+      await apiClient.delete(`/staff/lessons/sections/${id}/`);
       return true;
     } catch {
       return false;
@@ -834,7 +834,7 @@ export const api = {
 
   async getLessons(params?: { section?: number; course?: number }): Promise<CourseLesson[]> {
     try {
-      const res = await apiClient.get('/lessons/lessons/', { params });
+      const res = await apiClient.get('/staff/lessons/lessons/', { params });
       return safeArray<CourseLesson>(res.data);
     } catch {
       return [];
@@ -843,7 +843,7 @@ export const api = {
 
   async getLessonById(id: number | string): Promise<CourseLesson | null> {
     try {
-      const res = await apiClient.get(`/lessons/lessons/${id}/`);
+      const res = await apiClient.get(`/staff/lessons/lessons/${id}/`);
       return res.data || null;
     } catch {
       return null;
@@ -852,7 +852,7 @@ export const api = {
 
   async createLesson(data: Partial<CourseLesson>): Promise<CourseLesson | null> {
     try {
-      const res = await apiClient.post('/lessons/lessons/', data);
+      const res = await apiClient.post('/staff/lessons/lessons/', data);
       return res.data;
     } catch {
       return null;
@@ -861,7 +861,7 @@ export const api = {
 
   async updateLesson(id: number, data: Partial<CourseLesson>): Promise<CourseLesson | null> {
     try {
-      const res = await apiClient.patch(`/lessons/lessons/${id}/`, data);
+      const res = await apiClient.patch(`/staff/lessons/lessons/${id}/`, data);
       return res.data;
     } catch {
       return null;
@@ -870,7 +870,7 @@ export const api = {
 
   async deleteLesson(id: number): Promise<boolean> {
     try {
-      await apiClient.delete(`/lessons/lessons/${id}/`);
+      await apiClient.delete(`/staff/lessons/lessons/${id}/`);
       return true;
     } catch {
       return false;
@@ -880,7 +880,7 @@ export const api = {
   // Student Dashboard
   async getStudentDashboard(): Promise<StudentDashboardData> {
     try {
-      const res = await apiClient.get('/students/dashboard/');
+      const res = await apiClient.get('/student/dashboard/');
       const data = res.data;
       return {
         user: data.user || null,
@@ -985,7 +985,7 @@ export const api = {
   // Student Progress Telemetry
   async getStudentProgress(): Promise<StudentProgressData> {
     try {
-      const res = await apiClient.get('/students/progress/');
+      const res = await apiClient.get('/student/progress/');
       const data = res.data;
       return {
         stats: {
@@ -1061,7 +1061,7 @@ export const api = {
     search?: string;
   }): Promise<Enrollment[]> {
     try {
-      const res = await apiClient.get('/enrollments/enrollments/', { params });
+      const res = await apiClient.get('/student/enrollments/enrollments/', { params });
       const list = safeArray<Enrollment>(res.data);
       return list.map(normalizeEnrollment);
     } catch {
@@ -1079,7 +1079,7 @@ export const api = {
     sort_by?: string;
     include_stats?: boolean;
   }): Promise<EnrollmentsPage> {
-    const res = await apiClient.get('/enrollments/enrollments/', {
+    const res = await apiClient.get('/student/enrollments/enrollments/', {
       params: {
         page: params?.page || 1,
         page_size: params?.page_size || 10,
@@ -1104,7 +1104,7 @@ export const api = {
 
   async getEnrollmentTabSummary(): Promise<{ all: number; in_progress: number; completed: number }> {
     try {
-      const res = await apiClient.get('/enrollments/enrollments/tab-summary/');
+      const res = await apiClient.get('/student/enrollments/enrollments/tab-summary/');
       return {
         all: Number(res.data?.all) || 0,
         in_progress: Number(res.data?.in_progress) || 0,
@@ -1117,7 +1117,7 @@ export const api = {
 
   async checkEnrollment(courseId: number | string): Promise<{ is_enrolled: boolean; enrollment: Enrollment | null }> {
     try {
-      const res = await apiClient.get('/enrollments/enrollments/check/', { params: { course_id: courseId } });
+      const res = await apiClient.get('/student/enrollments/enrollments/check/', { params: { course_id: courseId } });
       const data = res.data;
       if (data && data.is_enrolled && data.enrollment) {
         return {
@@ -1142,13 +1142,13 @@ export const api = {
     if (studentId) {
       payload.student_id = studentId;
     }
-    const res = await apiClient.post('/enrollments/enrollments/', payload);
+    const res = await apiClient.post('/student/enrollments/enrollments/', payload);
     return res.data;
   },
 
   async getLessonProgress(): Promise<Array<{ id: number; lesson: number; is_completed: boolean }>> {
     try {
-      const res = await apiClient.get('/learning-progress/progress/');
+      const res = await apiClient.get('/student/learning-progress/progress/');
       return safeArray(res.data);
     } catch {
       return [];
@@ -1157,7 +1157,7 @@ export const api = {
 
   async toggleLessonComplete(enrollmentId?: number | null, lessonId?: number): Promise<{ completed: boolean; newProgress: number }> {
     try {
-      const res = await apiClient.post(`/learning-progress/progress/toggle/`, { enrollment_id: enrollmentId, lesson_id: lessonId });
+      const res = await apiClient.post(`/student/learning-progress/progress/toggle/`, { enrollment_id: enrollmentId, lesson_id: lessonId });
       return res.data;
     } catch {
       return { completed: true, newProgress: 100 };
@@ -1166,11 +1166,11 @@ export const api = {
 
   async revokeEnrollment(id: number): Promise<boolean> {
     try {
-      const res = await apiClient.post(`/enrollments/enrollments/${id}/revoke/`);
+      const res = await apiClient.post(`/student/enrollments/enrollments/${id}/revoke/`);
       return !!res.data;
     } catch {
       try {
-        await apiClient.patch(`/enrollments/enrollments/${id}/`, { status: 'cancelled' });
+        await apiClient.patch(`/student/enrollments/enrollments/${id}/`, { status: 'cancelled' });
         return true;
       } catch {
         return false;
@@ -1180,11 +1180,11 @@ export const api = {
 
   async resetEnrollmentProgress(id: number): Promise<boolean> {
     try {
-      const res = await apiClient.post(`/enrollments/enrollments/${id}/reset-progress/`);
+      const res = await apiClient.post(`/student/enrollments/enrollments/${id}/reset-progress/`);
       return !!res.data;
     } catch {
       try {
-        await apiClient.patch(`/enrollments/enrollments/${id}/`, { progress_percentage: 0, status: 'active' });
+        await apiClient.patch(`/student/enrollments/enrollments/${id}/`, { progress_percentage: 0, status: 'active' });
         return true;
       } catch {
         return false;
@@ -1194,11 +1194,11 @@ export const api = {
 
   async reactivateEnrollment(id: number): Promise<boolean> {
     try {
-      const res = await apiClient.post(`/enrollments/enrollments/${id}/reactivate/`);
+      const res = await apiClient.post(`/student/enrollments/enrollments/${id}/reactivate/`);
       return !!res.data;
     } catch {
       try {
-        await apiClient.patch(`/enrollments/enrollments/${id}/`, { status: 'active' });
+        await apiClient.patch(`/student/enrollments/enrollments/${id}/`, { status: 'active' });
         return true;
       } catch {
         return false;
@@ -1208,7 +1208,7 @@ export const api = {
 
   async deleteEnrollment(id: number): Promise<boolean> {
     try {
-      await apiClient.delete(`/enrollments/enrollments/${id}/`);
+      await apiClient.delete(`/student/enrollments/enrollments/${id}/`);
       return true;
     } catch {
       return false;
@@ -1218,7 +1218,7 @@ export const api = {
   // Quizzes
   async getQuizzes(): Promise<Quiz[]> {
     try {
-      const res = await apiClient.get('/quizzes/quizzes/');
+      const res = await apiClient.get('/staff/quizzes/quizzes/');
       const raw = safeArray<any>(res.data);
       return raw.map((q: any) => ({
         ...q,
@@ -1234,7 +1234,7 @@ export const api = {
 
   async getQuiz(id: number): Promise<Quiz | null> {
     try {
-      const res = await apiClient.get(`/quizzes/quizzes/${id}/`);
+      const res = await apiClient.get(`/staff/quizzes/quizzes/${id}/`);
       if (!res.data) return null;
       return {
         ...res.data,
@@ -1251,7 +1251,7 @@ export const api = {
   async createQuiz(data: Partial<Quiz> & { course?: number }): Promise<Quiz | null> {
     try {
       const payload = { ...data, course: data.course ?? data.course_id };
-      const res = await apiClient.post('/quizzes/quizzes/', payload);
+      const res = await apiClient.post('/staff/quizzes/quizzes/', payload);
       return res.data;
     } catch {
       return null;
@@ -1264,7 +1264,7 @@ export const api = {
       if (payload.course === undefined && payload.course_id !== undefined) {
         payload.course = payload.course_id;
       }
-      const res = await apiClient.patch(`/quizzes/quizzes/${id}/`, payload);
+      const res = await apiClient.patch(`/staff/quizzes/quizzes/${id}/`, payload);
       return res.data;
     } catch {
       return null;
@@ -1273,7 +1273,7 @@ export const api = {
 
   async deleteQuiz(id: number): Promise<boolean> {
     try {
-      await apiClient.delete(`/quizzes/quizzes/${id}/`);
+      await apiClient.delete(`/staff/quizzes/quizzes/${id}/`);
       return true;
     } catch {
       return false;
@@ -1285,7 +1285,7 @@ export const api = {
       const formData = new FormData();
       formData.append('file', file);
       formData.append('replace_existing', String(replaceExisting));
-      const res = await apiClient.post(`/quizzes/quizzes/${quizId}/upload-questions/`, formData, {
+      const res = await apiClient.post(`/staff/quizzes/quizzes/${quizId}/upload-questions/`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
       return res.data;
@@ -1298,7 +1298,7 @@ export const api = {
     try {
       const formData = new FormData();
       formData.append('file', file);
-      const res = await apiClient.post('/quizzes/quizzes/parse-document/', formData, {
+      const res = await apiClient.post('/staff/quizzes/quizzes/parse-document/', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
       return res.data;
@@ -1309,7 +1309,7 @@ export const api = {
 
   async batchSaveQuizQuestions(quizId: number, questions: any[], replaceExisting = false): Promise<any> {
     try {
-      const res = await apiClient.post(`/quizzes/quizzes/${quizId}/batch-save-questions/`, {
+      const res = await apiClient.post(`/staff/quizzes/quizzes/${quizId}/batch-save-questions/`, {
         questions,
         replace_existing: replaceExisting,
       });
@@ -1321,7 +1321,7 @@ export const api = {
 
   async submitQuiz(quizId: number, answers: Record<number, number>): Promise<any> {
     try {
-      const res = await apiClient.post(`/quizzes/quizzes/${quizId}/submit/`, { answers });
+      const res = await apiClient.post(`/staff/quizzes/quizzes/${quizId}/submit/`, { answers });
       return res.data;
     } catch (err: any) {
       return { success: false, error: err?.response?.data?.error || 'Failed to submit quiz' };
@@ -1330,7 +1330,7 @@ export const api = {
 
   async downloadQuizTemplate(format: 'docx' | 'txt' = 'docx'): Promise<Blob | null> {
     try {
-      const res = await apiClient.get('/quizzes/quizzes/sample-template/', {
+      const res = await apiClient.get('/staff/quizzes/quizzes/sample-template/', {
         params: { file_format: format },
         responseType: 'blob',
       });
@@ -1343,7 +1343,7 @@ export const api = {
   // Live Classes & Zoom Meeting API Integration
   async getZoomIntegrationStatus(): Promise<ZoomIntegrationStatus | null> {
     try {
-      const res = await apiClient.get('/live-classes/live-classes/zoom-status/');
+      const res = await apiClient.get('/staff/live-classes/live-classes/zoom-status/');
       return res.data;
     } catch {
       return null;
@@ -1352,7 +1352,7 @@ export const api = {
 
   async getLiveClasses(params?: { status?: string; provider?: string; course?: string | number }): Promise<LiveClass[]> {
     try {
-      const res = await apiClient.get('/live-classes/live-classes/', { params });
+      const res = await apiClient.get('/staff/live-classes/live-classes/', { params });
       return safeArray<LiveClass>(res.data);
     } catch {
       return [];
@@ -1369,7 +1369,7 @@ export const api = {
     sort_by?: string;
     include_stats?: boolean;
   }): Promise<LiveClassesPage> {
-    const res = await apiClient.get('/live-classes/live-classes/', {
+    const res = await apiClient.get('/staff/live-classes/live-classes/', {
       params: {
         page: params?.page || 1,
         page_size: params?.page_size || 8,
@@ -1395,7 +1395,7 @@ export const api = {
   async toggleRegisterLiveClass(id: number, studentId?: number): Promise<LiveClass | null> {
     try {
       const payload = studentId ? { student_id: studentId } : {};
-      const res = await apiClient.post(`/live-classes/live-classes/${id}/register/`, payload);
+      const res = await apiClient.post(`/staff/live-classes/live-classes/${id}/register/`, payload);
       return res.data;
     } catch {
       return null;
@@ -1406,7 +1406,7 @@ export const api = {
     data: Partial<LiveClass> & { course?: number; instructor?: number; auto_create_zoom?: boolean }
   ): Promise<LiveClass | null> {
     try {
-      const res = await apiClient.post('/live-classes/live-classes/', data);
+      const res = await apiClient.post('/staff/live-classes/live-classes/', data);
       return res.data;
     } catch (err: any) {
       if (err?.response?.data?.detail) {
@@ -1418,7 +1418,7 @@ export const api = {
 
   async updateLiveClass(id: number, data: Partial<LiveClass> & { course?: number; instructor?: number }): Promise<LiveClass | null> {
     try {
-      const res = await apiClient.patch(`/live-classes/live-classes/${id}/`, data);
+      const res = await apiClient.patch(`/staff/live-classes/live-classes/${id}/`, data);
       return res.data;
     } catch {
       return null;
@@ -1427,7 +1427,7 @@ export const api = {
 
   async deleteLiveClass(id: number): Promise<boolean> {
     try {
-      await apiClient.delete(`/live-classes/live-classes/${id}/`);
+      await apiClient.delete(`/staff/live-classes/live-classes/${id}/`);
       return true;
     } catch {
       return false;
@@ -1439,7 +1439,7 @@ export const api = {
     markLive = true
   ): Promise<{ id: number; zoom_meeting_id?: string | null; start_url: string; join_url: string; meeting_password?: string; status: string } | null> {
     try {
-      const res = await apiClient.post(`/live-classes/live-classes/${id}/start/`, { mark_live: markLive });
+      const res = await apiClient.post(`/staff/live-classes/live-classes/${id}/start/`, { mark_live: markLive });
       return res.data;
     } catch {
       return null;
@@ -1448,7 +1448,7 @@ export const api = {
 
   async endLiveClass(id: number): Promise<(LiveClass & { zoom_ended?: boolean; zoom_message?: string }) | null> {
     try {
-      const res = await apiClient.post(`/live-classes/live-classes/${id}/end/`);
+      const res = await apiClient.post(`/staff/live-classes/live-classes/${id}/end/`);
       return res.data;
     } catch {
       return null;
@@ -1458,19 +1458,19 @@ export const api = {
   async joinLiveClass(
     id: number
   ): Promise<{ id: number; zoom_meeting_id?: string | null; join_url: string; meeting_password?: string; status: string; can_join: boolean }> {
-    const res = await apiClient.post(`/live-classes/live-classes/${id}/join/`);
+    const res = await apiClient.post(`/staff/live-classes/live-classes/${id}/join/`);
     return res.data;
   },
 
   async getLiveClassParticipants(classId?: number, syncZoom = false): Promise<LiveClassParticipant[]> {
     try {
       if (classId) {
-        const res = await apiClient.get(`/live-classes/live-classes/${classId}/participants/`, {
+        const res = await apiClient.get(`/staff/live-classes/live-classes/${classId}/participants/`, {
           params: syncZoom ? { sync: 'true' } : undefined,
         });
         return safeArray<LiveClassParticipant>(res.data?.results || res.data);
       }
-      const res = await apiClient.get('/live-classes/live-class-participants/');
+      const res = await apiClient.get('/staff/live-classes/live-class-participants/');
       return safeArray<LiveClassParticipant>(res.data);
     } catch {
       return [];
@@ -1484,7 +1484,7 @@ export const api = {
     synced_from_zoom: boolean;
     sync_error: string | null;
   }> {
-    const res = await apiClient.get(`/live-classes/live-classes/${classId}/participants/`, {
+    const res = await apiClient.get(`/staff/live-classes/live-classes/${classId}/participants/`, {
       params: { sync: 'true' },
     });
     return {
@@ -1501,7 +1501,7 @@ export const api = {
     payload: { student_id?: number; participant_name?: string; participant_email?: string; attendance_minutes?: number }
   ): Promise<{ participant: LiveClassParticipant; attended_count: number } | null> {
     try {
-      const res = await apiClient.post(`/live-classes/live-classes/${classId}/mark-attended/`, payload);
+      const res = await apiClient.post(`/staff/live-classes/live-classes/${classId}/mark-attended/`, payload);
       return res.data;
     } catch {
       return null;
@@ -1513,7 +1513,7 @@ export const api = {
     syncZoom = false
   ): Promise<{ recording_url: string; recordings: ZoomRecording[]; synced_from_zoom?: boolean; sync_error?: string | null } | null> {
     try {
-      const res = await apiClient.get(`/live-classes/live-classes/${classId}/recording/`, {
+      const res = await apiClient.get(`/staff/live-classes/live-classes/${classId}/recording/`, {
         params: syncZoom ? { sync: 'true' } : undefined,
       });
       return res.data;
@@ -1524,7 +1524,7 @@ export const api = {
 
   async removeLiveClassRegistrant(classId: number, userId: number): Promise<boolean> {
     try {
-      await apiClient.delete(`/live-classes/live-classes/${classId}/registrants/${userId}/`);
+      await apiClient.delete(`/staff/live-classes/live-classes/${classId}/registrants/${userId}/`);
       return true;
     } catch {
       return false;
@@ -1533,7 +1533,7 @@ export const api = {
 
   async submitLiveClassReport(classId: number, staffReport: string): Promise<LiveClass | null> {
     try {
-      const res = await apiClient.post(`/live-classes/live-classes/${classId}/submit-report/`, {
+      const res = await apiClient.post(`/staff/live-classes/live-classes/${classId}/submit-report/`, {
         staff_report: staffReport,
       });
       return res.data;
@@ -1544,7 +1544,7 @@ export const api = {
 
   async getZoomWebhookLogs(): Promise<ZoomWebhookLog[]> {
     try {
-      const res = await apiClient.get('/live-classes/zoom-webhooks/');
+      const res = await apiClient.get('/staff/live-classes/zoom-webhooks/');
       return safeArray<ZoomWebhookLog>(res.data);
     } catch {
       return [];
@@ -1553,7 +1553,7 @@ export const api = {
 
   async cancelLiveClass(id: number): Promise<boolean> {
     try {
-      await apiClient.patch(`/live-classes/live-classes/${id}/`, { status: 'cancelled' });
+      await apiClient.patch(`/staff/live-classes/live-classes/${id}/`, { status: 'cancelled' });
       return true;
     } catch {
       return false;
@@ -1563,7 +1563,7 @@ export const api = {
   // Certificates
   async getCertificates(): Promise<Certificate[]> {
     try {
-      const res = await apiClient.get('/certificates/certificates/');
+      const res = await apiClient.get('/staff/certificates/certificates/');
       return safeArray<Certificate>(res.data);
     } catch {
       return [];
@@ -1572,7 +1572,7 @@ export const api = {
 
   async claimCertificate(courseId: number): Promise<Certificate | null> {
     try {
-      const res = await apiClient.post('/certificates/certificates/claim/', { course_id: courseId });
+      const res = await apiClient.post('/staff/certificates/certificates/claim/', { course_id: courseId });
       return res.data;
     } catch {
       return null;
@@ -1581,7 +1581,7 @@ export const api = {
 
   async verifyCertificate(code: string): Promise<Certificate | null> {
     try {
-      const res = await apiClient.get(`/certificates/certificates/verify/${encodeURIComponent(code)}/`);
+      const res = await apiClient.get(`/staff/certificates/certificates/verify/${encodeURIComponent(code)}/`);
       return res.data;
     } catch {
       return null;
@@ -1590,11 +1590,11 @@ export const api = {
 
   async approveCertificate(id: number): Promise<Certificate | null> {
     try {
-      const res = await apiClient.post(`/certificates/certificates/${id}/approve/`);
+      const res = await apiClient.post(`/staff/certificates/certificates/${id}/approve/`);
       return res.data;
     } catch {
       try {
-        const patchRes = await apiClient.patch(`/certificates/certificates/${id}/`, { status: 'approved' });
+        const patchRes = await apiClient.patch(`/staff/certificates/certificates/${id}/`, { status: 'approved' });
         return patchRes.data;
       } catch {
         return null;
@@ -1604,11 +1604,11 @@ export const api = {
 
   async rejectCertificate(id: number): Promise<Certificate | null> {
     try {
-      const res = await apiClient.post(`/certificates/certificates/${id}/reject/`);
+      const res = await apiClient.post(`/staff/certificates/certificates/${id}/reject/`);
       return res.data;
     } catch {
       try {
-        const patchRes = await apiClient.patch(`/certificates/certificates/${id}/`, { status: 'rejected' });
+        const patchRes = await apiClient.patch(`/staff/certificates/certificates/${id}/`, { status: 'rejected' });
         return patchRes.data;
       } catch {
         return null;
@@ -1624,7 +1624,7 @@ export const api = {
     status?: string;
   }): Promise<Assignment[]> {
     try {
-      const res = await apiClient.get('/assignments/assignments/', { params });
+      const res = await apiClient.get('/staff/assignments/assignments/', { params });
       return safeArray<Assignment>(res.data);
     } catch {
       return [];
@@ -1641,7 +1641,7 @@ export const api = {
     sort_by?: string;
     include_stats?: boolean;
   }): Promise<AssignmentsPage> {
-    const res = await apiClient.get('/assignments/assignments/', {
+    const res = await apiClient.get('/staff/assignments/assignments/', {
       params: {
         page: params?.page || 1,
         page_size: params?.page_size || 10,
@@ -1666,7 +1666,7 @@ export const api = {
 
   async createAssignment(data: Partial<Assignment> & { course?: number; instructor?: number; instructor_id?: number }): Promise<Assignment | null> {
     try {
-      const res = await apiClient.post('/assignments/assignments/', data);
+      const res = await apiClient.post('/staff/assignments/assignments/', data);
       return res.data;
     } catch {
       return null;
@@ -1675,7 +1675,7 @@ export const api = {
 
   async updateAssignment(id: number, data: Partial<Assignment> & { course?: number; instructor?: number; instructor_id?: number }): Promise<Assignment | null> {
     try {
-      const res = await apiClient.patch(`/assignments/assignments/${id}/`, data);
+      const res = await apiClient.patch(`/staff/assignments/assignments/${id}/`, data);
       return res.data;
     } catch {
       return null;
@@ -1684,7 +1684,7 @@ export const api = {
 
   async deleteAssignment(id: number): Promise<boolean> {
     try {
-      await apiClient.delete(`/assignments/assignments/${id}/`);
+      await apiClient.delete(`/staff/assignments/assignments/${id}/`);
       return true;
     } catch {
       return false;
@@ -1697,7 +1697,7 @@ export const api = {
     search?: string;
   }): Promise<Assignment[]> {
     try {
-      const res = await apiClient.get('/assignments/assignments/', { params });
+      const res = await apiClient.get('/staff/assignments/assignments/', { params });
       const list = safeArray<Assignment>(res.data);
       return list.map((item: any) => ({
         ...item,
@@ -1712,7 +1712,7 @@ export const api = {
 
   async getAssignmentTabSummary(): Promise<AssignmentTabSummary> {
     try {
-      const res = await apiClient.get('/assignments/assignments/tab-summary/');
+      const res = await apiClient.get('/staff/assignments/assignments/tab-summary/');
       return {
         all: Number(res.data?.all) || 0,
         pending: Number(res.data?.pending) || 0,
@@ -1737,7 +1737,7 @@ export const api = {
         if (data.notes) payload.append('notes', data.notes);
         if (data.file) payload.append('file', data.file);
       }
-      const res = await apiClient.post(`/assignments/assignments/${id}/submit/`, payload, {
+      const res = await apiClient.post(`/staff/assignments/assignments/${id}/submit/`, payload, {
         headers: { 'Content-Type': undefined },
       });
       return res.data?.assignment || res.data || null;
@@ -1753,7 +1753,7 @@ export const api = {
     search?: string;
   }): Promise<Assignment[]> {
     try {
-      const res = await apiClient.get('/assignments/assignments/', { params });
+      const res = await apiClient.get('/staff/assignments/assignments/', { params });
       return safeArray<Assignment>(res.data);
     } catch {
       return [];
@@ -1763,7 +1763,7 @@ export const api = {
   async getAssignmentSubmissions(assignmentId?: number): Promise<AssignmentSubmission[]> {
     try {
       const params = assignmentId ? { assignment: assignmentId } : undefined;
-      const res = await apiClient.get('/assignments/assignment-submissions/', { params });
+      const res = await apiClient.get('/staff/assignments/assignment-submissions/', { params });
       return safeArray<AssignmentSubmission>(res.data);
     } catch {
       return [];
@@ -1772,7 +1772,7 @@ export const api = {
 
   async gradeAssignmentSubmission(id: number, data: { marks_obtained?: number | null; feedback: string; status?: string }): Promise<any> {
     try {
-      const res = await apiClient.patch(`/assignments/assignment-submissions/${id}/`, data);
+      const res = await apiClient.patch(`/staff/assignments/assignment-submissions/${id}/`, data);
       return res.data;
     } catch {
       return null;
@@ -1782,7 +1782,7 @@ export const api = {
   // Platform Stats & BI
   async getAdminDashboard(timeRange = 'Last 30 Days'): Promise<AdminDashboardData | null> {
     try {
-      const res = await apiClient.get('/analytics/dashboard/', {
+      const res = await apiClient.get('/admin/dashboard/', {
         params: { time_range: timeRange }
       });
       return res.data;
@@ -1794,7 +1794,7 @@ export const api = {
 
   async getPlatformStats(): Promise<PlatformStats> {
     try {
-      const res = await apiClient.get('/analytics/dashboard/');
+      const res = await apiClient.get('/admin/dashboard/');
       const data = res.data?.overview || res.data || {};
       return {
         totalRevenue: Number(data.total_revenue) || 0,
@@ -1823,7 +1823,7 @@ export const api = {
   // Coupons
   async getCoupons(): Promise<Coupon[]> {
     try {
-      const res = await apiClient.get('/coupons/coupons/');
+      const res = await apiClient.get('/admin/coupons/coupons/');
       return safeArray<Coupon>(res.data);
     } catch {
       return [];
@@ -1832,7 +1832,7 @@ export const api = {
 
   async createCoupon(data: Partial<Coupon>): Promise<Coupon | null> {
     try {
-      const res = await apiClient.post('/coupons/coupons/', data);
+      const res = await apiClient.post('/admin/coupons/coupons/', data);
       return res.data;
     } catch {
       return null;
@@ -1841,7 +1841,7 @@ export const api = {
 
   async toggleCouponActive(id: number, isActive: boolean): Promise<boolean> {
     try {
-      await apiClient.patch(`/coupons/coupons/${id}/`, { is_active: isActive });
+      await apiClient.patch(`/admin/coupons/coupons/${id}/`, { is_active: isActive });
       return true;
     } catch {
       return false;
@@ -1851,7 +1851,7 @@ export const api = {
   // Orders & Transactions
   async getOrders(): Promise<Order[]> {
     try {
-      const res = await apiClient.get('/payments/orders/');
+      const res = await apiClient.get('/admin/payments/orders/');
       return safeArray<Order>(res.data);
     } catch {
       return [];
@@ -1860,7 +1860,7 @@ export const api = {
 
   async getTransactions(): Promise<any[]> {
     try {
-      const res = await apiClient.get('/payments/transactions/');
+      const res = await apiClient.get('/admin/payments/transactions/');
       return safeArray<any>(res.data);
     } catch {
       return [];
@@ -1870,7 +1870,7 @@ export const api = {
   // Community Posts
   async getCommunityPosts(options: { throwOnError?: boolean } = {}): Promise<CommunityPost[]> {
     try {
-      const res = await apiClient.get('/community/community-posts/');
+      const res = await apiClient.get('/student/community/community-posts/');
       const raw = safeArray<any>(res.data);
       return raw.map((p: any) => ({
         ...p,
@@ -1894,7 +1894,7 @@ export const api = {
 
   async createCommunityPost(data: { title: string; content: string; group?: number; category?: string }): Promise<CommunityPost | null> {
     try {
-      const res = await apiClient.post('/community/community-posts/', data);
+      const res = await apiClient.post('/student/community/community-posts/', data);
       return res.data;
     } catch {
       return null;
@@ -1903,7 +1903,7 @@ export const api = {
 
   async upvoteCommunityPost(id: number): Promise<boolean> {
     try {
-      await apiClient.post(`/community/community-posts/${id}/upvote/`);
+      await apiClient.post(`/student/community/community-posts/${id}/upvote/`);
       return true;
     } catch {
       return false;
@@ -1912,7 +1912,7 @@ export const api = {
 
   async togglePinPost(id: number, isPinned: boolean): Promise<boolean> {
     try {
-      await apiClient.patch(`/community/community-posts/${id}/`, { is_pinned: isPinned });
+      await apiClient.patch(`/student/community/community-posts/${id}/`, { is_pinned: isPinned });
       return true;
     } catch {
       return false;
@@ -1921,7 +1921,7 @@ export const api = {
 
   async replyToCommunityPost(id: number, comment: string): Promise<CommunityComment | null> {
     try {
-      const res = await apiClient.post(`/community/community-posts/${id}/reply/`, { comment });
+      const res = await apiClient.post(`/student/community/community-posts/${id}/reply/`, { comment });
       return res.data;
     } catch {
       return null;
@@ -1930,7 +1930,7 @@ export const api = {
 
   async deleteCommunityPost(id: number): Promise<boolean> {
     try {
-      await apiClient.delete(`/community/community-posts/${id}/`);
+      await apiClient.delete(`/student/community/community-posts/${id}/`);
       return true;
     } catch {
       return false;
@@ -1940,7 +1940,7 @@ export const api = {
   // Direct Messaging
   async getConversations(): Promise<ChatConversation[]> {
     try {
-      const res = await apiClient.get('/messaging/conversations/');
+      const res = await apiClient.get('/staff/messaging/conversations/');
       return safeArray<ChatConversation>(res.data);
     } catch {
       return [];
@@ -1949,7 +1949,7 @@ export const api = {
 
   async getChatMessages(conversationId: number): Promise<ChatMessage[]> {
     try {
-      const res = await apiClient.get(`/messaging/messages/?conversation=${conversationId}`);
+      const res = await apiClient.get(`/staff/messaging/messages/?conversation=${conversationId}`);
       return safeArray<ChatMessage>(res.data);
     } catch {
       return [];
@@ -1958,7 +1958,7 @@ export const api = {
 
   async sendChatMessage(conversationId: number, content: string): Promise<ChatMessage | null> {
     try {
-      const res = await apiClient.post(`/messaging/messages/`, { conversation: conversationId, content });
+      const res = await apiClient.post(`/staff/messaging/messages/`, { conversation: conversationId, content });
       return res.data;
     } catch {
       return null;
@@ -1968,7 +1968,7 @@ export const api = {
   // Subscriptions & Memberships
   async getSubscriptions(): Promise<StudentSubscription[]> {
     try {
-      const res = await apiClient.get('/subscriptions/subscriptions/');
+      const res = await apiClient.get('/admin/subscriptions/subscriptions/');
       return safeArray<StudentSubscription>(res.data);
     } catch {
       return [];
@@ -1977,7 +1977,7 @@ export const api = {
 
   async getMemberships(): Promise<MembershipTier[]> {
     try {
-      const res = await apiClient.get('/memberships/membership-plans/');
+      const res = await apiClient.get('/admin/memberships/membership-plans/');
       return safeArray<MembershipTier>(res.data);
     } catch {
       return [];
@@ -1986,7 +1986,7 @@ export const api = {
 
   async createMembership(data: Partial<MembershipTier>): Promise<MembershipTier | null> {
     try {
-      const res = await apiClient.post('/memberships/membership-plans/', data);
+      const res = await apiClient.post('/admin/memberships/membership-plans/', data);
       return res.data;
     } catch {
       return null;
@@ -1995,7 +1995,7 @@ export const api = {
 
   async getStudentPayments(): Promise<StudentPaymentRecord[]> {
     try {
-      const res = await apiClient.get('/payments/transactions/');
+      const res = await apiClient.get('/admin/payments/transactions/');
       return safeArray<StudentPaymentRecord>(res.data);
     } catch {
       return [];
@@ -2005,7 +2005,7 @@ export const api = {
   // Wishlist
   async getWishlist(): Promise<any[]> {
     try {
-      const res = await apiClient.get('/courses/wishlist/');
+      const res = await apiClient.get('/staff/courses/wishlist/');
       return safeArray<any>(res.data);
     } catch {
       return [];
@@ -2014,7 +2014,7 @@ export const api = {
 
   async addToWishlist(courseId: number): Promise<any> {
     try {
-      const res = await apiClient.post('/courses/wishlist/', { course_id: courseId });
+      const res = await apiClient.post('/staff/courses/wishlist/', { course_id: courseId });
       return res.data;
     } catch {
       return null;
@@ -2023,7 +2023,7 @@ export const api = {
 
   async toggleWishlist(courseId: number): Promise<any> {
     try {
-      const res = await apiClient.post('/courses/wishlist/toggle/', { course_id: courseId });
+      const res = await apiClient.post('/staff/courses/wishlist/toggle/', { course_id: courseId });
       return res.data;
     } catch {
       return null;
@@ -2032,7 +2032,7 @@ export const api = {
 
   async removeFromWishlist(id: number): Promise<boolean> {
     try {
-      await apiClient.delete(`/courses/wishlist/${id}/`);
+      await apiClient.delete(`/staff/courses/wishlist/${id}/`);
       return true;
     } catch {
       return false;
@@ -2042,7 +2042,7 @@ export const api = {
   // Reviews
   async getReviews(params?: { is_approved?: boolean; course?: number }): Promise<Review[]> {
     try {
-      const res = await apiClient.get('/reviews/course-reviews/', { params });
+      const res = await apiClient.get('/student/reviews/course-reviews/', { params });
       const raw = safeArray<any>(res.data);
       return raw.map((r: any) => ({
         id: r.id,
@@ -2066,7 +2066,7 @@ export const api = {
 
   async createReview(data: { course: number; rating: number; review_title?: string; review_text: string }): Promise<Review | null> {
     try {
-      const res = await apiClient.post('/reviews/course-reviews/', data);
+      const res = await apiClient.post('/student/reviews/course-reviews/', data);
       const r = res.data;
       return {
         id: r.id,
@@ -2090,11 +2090,11 @@ export const api = {
 
   async approveReview(id: number): Promise<boolean> {
     try {
-      await apiClient.post(`/reviews/course-reviews/${id}/approve/`);
+      await apiClient.post(`/student/reviews/course-reviews/${id}/approve/`);
       return true;
     } catch {
       try {
-        await apiClient.patch(`/reviews/course-reviews/${id}/`, { is_approved: true });
+        await apiClient.patch(`/student/reviews/course-reviews/${id}/`, { is_approved: true });
         return true;
       } catch {
         return false;
@@ -2104,11 +2104,11 @@ export const api = {
 
   async rejectReview(id: number): Promise<boolean> {
     try {
-      await apiClient.post(`/reviews/course-reviews/${id}/reject/`);
+      await apiClient.post(`/student/reviews/course-reviews/${id}/reject/`);
       return true;
     } catch {
       try {
-        await apiClient.patch(`/reviews/course-reviews/${id}/`, { is_approved: false });
+        await apiClient.patch(`/student/reviews/course-reviews/${id}/`, { is_approved: false });
         return true;
       } catch {
         return false;
@@ -2118,7 +2118,7 @@ export const api = {
 
   async deleteReview(id: number): Promise<boolean> {
     try {
-      await apiClient.delete(`/reviews/course-reviews/${id}/`);
+      await apiClient.delete(`/student/reviews/course-reviews/${id}/`);
       return true;
     } catch {
       return false;
@@ -2127,7 +2127,7 @@ export const api = {
 
   async getStaffReviews(): Promise<Review[]> {
     try {
-      const res = await apiClient.get('/reviews/course-reviews/');
+      const res = await apiClient.get('/student/reviews/course-reviews/');
       return safeArray<Review>(res.data);
     } catch {
       return [];
@@ -2136,7 +2136,7 @@ export const api = {
 
   async respondToReview(id: number, response: string): Promise<any> {
     try {
-      const res = await apiClient.post(`/reviews/course-reviews/${id}/respond/`, { response });
+      const res = await apiClient.post(`/student/reviews/course-reviews/${id}/respond/`, { response });
       return res.data;
     } catch {
       return null;
@@ -2146,7 +2146,7 @@ export const api = {
   // Staff Attendance & Students
   async getAttendanceRecords(): Promise<AttendanceRecord[]> {
     try {
-      const res = await apiClient.get('/attendance/attendance-records/');
+      const res = await apiClient.get('/staff/attendance/attendance-records/');
       return safeArray<AttendanceRecord>(res.data);
     } catch {
       return [];
@@ -2159,7 +2159,7 @@ export const api = {
     search: string;
     status: 'all' | 'active' | 'inactive';
   }): Promise<StaffStudentsPage> {
-    const res = await apiClient.get('/students/student-profiles/', {
+    const res = await apiClient.get('/student/student-profiles/', {
       params: {
         page: params.page,
         page_size: params.pageSize,
@@ -2202,7 +2202,7 @@ export const api = {
     course_id?: number;
     status?: 'active' | 'inactive';
   }): Promise<StaffStudent> {
-    const res = await apiClient.post('/students/student-profiles/create-student/', data);
+    const res = await apiClient.post('/student/student-profiles/create-student/', data);
     const s = res.data;
     return {
       id: s.id,
@@ -2219,14 +2219,14 @@ export const api = {
   },
 
   async getStaffReports(): Promise<any> {
-    const res = await apiClient.get('/analytics/reports/');
+    const res = await apiClient.get('/admin/reports/');
     return res.data;
   },
 
   // CMS Pages
   async getCMSPages(): Promise<CMSPage[]> {
     try {
-      const res = await apiClient.get('/cms/website-pages/');
+      const res = await apiClient.get('/admin/cms/website-pages/');
       return safeArray<CMSPage>(res.data);
     } catch {
       return [];
@@ -2235,7 +2235,7 @@ export const api = {
 
   async createCMSPage(data: Partial<CMSPage>): Promise<CMSPage | null> {
     try {
-      const res = await apiClient.post('/cms/website-pages/', data);
+      const res = await apiClient.post('/admin/cms/website-pages/', data);
       return res.data;
     } catch {
       return null;
@@ -2244,7 +2244,7 @@ export const api = {
 
   async updateCMSPage(id: number, data: Partial<CMSPage>): Promise<CMSPage | null> {
     try {
-      const res = await apiClient.patch(`/cms/website-pages/${id}/`, data);
+      const res = await apiClient.patch(`/admin/cms/website-pages/${id}/`, data);
       return res.data;
     } catch {
       return null;
@@ -2253,7 +2253,7 @@ export const api = {
 
   async deleteCMSPage(id: number): Promise<boolean> {
     try {
-      await apiClient.delete(`/cms/website-pages/${id}/`);
+      await apiClient.delete(`/admin/cms/website-pages/${id}/`);
       return true;
     } catch {
       return false;
@@ -2270,7 +2270,7 @@ export const api = {
       if (params?.search) query.append('search', params.search);
 
       const qs = query.toString();
-      const res = await apiClient.get(`/audit-logs/audit-logs/${qs ? `?${qs}` : ''}`);
+      const res = await apiClient.get(`/admin/audit-logs/audit-logs/${qs ? `?${qs}` : ''}`);
       return safeArray<AuditLogEntry>(res.data);
     } catch {
       return [];
@@ -2279,7 +2279,7 @@ export const api = {
 
   async getAuditLogStats(): Promise<AuditLogStats | null> {
     try {
-      const res = await apiClient.get('/audit-logs/audit-logs/stats/');
+      const res = await apiClient.get('/admin/audit-logs/audit-logs/stats/');
       return res.data;
     } catch {
       return null;
@@ -2293,7 +2293,7 @@ export const api = {
       if (params?.module && params.module !== 'all') query.append('module', params.module);
       if (params?.search) query.append('search', params.search);
       const qs = query.toString();
-      const res = await apiClient.get(`/audit-logs/audit-logs/export_csv/${qs ? `?${qs}` : ''}`, {
+      const res = await apiClient.get(`/admin/audit-logs/audit-logs/export_csv/${qs ? `?${qs}` : ''}`, {
         responseType: 'blob'
       });
       return res.data;
@@ -2305,7 +2305,7 @@ export const api = {
   // System Notifications & Client Notification Center
   async getNotifications(scope?: 'all' | 'me'): Promise<SystemNotification[]> {
     try {
-      const url = scope === 'all' ? '/notifications/notifications/?scope=all' : '/notifications/notifications/';
+      const url = scope === 'all' ? '/student/notifications/notifications/?scope=all' : '/student/notifications/notifications/';
       const res = await apiClient.get(url);
       return safeArray<SystemNotification>(res.data);
     } catch {
@@ -2315,7 +2315,7 @@ export const api = {
 
   async getMyNotifications(params?: { is_read?: boolean; notification_type?: string }): Promise<UserNotification[]> {
     try {
-      const res = await apiClient.get('/notifications/notifications/', { params });
+      const res = await apiClient.get('/student/notifications/notifications/', { params });
       return safeArray<UserNotification>(res.data);
     } catch {
       return [];
@@ -2324,7 +2324,7 @@ export const api = {
 
   async getUnreadNotificationCount(): Promise<number> {
     try {
-      const res = await apiClient.get('/notifications/notifications/unread-count/');
+      const res = await apiClient.get('/student/notifications/notifications/unread-count/');
       return typeof res.data?.unread_count === 'number' ? res.data.unread_count : 0;
     } catch {
       return 0;
@@ -2333,7 +2333,7 @@ export const api = {
 
   async markNotificationRead(id: number): Promise<UserNotification | null> {
     try {
-      const res = await apiClient.post(`/notifications/notifications/${id}/mark-read/`);
+      const res = await apiClient.post(`/student/notifications/notifications/${id}/mark-read/`);
       return res.data;
     } catch {
       return null;
@@ -2342,7 +2342,7 @@ export const api = {
 
   async markAllNotificationsRead(): Promise<boolean> {
     try {
-      await apiClient.post('/notifications/notifications/mark-all-read/');
+      await apiClient.post('/student/notifications/notifications/mark-all-read/');
       return true;
     } catch {
       return false;
@@ -2351,7 +2351,7 @@ export const api = {
 
   async clearReadNotifications(): Promise<boolean> {
     try {
-      await apiClient.post('/notifications/notifications/clear-read/');
+      await apiClient.post('/student/notifications/notifications/clear-read/');
       return true;
     } catch {
       return false;
@@ -2360,7 +2360,7 @@ export const api = {
 
   async getNotificationPreferences(): Promise<NotificationPreferences | null> {
     try {
-      const res = await apiClient.get('/notifications/notification-preferences/me/');
+      const res = await apiClient.get('/student/notifications/notification-preferences/me/');
       return res.data;
     } catch {
       return null;
@@ -2371,7 +2371,7 @@ export const api = {
     data: Partial<NotificationPreferences>
   ): Promise<NotificationPreferences | null> {
     try {
-      const res = await apiClient.patch('/notifications/notification-preferences/me/', data);
+      const res = await apiClient.patch('/student/notifications/notification-preferences/me/', data);
       return res.data;
     } catch {
       return null;
@@ -2380,7 +2380,7 @@ export const api = {
 
   async createNotification(data: Partial<SystemNotification>): Promise<SystemNotification | null> {
     try {
-      const res = await apiClient.post('/notifications/notifications/', data);
+      const res = await apiClient.post('/student/notifications/notifications/', data);
       return res.data;
     } catch {
       return null;
@@ -2389,7 +2389,7 @@ export const api = {
 
   async deleteNotification(id: number): Promise<boolean> {
     try {
-      await apiClient.delete(`/notifications/notifications/${id}/`);
+      await apiClient.delete(`/student/notifications/notifications/${id}/`);
       return true;
     } catch {
       return false;
@@ -2427,7 +2427,7 @@ export const api = {
   // Email Marketing Campaigns
   async getCampaigns(): Promise<EmailCampaign[]> {
     try {
-      const res = await apiClient.get('/email-marketing/email-campaigns/');
+      const res = await apiClient.get('/admin/email-marketing/email-campaigns/');
       return safeArray<EmailCampaign>(res.data);
     } catch {
       return [];
@@ -2436,7 +2436,7 @@ export const api = {
 
   async createCampaign(data: Partial<EmailCampaign>): Promise<EmailCampaign | null> {
     try {
-      const res = await apiClient.post('/email-marketing/email-campaigns/', data);
+      const res = await apiClient.post('/admin/email-marketing/email-campaigns/', data);
       return res.data;
     } catch {
       return null;
