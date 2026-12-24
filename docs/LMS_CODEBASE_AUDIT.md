@@ -211,3 +211,5 @@ The Staff and Student requirements are implemented as extensions of the existing
 - Student self-service profile updates are now owner-scoped. Student Code, linked user identity, registration source, account email and account status are protected from student self-editing.
 
 - Quiz reward automation: Admin-configured per-quiz star rules now award students through the star ledger after a passing attempt, with configurable threshold and once-per-student/per-attempt behavior. Migration `0006_quiz_star_reward_rules` creates the rules table.
+
+- Media compatibility: authenticated cookie sessions are checked for lesson-linked local premium videos. Anonymous media requests retain legacy behavior; protected URLs are redacted from learner-facing API payloads. Strict anti-leak protection requires private object storage and signed URLs.
