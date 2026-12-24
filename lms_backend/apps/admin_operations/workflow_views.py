@@ -432,6 +432,7 @@ class StudentRewardStatusView(APIView):
 
         return Response({
             "star_balance": balance,
+            "is_premium": bool(current and current.minimum_stars > 0),
             "current_tier": serialize_tier(current),
             "next_tier": serialize_tier(next_tier),
             "stars_to_next_tier": max(0, next_tier.minimum_stars - balance) if next_tier else 0,
