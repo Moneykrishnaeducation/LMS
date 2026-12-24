@@ -31,7 +31,7 @@ class StaffWorkspaceDashboardView(APIView):
             staff_id=request.user.pk, status="active"
         ).values_list("course_id", flat=True)
         course_scope = Course.objects.filter(
-            Q(instructor_id=request.user.pk) | models.Q(pk__in=assigned_course_ids)
+            Q(instructor_id=request.user.pk) | Q(pk__in=assigned_course_ids)
         ).values_list("pk", flat=True)
         enrollment_scope = Enrollment.objects.filter(course_id__in=course_scope)
         submissions = AssignmentSubmission.objects.filter(
