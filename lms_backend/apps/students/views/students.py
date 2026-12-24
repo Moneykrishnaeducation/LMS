@@ -6,6 +6,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from rest_framework import viewsets, permissions, status
+from rest_framework.permissions import BasePermission
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from rest_framework.decorators import action
@@ -61,6 +62,17 @@ class StaffStudentPagination(PageNumberPagination):
         })
 
 
+
+class IsStudentProfileOwnerOrAccountManager(BasePermission):
+    message = "You may only edit your own student profile."
+
+    def has_permission(self, request, view):
+        return bool(request.user and request.user.is_authenticated and request.user.is_active)
+
+    def has_object_permission(self, request, view, obj):
+        return is_account_manager_user(request.user) or obj.user_id == request.user.pk
+
+
 class StudentProfileViewSet(viewsets.ModelViewSet):
     queryset = StudentProfile.objects.all()
     serializer_class = StudentProfileSerializer
@@ -68,8 +80,10 @@ class StudentProfileViewSet(viewsets.ModelViewSet):
     pagination_class = StaffStudentPagination
 
     def get_permissions(self):
-        if self.action in ['create', 'create_student', 'destroy', 'update', 'partial_update']:
+        if self.action in ['create', 'create_student', 'destroy']:
             return [IsAccountManager()]
+        if self.action in ['update', 'partial_update']:
+            return [IsStudentProfileOwnerOrAccountManager()]
         return [permissions.IsAuthenticated()]
 
     def get_queryset(self):
