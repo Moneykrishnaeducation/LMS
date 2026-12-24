@@ -12,7 +12,7 @@ from apps.accounts.models import User
 from apps.admin.models import AuditLog
 from apps.staff.models import AssignmentSubmission, Course, LiveClass, StaffCourseAssignment, SupportTicket
 from apps.students.models import Enrollment, Notification, StudentProfile
-from apps.roles_permissions.roles_permissions__permissions import is_admin_user, user_has_permission
+from apps.roles_permissions.roles_permissions__permissions import is_admin_user, is_staff_or_admin_user, user_has_permission
 from .models import CourseAccessRequest, EmailProvisioningRequest, Referral, StarTransaction
 from .workflow_models import RewardTier
 
@@ -112,7 +112,7 @@ class CourseAccessRequestListCreateView(APIView):
         ])
 
     def post(self, request):
-        if not StudentProfile.objects.filter(user_id=request.user.pk, status="active").exists():
+        if is_staff_or_admin_user(request.user) or not StudentProfile.objects.filter(user_id=request.user.pk, status="active").exists():
             raise PermissionDenied("Only student accounts can submit course access requests.")
         course_id = request.data.get("course_id")
         if not course_id:
@@ -403,7 +403,7 @@ class StaffAwardStarsView(APIView):
         if points <= 0:
             raise ValidationError({"points_delta": "Awarded stars must be greater than zero."})
         student = User.objects.filter(pk=student_id, is_active=True).first()
-        if not student or not StudentProfile.objects.filter(user_id=student.pk, status="active").exists():
+        if not student or is_staff_or_admin_user(student) or not StudentProfile.objects.filter(user_id=student.pk, status="active").exists():
             raise ValidationError({"student_user_id": "The active student account does not exist."})
         key = str(request.data.get("idempotency_key", "")).strip()
         if not key:
