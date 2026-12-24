@@ -40,6 +40,11 @@ class ReferralSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({"referrer_user_id": "The referrer account does not exist."})
         if referrer_id and referred_id and referrer_id == referred_id:
             raise serializers.ValidationError({"referred_user_id": "Self-referrals are not allowed."})
+        referred_email = attrs.get("referred_email", getattr(self.instance, "referred_email", ""))
+        if referrer_id and referred_email:
+            referrer = User.objects.filter(pk=referrer_id).only("email").first()
+            if referrer and referrer.email.casefold() == referred_email.casefold():
+                raise serializers.ValidationError({"referred_email": "Self-referrals are not allowed."})
         if referred_id and not User.objects.filter(pk=referred_id).exists():
             raise serializers.ValidationError({"referred_user_id": "The referred account does not exist."})
         return attrs
@@ -101,6 +106,9 @@ class BatchEnrollmentSerializer(serializers.ModelSerializer):
         if student_id and not User.objects.filter(pk=student_id).exists():
             raise serializers.ValidationError({"student_user_id": "The selected student account does not exist."})
         if batch_id and student_id:
+            duplicate = BatchEnrollment.objects.filter(batch_id=batch_id, student_user_id=student_id).exclude(pk=getattr(self.instance, "pk", None)).exists()
+            if duplicate:
+                raise serializers.ValidationError({"student_user_id": "This student is already enrolled in the selected batch."})
             batch = CourseBatch.objects.filter(pk=batch_id).first()
             existing = BatchEnrollment.objects.filter(batch_id=batch_id).exclude(pk=getattr(self.instance, "pk", None)).count()
             if batch and batch.capacity is not None and existing >= batch.capacity:
