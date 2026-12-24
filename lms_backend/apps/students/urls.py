@@ -1,15 +1,14 @@
-from importlib import import_module
+"""Role-level URL configuration for Student APIs.
 
-urlpatterns = []
-_url_module = import_module("apps.students.views.community_urls")
-urlpatterns.extend(getattr(_url_module, "urlpatterns", []))
-_url_module = import_module("apps.students.views.enrollments_urls")
-urlpatterns.extend(getattr(_url_module, "urlpatterns", []))
-_url_module = import_module("apps.students.views.learning_progress_urls")
-urlpatterns.extend(getattr(_url_module, "urlpatterns", []))
-_url_module = import_module("apps.students.views.notifications_urls")
-urlpatterns.extend(getattr(_url_module, "urlpatterns", []))
-_url_module = import_module("apps.students.views.reviews_urls")
-urlpatterns.extend(getattr(_url_module, "urlpatterns", []))
-_url_module = import_module("apps.students.views.students_urls")
-urlpatterns.extend(getattr(_url_module, "urlpatterns", []))
+Existing endpoint prefixes are retained for frontend and client compatibility.
+"""
+from django.urls import include, path
+
+urlpatterns = [
+    path('students/', include('apps.students.views.students_urls')),
+    path('enrollments/', include('apps.students.views.enrollments_urls')),
+    path('learning-progress/', include('apps.students.views.learning_progress_urls')),
+    path('community/', include('apps.students.views.community_urls')),
+    path('reviews/', include('apps.students.views.reviews_urls')),
+    path('notifications/', include('apps.students.views.notifications_urls')),
+]
