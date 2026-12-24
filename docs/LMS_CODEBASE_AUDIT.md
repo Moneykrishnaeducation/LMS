@@ -202,3 +202,6 @@ The Staff and Student requirements are implemented as extensions of the existing
 - External video providers must use private/signed playback settings; backend checks cannot secure a publicly accessible third-party URL.
 - Google Workspace/Microsoft 365 account provisioning and Zoom meeting creation remain provider integrations.
 - Star-based premium tier thresholds and redemption rules require product configuration.
+
+
+- Registration referral attribution: public registration requests accept an optional referral code; approval marks the corresponding referral as registered, while rejection marks it rejected. Migration `0004_registration_referral_attribution` adds the code field to registration requests.
