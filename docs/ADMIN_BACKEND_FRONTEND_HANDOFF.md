@@ -547,3 +547,5 @@ Migration:
 - `0006_quiz_star_reward_rules`: creates `admin_quiz_star_reward_rules`.
 
 The Student reward status and dashboard also return `is_premium`, computed from the active reward tier threshold. A zero-star base tier is treated as Standard; premium thresholds are defined by Admin.
+
+Staff quiz authoring and monitoring is permission-scoped: grant `quizzes.read` and `quizzes.manage` to the intended Staff roles. Staff can manage quizzes only for courses they teach or are actively assigned to. Students can read published quizzes and submit attempts only when enrolled; learner responses do not include answer keys or explanations.
