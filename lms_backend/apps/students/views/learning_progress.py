@@ -43,6 +43,9 @@ class LessonProgressViewSet(viewsets.ReadOnlyModelViewSet):
 
         if not matched_lesson or not matched_course:
             return Response({'error': 'Lesson not found'}, status=404)
+        if not is_staff_or_admin_user(request.user):
+            if matched_course.approval_status != 'approved' or not matched_lesson.get('is_published', True):
+                return Response({'error': 'This lesson is not available.'}, status=status.HTTP_404_NOT_FOUND)
 
         enrollment = None
         if enrollment_id:
