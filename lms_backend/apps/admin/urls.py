@@ -1,13 +1,14 @@
-"""Role-level URL configuration for Admin APIs.
+"""Admin API routes.
 
-Keep the public URL prefixes here so the API can be organized by role without
-changing existing /api/v1/ endpoint paths.
+Public endpoints are mounted directly under /admin/ by config.urls.
 """
 from django.urls import include, path
 
 urlpatterns = [
-    path('admin-panel/', include('apps.admin.views.admin_panel_urls')),
-    path('analytics/', include('apps.admin.views.analytics_urls')),
+    # Dashboard, reports and analytics resources:
+    # /admin/dashboard/, /admin/reports/, /admin/activity-logs/, /admin/daily/
+    path('', include('apps.admin.views.analytics_urls')),
+    path('', include('apps.admin.views.admin_panel_urls')),
     path('audit-logs/', include('apps.admin.views.audit_logs_urls')),
     path('cms/', include('apps.admin.views.cms_urls')),
     path('email-marketing/', include('apps.admin.views.email_marketing_urls')),
