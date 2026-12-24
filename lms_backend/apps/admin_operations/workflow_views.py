@@ -9,6 +9,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.accounts.models import User
+from apps.admin.models import AuditLog
 from apps.staff.models import AssignmentSubmission, Course, LiveClass, StaffCourseAssignment, SupportTicket
 from apps.students.models import Enrollment, Notification, StudentProfile
 from apps.roles_permissions.roles_permissions__permissions import is_admin_user, user_has_permission
@@ -19,6 +20,21 @@ def _require_code(user, code):
     if not user_has_permission(user, code):
         raise PermissionDenied(f"Missing permission: {code}")
 
+
+
+
+def _audit_workflow_action(request, action, module, object_type, object_id, new_values):
+    forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
+    ip_address = forwarded.split(",")[0].strip() if forwarded else request.META.get("REMOTE_ADDR")
+    AuditLog.objects.create(
+        user=request.user,
+        action=action,
+        module=module,
+        object_type=object_type,
+        object_id=str(object_id),
+        new_values=new_values,
+        ip_address=ip_address or None,
+    )
 
 
 class StaffWorkspaceDashboardView(APIView):
@@ -149,6 +165,16 @@ class CourseAccessRequestReviewView(APIView):
             item.reviewed_at = timezone.now()
             item.decision_reason = reason
             item.save(update_fields=("status", "reviewed_by_id", "reviewed_at", "decision_reason", "updated_at"))
+            course_title = Course.objects.filter(pk=item.course_id).values_list("title", flat=True).first() or "your requested course"
+            Notification.objects.create(
+                user_id=item.student_user_id,
+                title=f"Course request {decision.replace('_', ' ')}",
+                message=f"Your request for {course_title} was updated. {reason}".strip(),
+                notification_type="course_request",
+                reference_type="course_access_request",
+                reference_id=item.pk,
+            )
+            _audit_workflow_action(request, "COURSE_ACCESS_REQUEST_REVIEWED", "course_requests", "CourseAccessRequest", item.pk, {"status": decision, "reason": reason})
         return Response({"id": item.pk, "status": item.status, "decision_reason": item.decision_reason})
 
 
@@ -262,4 +288,13 @@ class StaffAwardStarsView(APIView):
                 raise
             if item.student_user_id != int(student_id) or item.points_delta != points:
                 raise ValidationError({"idempotency_key": "This key was already used for a different reward."})
+        Notification.objects.create(
+            user_id=item.student_user_id,
+            title="You earned stars!",
+            message=f"{item.points_delta} stars have been added to your rewards balance.",
+            notification_type="rewards",
+            reference_type="star_transaction",
+            reference_id=item.pk,
+        )
+        _audit_workflow_action(request, "STARS_AWARDED", "rewards", "StarTransaction", item.pk, {"student_user_id": item.student_user_id, "points_delta": item.points_delta, "source": item.source})
         return Response({"id": item.pk, "student_user_id": item.student_user_id, "points_delta": item.points_delta}, status=status.HTTP_201_CREATED)
