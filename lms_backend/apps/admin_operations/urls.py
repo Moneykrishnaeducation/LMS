@@ -20,6 +20,7 @@ from .workflow_views import (
     CourseAccessRequestReviewView,
     StaffAwardStarsView,
     StudentStarsView,
+    StudentReferralView,
 )
 
 router = DefaultRouter()
@@ -40,6 +41,7 @@ urlpatterns = [
     path("course-requests/", CourseAccessRequestListCreateView.as_view(), name="course-access-requests"),
     path("course-requests/<int:pk>/review/", CourseAccessRequestReviewView.as_view(), name="course-access-request-review"),
     path("students/stars/", StudentStarsView.as_view(), name="student-stars"),
+    path("students/referrals/", StudentReferralView.as_view(), name="student-referrals"),
     path("staff/stars/award/", StaffAwardStarsView.as_view(), name="staff-award-stars"),
 ]
 urlpatterns += router.urls
