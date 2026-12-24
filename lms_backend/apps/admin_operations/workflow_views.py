@@ -8,8 +8,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.accounts.models import User
-from apps.staff.models import Course
-from apps.students.models import Enrollment, StudentProfile
+from apps.staff.models import AssignmentSubmission, Course, LiveClass, StaffCourseAssignment, SupportTicket
+from apps.students.models import Enrollment, Notification, StudentProfile
 from apps.roles_permissions.roles_permissions__permissions import is_admin_user, user_has_permission
 from .models import CourseAccessRequest, Referral, StarTransaction
 
@@ -17,6 +17,45 @@ from .models import CourseAccessRequest, Referral, StarTransaction
 def _require_code(user, code):
     if not user_has_permission(user, code):
         raise PermissionDenied(f"Missing permission: {code}")
+
+
+
+class StaffWorkspaceDashboardView(APIView):
+    permission_classes = (IsAuthenticated,)
+
+    def get(self, request):
+        if not is_admin_user(request.user) and not user_has_permission(request.user, "staff.dashboard.read"):
+            raise PermissionDenied("Missing permission: staff.dashboard.read")
+        assigned_course_ids = StaffCourseAssignment.objects.filter(
+            staff_id=request.user.pk, status="active"
+        ).values_list("course_id", flat=True)
+        course_scope = Course.objects.filter(
+            models.Q(instructor_id=request.user.pk) | models.Q(pk__in=assigned_course_ids)
+        ).values_list("pk", flat=True)
+        enrollment_scope = Enrollment.objects.filter(course_id__in=course_scope)
+        submissions = AssignmentSubmission.objects.filter(
+            models.Q(assignment__instructor_id=request.user.pk) |
+            models.Q(assignment__course_id__in=course_scope)
+        )
+        sessions = LiveClass.objects.filter(
+            models.Q(instructor_id=request.user.pk) |
+            models.Q(created_by_id=request.user.pk) |
+            models.Q(course_id__in=course_scope)
+        )
+        tickets = SupportTicket.objects.filter(assigned_staff_id=request.user.pk)
+        pending_requests = CourseAccessRequest.objects.filter(status__in=("pending", "under_review")).count() if (
+            is_admin_user(request.user) or user_has_permission(request.user, "course_requests.read")
+        ) else None
+        return Response({
+            "students_in_assigned_courses": enrollment_scope.values("student_id").distinct().count(),
+            "active_enrollments": enrollment_scope.filter(status="active").count(),
+            "pending_course_requests": pending_requests,
+            "pending_assignments": submissions.filter(status__in=("submitted", "processing")).count(),
+            "completed_assignments": submissions.filter(status__in=("graded", "completed")).count(),
+            "upcoming_live_sessions": sessions.filter(status="scheduled", scheduled_start__gte=timezone.now()).count(),
+            "open_assigned_queries": tickets.filter(status__in=("open", "in_progress")).count(),
+            "unread_notifications": Notification.objects.filter(user=request.user, is_read=False).count(),
+        })
 
 
 class CourseAccessRequestListCreateView(APIView):
