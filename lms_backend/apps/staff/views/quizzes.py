@@ -2,7 +2,7 @@ from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.http import HttpResponse
 from django.utils import timezone
 from django.contrib.auth import get_user_model
@@ -11,7 +11,8 @@ from ..models import Quiz
 from ..serializers.quizzes import QuizSerializer
 from ..quizzes__parser import extract_text_from_file, parse_questions_from_text, generate_sample_docx_bytes, generate_sample_text, docx
 from apps.roles_permissions.roles_permissions__permissions import IsAdmin, IsAdminOrReadOnly, is_staff_or_admin_user, is_account_manager_user, is_instructor_or_admin_user
-from apps.students.models import Enrollment
+from apps.students.models import Enrollment, Notification
+from apps.admin_operations.workflow_models import QuizStarRewardRule, StarTransaction
 
 IsAdminOnly = IsAdmin
 
@@ -292,6 +293,39 @@ class QuizViewSet(viewsets.ModelViewSet):
         quiz.attempts = attempts
         quiz.save(update_fields=['attempts'])
 
+        stars_awarded = 0
+        if not is_staff_or_admin_user(user):
+            reward_rule = QuizStarRewardRule.objects.filter(quiz_id=quiz.pk, is_active=True).first()
+            if reward_rule and passed and percentage >= float(reward_rule.minimum_percentage):
+                reward_key = (
+                    f"quiz-{quiz.pk}-student-{user.pk}"
+                    if reward_rule.award_once_per_student
+                    else f"quiz-{quiz.pk}-attempt-{attempt_id}"
+                )
+                try:
+                    with transaction.atomic():
+                        reward = StarTransaction.objects.create(
+                            student_user_id=user.pk,
+                            points_delta=reward_rule.stars_awarded,
+                            transaction_type="earned",
+                            source="quiz",
+                            source_reference=str(quiz.pk if reward_rule.award_once_per_student else attempt_id),
+                            idempotency_key=reward_key,
+                            description=f"Passed quiz: {quiz.title}",
+                        )
+                        Notification.objects.create(
+                            user=user,
+                            title="Quiz stars earned!",
+                            message=f"You earned {reward.points_delta} stars for passing {quiz.title}.",
+                            notification_type="rewards",
+                            reference_type="quiz",
+                            reference_id=quiz.pk,
+                        )
+                    stars_awarded = reward_rule.stars_awarded
+                except IntegrityError:
+                    # A prior successful attempt already earned this one-time reward.
+                    stars_awarded = 0
+
         return Response({
             'success': True,
             'attempt_id': attempt_id,
@@ -299,6 +333,7 @@ class QuizViewSet(viewsets.ModelViewSet):
             'total_marks': total_possible,
             'percentage': percentage,
             'passed': passed,
+            'stars_awarded': stars_awarded,
             'pass_percentage': float(quiz.pass_percentage),
             'message': 'Assessment passed successfully!' if passed else 'Assessment not passed. You can review the explanations and retry.',
         })
