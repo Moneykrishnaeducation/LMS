@@ -19,6 +19,8 @@ def _can_view_full_lesson(request, course, lesson):
         return True
     if lesson.get("is_preview", False) or course.access_type == "free":
         return True
+    if not request.user or not request.user.is_authenticated:
+        return False
     return Enrollment.objects.filter(
         student=request.user,
         course=course,
@@ -46,7 +48,7 @@ class CourseSectionViewSet(viewsets.ViewSet):
 
     def list(self, request):
         course_param = request.query_params.get('course') or request.query_params.get('course_id')
-        qs = Course.objects.all().order_by('id')
+        qs = Course.objects.all().only('id', 'sections', 'access_type').order_by('id')
         if course_param and course_param.isdigit():
             qs = qs.filter(id=int(course_param))
         results = []
