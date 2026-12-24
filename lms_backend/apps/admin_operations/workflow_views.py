@@ -9,6 +9,7 @@ from rest_framework.views import APIView
 
 from apps.accounts.models import User
 from apps.staff.models import Course
+from apps.students.models import Enrollment
 from apps.roles_permissions.roles_permissions__permissions import get_user_permission_codes
 from .models import CourseAccessRequest, StarTransaction
 
@@ -94,6 +95,15 @@ class CourseAccessRequestReviewView(APIView):
             if item.status not in ("pending", "under_review", "needs_info"):
                 raise ValidationError({"status": "This request has already been decided."})
             item.status = decision
+            if decision == "approved":
+                enrollment, _ = Enrollment.objects.get_or_create(
+                    student_id=item.student_user_id,
+                    course_id=item.course_id,
+                    defaults={"status": "active"},
+                )
+                if enrollment.status in ("cancelled", "expired"):
+                    enrollment.status = "active"
+                    enrollment.save(update_fields=("status",))
             item.reviewed_by_id = request.user.pk
             item.reviewed_at = timezone.now()
             item.decision_reason = reason
