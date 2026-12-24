@@ -208,10 +208,12 @@ class StudentOfficialMailRequestView(APIView):
         if not StudentProfile.objects.filter(user_id=request.user.pk, status="active").exists():
             raise PermissionDenied("Only active students can submit official mail requests.")
         requested_email = str(request.data.get("requested_email", "")).strip().lower()
+        try:
+            requested_email = serializers.EmailField().run_validation(requested_email)
+        except serializers.ValidationError as exc:
+            raise ValidationError({"requested_email": "Enter a valid official email address."}) from exc
         display_name = str(request.data.get("display_name") or request.user.get_full_name()).strip()
         provider = str(request.data.get("provider", "google_workspace")).strip().lower()
-        if not requested_email or "@" not in requested_email:
-            raise ValidationError({"requested_email": "Enter the official email address you are requesting."})
         if not display_name:
             raise ValidationError({"display_name": "A display name is required."})
         if provider not in ("google_workspace", "microsoft_365"):
@@ -258,8 +260,10 @@ class StudentReferralView(APIView):
         if not StudentProfile.objects.filter(user_id=request.user.pk, status="active").exists():
             raise PermissionDenied("Only active student accounts can create referrals.")
         email = str(request.data.get("referred_email", "")).strip().lower()
-        if not email or "@" not in email:
-            raise ValidationError({"referred_email": "A valid referred email address is required."})
+        try:
+            email = serializers.EmailField().run_validation(email)
+        except serializers.ValidationError as exc:
+            raise ValidationError({"referred_email": "A valid referred email address is required."}) from exc
         if email == request.user.email.casefold():
             raise ValidationError({"referred_email": "You cannot refer your own email address."})
         if User.objects.filter(email__iexact=email).exists():
@@ -271,6 +275,8 @@ class StudentReferralView(APIView):
                 "referral_code": existing.referral_code,
                 "status": existing.status,
             }, status=status.HTTP_200_OK)
+        if Referral.objects.filter(referred_email__iexact=email).exclude(status="rejected").exists():
+            raise ValidationError({"referred_email": "This email is already associated with an active referral."})
         item = Referral.objects.create(
             referrer_user_id=request.user.pk,
             referred_email=email,
