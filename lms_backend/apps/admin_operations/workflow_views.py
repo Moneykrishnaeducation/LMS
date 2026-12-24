@@ -11,7 +11,7 @@ from apps.accounts.models import User
 from apps.staff.models import Course
 from apps.students.models import Enrollment, StudentProfile
 from apps.roles_permissions.roles_permissions__permissions import is_admin_user, user_has_permission
-from .models import CourseAccessRequest, StarTransaction
+from .models import CourseAccessRequest, Referral, StarTransaction
 
 
 def _require_code(user, code):
@@ -103,6 +103,58 @@ class CourseAccessRequestReviewView(APIView):
             item.decision_reason = reason
             item.save(update_fields=("status", "reviewed_by_id", "reviewed_at", "decision_reason", "updated_at"))
         return Response({"id": item.pk, "status": item.status, "decision_reason": item.decision_reason})
+
+
+
+class StudentReferralView(APIView):
+    permission_classes = (IsAuthenticated,)
+
+    def get(self, request):
+        if not StudentProfile.objects.filter(user_id=request.user.pk, status="active").exists():
+            raise PermissionDenied("Only active student accounts can access referrals.")
+        referrals = Referral.objects.filter(referrer_user_id=request.user.pk)
+        return Response([
+            {
+                "id": item.pk,
+                "referral_code": item.referral_code,
+                "referred_email": item.referred_email,
+                "status": item.status,
+                "reward_points": item.reward_points if item.status == "rewarded" else 0,
+                "created_at": item.created_at,
+                "converted_at": item.converted_at,
+            }
+            for item in referrals
+        ])
+
+    def post(self, request):
+        if not StudentProfile.objects.filter(user_id=request.user.pk, status="active").exists():
+            raise PermissionDenied("Only active student accounts can create referrals.")
+        email = str(request.data.get("referred_email", "")).strip().lower()
+        if not email or "@" not in email:
+            raise ValidationError({"referred_email": "A valid referred email address is required."})
+        if email == request.user.email.casefold():
+            raise ValidationError({"referred_email": "You cannot refer your own email address."})
+        if User.objects.filter(email__iexact=email).exists():
+            raise ValidationError({"referred_email": "This email already belongs to an account."})
+        existing = Referral.objects.filter(referrer_user_id=request.user.pk, referred_email__iexact=email).first()
+        if existing:
+            return Response({
+                "id": existing.pk,
+                "referral_code": existing.referral_code,
+                "status": existing.status,
+            }, status=status.HTTP_200_OK)
+        item = Referral.objects.create(
+            referrer_user_id=request.user.pk,
+            referred_email=email,
+            source="student_portal",
+        )
+        return Response({
+            "id": item.pk,
+            "referral_code": item.referral_code,
+            "referred_email": item.referred_email,
+            "status": item.status,
+            "created_at": item.created_at,
+        }, status=status.HTTP_201_CREATED)
 
 
 class StudentStarsView(APIView):
