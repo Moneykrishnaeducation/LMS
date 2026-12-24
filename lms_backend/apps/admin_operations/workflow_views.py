@@ -295,6 +295,14 @@ class RewardTierSerializer(serializers.ModelSerializer):
     def validate_code(self, value):
         return value.strip().lower()
 
+    def validate_minimum_stars(self, value):
+        queryset = RewardTier.objects.filter(minimum_stars=value)
+        if self.instance:
+            queryset = queryset.exclude(pk=self.instance.pk)
+        if queryset.exists():
+            raise ValidationError("Another reward tier already uses this star threshold.")
+        return value
+
 
 class RewardTierViewSet(viewsets.ModelViewSet):
     queryset = RewardTier.objects.all()
