@@ -154,6 +154,33 @@ class CourseSerializer(serializers.ModelSerializer):
             return obj.enrollments.count()
         return 0
 
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        request = self.context.get("request")
+        user = getattr(request, "user", None) if request else None
+        from apps.roles_permissions.roles_permissions__permissions import is_staff_or_admin_user
+        from apps.students.models import Enrollment
+
+        staff_access = bool(user and user.is_authenticated and is_staff_or_admin_user(user))
+        enrolled = bool(
+            user and user.is_authenticated and Enrollment.objects.filter(
+                student=user,
+                course=instance,
+                status__in=("active", "completed"),
+            ).exists()
+        )
+        for section in data.get("sections") or []:
+            for lesson in section.get("lessons") or []:
+                allowed = staff_access or lesson.get("is_preview", False) or instance.access_type == "free" or enrolled
+                lesson["is_locked"] = not allowed
+                if not allowed:
+                    lesson["video_url"] = None
+                    lesson["attachment_url"] = None
+                    lesson["resources"] = []
+                    lesson["content"] = None
+        return data
+
     def _allocate_ids(self):
         max_sec_id = 0
         max_les_id = 0
