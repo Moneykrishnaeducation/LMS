@@ -36,6 +36,8 @@ PERMISSIONS = {
     "rewards.award": ("Award verified stars to students", "rewards"),
     "rewards.tiers.read": ("View student reward tiers", "rewards"),
     "rewards.tiers.manage": ("Create and manage student reward tiers", "rewards"),
+    "quizzes.read": ("View and monitor quizzes for assigned courses", "quizzes"),
+    "quizzes.manage": ("Create and manage quizzes for assigned courses", "quizzes"),
     "quizzes.rewards.manage": ("Configure quiz completion star rewards", "rewards"),
 }
 
