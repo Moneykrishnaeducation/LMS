@@ -72,6 +72,18 @@ INSTALLED_APPS = [
 
 ]
 
+# The consolidated legacy apps intentionally use syncdb rather than committed
+# migrations. Ignore stale local migration files left from the previous app split.
+MIGRATION_MODULES = {
+    'accounts': None,
+    'authentication': None,
+    'roles_permissions': None,
+    'organizations': None,
+    'lms_admin': None,
+    'staff': None,
+    'students': None,
+}
+
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
     'config.middleware.MediaFrameMiddleware',
