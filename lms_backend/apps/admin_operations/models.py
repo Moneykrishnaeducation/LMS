@@ -4,6 +4,10 @@ from django.db import models
 from django.utils import timezone
 
 
+def generate_referral_code():
+    return uuid.uuid4().hex[:12].upper()
+
+
 class RegistrationRequest(models.Model):
     STATUS_CHOICES = (
         ("pending", "Pending"),
@@ -55,7 +59,7 @@ class Referral(models.Model):
     )
 
     id = models.BigAutoField(primary_key=True)
-    referral_code = models.CharField(max_length=24, unique=True, default=lambda: uuid.uuid4().hex[:12].upper())
+    referral_code = models.CharField(max_length=24, unique=True, default=generate_referral_code)
     referrer_user_id = models.BigIntegerField(db_index=True)
     referred_user_id = models.BigIntegerField(null=True, blank=True, db_index=True)
     referred_email = models.EmailField(max_length=255, blank=True, default="", db_index=True)
