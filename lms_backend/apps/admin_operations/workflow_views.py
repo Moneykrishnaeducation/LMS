@@ -9,19 +9,13 @@ from rest_framework.views import APIView
 
 from apps.accounts.models import User
 from apps.staff.models import Course
-from apps.students.models import Enrollment
-from apps.roles_permissions.roles_permissions__permissions import get_primary_role, get_user_permission_codes
+from apps.students.models import Enrollment, StudentProfile
+from apps.roles_permissions.roles_permissions__permissions import is_admin_user, user_has_permission
 from .models import CourseAccessRequest, StarTransaction
 
 
-def _codes(user):
-    return get_user_permission_codes(user) if user.is_authenticated else set()
-
-
 def _require_code(user, code):
-    if user.is_superuser:
-        return
-    if code not in _codes(user) and "all_access" not in _codes(user) and "*" not in _codes(user):
+    if not user_has_permission(user, code):
         raise PermissionDenied(f"Missing permission: {code}")
 
 
@@ -29,7 +23,7 @@ class CourseAccessRequestListCreateView(APIView):
     permission_classes = (IsAuthenticated,)
 
     def get(self, request):
-        if request.user.is_superuser or "course_requests.read" in _codes(request.user):
+        if is_admin_user(request.user) or user_has_permission(request.user, "course_requests.read"):
             _require_code(request.user, "course_requests.read")
             queryset = CourseAccessRequest.objects.all()
         else:
@@ -54,7 +48,7 @@ class CourseAccessRequestListCreateView(APIView):
         ])
 
     def post(self, request):
-        if get_primary_role(request.user) != "student":
+        if not StudentProfile.objects.filter(user_id=request.user.pk, status="active").exists():
             raise PermissionDenied("Only student accounts can submit course access requests.")
         course_id = request.data.get("course_id")
         if not course_id:
@@ -147,7 +141,7 @@ class StaffAwardStarsView(APIView):
         if points <= 0:
             raise ValidationError({"points_delta": "Awarded stars must be greater than zero."})
         student = User.objects.filter(pk=student_id, is_active=True).first()
-        if not student or get_primary_role(student) != "student":
+        if not student or not StudentProfile.objects.filter(user_id=student.pk, status="active").exists():
             raise ValidationError({"student_user_id": "The active student account does not exist."})
         key = str(request.data.get("idempotency_key", "")).strip()
         if not key:
