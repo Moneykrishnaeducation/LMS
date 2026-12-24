@@ -33,8 +33,9 @@ class QuizStaffAccessPermission(BasePermission):
         if is_admin_user(user):
             return True
         if is_staff_or_admin_user(user):
-            required = "quizzes.read" if request.method in permissions.SAFE_METHODS else "quizzes.manage"
-            return user_has_permission(user, required)
+            if request.method in permissions.SAFE_METHODS:
+                return user_has_permission(user, "quizzes.read") or bool(getattr(user, "is_staff", False))
+            return user_has_permission(user, "quizzes.manage")
         return request.method in permissions.SAFE_METHODS
 
 
