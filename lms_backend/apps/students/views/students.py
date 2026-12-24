@@ -11,12 +11,14 @@ from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from rest_framework.decorators import action
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from django.db.models import Avg, Count, Q
+from django.db.models import Avg, Count, Q, Sum
 
-from ..models import StudentProfile, StudentNote, StudentVerification
+from ..models import StudentProfile, StudentNote, StudentVerification, Notification
 from ..serializers.students import StudentProfileSerializer, StudentNoteSerializer, StudentVerificationSerializer
 from apps.accounts.accounts__emails import send_account_credentials_email
 from apps.accounts.models import UserProfile
+from apps.admin_operations.models import CourseAccessRequest, Referral
+from apps.admin_operations.workflow_models import StarTransaction
 from apps.admin.audit_logs__utils import log_audit_event
 from apps.staff.models import Course
 from apps.students.models import Enrollment
@@ -425,7 +427,13 @@ class StudentDashboardView(APIView):
         # 5. Weekly telemetry and streak
         telemetry = _compute_student_telemetry(user)
 
-        # 6. Recent active course to continue learning
+        # 6. Student engagement: requests, referrals, rewards and notifications
+        pending_course_requests = CourseAccessRequest.objects.filter(student_user_id=user.pk, status__in=(\"pending\", \"under_review\", \"needs_info\")).count()
+        referral_count = Referral.objects.filter(referrer_user_id=user.pk).count()
+        star_balance = StarTransaction.objects.filter(student_user_id=user.pk).aggregate(total=Sum(\"points_delta\"))[\"total\"] or 0
+        unread_notifications = Notification.objects.filter(user=user, is_read=False).count()
+
+        # 7. Recent active course to continue learning
         recent_course = None
         in_progress_list = [e for e in enrollments_data if (float(e.get('progress_percentage') or 0)) < 100]
         if in_progress_list:
@@ -454,6 +462,10 @@ class StudentDashboardView(APIView):
                 'study_hours': study_hours,
                 'streak_days': telemetry['streak_days'],
                 'weekly_study_hours': telemetry['weekly_study_hours'],
+                'pending_course_requests': pending_course_requests,
+                'referrals_count': referral_count,
+                'star_balance': star_balance,
+                'unread_notifications': unread_notifications,
             },
             'weekly_activity': telemetry['weekly_activity'],
             'recent_course': recent_course,
