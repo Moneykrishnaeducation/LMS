@@ -1,4 +1,4 @@
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Count
 from apps.admin.models import AuditLog
 from django.utils import timezone
@@ -200,6 +200,19 @@ class BatchEnrollmentViewSet(AuditedModelViewSet):
         "create": "batches.update", "update": "batches.update",
         "partial_update": "batches.update", "destroy": "batches.update",
     }
+
+    def perform_create(self, serializer):
+        batch_id = serializer.validated_data["batch_id"]
+        try:
+            with transaction.atomic():
+                batch = CourseBatch.objects.select_for_update().get(pk=batch_id)
+                current_count = BatchEnrollment.objects.filter(batch_id=batch_id).count()
+                if batch.capacity is not None and current_count >= batch.capacity:
+                    raise ValidationError({"batch_id": "This batch has reached its enrolment capacity."})
+                instance = serializer.save()
+                _audit_event(self.request, "create", instance, new_values={"id": instance.pk})
+        except IntegrityError as exc:
+            raise ValidationError({"student_user_id": "This student is already enrolled in the selected batch."}) from exc
 
 
 class VideoCategoryViewSet(AuditedModelViewSet):
