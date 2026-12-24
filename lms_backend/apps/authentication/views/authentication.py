@@ -8,6 +8,8 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models import Q
 from django.utils import timezone
 from rest_framework import viewsets, permissions, status
+from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.authentication import SessionAuthentication
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -21,7 +23,7 @@ from ..models import UserSession, EmailVerification, PasswordResetToken, TwoFact
 from ..serializers.authentication import UserSessionSerializer, EmailVerificationSerializer, PasswordResetTokenSerializer
 from ..authentication__totp import build_otpauth_uri, generate_base32_secret, verify_totp_code
 from apps.admin.audit_logs__utils import log_audit_event, get_client_ip
-from apps.roles_permissions.roles_permissions__permissions import IsAdmin, is_account_manager_user
+from apps.roles_permissions.roles_permissions__permissions import IsAdmin, is_account_manager_user, is_admin_user
 
 User = get_user_model()
 
@@ -57,6 +59,24 @@ def _clear_auth_cookies(response):
     return response
 
 
+def _create_tracked_session(user, request, refresh):
+    """Attach a database-backed session ID to JWTs and store only a hash of refresh."""
+    now = timezone.now()
+    session = UserSession.objects.create(
+        user=user,
+        session_token_hash="",
+        ip_address=get_client_ip(request),
+        user_agent=(request.META.get("HTTP_USER_AGENT") or "")[:2000],
+        device_name=(request.META.get("HTTP_SEC_CH_UA_PLATFORM") or "")[:150],
+        expires_at=now + settings.SIMPLE_JWT["REFRESH_TOKEN_LIFETIME"],
+    )
+    refresh["session_id"] = session.pk
+    refresh_value = str(refresh)
+    session.session_token_hash = make_password(refresh_value)
+    session.save(update_fields=["session_token_hash"])
+    return str(refresh.access_token), refresh_value
+
+
 class CookieTokenRefreshView(APIView):
     permission_classes = [permissions.AllowAny]
     authentication_classes = []
@@ -67,17 +87,52 @@ class CookieTokenRefreshView(APIView):
         if not refresh_token:
             response = Response({'detail': 'Refresh cookie is missing.'}, status=status.HTTP_401_UNAUTHORIZED)
             return _clear_auth_cookies(response)
+
+        try:
+            incoming = RefreshToken(refresh_token)
+            session_id = incoming.payload.get("session_id")
+            user_id = incoming.payload.get("user_id")
+        except TokenError:
+            response = Response({'detail': 'Refresh token is invalid or expired.'}, status=status.HTTP_401_UNAUTHORIZED)
+            return _clear_auth_cookies(response)
+
+        session = None
+        if session_id:
+            session = UserSession.objects.filter(
+                pk=session_id,
+                user_id=user_id,
+                revoked_at__isnull=True,
+                expires_at__gt=timezone.now(),
+            ).first()
+            if not session or not check_password(refresh_token, session.session_token_hash):
+                response = Response({'detail': 'This login session has been revoked or expired.'}, status=status.HTTP_401_UNAUTHORIZED)
+                return _clear_auth_cookies(response)
+
         serializer = TokenRefreshSerializer(data={'refresh': refresh_token})
         try:
             serializer.is_valid(raise_exception=True)
         except Exception:
             response = Response({'detail': 'Refresh token is invalid or expired.'}, status=status.HTTP_401_UNAUTHORIZED)
             return _clear_auth_cookies(response)
+
         tokens = serializer.validated_data
         access = tokens.pop('access', None)
-        rotated_refresh = tokens.pop('refresh', None)
+        rotated_refresh = tokens.pop('refresh', None) or refresh_token
+
+        if session:
+            session.session_token_hash = make_password(rotated_refresh)
+            session.expires_at = timezone.now() + settings.SIMPLE_JWT["REFRESH_TOKEN_LIFETIME"]
+            session.save(update_fields=["session_token_hash", "expires_at"])
+        else:
+            # Backward compatibility: upgrade a valid pre-session refresh token.
+            user = User.objects.filter(pk=user_id).first()
+            if not user:
+                response = Response({'detail': 'The account for this session no longer exists.'}, status=status.HTTP_401_UNAUTHORIZED)
+                return _clear_auth_cookies(response)
+            access, rotated_refresh = _create_tracked_session(user, request, RefreshToken(rotated_refresh))
+
         response = Response({'message': 'Session refreshed.'}, status=status.HTTP_200_OK)
-        return _set_auth_cookies(response, access, rotated_refresh or refresh_token)
+        return _set_auth_cookies(response, access, rotated_refresh)
 
 
 def _mask_email(email: str) -> str:
@@ -245,6 +300,13 @@ class AuditTokenObtainPairView(TokenObtainPairView):
             access = response.data.pop('access', None)
             refresh = response.data.pop('refresh', None)
             if access and refresh:
+                if user is None:
+                    try:
+                        user = User.objects.filter(pk=RefreshToken(refresh).payload.get("user_id")).first()
+                    except TokenError:
+                        user = None
+                if user:
+                    access, refresh = _create_tracked_session(user, request, RefreshToken(refresh))
                 _set_auth_cookies(response, access, refresh)
         return response
 
@@ -256,13 +318,25 @@ class LogoutView(APIView):
     def post(self, request):
         SessionAuthentication().enforce_csrf(request)
         refresh_token = request.COOKIES.get(settings.AUTH_COOKIE_REFRESH_NAME)
-        user = getattr(request, 'user', None)
+        user = None
         if refresh_token:
             try:
-                RefreshToken(refresh_token).blacklist()
+                token = RefreshToken(refresh_token)
+                user_id = token.payload.get("user_id")
+                session_id = token.payload.get("session_id")
+                user = User.objects.filter(pk=user_id).first()
+                if session_id:
+                    session = UserSession.objects.filter(
+                        pk=session_id, user_id=user_id, revoked_at__isnull=True
+                    ).first()
+                    if session and check_password(refresh_token, session.session_token_hash):
+                        session.revoked_at = timezone.now()
+                        session.save(update_fields=["revoked_at"])
+                token.blacklist()
             except TokenError:
                 pass
-        if user and user.is_authenticated:
+
+        if user:
             log_audit_event(
                 action='USER_LOGOUT',
                 module='authentication',
@@ -276,23 +350,34 @@ class LogoutView(APIView):
         return _clear_auth_cookies(response)
 
 
-class UserSessionViewSet(viewsets.ModelViewSet):
-    queryset = UserSession.objects.all()
+class UserSessionViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = UserSession.objects.select_related("user").all()
     serializer_class = UserSessionSerializer
     permission_classes = [permissions.IsAuthenticated]
 
-    def get_permissions(self):
-        if self.action in ['update', 'partial_update', 'destroy']:
-            return [IsAdmin()]
-        return [permissions.IsAuthenticated()]
-
     def get_queryset(self):
-        if is_account_manager_user(self.request.user):
-            return UserSession.objects.all()
+        if is_admin_user(self.request.user):
+            return UserSession.objects.select_related("user").all()
         return UserSession.objects.filter(user=self.request.user)
 
-    def perform_create(self, serializer):
-        serializer.save(user=self.request.user)
+    @action(detail=True, methods=["post"])
+    def revoke(self, request, pk=None):
+        session = self.get_object()
+        if session.user_id != request.user.pk and not is_admin_user(request.user):
+            raise PermissionDenied("Only an administrator can revoke another user's session.")
+        if session.revoked_at is None:
+            session.revoked_at = timezone.now()
+            session.save(update_fields=["revoked_at"])
+            log_audit_event(
+                action="USER_SESSION_REVOKED",
+                module="authentication",
+                user=request.user,
+                request=request,
+                object_type="UserSession",
+                object_id=str(session.pk),
+                new_values={"session_user_id": session.user_id},
+            )
+        return Response({"id": session.pk, "revoked": True}, status=status.HTTP_200_OK)
 
 
 class EmailVerificationViewSet(viewsets.ModelViewSet):
@@ -886,7 +971,7 @@ class TwoFactorVerifyLoginView(APIView):
         tfa.save(update_fields=['last_verified_at', 'updated_at'])
 
         refresh = RefreshToken.for_user(user)
-        access = str(refresh.access_token)
+        access, refresh_value = _create_tracked_session(user, request, refresh)
         client_ip = get_client_ip(request)
 
         log_audit_event(
@@ -919,7 +1004,7 @@ class TwoFactorVerifyLoginView(APIView):
             {'used_backup_code': used_backup},
             status=status.HTTP_200_OK,
         )
-        return _set_auth_cookies(response, access, str(refresh))
+        return _set_auth_cookies(response, access, refresh_value)
 
 
 class TwoFactorResendLoginOTPView(APIView):
