@@ -1,5 +1,5 @@
 from django.db import IntegrityError, transaction
-from django.db.models import Q
+from django.db.models import Avg, Q
 from django.db.models import Sum
 from django.utils import timezone
 from rest_framework import serializers, status, viewsets
@@ -11,7 +11,7 @@ from rest_framework.views import APIView
 from apps.accounts.models import User
 from apps.admin.models import AuditLog
 from apps.staff.models import AssignmentSubmission, Course, LiveClass, StaffCourseAssignment, SupportTicket
-from apps.students.models import Enrollment, Notification, StudentProfile
+from apps.students.models import Enrollment, Notification, StudentProfile, StudentVerification
 from apps.roles_permissions.roles_permissions__permissions import is_admin_user, is_staff_or_admin_user, user_has_permission
 from .models import CourseAccessRequest, EmailProvisioningRequest, Referral, StarTransaction
 from .workflow_models import RewardTier
@@ -71,10 +71,17 @@ class StaffWorkspaceDashboardView(APIView):
         pending_requests = CourseAccessRequest.objects.filter(status__in=("pending", "under_review")).count() if (
             is_admin_user(request.user) or user_has_permission(request.user, "course_requests.read")
         ) else None
+        pending_kyc = StudentVerification.objects.filter(status="pending").count() if (
+            is_admin_user(request.user) or user_has_permission(request.user, "kyc.read")
+        ) else None
+        average_progress = enrollment_scope.aggregate(avg=Avg("progress_percentage"))["avg"]
         return Response({
             "students_in_assigned_courses": enrollment_scope.values("student_id").distinct().count(),
             "active_enrollments": enrollment_scope.filter(status="active").count(),
+            "assigned_courses_count": course_scope.distinct().count(),
+            "average_student_progress": round(float(average_progress or 0), 2),
             "pending_course_requests": pending_requests,
+            "pending_kyc_reviews": pending_kyc,
             "pending_assignments": submissions.filter(status__in=("submitted", "processing")).count(),
             "completed_assignments": submissions.filter(status__in=("graded", "completed")).count(),
             "upcoming_live_sessions": sessions.filter(status="scheduled", scheduled_start__gte=timezone.now()).count(),
