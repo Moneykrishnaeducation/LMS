@@ -554,3 +554,5 @@ Legacy Django `is_staff=True` accounts retain read-only quiz monitoring compatib
 
 
 **Media security note:** authenticated cookie-based requests for lesson-linked local videos are checked against course access. Anonymous direct media requests preserve legacy upload compatibility, while premium URLs are removed from anonymous/student API payloads. For strict protection against a previously leaked URL, move course videos to private object storage and issue short-lived signed playback URLs before production.
+
+The Staff dashboard includes a pending-referral count when the requester has `referrals.read` (or Admin/Superuser access).
