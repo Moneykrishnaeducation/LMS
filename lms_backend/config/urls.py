@@ -206,103 +206,62 @@ def serve_frontend_app(request, path=''):
 
 
 class APIRootView(APIView):
-    """
-    Root API endpoint providing discovery of available LMS modules and endpoints.
-    """
+    """Root API discovery endpoint for the unversioned role-based API."""
     permission_classes = [AllowAny]
 
     def get(self, request, *args, **kwargs):
-        base_api = request.build_absolute_uri('/api/v1/')
+        base = request.build_absolute_uri('/')
         return Response({
-            'name': 'Zenler-like LMS Backend API',
-            'version': 'v1',
+            'name': 'LMS Backend API',
             'status': 'healthy',
             'debug': settings.DEBUG,
             'endpoints': {
                 'django_admin': request.build_absolute_uri('/django-admin/'),
-                'admin_panel': request.build_absolute_uri('/admin/'),
-                'api_v1_root': base_api,
-                'frontend_app': 'http://localhost:5173',
+                'admin': request.build_absolute_uri('/admin/'),
+                'staff': request.build_absolute_uri('/staff/'),
+                'student': request.build_absolute_uri('/student/'),
+                'auth': request.build_absolute_uri('/auth/'),
             },
             'panels': {
-                'client': f'{base_api}students/, {base_api}courses/, {base_api}learning-progress/',
-                'staff': f'{base_api}staff/, {base_api}courses/, {base_api}live-classes/',
-                'admin': f'{base_api}analytics/, {base_api}audit-logs/, {base_api}roles-permissions/',
+                'admin': f'{base}admin/',
+                'staff': f'{base}staff/',
+                'student': f'{base}student/',
             },
             'core_modules': {
-                'authentication': f'{base_api}auth/',
-                'accounts': f'{base_api}accounts/',
-                'roles_permissions': f'{base_api}roles-permissions/',
-                'organizations': f'{base_api}organizations/',
-                'admin_panel': f'{base_api}admin-panel/',
-                'admin_operations': f'{base_api}admin-operations/',
-                'students': f'{base_api}students/',
-                'staff': f'{base_api}staff/',
-                'courses': f'{base_api}courses/',
-                'lessons': f'{base_api}lessons/',
-                'enrollments': f'{base_api}enrollments/',
-                'learning_progress': f'{base_api}learning-progress/',
-                'assignments': f'{base_api}assignments/',
-                'quizzes': f'{base_api}quizzes/',
-                'certificates': f'{base_api}certificates/',
-                'live_classes': f'{base_api}live-classes/',
-                'attendance': f'{base_api}attendance/',
-                'community': f'{base_api}community/',
-                'messaging': f'{base_api}messaging/',
-                'reviews': f'{base_api}reviews/',
-                'notifications': f'{base_api}notifications/',
-                'email_marketing': f'{base_api}email-marketing/',
-                'support': f'{base_api}support/',
-                'cms': f'{base_api}cms/',
-                'analytics': f'{base_api}analytics/',
-                'audit_logs': f'{base_api}audit-logs/',
+                'authentication': f'{base}auth/',
+                'accounts': f'{base}accounts/',
+                'roles_permissions': f'{base}roles-permissions/',
+                'organizations': f'{base}organizations/',
+                'admin_operations': f'{base}admin-operations/',
+                'meetings': f'{base}meetings/',
+                'zoom_webhook': f'{base}webhooks/zoom/',
             }
         })
 
 
-api_v1_patterns = [
-    path('', APIRootView.as_view(), name='api-root'),
+urlpatterns = [
+    # Django's built-in administration remains separate from the LMS Admin API.
+    path('django-admin/', admin.site.urls),
 
-    # Direct Auth & JWT Shortcuts
+    # Role-based APIs. These are intentionally unversioned and have no /api/ prefix.
+    path('admin/', include('apps.admin.urls')),
+    path('staff/', include('apps.staff.urls')),
+    path('student/', include('apps.students.urls')),
+
+    # Shared platform APIs.
     path('auth/login/', AuditTokenObtainPairView.as_view(), name='token_obtain_pair'),
     path('auth/register/', RegisterView.as_view(), name='token_register'),
     path('auth/refresh/', CookieTokenRefreshView.as_view(), name='token_refresh'),
     path('auth/verify/', TokenVerifyView.as_view(), name='token_verify'),
-
-    # Apps Routing — role-level URL aggregators.
-    # These files centralize Admin, Staff and Student routes while preserving
-    # the existing public /api/v1/ endpoint prefixes.
-    path('', include('apps.admin.urls')),
-    path('', include('apps.staff.urls')),
-    path('', include('apps.students.urls')),
     path('auth/', include('apps.authentication.views.authentication_urls')),
     path('accounts/', include('apps.accounts.views.accounts_urls')),
     path('roles-permissions/', include('apps.roles_permissions.views.roles_permissions_urls')),
     path('organizations/', include('apps.organizations.views.organizations_urls')),
     path('admin-operations/', include('apps.admin_operations.urls')),
-    path('meetings/', include((meeting_patterns, 'meetings'), namespace='v1-meetings')),
-        path('webhooks/zoom/', ZoomWebhookView.as_view(), name='v1-zoom-webhook'),
-    path('attendance/', include('apps.staff.views.attendance_urls')),
-    path('community/', include('apps.students.views.community_urls')),
-    path('messaging/', include('apps.staff.views.messaging_urls')),
-    path('reviews/', include('apps.students.views.reviews_urls')),
-    path('notifications/', include('apps.students.views.notifications_urls')),
-    path('email-marketing/', include('apps.admin.views.email_marketing_urls')),
-    path('support/', include('apps.staff.views.support_urls')),
-    path('cms/', include('apps.admin.views.cms_urls')),
-    path('analytics/', include('apps.admin.views.analytics_urls')),
-    path('audit-logs/', include('apps.admin.views.audit_logs_urls')),
-]
 
-urlpatterns = [
-    # Django Built-in Admin Site (moved to /django-admin/ so LMS SPA /admin/* routes work cleanly)
-    path('django-admin/', admin.site.urls),
-
-    # Versioned API (v1)
-    path('api/v1/', include((api_v1_patterns, 'v1'), namespace='v1')),
-    path('api/meetings/', include((meeting_patterns, 'meetings'), namespace='meetings')),
-    path('api/webhooks/zoom/', ZoomWebhookView.as_view(), name='zoom-webhook'),
-    path('api/', RedirectView.as_view(url='/api/v1/', permanent=False)),
+    # Shared integrations and system endpoints.
+    path('meetings/', include((meeting_patterns, 'meetings'), namespace='meetings')),
+    path('webhooks/zoom/', ZoomWebhookView.as_view(), name='zoom-webhook'),
     path('api-root/', APIRootView.as_view(), name='api-root-discovery'),
     re_path(r'^media/(?P<path>.*)$', serve_media, name='serve-media'),
 ]
