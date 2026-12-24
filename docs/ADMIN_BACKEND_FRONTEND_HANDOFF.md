@@ -31,7 +31,7 @@ Admin is not the Superuser role. Superuser retains platform-level control, inclu
 
 ## 2. Authentication contract
 
-The backend issues JWTs in HttpOnly cookies; the frontend must not read or store access/refresh token values in JavaScript storage.
+The backend issues JWTs in HttpOnly cookies; the frontend must not read or store access/refresh token values in JavaScript storage. Successful password and 2FA logins create a database-backed session; access JWTs are checked against that session on every request, and refresh rotation updates the stored refresh-token hash.
 
 ### Login bootstrap
 - `GET /api/v1/auth/csrf/` — obtain CSRF cookie before a state-changing request.
@@ -43,7 +43,8 @@ The backend issues JWTs in HttpOnly cookies; the frontend must not read or store
 For cookie-authenticated POST/PATCH/PUT/DELETE requests:
 - Send credentials (`withCredentials: true`).
 - Send the CSRF cookie value in the `X-CSRFToken` header.
-- Treat `401` as unauthenticated; treat `403` as authenticated but forbidden (do not automatically log out on every 403).
+- Treat `401` as unauthenticated/session revoked; treat `403` as authenticated but forbidden (do not automatically log out on every 403).
+- Use `GET /api/v1/auth/sessions/` for the login-session table and `POST /api/v1/auth/sessions/{id}/revoke/` for revocation. Do not attempt to read token hashes; they are intentionally excluded from the API.
 - Never trust a role value sent by the browser.
 
 ### Role response example
@@ -73,6 +74,9 @@ All paths below are relative to `/api/v1/`.
 | Activity logs | `GET analytics/activity-logs/` | Read-only activity log viewset; inspect role scope before exposing |
 | Audit logs | `audit-logs/` | Admin audit-log routes are mounted; use pagination |
 | Admin profiles | `admin-panel/profiles/` | Admin profile viewset |
+| Login activity | `audit-logs/` | Includes `USER_LOGIN_SUCCESS`, `USER_LOGIN_FAILED`, `USER_LOGIN_2FA_CHALLENGE`, and `USER_LOGOUT` audit events |
+| Login sessions | `auth/sessions/` | Admins can list all tracked sessions; ordinary users see only their own sessions. Session token hashes are never returned |
+| Revoke a login session | `POST auth/sessions/{id}/revoke/` | Owner can revoke their own session; Admin can revoke any session. Session-bound access and refresh tokens are rejected after revocation |
 | Roles | `roles-permissions/roles/` | Role catalogue; role writes should be Superuser-only |
 | Permissions | `roles-permissions/permissions/` | Permission catalogue; permission writes should be Superuser-only |
 | Role permissions | `roles-permissions/role-permissions/` | Role-to-permission assignments; Superuser-only recommended |
@@ -207,6 +211,7 @@ The new permission class does not use the legacy \`is_admin_user()\` override: o
 - Video asset records are metadata. Use the existing course/lesson upload endpoints to upload files, then store the returned storage reference. This change does not replace the existing media authorization/streaming implementation.
 - Batch schedules are separate from existing Zoom LiveClass records. They do not create Zoom/Google Meet meetings or recordings automatically. Existing Zoom meeting and recording endpoints remain the integration for live classes.
 - The existing quizzes, assignments, support tickets, attendance, certificates, course catalogue, student/staff directories and live Zoom workflows remain in their current apps and routes listed in Section 3.
+- Login events and session management are available through the existing `audit-logs/` and `auth/sessions/` routes; login and 2FA success now create tracked sessions, and revocation invalidates session-bound access and refresh tokens.
 - Existing database references in the new app are scalar IDs rather than foreign keys to legacy apps. The consolidated legacy apps have no migration history in this branch; avoiding cross-app FK dependencies lets this app migrate independently without attempting to recreate existing tables. Serializer validation checks key course, student and batch references. A later schema-normalization project can add true FK constraints after baseline migrations for the legacy apps are safely established.
 
 ## 8. Required response and error conventions
