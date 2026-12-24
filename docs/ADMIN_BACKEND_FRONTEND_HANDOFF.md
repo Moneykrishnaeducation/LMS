@@ -383,3 +383,69 @@ Existing schema caveats:
 - All new schema changes ship with migrations and tests.
 - API examples and response shapes are verified against running tests before frontend handoff.
 
+
+
+## 10. Staff and Student portal backend contract (2026-12-24)
+
+The Staff and Student workflows extend the existing Admin Operations app. They do not create a second course catalogue or duplicate student accounts. Admin/Superuser-managed courses remain the source of truth.
+
+### Staff workspace
+
+- Dashboard and reports: use existing analytics and operational dashboard routes; dashboard aggregates for staff should be permission-scoped before exposing system-wide figures.
+- Course and lesson catalogue: use existing `courses/` and `lessons/` routes. Staff visibility/editing must remain constrained by assigned course and explicit role permissions.
+- Student request monitor: `GET /api/v1/admin-operations/course-requests/` requires `course_requests.read`.
+- Review student request: `POST /api/v1/admin-operations/course-requests/{id}/review/` requires `course_requests.review`; decisions: `approved`, `rejected`, `needs_info`, `under_review`. Approval creates/reactivates an existing Enrollment row for the requested course.
+- Student details/progress: use existing `students/student-profiles/`, `enrollments/`, and `learning-progress/` endpoints with object-level scope.
+- Assignments and quiz monitoring: existing `assignments/` and `quizzes/` routes; grade/review permissions must be assigned explicitly.
+- Zoom live sessions and attendance: existing `live-classes/`, `meetings/`, and `attendance/` routes. Batch schedules are planning metadata and do not replace Zoom sessions.
+- Query centre: existing `support/` routes. Staff should see assigned tickets unless granted broader support access.
+- Referral monitor: existing `admin-operations/referrals/` and `referrals/summary/`.
+- Official mailbox monitor: `admin-operations/email-provisioning-requests/`; provider provisioning remains a manual/external step.
+- Staff profile: use existing staff profile/account endpoints; employee code and account identity fields remain administrator-controlled.
+
+### Student workspace
+
+- Landing/query form: public registration intake remains `POST /api/v1/admin-operations/registration-requests/`; it is not a course access grant.
+- Login/forgot password: existing cookie-backed authentication and password-reset routes.
+- Dashboard and enrolled courses: existing student dashboard, `enrollments/`, and `learning-progress/` APIs.
+- Request a course: `POST /api/v1/admin-operations/course-requests/` with `course_id` and optional `message`. The student sees only their own requests. Only published courses may be requested; duplicate active requests are prevented.
+- My requests: `GET /api/v1/admin-operations/course-requests/`; optional `?status=pending`.
+- Course access is granted only after a staff/admin reviewer approves the request; the approval action creates/reactivates an enrollment. Frontend hiding alone is not an access control.
+- Stars/rewards: `GET /api/v1/admin-operations/students/stars/` returns a ledger-derived balance and recent transactions. Staff award endpoint: `POST /api/v1/admin-operations/staff/stars/award/` requires `rewards.award`, a positive `points_delta`, and a unique `idempotency_key`.
+- KYC, certificate, assignment, quiz, support, live session, notifications and official mail use the existing domain routes documented above. Student profile updates must not allow changes to login email, student code, role, or account status.
+
+### Example requests
+
+Course access request:
+```json
+{ "course_id": 42, "message": "I would like to join this course." }
+```
+
+Staff review:
+```json
+{ "decision": "approved", "reason": "Eligibility verified." }
+```
+
+Award stars:
+```json
+{
+  "student_user_id": 123,
+  "points_delta": 10,
+  "source": "quiz_completion",
+  "source_reference": "attempt-901",
+  "idempotency_key": "quiz-attempt-901-award",
+  "description": "Completed the weekly trading quiz."
+}
+```
+
+### New migration and permissions
+
+- Migration: `apps.admin_operations.0002_staff_student_workflows`.
+- Run `python manage.py migrate` after backing up and validating the database.
+- Run `python manage.py seed_admin_operations_permissions` to synchronize the permission catalogue.
+- Assign `course_requests.read` and `course_requests.review` to the appropriate Staff/Admin roles; assign `rewards.award` only to authorized staff/admin roles. The command does not grant permissions.
+- New workflow tables use scalar IDs for legacy User/Course references to avoid unsafe cross-app migration dependencies. Application validation checks course/account references; a future migration-baseline project can introduce foreign keys.
+
+### Scope boundaries
+
+This update adds course-request review and a star transaction ledger. It does not claim to implement automatic Google Workspace/Microsoft 365 mailbox creation, Zoom meeting creation, private video streaming authorization, payment processing, automated referral reward issuance, or complete lesson JSON normalization. Existing quiz, assignment, support, attendance, certificates and notification implementations remain the source for those workflows.
