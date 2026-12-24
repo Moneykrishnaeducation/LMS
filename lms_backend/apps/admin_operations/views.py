@@ -9,7 +9,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.students.models import StudentVerification
+from apps.students.models import Notification, StudentVerification
 from .models import (
     BatchEnrollment,
     BatchSchedule,
@@ -168,6 +168,14 @@ class ReferralViewSet(AuditedModelViewSet):
                     idempotency_key=f"referral-{instance.pk}-reward",
                     description=f"Verified referral reward: {instance.referral_code}",
                     created_by_id=self.request.user.pk,
+                )
+                Notification.objects.create(
+                    user_id=instance.referrer_user_id,
+                    title="Referral reward credited",
+                    message=f"You earned {instance.reward_points} stars for referral {instance.referral_code}.",
+                    notification_type="rewards",
+                    reference_type="referral",
+                    reference_id=instance.pk,
                 )
             _audit_event(
                 self.request, "update", instance,
