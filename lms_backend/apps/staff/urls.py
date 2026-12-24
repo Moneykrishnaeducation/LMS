@@ -1,11 +1,8 @@
-"""Staff API routes.
-
-Public endpoints are mounted directly under /staff/ by config.urls.
-"""
+"""Staff API routes mounted under /staff-api/ by config.urls."""
 from django.urls import include, path
 
 urlpatterns = [
-    # /staff/dashboard/, /staff/monthly-analytics/, /staff/clients/
+    # /staff-api/dashboard/, /staff-api/monthly-analytics/, /staff-api/clients/
     path('', include('apps.staff.views.staff_urls')),
     path('courses/', include('apps.staff.views.courses_urls')),
     path('lessons/', include('apps.staff.views.lessons_urls')),
