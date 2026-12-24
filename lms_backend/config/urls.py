@@ -24,11 +24,8 @@ from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from apps.roles_permissions.roles_permissions__permissions import is_admin_user
-from rest_framework_simplejwt.views import (
-    TokenRefreshView,
-    TokenVerifyView,
-)
-from apps.authentication.views.authentication import AuditTokenObtainPairView
+from rest_framework_simplejwt.views import TokenVerifyView
+from apps.authentication.views.authentication import AuditTokenObtainPairView, CookieTokenRefreshView
 from apps.accounts.views.accounts import RegisterView
 from apps.staff.views.live_classes_urls import meeting_patterns
 from apps.staff.views.live_classes import ZoomWebhookView
@@ -241,7 +238,7 @@ api_v1_patterns = [
     # Direct Auth & JWT Shortcuts
     path('auth/login/', AuditTokenObtainPairView.as_view(), name='token_obtain_pair'),
     path('auth/register/', RegisterView.as_view(), name='token_register'),
-    path('auth/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
+    path('auth/refresh/', CookieTokenRefreshView.as_view(), name='token_refresh'),
     path('auth/verify/', TokenVerifyView.as_view(), name='token_verify'),
 
     # Apps Routing
