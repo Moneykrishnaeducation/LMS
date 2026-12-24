@@ -185,7 +185,7 @@ class StudentOfficialMailRequestView(APIView):
     permission_classes = (IsAuthenticated,)
 
     def get(self, request):
-        if not StudentProfile.objects.filter(user_id=request.user.pk, status="active").exists():
+        if is_staff_or_admin_user(request.user) or not StudentProfile.objects.filter(user_id=request.user.pk, status="active").exists():
             raise PermissionDenied("Only active students can access official mail requests.")
         queryset = EmailProvisioningRequest.objects.filter(requested_by_id=request.user.pk)
         return Response([
@@ -205,7 +205,7 @@ class StudentOfficialMailRequestView(APIView):
         ])
 
     def post(self, request):
-        if not StudentProfile.objects.filter(user_id=request.user.pk, status="active").exists():
+        if is_staff_or_admin_user(request.user) or not StudentProfile.objects.filter(user_id=request.user.pk, status="active").exists():
             raise PermissionDenied("Only active students can submit official mail requests.")
         requested_email = str(request.data.get("requested_email", "")).strip().lower()
         try:
@@ -240,7 +240,7 @@ class StudentReferralView(APIView):
     permission_classes = (IsAuthenticated,)
 
     def get(self, request):
-        if not StudentProfile.objects.filter(user_id=request.user.pk, status="active").exists():
+        if is_staff_or_admin_user(request.user) or not StudentProfile.objects.filter(user_id=request.user.pk, status="active").exists():
             raise PermissionDenied("Only active student accounts can access referrals.")
         referrals = Referral.objects.filter(referrer_user_id=request.user.pk)
         return Response([
@@ -257,7 +257,7 @@ class StudentReferralView(APIView):
         ])
 
     def post(self, request):
-        if not StudentProfile.objects.filter(user_id=request.user.pk, status="active").exists():
+        if is_staff_or_admin_user(request.user) or not StudentProfile.objects.filter(user_id=request.user.pk, status="active").exists():
             raise PermissionDenied("Only active student accounts can create referrals.")
         email = str(request.data.get("referred_email", "")).strip().lower()
         try:
@@ -348,7 +348,7 @@ class StudentRewardStatusView(APIView):
     permission_classes = (IsAuthenticated,)
 
     def get(self, request):
-        if not StudentProfile.objects.filter(user_id=request.user.pk, status="active").exists():
+        if is_staff_or_admin_user(request.user) or not StudentProfile.objects.filter(user_id=request.user.pk, status="active").exists():
             raise PermissionDenied("Only active students can access reward tiers.")
         balance = StarTransaction.objects.filter(student_user_id=request.user.pk).aggregate(total=Sum("points_delta"))["total"] or 0
         current = RewardTier.objects.filter(is_active=True, minimum_stars__lte=balance).order_by("-minimum_stars", "sort_order").first()
