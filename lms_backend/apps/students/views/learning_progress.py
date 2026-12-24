@@ -59,7 +59,7 @@ class LessonProgressViewSet(viewsets.ReadOnlyModelViewSet):
                 student=request.user,
             ).first()
 
-        if not enrollment and not matched_lesson.get('is_preview', False) and not is_staff_or_admin_user(request.user):
+        if not enrollment and matched_course.access_type != 'free' and not matched_lesson.get('is_preview', False) and not is_staff_or_admin_user(request.user):
             return Response({'error': 'An active course enrollment is required to update lesson progress.'}, status=status.HTTP_403_FORBIDDEN)
         if enrollment and enrollment.status not in ('active', 'completed'):
             return Response({'error': 'This enrollment is not active.'}, status=status.HTTP_403_FORBIDDEN)
