@@ -21,6 +21,7 @@ from .workflow_views import (
     StaffAwardStarsView,
     StudentStarsView,
     StudentReferralView,
+    StudentOfficialMailRequestView,
     StaffWorkspaceDashboardView,
 )
 
@@ -44,6 +45,7 @@ urlpatterns = [
     path("course-requests/<int:pk>/review/", CourseAccessRequestReviewView.as_view(), name="course-access-request-review"),
     path("students/stars/", StudentStarsView.as_view(), name="student-stars"),
     path("students/referrals/", StudentReferralView.as_view(), name="student-referrals"),
+    path("students/official-mail-requests/", StudentOfficialMailRequestView.as_view(), name="student-official-mail-requests"),
     path("staff/stars/award/", StaffAwardStarsView.as_view(), name="staff-award-stars"),
 ]
 urlpatterns += router.urls
