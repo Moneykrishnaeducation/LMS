@@ -151,6 +151,12 @@ class ReferralViewSet(AuditedModelViewSet):
 
     def perform_update(self, serializer):
         previous_status = serializer.instance.status
+        next_status = serializer.validated_data.get("status", previous_status)
+        next_reward_points = serializer.validated_data.get("reward_points", serializer.instance.reward_points)
+        if previous_status == "rewarded" and next_status != "rewarded":
+            raise ValidationError({"status": "A rewarded referral cannot be reopened or reversed."})
+        if previous_status == "rewarded" and next_reward_points != serializer.instance.reward_points:
+            raise ValidationError({"reward_points": "A credited referral reward cannot be changed."})
         with transaction.atomic():
             instance = serializer.save()
             if instance.status in ("enrolled", "rewarded") and not instance.converted_at:
