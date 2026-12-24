@@ -1,5 +1,7 @@
 from rest_framework import serializers
 
+from apps.accounts.models import User
+from apps.staff.models import Course
 from apps.students.models import StudentVerification
 from .models import (
     BatchEnrollment,
@@ -25,6 +27,17 @@ class RegistrationRequestSerializer(serializers.ModelSerializer):
 
 
 class ReferralSerializer(serializers.ModelSerializer):
+    def validate(self, attrs):
+        referrer_id = attrs.get("referrer_user_id", getattr(self.instance, "referrer_user_id", None))
+        referred_id = attrs.get("referred_user_id", getattr(self.instance, "referred_user_id", None))
+        if referrer_id and not User.objects.filter(pk=referrer_id).exists():
+            raise serializers.ValidationError({"referrer_user_id": "The referrer account does not exist."})
+        if referrer_id and referred_id and referrer_id == referred_id:
+            raise serializers.ValidationError({"referred_user_id": "Self-referrals are not allowed."})
+        if referred_id and not User.objects.filter(pk=referred_id).exists():
+            raise serializers.ValidationError({"referred_user_id": "The referred account does not exist."})
+        return attrs
+
     class Meta:
         model = Referral
         fields = "__all__"
@@ -32,6 +45,16 @@ class ReferralSerializer(serializers.ModelSerializer):
 
 
 class CourseBatchSerializer(serializers.ModelSerializer):
+    def validate(self, attrs):
+        course_id = attrs.get("course_id", getattr(self.instance, "course_id", None))
+        starts_on = attrs.get("starts_on", getattr(self.instance, "starts_on", None))
+        ends_on = attrs.get("ends_on", getattr(self.instance, "ends_on", None))
+        if course_id and not Course.objects.filter(pk=course_id).exists():
+            raise serializers.ValidationError({"course_id": "The selected course does not exist."})
+        if starts_on and ends_on and ends_on < starts_on:
+            raise serializers.ValidationError({"ends_on": "End date cannot be before start date."})
+        return attrs
+
     class Meta:
         model = CourseBatch
         fields = "__all__"
@@ -65,6 +88,14 @@ class BatchEnrollmentSerializer(serializers.ModelSerializer):
         batch_id = attrs.get("batch_id", getattr(self.instance, "batch_id", None))
         if batch_id and not CourseBatch.objects.filter(pk=batch_id).exists():
             raise serializers.ValidationError({"batch_id": "The selected batch does not exist."})
+        student_id = attrs.get("student_user_id", getattr(self.instance, "student_user_id", None))
+        if student_id and not User.objects.filter(pk=student_id).exists():
+            raise serializers.ValidationError({"student_user_id": "The selected student account does not exist."})
+        if batch_id and student_id:
+            batch = CourseBatch.objects.filter(pk=batch_id).first()
+            existing = BatchEnrollment.objects.filter(batch_id=batch_id).exclude(pk=getattr(self.instance, "pk", None)).count()
+            if batch and batch.capacity is not None and existing >= batch.capacity:
+                raise serializers.ValidationError({"batch_id": "This batch has reached its enrolment capacity."})
         return attrs
 
 
@@ -106,7 +137,7 @@ class KYCReviewEventSerializer(serializers.ModelSerializer):
     class Meta:
         model = KYCReviewEvent
         fields = "__all__"
-        read_only_fields = fields
+        read_only_fields = ("id", "verification_id", "student_user_id", "reviewer_user_id", "decision", "notes", "created_at")
 
 
 class StudentVerificationAdminSerializer(serializers.ModelSerializer):
