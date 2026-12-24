@@ -493,3 +493,9 @@ New migrations:
 - `0003_referral_star_rewards`: configurable referral reward points.
 
 After seeding, explicitly assign `staff.dashboard.read`, `course_requests.read`, `course_requests.review`, `rewards.award`, and the existing `referrals.*` permissions to the intended Staff/Admin roles. Permission seeding does not grant access.
+
+
+- Student official mailbox requests:
+  - `GET /api/v1/admin-operations/students/official-mail-requests/` lists only the authenticated student's requests.
+  - `POST /api/v1/admin-operations/students/official-mail-requests/` accepts `requested_email`, optional `display_name`, `provider` (`google_workspace` or `microsoft_365`), `department`, and `reason`.
+  - Student identity, requester ID, approval state and provisioning metadata are server-controlled. Admin/Staff continue to monitor and review requests through `email-provisioning-requests/`.
