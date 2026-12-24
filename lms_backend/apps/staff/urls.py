@@ -17,7 +17,6 @@ from .views.lessons import CourseSectionViewSet, CourseLessonViewSet, FileUpload
 from .views import assignments, attendance, certificates, support, teaching
 from .views.assignments import AssignmentViewSet
 from .views.quizzes import QuizViewSet
-from .views.certificates import CertificateViewSet
 from .views.live_classes import (
     LiveClassViewSet,
     LiveClassParticipantViewSet,
