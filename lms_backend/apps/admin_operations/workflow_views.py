@@ -139,6 +139,7 @@ class CourseAccessRequestListCreateView(APIView):
             course_id=course.pk,
             message=str(request.data.get("message", "")).strip(),
         )
+        _audit_workflow_action(request, "COURSE_ACCESS_REQUEST_SUBMITTED", "course_requests", "CourseAccessRequest", item.pk, {"course_id": item.course_id})
         return Response({"id": item.pk, "course_id": item.course_id, "status": item.status, "created_at": item.created_at}, status=status.HTTP_201_CREATED)
 
 
