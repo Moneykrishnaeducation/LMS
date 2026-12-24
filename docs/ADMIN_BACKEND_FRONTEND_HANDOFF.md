@@ -449,3 +449,23 @@ Award stars:
 ### Scope boundaries
 
 This update adds course-request review and a star transaction ledger. It does not claim to implement automatic Google Workspace/Microsoft 365 mailbox creation, Zoom meeting creation, private video streaming authorization, payment processing, automated referral reward issuance, or complete lesson JSON normalization. Existing quiz, assignment, support, attendance, certificates and notification implementations remain the source for those workflows.
+
+
+## 11. Extended Student and Staff backend workflows
+
+Additional backend-only changes:
+
+- Premium lesson responses now set `is_locked` and remove protected `video_url`, `attachment_url`, `resources`, and `content` for non-enrolled users. Preview lessons and free courses remain visible. Staff/Admin access is preserved.
+- Uploaded course video media under `uploads/videos/` is checked at the media-serving endpoint. Access is allowed only when the video is linked to a preview/free lesson, the user is enrolled in the course, or the user is Staff/Admin. Unlinked uploaded video paths are denied.
+- Student referral center:
+  - `GET /api/v1/admin-operations/students/referrals/` lists the authenticated student's own referrals.
+  - `POST /api/v1/admin-operations/students/referrals/` accepts `{"referred_email":"newstudent@example.com"}`, generates a referral code and prevents self-referral, existing-account referrals, and duplicate email referrals.
+- Referral reward configuration: Staff/Admin sets `reward_points` on a referral and transitions it to `rewarded`. The backend atomically creates one `StarTransaction` ledger entry. A positive reward amount is required; idempotency key `referral-{id}-reward` prevents duplicate payouts.
+- Migration: `apps.admin_operations.0003_referral_star_rewards` adds `reward_points` to the referral table.
+
+### Current limitations and integration notes
+
+- Referral code generation and tracking records are implemented; automatic referral-code attribution during public registration still requires connecting the registration intake/approval flow to the referral code.
+- Premium lesson payload filtering protects API responses. Local uploaded video streaming is also gated at the media endpoint; external YouTube/third-party URLs require provider-level privacy settings because Django cannot secure a public URL hosted elsewhere.
+- Stars are an auditable ledger; premium tier thresholds/redemption policy still need product decisions and are not automatically inferred from the current star balance.
+- The update remains backend/database only. No frontend files were changed and no production migration was run.
