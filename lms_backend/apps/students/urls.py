@@ -1,4 +1,4 @@
-"""All Student API routes, mounted at /student-api/."""
+"""All Student API routes, mounted at /student/."""
 import inspect
 import re
 
