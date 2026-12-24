@@ -15,6 +15,12 @@ from .views import (
     VideoAssetViewSet,
     VideoCategoryViewSet,
 )
+from .workflow_views import (
+    CourseAccessRequestListCreateView,
+    CourseAccessRequestReviewView,
+    StaffAwardStarsView,
+    StudentStarsView,
+)
 
 router = DefaultRouter()
 router.register("registration-requests", RegistrationRequestViewSet, basename="registration-request")
@@ -31,5 +37,9 @@ router.register("kyc-review-events", KYCReviewEventViewSet, basename="kyc-review
 urlpatterns = [
     path("dashboard/", AdminOperationsDashboardView.as_view(), name="admin-operations-dashboard"),
     path("referrals/summary/", ReferralSummaryView.as_view(), name="admin-referral-summary"),
+    path("course-requests/", CourseAccessRequestListCreateView.as_view(), name="course-access-requests"),
+    path("course-requests/<int:pk>/review/", CourseAccessRequestReviewView.as_view(), name="course-access-request-review"),
+    path("students/stars/", StudentStarsView.as_view(), name="student-stars"),
+    path("staff/stars/award/", StaffAwardStarsView.as_view(), name="staff-award-stars"),
 ]
 urlpatterns += router.urls
