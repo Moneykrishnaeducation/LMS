@@ -15,3 +15,14 @@ for name, obj in inspect.getmembers(models, inspect.isclass):
         ser_cls = type(serializer_name, (serializers.ModelSerializer,), {'Meta': meta_cls})
         setattr(sys.modules[__name__], serializer_name, ser_cls)
         __all__.append(serializer_name)
+
+
+# Session hashes are authentication material and must never be serialized to clients.
+class UserSessionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = models.UserSession
+        fields = (
+            "id", "user", "ip_address", "user_agent", "device_name",
+            "expires_at", "revoked_at", "created_at",
+        )
+        read_only_fields = fields
