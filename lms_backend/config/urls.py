@@ -27,10 +27,28 @@ from apps.roles_permissions.roles_permissions__permissions import is_admin_user
 from rest_framework_simplejwt.views import TokenVerifyView
 from apps.authentication.views.authentication import AuditTokenObtainPairView, CookieTokenRefreshView
 from apps.accounts.views.accounts import RegisterView
-from apps.staff.views.live_classes_urls import meeting_patterns
-from apps.staff.views.live_classes import ZoomWebhookView
+from apps.staff.views.live_classes import LiveClassViewSet, ZoomWebhookView
 
 FRONTEND_DIST = settings.BASE_DIR.parent / 'lms_frontend' / 'dist'
+
+# Shared meeting routes are defined here so the Staff URL module can remain
+# the single owner of Staff endpoints without a cross-import from a legacy URL file.
+meeting_patterns = [
+    path('create/', LiveClassViewSet.as_view({'post': 'create'}), name='meetings-create'),
+    path('', LiveClassViewSet.as_view({'get': 'list'}), name='meetings-list'),
+    path('<int:pk>/', LiveClassViewSet.as_view({'get': 'retrieve'}), name='meetings-detail'),
+    path('<int:pk>/update/', LiveClassViewSet.as_view({'patch': 'partial_update', 'put': 'update'}), name='meetings-update'),
+    path('<int:pk>/delete/', LiveClassViewSet.as_view({'delete': 'destroy'}), name='meetings-delete'),
+    path('<int:pk>/start/', LiveClassViewSet.as_view({'post': 'start'}), name='meetings-start'),
+    path('<int:pk>/end/', LiveClassViewSet.as_view({'post': 'end'}), name='meetings-end'),
+    path('<int:pk>/join/', LiveClassViewSet.as_view({'post': 'join'}), name='meetings-join'),
+    path('<int:pk>/participants/', LiveClassViewSet.as_view({'get': 'participants'}), name='meetings-participants'),
+    path('<int:pk>/recording/', LiveClassViewSet.as_view({'get': 'recording'}), name='meetings-recording'),
+    path('<int:pk>/register/', LiveClassViewSet.as_view({'post': 'register'}), name='meetings-register'),
+    path('<int:pk>/send-invites/', LiveClassViewSet.as_view({'post': 'send_invites'}), name='meetings-send-invites'),
+    path('<int:pk>/registrants/', LiveClassViewSet.as_view({'get': 'registrants'}), name='meetings-registrants'),
+    path('<int:pk>/registrants/<str:user_id>/', LiveClassViewSet.as_view({'delete': 'remove_registrant'}), name='meetings-remove-registrant'),
+]
 
 
 def _normalized_media_reference(value):
