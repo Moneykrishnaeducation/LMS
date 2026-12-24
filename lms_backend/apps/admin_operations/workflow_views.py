@@ -1,0 +1,161 @@
+from django.db import IntegrityError, transaction
+from django.db.models import Sum
+from django.utils import timezone
+from rest_framework import status
+from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from apps.accounts.models import User
+from apps.staff.models import Course
+from apps.roles_permissions.roles_permissions__permissions import get_user_permission_codes
+from .models import CourseAccessRequest, StarTransaction
+
+
+def _codes(user):
+    return get_user_permission_codes(user) if user.is_authenticated else set()
+
+
+def _require_code(user, code):
+    if user.is_superuser:
+        return
+    if code not in _codes(user) and "all_access" not in _codes(user) and "*" not in _codes(user):
+        raise PermissionDenied(f"Missing permission: {code}")
+
+
+class CourseAccessRequestListCreateView(APIView):
+    permission_classes = (IsAuthenticated,)
+
+    def get(self, request):
+        if request.user.is_superuser or "course_requests.read" in _codes(request.user):
+            _require_code(request.user, "course_requests.read")
+            queryset = CourseAccessRequest.objects.all()
+        else:
+            queryset = CourseAccessRequest.objects.filter(student_user_id=request.user.pk)
+        status_filter = request.query_params.get("status")
+        if status_filter:
+            queryset = queryset.filter(status=status_filter)
+        return Response([
+            {
+                "id": item.id,
+                "student_user_id": item.student_user_id,
+                "course_id": item.course_id,
+                "message": item.message,
+                "status": item.status,
+                "reviewed_by_id": item.reviewed_by_id,
+                "reviewed_at": item.reviewed_at,
+                "decision_reason": item.decision_reason,
+                "created_at": item.created_at,
+                "updated_at": item.updated_at,
+            }
+            for item in queryset
+        ])
+
+    def post(self, request):
+        if "course_requests.read" in _codes(request.user) and not request.user.is_superuser:
+            raise PermissionDenied("Staff accounts cannot submit student course requests.")
+        course_id = request.data.get("course_id")
+        if not course_id:
+            raise ValidationError({"course_id": "A course is required."})
+        course = Course.objects.filter(pk=course_id, status="published").first()
+        if not course:
+            raise ValidationError({"course_id": "The requested course is not available."})
+        duplicate = CourseAccessRequest.objects.filter(
+            student_user_id=request.user.pk,
+            course_id=course.pk,
+            status__in=("pending", "under_review", "approved"),
+        ).first()
+        if duplicate:
+            return Response({"id": duplicate.pk, "status": duplicate.status, "message": "An active request already exists."}, status=status.HTTP_200_OK)
+        item = CourseAccessRequest.objects.create(
+            student_user_id=request.user.pk,
+            course_id=course.pk,
+            message=str(request.data.get("message", "")).strip(),
+        )
+        return Response({"id": item.pk, "course_id": item.course_id, "status": item.status, "created_at": item.created_at}, status=status.HTTP_201_CREATED)
+
+
+class CourseAccessRequestReviewView(APIView):
+    permission_classes = (IsAuthenticated,)
+
+    def post(self, request, pk):
+        _require_code(request.user, "course_requests.review")
+        decision = str(request.data.get("decision", "")).strip().lower()
+        if decision not in ("approved", "rejected", "needs_info", "under_review"):
+            raise ValidationError({"decision": "Use approved, rejected, needs_info or under_review."})
+        reason = str(request.data.get("reason", "")).strip()
+        if decision == "rejected" and not reason:
+            raise ValidationError({"reason": "A reason is required when rejecting a request."})
+        with transaction.atomic():
+            item = CourseAccessRequest.objects.select_for_update().filter(pk=pk).first()
+            if not item:
+                return Response({"detail": "Request not found."}, status=status.HTTP_404_NOT_FOUND)
+            if item.status not in ("pending", "under_review", "needs_info"):
+                raise ValidationError({"status": "This request has already been decided."})
+            item.status = decision
+            item.reviewed_by_id = request.user.pk
+            item.reviewed_at = timezone.now()
+            item.decision_reason = reason
+            item.save(update_fields=("status", "reviewed_by_id", "reviewed_at", "decision_reason", "updated_at"))
+        return Response({"id": item.pk, "status": item.status, "decision_reason": item.decision_reason})
+
+
+class StudentStarsView(APIView):
+    permission_classes = (IsAuthenticated,)
+
+    def get(self, request):
+        transactions = StarTransaction.objects.filter(student_user_id=request.user.pk)
+        balance = transactions.aggregate(total=Sum("points_delta"))["total"] or 0
+        return Response({
+            "balance": balance,
+            "transactions": [
+                {
+                    "id": item.pk,
+                    "points_delta": item.points_delta,
+                    "transaction_type": item.transaction_type,
+                    "source": item.source,
+                    "source_reference": item.source_reference,
+                    "description": item.description,
+                    "created_at": item.created_at,
+                }
+                for item in transactions[:100]
+            ],
+        })
+
+
+class StaffAwardStarsView(APIView):
+    permission_classes = (IsAuthenticated,)
+
+    def post(self, request):
+        _require_code(request.user, "rewards.award")
+        student_id = request.data.get("student_user_id")
+        try:
+            points = int(request.data.get("points_delta", 0))
+        except (TypeError, ValueError):
+            raise ValidationError({"points_delta": "A whole-number points amount is required."})
+        if points <= 0:
+            raise ValidationError({"points_delta": "Awarded stars must be greater than zero."})
+        if not User.objects.filter(pk=student_id, is_active=True).exists():
+            raise ValidationError({"student_user_id": "The active student account does not exist."})
+        key = str(request.data.get("idempotency_key", "")).strip()
+        if not key:
+            raise ValidationError({"idempotency_key": "A unique idempotency key is required."})
+        try:
+            item = StarTransaction.objects.create(
+                student_user_id=student_id,
+                points_delta=points,
+                transaction_type="earned",
+                source=str(request.data.get("source", "staff_award"))[:80],
+                source_reference=str(request.data.get("source_reference", ""))[:120],
+                idempotency_key=key,
+                description=str(request.data.get("description", ""))[:255],
+                created_by_id=request.user.pk,
+            )
+        except IntegrityError:
+            item = StarTransaction.objects.filter(idempotency_key=key).first()
+            if not item:
+                raise
+            if item.student_user_id != int(student_id) or item.points_delta != points:
+                raise ValidationError({"idempotency_key": "This key was already used for a different reward."})
+        return Response({"id": item.pk, "student_user_id": item.student_user_id, "points_delta": item.points_delta}, status=status.HTTP_201_CREATED)
