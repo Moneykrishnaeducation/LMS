@@ -235,15 +235,15 @@ class APIRootView(APIView):
             'debug': settings.DEBUG,
             'endpoints': {
                 'django_admin': request.build_absolute_uri('/django-admin/'),
-                'admin': request.build_absolute_uri('/admin-api/'),
-                'staff': request.build_absolute_uri('/staff-api/'),
-                'student': request.build_absolute_uri('/student-api/'),
+                'admin': request.build_absolute_uri('/admin/'),
+                'staff': request.build_absolute_uri('/staff/'),
+                'student': request.build_absolute_uri('/student/'),
                 'auth': request.build_absolute_uri('/auth/'),
             },
             'panels': {
-                'admin': f'{base}admin-api/',
-                'staff': f'{base}staff-api/',
-                'student': f'{base}student-api/',
+                'admin': f'{base}admin/',
+                'staff': f'{base}staff/',
+                'student': f'{base}student/',
             },
             'core_modules': {
                 'authentication': f'{base}auth/',
@@ -262,9 +262,9 @@ urlpatterns = [
     path('django-admin/', admin.site.urls),
 
     # Role-based APIs: unversioned and without an /api/ prefix.
-    path('admin-api/', include('apps.admin.urls')),
-    path('staff-api/', include('apps.staff.urls')),
-    path('student-api/', include('apps.students.urls')),
+    path('admin/', include('apps.admin.urls')),
+    path('staff/', include('apps.staff.urls')),
+    path('student/', include('apps.students.urls')),
 
     # Shared platform APIs.
     path('auth/login/', AuditTokenObtainPairView.as_view(), name='token_obtain_pair'),
@@ -291,7 +291,7 @@ if settings.DEBUG:
 urlpatterns += [
     path('', serve_frontend_app, {'path': ''}, name='frontend-root'),
     re_path(
-        r'^(?!admin-api/|staff-api/|student-api/|django-admin/|media/|static/)(?P<path>.*)$',
+        r'^(?!admin/|staff/|student/|django-admin/|media/|static/)(?P<path>.*)$',
         serve_frontend_app,
         name='frontend-spa',
     ),
