@@ -9,6 +9,36 @@ from rest_framework.parsers import MultiPartParser, FormParser
 from rest_framework.response import Response
 from apps.staff.models import Course
 from apps.staff.courses__permissions import IsAdminOrReadOnly, IsAdminOnly
+from apps.students.models import Enrollment
+from apps.roles_permissions.roles_permissions__permissions import is_staff_or_admin_user
+
+
+
+def _can_view_full_lesson(request, course, lesson):
+    if is_staff_or_admin_user(request.user):
+        return True
+    if lesson.get("is_preview", False) or course.access_type == "free":
+        return True
+    return Enrollment.objects.filter(
+        student=request.user,
+        course=course,
+        status__in=("active", "completed"),
+    ).exists()
+
+
+def _lesson_payload(request, course, lesson):
+    payload = dict(lesson)
+    if not _can_view_full_lesson(request, course, lesson):
+        # Frontend hiding is not authorization: never return protected media URLs.
+        payload["video_url"] = None
+        payload["attachment_url"] = None
+        payload["resources"] = []
+        payload["content"] = None
+        payload["is_locked"] = True
+    else:
+        payload["is_locked"] = False
+    payload["course_id"] = course.pk
+    return payload
 
 
 class CourseSectionViewSet(viewsets.ViewSet):
@@ -22,15 +52,19 @@ class CourseSectionViewSet(viewsets.ViewSet):
         results = []
         for c in qs:
             for sec in (c.sections or []):
-                results.append(sec)
+                section = dict(sec)
+                section['lessons'] = [_lesson_payload(request, c, lesson) for lesson in (sec.get('lessons') or [])]
+                results.append(section)
         results.sort(key=lambda s: (s.get('sort_order') or 0, s.get('id') or 0))
         return Response(results)
 
     def retrieve(self, request, pk=None):
-        for c in Course.objects.all().only('id', 'sections'):
+        for c in Course.objects.all().only('id', 'sections', 'access_type'):
             for sec in (c.sections or []):
                 if str(sec.get('id')) == str(pk):
-                    return Response(sec)
+                    section = dict(sec)
+                    section['lessons'] = [_lesson_payload(request, c, lesson) for lesson in (sec.get('lessons') or [])]
+                    return Response(section)
         return Response({'detail': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
 
 
@@ -54,15 +88,15 @@ class CourseLessonViewSet(viewsets.ViewSet):
                 for les in (sec.get('lessons') or []):
                     if lesson_type and les.get('lesson_type') != lesson_type:
                         continue
-                    results.append(les)
+                    results.append(_lesson_payload(request, c, les))
         results.sort(key=lambda l: (l.get('sort_order') or 0, l.get('id') or 0))
         return Response(results)
 
     def retrieve(self, request, pk=None):
-        for c in Course.objects.all().only('id', 'sections'):
+        for c in Course.objects.all().only('id', 'sections', 'access_type'):
             _, les = c.find_lesson(pk)
             if les:
-                return Response(les)
+                return Response(_lesson_payload(request, c, les))
         return Response({'detail': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
 
     def create(self, request):
