@@ -207,3 +207,5 @@ The Staff and Student requirements are implemented as extensions of the existing
 - Registration referral attribution: public registration requests accept an optional referral code; approval marks the corresponding referral as registered, while rejection marks it rejected. Migration `0004_registration_referral_attribution` adds the code field to registration requests.
 
 - Configurable reward tiers: Admin manages minimum-star thresholds and benefit metadata; Student APIs expose current and next premium tier. Migration `0005_reward_tiers` creates the tier table. No arbitrary threshold defaults are seeded.
+
+- Student self-service profile updates are now owner-scoped. Student Code, linked user identity, registration source, account email and account status are protected from student self-editing.
