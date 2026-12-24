@@ -499,3 +499,11 @@ After seeding, explicitly assign `staff.dashboard.read`, `course_requests.read`,
   - `GET /api/v1/admin-operations/students/official-mail-requests/` lists only the authenticated student's requests.
   - `POST /api/v1/admin-operations/students/official-mail-requests/` accepts `requested_email`, optional `display_name`, `provider` (`google_workspace` or `microsoft_365`), `department`, and `reason`.
   - Student identity, requester ID, approval state and provisioning metadata are server-controlled. Admin/Staff continue to monitor and review requests through `email-provisioning-requests/`.
+
+
+### Referral registration attribution
+
+The public registration request endpoint accepts an optional `referral_code` alongside the existing applicant fields. The backend validates the code, checks the referred email and prevents self/duplicate attribution. When Admin approves the registration request, the matching referral moves from `created` to `registered`; when the registration request is rejected, the referral is marked `rejected`. This tracks registration-intake attribution. Account provisioning and course-enrolment conversion remain separate workflow steps.
+
+Migration:
+- `0004_registration_referral_attribution`: adds `referral_code` to `admin_registration_requests`.
