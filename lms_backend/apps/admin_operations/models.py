@@ -155,6 +155,13 @@ class BatchEnrollment(models.Model):
     enrolled_at = models.DateTimeField(default=timezone.now)
     completed_at = models.DateTimeField(null=True, blank=True)
 
+    def save(self, *args, **kwargs):
+        if self.status == "completed" and not self.completed_at:
+            self.completed_at = timezone.now()
+        elif self.status != "completed":
+            self.completed_at = None
+        super().save(*args, **kwargs)
+
     class Meta:
         db_table = "admin_batch_enrollments"
         constraints = [
