@@ -1,6 +1,8 @@
 # Enterprise Zenler-like Learning Management System (LMS)
 
-A complete, full-stack educational SaaS platform featuring **Django REST Framework** backend with 29 core modular apps and a modern **React 19 + TypeScript + Tailwind CSS** frontend.
+A full-stack learning management system featuring a **Django REST Framework** backend with eight consolidated domain apps and a **React 19 + TypeScript + Tailwind CSS** frontend.
+
+For the verified backend/frontend architecture, route maps, data relationships, and Mermaid diagrams, see [LMS Backend and Frontend Architecture](docs/LMS_BACKEND_FRONTEND_ARCHITECTURE.md) and the [LMS Codebase Audit](docs/LMS_CODEBASE_AUDIT.md).
 
 ---
 
@@ -8,14 +10,14 @@ A complete, full-stack educational SaaS platform featuring **Django REST Framewo
 
 ```
 LMS/
-├── lms_backend/          # Django 5.x REST API + SimpleJWT + PostgreSQL (29 Apps)
-│   ├── apps/             # accounts, courses, lessons, quizzes, enrollments, etc.
+├── lms_backend/          # Django 5.x REST API + SimpleJWT + PostgreSQL (8 domain apps)
+│   ├── apps/             # Eight consolidated domains; includes course, lesson, quiz APIs
 │   ├── config/           # settings, urls, wsgi, asgi
 │   └── manage.py
 ├── lms_frontend/         # React 19 + TypeScript + Vite + Tailwind CSS
 │   ├── src/
 │   │   ├── components/   # Layouts, CourseCard, CurriculumAccordion
-│   │   ├── context/      # AuthContext with JWT & instant role switcher
+│   │   ├── context/      # AuthContext for cookie-backed session state
 │   │   ├── pages/        # Public, Student, Instructor, and Admin views
 │   │   ├── services/     # Axios API client & demo fallback data
 │   │   └── types/        # TypeScript interfaces matching Django models

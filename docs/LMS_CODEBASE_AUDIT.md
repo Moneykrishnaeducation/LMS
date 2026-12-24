@@ -1,14 +1,14 @@
 # LMS Codebase Analysis and Audit
 
-**Reviewed:** 2026-12-16  
-**Updated:** 2026-12-16  
+**Reviewed:** 2026-12-23
+**Updated:** 2026-12-23
 **Scope:** Repository source, configuration, API wiring, authentication, and existing project documentation. Actual `.env` values and production systems were not inspected. Initial migrations were generated and applied to the database selected by the local environment; no application records were inspected. Tests were not run. The backend example config had non-placeholder Zoom credentials; they were replaced with placeholders. Rotate them if they were active credentials.
 
 ## Executive summary
 
-The project is a Django REST Framework API paired with a React/TypeScript single-page application. It has a wide LMS feature surface (accounts, courses, lessons, enrollments, quizzes, progress, assignments, certificates, live classes, messaging, reviews, analytics, and administration), but the implementation is uneven. Initial schema migrations are now generated and applied locally, while several modules and screens remain without corresponding API routes or functional payment models; course content is partly stored as nested JSON; and authentication still stores JWTs in JavaScript-readable cookies.
+The project is a Django REST Framework API paired with a React/TypeScript single-page application. It has a wide LMS feature surface (accounts, courses, lessons, enrollments, quizzes, progress, assignments, certificates, live classes, messaging, reviews, analytics, and administration), but the implementation is uneven. Initial schema migrations are now generated and applied locally, while several modules and screens remain without corresponding API routes or functional payment models; course content is partly stored as nested JSON. Authentication now uses backend-issued HttpOnly JWT cookies with CSRF checks for state-changing requests; see the current [architecture documentation](LMS_BACKEND_FRONTEND_ARCHITECTURE.md) for verified flows and remaining integration caveats.
 
-**Overall assessment:** several high-priority issues have been corrected in this working tree, including generated initial migrations, safer settings defaults, refresh revocation, provisioning token exposure, and access to sensitive uploaded files. Migration setup is now applied to the local environment; production readiness still depends on independent deployment verification and the remaining items below.
+**Overall assessment:** several high-priority issues have been corrected in this working tree, including generated initial migrations, safer settings defaults, refresh revocation, provisioning token exposure, and private-media ownership checks. The media view's cookie fallback does not currently match the configured auth cookie name, so private document access still needs verification. Migration setup is now applied to the local environment; production readiness still depends on independent deployment verification and the remaining items below.
 
 ## 1. Workflow and backend core logic
 
@@ -18,11 +18,11 @@ The project is a Django REST Framework API paired with a React/TypeScript single
 - `lms_backend/config/urls.py` mounts versioned endpoints under `/api/v1/`, plus Django admin, media delivery, SPA delivery, a Zoom webhook, and compatibility meeting/webhook routes.
 - The public API discovery response reports the configured `DEBUG` flag so local operators can see whether debug mode is active; production configuration must keep it false.
 - Apps are separated by domain. Models, serializers, views, and routers live under `lms_backend/apps/<domain>/`.
-- `lms_frontend/src/App.tsx` maps public, student, staff/instructor, and administrator route groups. `src/services/api.ts` centralizes Axios calls and data normalization; `AuthContext` holds client session state.
+- `lms_frontend/src/App.tsx` maps public, student, staff/instructor, and administrator route groups. `src/services/api.ts` centralizes Axios calls and data normalization; `AuthContext` holds user/session display state in memory while the backend manages HttpOnly cookies.
 
 ### Main workflows represented in code
 
-1. **Account and access:** login issues JWTs; optional email/TOTP two-factor challenges gate token issuance; password reset uses emailed OTPs; staff/admin can provision accounts; authenticated users edit their own profile.
+1. **Account and access:** login sets backend-managed HttpOnly JWT cookies; optional email/TOTP two-factor challenges gate token issuance; password reset uses emailed OTPs; staff/admin can provision accounts; authenticated users edit their own profile.
 2. **Course authoring and discovery:** admins manage categories/courses; lessons and sections are nested in a course's `sections` JSON field; public catalog/detail views read approved courses; staff-facing UI supports course editing, subject to backend permission rules.
 3. **Enrollment and study:** enrollment records associate a learner with a course; lesson progress records completion; completion can trigger certificate generation. Wishlist state is represented as user IDs on a course rather than a separate relation.
 4. **Assessment and communication:** quizzes, assignments/submissions, reviews, community posts, messages, attendance, and notifications each have app-level models/views, with mixed role and ownership scoping.
@@ -42,7 +42,7 @@ The project is a Django REST Framework API paired with a React/TypeScript single
 
 ### User-facing flow
 
-- Guest routes: a static marketing landing page and login. The landing page includes platform and course-learning overviews, a step-by-step learner journey, role-specific LMS capabilities, an FAQ, and anchored navigation; it makes no API requests. The course CTA redirects through sign-in and then returns to the authenticated course catalog. Course detail, live-class catalog, reviews, and learning workspaces require an authenticated session; guest navigation redirects back to the landing page. `/register` redirects to login.
+- Public routes include landing, catalog, course detail, live-class catalog, reviews, and login. The landing route skips initial auth lookup; the catalog/detail/live-class/review routes are not wrapped in `ProtectedRoute`, so backend view permissions determine whether API data is public. `/register` redirects to login.
 - Student routes: dashboard, courses, progress, assignments, quizzes, certificates, live classes, community, messages, wishlist, profile, and settings.
 - Staff/instructor routes: dashboard, courses and authoring, lessons, students, assignments, quizzes, live classes, attendance, community, messages, reviews, reports, and profile.
 - Admin routes exist for user and course operations, categories, enrollments, live classes, assignments, quizzes, certificates, community, reviews, reports, and audit logs. Several imported admin screens are deliberately commented out of routing (for example payments, subscriptions, roles/permissions, CMS, and settings).
@@ -50,12 +50,12 @@ The project is a Django REST Framework API paired with a React/TypeScript single
 
 ### API integration observations
 
-- Axios targets relative `/api/v1`, attaches a bearer access token, retries one 401 after a refresh attempt, then clears the local session. The refresh retry is not coordinated across simultaneous failed requests. Unauthenticated requests are rejected client-side except for login and password-reset/2FA endpoints.
-- The pre-login landing experience uses local copy and assets only; no course, category, review, community, live-class, or analytics endpoint is queried until the learner signs in.
+- Axios targets relative `/api/v1` with credentials and a CSRF header for writes. The backend exposes cookie refresh/rotation, but the current frontend client does not retry failed requests via `/auth/refresh/`; its response interceptor treats both 401 and 403 as session expiration, so a valid user can be logged out on a permission denial.
+- The landing page uses local copy and assets; other public route components are not protected by `ProtectedRoute` and may call APIs before sign-in.
 - The frontend service layer expects endpoints for payments, subscriptions, memberships, and coupons that are not included in `api_v1_patterns`. Their callers will fail until routing is implemented.
 - The registration helper targets `/accounts/auth/register/`, which is mounted by the account URL table. The API root also exposes `/auth/register/` as an alias to the same staff-only view. Public registration is intentionally disabled by the `RegisterView` permission policy, and the UI redirects registration to login.
 - Most service methods suppress errors. A few page flows explicitly request thrown errors, but error handling is not consistent across screens. Prefer typed API errors and visible loading/error/empty states.
-- The route table and README feature counts drift: the README advertises broader admin functionality than the active route table provides. Maintain a route-to-endpoint inventory and mark screens as implemented, unavailable, or planned.
+- The README now reflects the eight consolidated backend domains, but imported admin screens are not all active routes. Maintain a route-to-endpoint inventory and mark screens as implemented, unavailable, or planned.
 
 ## 3. LMS audit report
 
@@ -65,21 +65,21 @@ The project is a Django REST Framework API paired with a React/TypeScript single
 
 Initial schema migrations have been generated for the 23 apps that currently define models, and the ignore rule has been corrected. The migration workflow and SimpleJWT blacklist schema were successfully applied to the configured local database. Commit and review these migration files, then validate the workflow against a clean disposable database before deployment.
 
-#### High: access and identity tokens are readable by page JavaScript
+#### Resolved in current code: access and refresh tokens are not exposed to page JavaScript
 
-`src/utils/cookies.ts` sets auth cookies via `document.cookie`; they are not `HttpOnly`. If an XSS flaw is introduced, access and refresh tokens can be read and exfiltrated. Prefer server-set `HttpOnly; Secure; SameSite` cookies with CSRF protection, or document and harden a bearer-token architecture with short access lifetimes and refresh rotation/revocation.
+The backend sets `lms_access` and `lms_refresh` as HttpOnly cookies, with `Secure` enabled by default outside debug mode. Authenticated writes enforce CSRF, and the frontend cookie utility no longer writes auth tokens. Production still requires correct HTTPS, trusted-origin, cookie-domain, and proxy configuration; local debug defaults intentionally permit HTTP.
 
 #### High: refresh token revocation is now configured; deployment migration is required
 
-The backend now installs SimpleJWT's blacklist app, blacklists rotated refresh tokens, validates refresh-token ownership on logout, and reports invalid/revoked tokens rather than silently claiming revocation. The frontend calls logout before clearing local tokens. Apply the blacklist app migrations in deployed environments and verify logout/rotation behavior before rollout. The browser tokens remain JavaScript-readable cookies; that separate exposure still needs an HttpOnly/CSRF session design.
+The backend now installs SimpleJWT's blacklist app, blacklists rotated refresh tokens, validates refresh-token ownership on logout, and reports invalid/revoked tokens rather than silently claiming revocation. The frontend calls logout before clearing in-memory user state. Apply the blacklist app migrations in deployed environments and verify logout/rotation behavior before rollout. The current frontend does not automatically retry a failed request through the refresh endpoint.
 
-#### High: user provisioning returns a token for the newly created account
+#### Resolved: user provisioning no longer returns a token for the created account
 
 `RegisterView` is staff/admin-only. The response no longer includes access or refresh tokens for the created user, preventing the provisioning operator from receiving credentials that act as that account. A first-login/password setup flow remains a recommended improvement.
 
-#### High: public media delivery exposes uploaded documents and verification evidence
+#### High: private media authorization uses an outdated cookie name
 
-`config/urls.py` serves public assets below `MEDIA_ROOT`, but verification documents and assignment submissions now require a valid session and matching ownership (verification owner, submission learner or its instructor, or admin). Other media remains public; classify new upload locations and move sensitive uploads to private object storage as the media surface grows.
+`config/urls.py` serves media below `MEDIA_ROOT`; verification documents and assignment submissions are checked against the owner/instructor/admin. However, the media fallback currently reads the legacy `zenler_access_token` cookie, while auth settings issue `lms_access`; DRF cookie authentication does not run on this ordinary media view. Verify private-document access with actual browser cookies and align the lookup before relying on the restriction. Other media remains public; classify new upload locations and move sensitive uploads to private object storage as the media surface grows.
 
 #### High: authorization and object ownership need systematic review
 
@@ -91,7 +91,7 @@ There are positive scoping patterns (for example enrollment querysets are limite
 
 #### Medium: OTP and challenge abuse controls need production-grade enforcement
 
-2FA login attempts are capped at five per challenge, but endpoints are public and no shared rate limiter is apparent. Email OTP and reset flows need IP/account throttling, resend cooldowns, generic anti-enumeration responses, short retention, and monitoring. Challenge model fields retain plaintext `otp_code` in addition to a password hash; remove plaintext persistence and rotate/expire challenges atomically.
+Login, password-reset, and OTP verification use scoped DRF throttles, and challenge verification is capped at five attempts. Confirm these limits are suitable for production and add account-based abuse controls, resend cooldowns, generic anti-enumeration responses, short retention, and monitoring as needed. The legacy `otp_code` model fields remain, but current challenge creation stores an empty value and a cleanup management command clears existing plaintext values; run and verify that cleanup where applicable.
 
 #### Medium: untrusted uploads need content validation and limits
 
@@ -120,9 +120,9 @@ Prioritize work in this order:
 
 ## 5. Authentication improvements
 
-### Target session design
+### Session design: current state and remaining work
 
-- Serve the UI and API on a deliberate same-site origin where possible. Have the server issue `Secure`, `HttpOnly`, `SameSite` cookies. Add CSRF protection to state-changing requests and validate `Origin`/`Referer` as defense in depth.
+- Current code issues `HttpOnly` JWT cookies and enforces CSRF on state-changing authenticated requests. Verify production `Secure`, `SameSite`, allowed-origin, cookie-domain, and reverse-proxy settings; validate `Origin`/`Referer` as defense in depth.
 - Keep access tokens short-lived. Rotate refresh tokens and blacklist/revoke the old token on each rotation; persist revocation or session state so logout, password change, account suspension, and 2FA reset can revoke all active sessions.
 - Make logout call a protected server endpoint and revoke the presented refresh/session identifier before clearing browser state. Treat revocation failure as an observable error rather than unconditional success.
 - Add login, password-reset, 2FA verify, and resend throttling by account and source IP. Use generic responses where account existence could otherwise be inferred; invalidate all sibling challenges after success and store only hashes of OTPs.
@@ -133,7 +133,7 @@ Prioritize work in this order:
 
 ### Authentication test checklist
 
-- Access token expiry refreshes once; concurrent 401s do not race or trigger multiple refreshes.
+- The backend refresh endpoint rotates cookies and blacklists old refresh tokens; the current frontend does not invoke it automatically. If automatic refresh is added, verify single retry behavior and concurrent 401 handling.
 - Refresh rotation invalidates the prior token; logout and password reset revoke outstanding refresh sessions. (Blacklist support is configured; verify after applying migrations.)
 - Disabled/deleted users and changed roles lose access immediately or within a clearly bounded session window.
 - 2FA challenge expiry, attempt cap, resend cooldown, backup-code single use, and replay protection work under concurrent requests.
