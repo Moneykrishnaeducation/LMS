@@ -27,23 +27,30 @@ class StaffWorkspaceDashboardView(APIView):
     def get(self, request):
         if not is_admin_user(request.user) and not user_has_permission(request.user, "staff.dashboard.read"):
             raise PermissionDenied("Missing permission: staff.dashboard.read")
-        assigned_course_ids = StaffCourseAssignment.objects.filter(
-            staff_id=request.user.pk, status="active"
-        ).values_list("course_id", flat=True)
-        course_scope = Course.objects.filter(
-            Q(instructor_id=request.user.pk) | Q(pk__in=assigned_course_ids)
-        ).values_list("pk", flat=True)
-        enrollment_scope = Enrollment.objects.filter(course_id__in=course_scope)
-        submissions = AssignmentSubmission.objects.filter(
-            Q(assignment__instructor_id=request.user.pk) |
-            Q(assignment__course_id__in=course_scope)
-        )
-        sessions = LiveClass.objects.filter(
-            Q(instructor_id=request.user.pk) |
-            Q(created_by_id=request.user.pk) |
-            Q(course_id__in=course_scope)
-        )
-        tickets = SupportTicket.objects.filter(assigned_staff_id=request.user.pk)
+        if is_admin_user(request.user):
+            course_scope = Course.objects.values_list("pk", flat=True)
+            enrollment_scope = Enrollment.objects.all()
+            submissions = AssignmentSubmission.objects.all()
+            sessions = LiveClass.objects.all()
+            tickets = SupportTicket.objects.all()
+        else:
+            assigned_course_ids = StaffCourseAssignment.objects.filter(
+                staff_id=request.user.pk, status="active"
+            ).values_list("course_id", flat=True)
+            course_scope = Course.objects.filter(
+                Q(instructor_id=request.user.pk) | Q(pk__in=assigned_course_ids)
+            ).values_list("pk", flat=True)
+            enrollment_scope = Enrollment.objects.filter(course_id__in=course_scope)
+            submissions = AssignmentSubmission.objects.filter(
+                Q(assignment__instructor_id=request.user.pk) |
+                Q(assignment__course_id__in=course_scope)
+            )
+            sessions = LiveClass.objects.filter(
+                Q(instructor_id=request.user.pk) |
+                Q(created_by_id=request.user.pk) |
+                Q(course_id__in=course_scope)
+            )
+            tickets = SupportTicket.objects.filter(assigned_staff_id=request.user.pk)
         pending_requests = CourseAccessRequest.objects.filter(status__in=("pending", "under_review")).count() if (
             is_admin_user(request.user) or user_has_permission(request.user, "course_requests.read")
         ) else None
