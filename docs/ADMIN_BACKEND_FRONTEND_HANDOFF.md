@@ -507,3 +507,18 @@ The public registration request endpoint accepts an optional `referral_code` alo
 
 Migration:
 - `0004_registration_referral_attribution`: adds `referral_code` to `admin_registration_requests`.
+
+
+### Premium student reward tiers
+
+Premium status is threshold-configurable rather than hard-coded to an arbitrary number of stars.
+
+- Admin manages tiers through `GET/POST/PATCH/DELETE /api/v1/admin-operations/reward-tiers/`.
+- Read access requires `rewards.tiers.read`; changes require `rewards.tiers.manage`.
+- Each tier has a unique code, name, minimum star balance, benefits JSON, active flag and display order. Minimum star thresholds must be unique.
+- Student status: `GET /api/v1/admin-operations/students/rewards/` returns current tier, next tier and stars remaining to reach it.
+- Existing `GET /api/v1/students/dashboard/` includes `premium_tier`, `reward_tier`, `next_reward_tier` and `stars_to_next_tier`.
+- Admin must configure tier thresholds and benefits; no default threshold or benefit is invented.
+
+Migration:
+- `0005_reward_tiers`: creates `admin_reward_tiers`.
