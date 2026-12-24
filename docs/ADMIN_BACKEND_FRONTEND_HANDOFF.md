@@ -469,3 +469,27 @@ Additional backend-only changes:
 - Premium lesson payload filtering protects API responses. Local uploaded video streaming is also gated at the media endpoint; external YouTube/third-party URLs require provider-level privacy settings because Django cannot secure a public URL hosted elsewhere.
 - Stars are an auditable ledger; premium tier thresholds/redemption policy still need product decisions and are not automatically inferred from the current star balance.
 - The update remains backend/database only. No frontend files were changed and no production migration was run.
+
+
+## 12. Staff dashboard, Student dashboard and referral rewards
+
+- Staff dashboard: `GET /api/v1/admin-operations/staff/dashboard/` requires `staff.dashboard.read` (Admin/Superuser bypass). Metrics are scoped to courses taught by or actively assigned to the requesting staff member, assigned support tickets, and their notifications. Pending course-request totals are included only when the requester also has `course_requests.read`.
+- Student dashboard: existing `GET /api/v1/students/dashboard/` now also returns `pending_course_requests`, `referrals_count`, `star_balance`, and `unread_notifications` inside `stats`.
+- Student referral center:
+  - `GET /api/v1/admin-operations/students/referrals/`
+  - `POST /api/v1/admin-operations/students/referrals/` with `{"referred_email":"newstudent@example.com"}`
+- Referral rewards: Admin/Staff with referral update permission configures `reward_points` and changes the referral status to `rewarded`. The backend issues the star ledger transaction in the same database transaction.
+- Premium lesson access: lesson/section API responses remove protected media URLs for non-enrolled users; media requests for local course video uploads are also checked against preview/free status or active enrollment.
+
+### Database migration sequence
+
+```bash
+python manage.py migrate
+python manage.py seed_admin_operations_permissions
+```
+
+New migrations:
+- `0002_staff_student_workflows`: course access request and star ledger tables.
+- `0003_referral_star_rewards`: configurable referral reward points.
+
+After seeding, explicitly assign `staff.dashboard.read`, `course_requests.read`, `course_requests.review`, `rewards.award`, and the existing `referrals.*` permissions to the intended Staff/Admin roles. Permission seeding does not grant access.
