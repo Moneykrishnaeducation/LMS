@@ -44,22 +44,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen = false, onClose })
       case 'admin':
         return [
           { to: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-          { to: '/admin/users', label: 'Users', icon: Users },
-          { to: '/admin/verifications', label: 'KYC & Verifications', icon: ShieldCheck },
-          { to: '/admin/courses', label: 'Courses', icon: BookOpen },
-          { to: '/admin/course-create', label: 'Create Course', icon: PlusCircle },
-          { to: '/admin/lessons', label: 'Course Videos & Lessons', icon: Layers },
-          { to: '/admin/categories', label: 'Categories', icon: FolderTree },
-          { to: '/admin/enrollments', label: 'Enrollments', icon: Users },
-          { to: '/admin/live-classes', label: 'Live Classes', icon: Video },
-          { to: '/admin/assignments', label: 'Assignments', icon: CheckSquare },
-          { to: '/admin/quizzes', label: 'Quizzes', icon: HelpCircle },
-          { to: '/admin/certificates', label: 'Certificates', icon: Award },
-          { to: '/admin/community', label: 'Community', icon: MessageSquare },
-          { to: '/admin/reviews', label: 'Reviews', icon: Star },
-          { to: '/admin/reports-analytics', label: 'Reports & Analytics', icon: TrendingUp },
-          { to: '/admin/audit-logs', label: 'Audit Logs', icon: ShieldCheck },
-          ...(isSuperuser ? [{ to: '/admin/roles-permissions', label: 'Roles & Permissions', icon: Key }] : []),
+          { to: '/admin/users', label: 'Users & Access', icon: Users },
+          { to: '/admin/courses', label: 'Courses & Catalog', icon: BookOpen },
+          { to: '/admin/assessments', label: 'Assessments', icon: CheckSquare },
+          { to: '/admin/engagement', label: 'Live & Community', icon: Video },
+          { to: '/admin/governance', label: 'Reports & Governance', icon: ShieldCheck },
         ];
       case 'student':
       default:

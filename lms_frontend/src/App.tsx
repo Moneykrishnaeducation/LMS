@@ -57,20 +57,12 @@ import {
 // Super Admin Console pages
 import {
   AdminDashboard,
-  AdminUsers,
   AdminRolesPermissions,
-  AdminCourses,
-  AdminCategories,
-  AdminEnrollments,
-  AdminLiveClasses,
-  AdminAssignments,
-  AdminQuizzes,
-  AdminCertificates,
-  AdminCommunity,
-  AdminReviews,
-  AdminReportsAnalytics,
-  AdminAuditLogs,
-  AdminVerifications,
+  AdminUsersWorkspace,
+  AdminCoursesWorkspace,
+  AdminAssessmentsWorkspace,
+  AdminEngagementWorkspace,
+  AdminGovernanceWorkspace,
 } from './pages/admin';
 
 const AppRoutes: React.FC = () => {
@@ -139,13 +131,22 @@ const AppRoutes: React.FC = () => {
           <Route path="/instructor" element={<Navigate to="/staff/dashboard" replace />} />
           <Route path="/instructor/*" element={<Navigate to="/staff/dashboard" replace />} />
 
-          {/* Super Admin Console (25 Routes) */}
+          {/* Admin Console (Tab-Based Workspaces + Backward-Compatible Redirects) */}
           <Route path="/admin" element={<ProtectedRoute allowedRoles={['admin']}><DashboardLayout /></ProtectedRoute>}>
             <Route index element={<Navigate to="/admin/dashboard" replace />} />
             <Route path="dashboard" element={<AdminDashboard />} />
-            <Route path="users" element={<AdminUsers />} />
-            <Route path="verifications" element={<AdminVerifications />} />
-            <Route path="staff" element={<Navigate to="/admin/users" replace />} />
+
+            {/* Primary Tabbed Workspaces */}
+            <Route path="users" element={<AdminUsersWorkspace />} />
+            <Route path="courses" element={<AdminCoursesWorkspace />} />
+            <Route path="course-edit/:id" element={<StaffCourseEdit />} />
+            <Route path="assessments" element={<AdminAssessmentsWorkspace />} />
+            <Route path="engagement" element={<AdminEngagementWorkspace />} />
+            <Route path="governance" element={<AdminGovernanceWorkspace />} />
+
+            {/* Backward-Compatible Tab Redirects */}
+            <Route path="staff" element={<Navigate to="/admin/users?tab=users" replace />} />
+            <Route path="verifications" element={<Navigate to="/admin/users?tab=verifications" replace />} />
             <Route
               path="roles-permissions"
               element={
@@ -154,32 +155,18 @@ const AppRoutes: React.FC = () => {
                 </ProtectedRoute>
               }
             />
-            <Route path="courses" element={<AdminCourses />} />
-            <Route path="course-create" element={<StaffCourseCreate />} />
-            <Route path="course-edit/:id" element={<StaffCourseEdit />} />
-            <Route path="lessons" element={<StaffLessons />} />
-            <Route path="categories" element={<AdminCategories />} />
-            <Route path="enrollments" element={<AdminEnrollments />} />
-            {/* <Route path="memberships" element={<AdminMemberships />} />
-            <Route path="subscriptions" element={<AdminSubscriptions />} />
-            <Route path="payments" element={<AdminPayments />} />
-            <Route path="transactions" element={<AdminTransactions />} /> */}
-            <Route path="live-classes" element={<AdminLiveClasses />} />
-            <Route path="assignments" element={<AdminAssignments />} />
-            <Route path="quizzes" element={<AdminQuizzes />} />
-            <Route path="certificates" element={<AdminCertificates />} />
-            <Route path="community" element={<AdminCommunity />} />
-            {/* <Route path="email-marketing" element={<AdminEmailMarketing />} />
-            <Route path="notifications" element={<AdminNotifications />} />
-            <Route path="coupons" element={<AdminCoupons />} /> */}
-            <Route path="reviews" element={<AdminReviews />} />
-            <Route path="reports-analytics" element={<AdminReportsAnalytics />} />
-            {/* <Route path="cms" element={<AdminCMS />} />
-            <Route path="settings" element={<AdminSettings />} /> */}
-            <Route path="audit-logs" element={<AdminAuditLogs />} />
-
-            {/* Backward-Compatible Aliases */}
-            {/* <Route path="financials" element={<Navigate to="/admin/transactions" replace />} /> */}
+            <Route path="course-create" element={<Navigate to="/admin/courses?tab=create" replace />} />
+            <Route path="lessons" element={<Navigate to="/admin/courses?tab=lessons" replace />} />
+            <Route path="categories" element={<Navigate to="/admin/courses?tab=categories" replace />} />
+            <Route path="enrollments" element={<Navigate to="/admin/courses?tab=enrollments" replace />} />
+            <Route path="assignments" element={<Navigate to="/admin/assessments?tab=assignments" replace />} />
+            <Route path="quizzes" element={<Navigate to="/admin/assessments?tab=quizzes" replace />} />
+            <Route path="certificates" element={<Navigate to="/admin/assessments?tab=certificates" replace />} />
+            <Route path="live-classes" element={<Navigate to="/admin/engagement?tab=live-classes" replace />} />
+            <Route path="community" element={<Navigate to="/admin/engagement?tab=community" replace />} />
+            <Route path="reviews" element={<Navigate to="/admin/engagement?tab=reviews" replace />} />
+            <Route path="reports-analytics" element={<Navigate to="/admin/governance?tab=reports" replace />} />
+            <Route path="audit-logs" element={<Navigate to="/admin/governance?tab=audit-logs" replace />} />
           </Route>
 
           {/* Fallback */}

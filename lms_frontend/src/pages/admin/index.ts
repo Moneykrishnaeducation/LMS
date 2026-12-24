@@ -1,3 +1,12 @@
+// Tabbed Admin Workspace Hubs
+export {
+  AdminUsersWorkspace,
+  AdminCoursesWorkspace,
+  AdminAssessmentsWorkspace,
+  AdminEngagementWorkspace,
+  AdminGovernanceWorkspace,
+} from './AdminWorkspaces';
+
 // Dashboard & Analytics
 export { AdminDashboard } from './dashboard/AdminDashboard';
 export { AdminReportsAnalytics } from './dashboard/AdminReportsAnalytics';
