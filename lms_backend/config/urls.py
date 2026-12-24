@@ -47,7 +47,8 @@ def _can_access_private_media(request, path):
     normalized_path = path.replace('\\', '/').lstrip('/')
     is_verification = normalized_path.startswith('verifications/')
     is_submission = normalized_path.startswith('assignments/submissions/')
-    if not (is_verification or is_submission):
+    is_course_video = normalized_path.startswith(('uploads/videos/', 'videos/'))
+    if not (is_verification or is_submission or is_course_video):
         return True
 
     user = request.user if getattr(request.user, 'is_authenticated', False) else None
@@ -82,6 +83,27 @@ def _can_access_private_media(request, path):
 
     from django.db.models import Q
     from apps.staff.models import AssignmentSubmission
+    from apps.roles_permissions.roles_permissions__permissions import is_staff_or_admin_user
+
+    if is_course_video:
+        if is_staff_or_admin_user(user):
+            return True
+        from apps.staff.models import Course
+        from apps.students.models import Enrollment
+        matched_lesson = False
+        for course in Course.objects.only('id', 'sections', 'access_type').iterator():
+            for section in (course.sections or []):
+                for lesson in (section.get('lessons') or []):
+                    if _normalized_media_reference(lesson.get('video_url', '')) != normalized_path:
+                        continue
+                    matched_lesson = True
+                    if lesson.get('is_preview', False) or course.access_type == 'free':
+                        return True
+                    if Enrollment.objects.filter(student=user, course=course, status__in=('active', 'completed')).exists():
+                        return True
+        # Uploaded video files must be linked to a public preview or an active enrollment.
+        return False
+
     submissions = AssignmentSubmission.objects.filter(
         Q(student=user) | Q(assignment__instructor=user)
     ).only('submitted_file', 'files')
