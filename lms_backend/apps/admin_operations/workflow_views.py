@@ -14,7 +14,7 @@ from apps.staff.models import AssignmentSubmission, Course, LiveClass, StaffCour
 from apps.students.models import Enrollment, Notification, StudentProfile, StudentVerification
 from apps.roles_permissions.roles_permissions__permissions import is_admin_user, is_staff_or_admin_user, user_has_permission
 from .models import CourseAccessRequest, EmailProvisioningRequest, Referral, StarTransaction
-from .workflow_models import RewardTier
+from .workflow_models import QuizStarRewardRule, RewardTier
 
 
 def _require_code(user, code):
@@ -348,6 +348,58 @@ class RewardTierViewSet(viewsets.ModelViewSet):
         _audit_workflow_action(
             self.request, "REWARD_TIER_DELETED", "rewards", "RewardTier",
             instance.pk, {"code": instance.code},
+        )
+        instance.delete()
+
+
+
+class QuizStarRewardRuleSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = QuizStarRewardRule
+        fields = "__all__"
+        read_only_fields = ("id", "created_by_id", "created_at", "updated_at")
+
+    def validate_quiz_id(self, value):
+        from apps.staff.models import Quiz
+        if not Quiz.objects.filter(pk=value).exists():
+            raise ValidationError("The selected quiz does not exist.")
+        return value
+
+    def validate_minimum_percentage(self, value):
+        if value < 0 or value > 100:
+            raise ValidationError("Minimum percentage must be between 0 and 100.")
+        return value
+
+
+class QuizStarRewardRuleViewSet(viewsets.ModelViewSet):
+    queryset = QuizStarRewardRule.objects.all()
+    serializer_class = QuizStarRewardRuleSerializer
+    permission_classes = (IsAuthenticated,)
+
+    def initial(self, request, *args, **kwargs):
+        super().initial(request, *args, **kwargs)
+        _require_code(request.user, "quizzes.rewards.manage")
+
+    def perform_create(self, serializer):
+        serializer.save(created_by_id=self.request.user.pk)
+        _audit_workflow_action(
+            self.request, "QUIZ_STAR_REWARD_RULE_CREATED", "rewards",
+            "QuizStarRewardRule", serializer.instance.pk,
+            {"quiz_id": serializer.instance.quiz_id, "stars_awarded": serializer.instance.stars_awarded},
+        )
+
+    def perform_update(self, serializer):
+        instance = serializer.save()
+        _audit_workflow_action(
+            self.request, "QUIZ_STAR_REWARD_RULE_UPDATED", "rewards",
+            "QuizStarRewardRule", instance.pk,
+            {"quiz_id": instance.quiz_id, "stars_awarded": instance.stars_awarded, "is_active": instance.is_active},
+        )
+
+    def perform_destroy(self, instance):
+        _audit_workflow_action(
+            self.request, "QUIZ_STAR_REWARD_RULE_DELETED", "rewards",
+            "QuizStarRewardRule", instance.pk, {"quiz_id": instance.quiz_id},
         )
         instance.delete()
 
