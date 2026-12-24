@@ -162,24 +162,52 @@ This is the recommended target policy. Enforce it in DRF permissions and queryse
 
 Do not implement "75% edit" or "30% edit" as arbitrary percentages. Use explicit permission codes (for example `courses.update`, `courses.publish`, `kyc.review`, `users.deactivate`) and object-level scope (assigned course, assigned ticket, own student record).
 
-## 7. Workflows requiring explicit backend support
+## 7. Newly implemented Admin Operations APIs
 
-The following are product requirements, not confirmed complete features in the current branch:
+The new Django app is mounted at \`/api/v1/admin-operations/\`. These routes are implemented in this branch and backed by the new \`admin_operations\` migration.
 
-| Workflow | Required persistent data / behavior | Suggested API contract |
+| Feature | Endpoint(s) | Notes |
 |---|---|---|
-| New-user request form | Applicant details, requested role, optional course, status, reviewer, decision reason, timestamps | `POST /registration-requests/`; `GET /registration-requests/`; `POST /registration-requests/{id}/approve/`; `POST /registration-requests/{id}/reject/` |
-| Official email creation centre | Mailbox request, requested address, provider, status, external provisioning reference, approver; no password storage | `/email-provisioning-requests/` |
-| Referral monitoring | Referral code, referrer, referred student, attribution source, conversion/enrollment status, anti-self-referral rules | `/referrals/`, `/referrals/summary/` |
-| Batch/course timings | Batch, course, instructor, timezone, start/end, recurrence, capacity, enrollment relation | `/batches/`, `/batches/{id}/schedules/` |
-| KYC review history | Review decision, reviewer, reason, immutable history | Extend `students/verifications/` with review history and explicit approve/reject actions |
-| Video asset catalogue | Video source metadata, categories/tags, ownership, access grants, processing state | `/video-assets/`, `/video-categories/` |
-| Live recording lifecycle | Provider recording ID, download/playback URL, processing state, retention, consent metadata | Extend live-class `recording/` endpoint and webhook handling |
-| Certificate completion monitoring | Eligibility rule evaluation, issue/revoke events, verification | Extend `certificates/` with eligibility and audit actions |
-| Admin notification centre | Recipient, event, read state, delivery status | Extend `notifications/` |
-| Admin login audit | Session/device/login outcomes, IP, user agent, timestamp | Extend auth audit events; do not expose credentials or token values |
+| Admin operations dashboard | \`GET dashboard/\` | Counts registration requests, pending KYC, referrals, active batches, upcoming batch sessions, video processing states, and pending mailbox requests |
+| New-user requests | \`GET/POST registration-requests/\`; \`GET/PATCH/DELETE registration-requests/{id}/\` | Public POST is enabled for the application form; status and reviewer fields are server-controlled |
+| Registration review | \`POST registration-requests/{id}/mark_under_review/\`; \`POST .../{id}/approve/\`; \`POST .../{id}/reject/\` | Approval updates the request status; it does not automatically create a login account |
+| Referral monitoring | CRUD \`referrals/\`; \`GET referrals/summary/\` | Stores referrer/referred IDs, code, source, course attribution, status and conversion time; self-referrals are rejected |
+| Course batches | CRUD \`batches/\` | Course ID is validated against the existing Course table |
+| Batch timings | CRUD \`batch-schedules/\` | Timezone-aware start/end, recurrence rule, instructor, provider and meeting URL |
+| Batch enrolments | CRUD \`batch-enrollments/\` | Validates student and batch IDs; enforces batch capacity and unique student/batch pairs |
+| Video categories | CRUD \`video-categories/\` | Category metadata |
+| Video library metadata | CRUD \`video-assets/\` | Tracks source type, provider ID, storage key, course/lesson, duration, MIME type, visibility and processing state |
+| Official mailbox requests | CRUD \`email-provisioning-requests/\` | Request, approve, reject and mark provisioned with provider reference |
+| KYC queue | \`GET kyc-submissions/\`; \`GET kyc-submissions/{id}/\`; \`POST kyc-submissions/{id}/review/\` | Review updates the existing StudentVerification status and appends a KYC review event |
+| KYC review history | \`GET kyc-review-events/\` | Read-only, append-only review history |
 
-These endpoints should not be called by the frontend until the backend implementation and OpenAPI/API documentation are merged.
+### Admin Operations permissions
+
+Run this command after deploying the code and applying migrations:
+
+\`python manage.py seed_admin_operations_permissions\`
+
+It creates the permission catalogue records only. It deliberately does not grant permissions to roles. A Superuser must assign the required codes to each Admin role in the existing Roles & Permissions module.
+
+Permission groups:
+- \`admin_operations.dashboard.read\`
+- \`registration_requests.read\`, \`registration_requests.submit\`, \`registration_requests.update\`, \`registration_requests.delete\`, \`registration_requests.approve\`
+- \`kyc.read\`, \`kyc.review\`
+- \`referrals.read\`, \`referrals.create\`, \`referrals.update\`, \`referrals.delete\`
+- \`batches.read\`, \`batches.create\`, \`batches.update\`, \`batches.delete\`
+- \`videos.read\`, \`videos.create\`, \`videos.update\`, \`videos.delete\`
+- \`email_provisioning.read\`, \`email_provisioning.create\`, \`email_provisioning.update\`, \`email_provisioning.delete\`, \`email_provisioning.approve\`, \`email_provisioning.provision\`
+
+The new permission class does not use the legacy \`is_admin_user()\` override: only Django Superusers bypass the explicit permission-code check. This keeps Admin separate from Superuser.
+
+### Integration boundaries / not automated yet
+
+- Registration approval changes the request state but does not create a User account or send an invitation. Use the existing account provisioning flow after approval.
+- Mailbox provisioning is a tracked approval workflow only. No Google Workspace, Microsoft 365 or other provider API credentials/integration are configured; the provider creates the mailbox and the Admin records its external reference.
+- Video asset records are metadata. Use the existing course/lesson upload endpoints to upload files, then store the returned storage reference. This change does not replace the existing media authorization/streaming implementation.
+- Batch schedules are separate from existing Zoom LiveClass records. They do not create Zoom/Google Meet meetings or recordings automatically. Existing Zoom meeting and recording endpoints remain the integration for live classes.
+- The existing quizzes, assignments, support tickets, attendance, certificates, course catalogue, student/staff directories and live Zoom workflows remain in their current apps and routes listed in Section 3.
+- Existing database references in the new app are scalar IDs rather than foreign keys to legacy apps. The consolidated legacy apps have no migration history in this branch; avoiding cross-app FK dependencies lets this app migrate independently without attempting to recreate existing tables. Serializer validation checks key course, student and batch references. A later schema-normalization project can add true FK constraints after baseline migrations for the legacy apps are safely established.
 
 ## 8. Required response and error conventions
 
@@ -231,6 +259,14 @@ Before each backend release:
 5. Run `python manage.py check` and the relevant test suite.
 6. Verify rollback/restore procedures before production rollout.
 
+Admin Operations migration and setup:
+1. Apply the new app migration with `python manage.py migrate admin_operations` (or the normal deployment `python manage.py migrate`).
+2. Create the permission catalogue with `python manage.py seed_admin_operations_permissions`.
+3. Have a Superuser assign the required permission codes to the intended Admin roles.
+4. Run `python manage.py test apps.admin_operations` and the existing backend suite against a disposable PostgreSQL database.
+
+The new app migration is independent of legacy app migrations and creates only its own `admin_*` tables. It has not been executed against any hosted or production database by this repository change.
+
 Existing schema caveats:
 - Course sections and lessons are nested JSON, not relational lesson rows.
 - `LessonProgress.lesson_id` is not a foreign key to a lesson model.
@@ -242,7 +278,7 @@ Existing schema caveats:
 
 - [ ] Bootstrap CSRF and authenticate using the cookie session.
 - [ ] Call `roles-permissions/me/` after login and use returned permissions to render navigation/actions.
-- [ ] Use mounted APIs only; do not assume planned paths exist.
+- [ ] Use mounted APIs only; the new Admin Operations routes are under `/api/v1/admin-operations/`.
 - [ ] Implement loading, empty, validation, forbidden, unauthenticated, and server-error states separately.
 - [ ] Keep 403 distinct from 401.
 - [ ] Use server pagination and filters; do not fetch all users/courses to filter in the browser.
