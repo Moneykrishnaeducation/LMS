@@ -62,3 +62,26 @@ class StarTransaction(models.Model):
 
     def __str__(self):
         return f"Student {self.student_user_id}: {self.points_delta:+d} stars"
+
+
+class RewardTier(models.Model):
+    id = models.BigAutoField(primary_key=True)
+    code = models.SlugField(max_length=40, unique=True)
+    name = models.CharField(max_length=100)
+    minimum_stars = models.PositiveIntegerField()
+    benefits = models.JSONField(default=list, blank=True)
+    is_active = models.BooleanField(default=True, db_index=True)
+    sort_order = models.PositiveSmallIntegerField(default=0)
+    created_by_id = models.BigIntegerField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "admin_reward_tiers"
+        ordering = ["minimum_stars", "sort_order"]
+        constraints = [
+            models.UniqueConstraint(fields=["minimum_stars"], name="adm_reward_min_stars_uniq"),
+        ]
+
+    def __str__(self):
+        return f"{self.name} ({self.minimum_stars}+ stars)"
