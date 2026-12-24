@@ -101,8 +101,9 @@ def _can_access_private_media(request, path):
                         return True
                     if Enrollment.objects.filter(student=user, course=course, status__in=('active', 'completed')).exists():
                         return True
-        # Uploaded video files must be linked to a public preview or an active enrollment.
-        return False
+        # Preserve legacy generic uploads that are not attached to a course lesson.
+        # Lesson-linked video assets are protected above according to course access rules.
+        return not matched_lesson
 
     submissions = AssignmentSubmission.objects.filter(
         Q(student=user) | Q(assignment__instructor=user)
