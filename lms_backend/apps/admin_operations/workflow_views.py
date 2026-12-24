@@ -370,6 +370,11 @@ class QuizStarRewardRuleSerializer(serializers.ModelSerializer):
             raise ValidationError("Minimum percentage must be between 0 and 100.")
         return value
 
+    def validate_stars_awarded(self, value):
+        if value <= 0:
+            raise ValidationError("Quiz star rewards must be greater than zero.")
+        return value
+
 
 class QuizStarRewardRuleViewSet(viewsets.ModelViewSet):
     queryset = QuizStarRewardRule.objects.all()
