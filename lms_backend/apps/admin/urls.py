@@ -1,4 +1,4 @@
-"""All Admin API routes, mounted at /admin-api/."""
+"""All Admin API routes, mounted at /admin/."""
 import inspect
 import re
 
