@@ -1,5 +1,6 @@
 from django.db import transaction
 from django.db.models import Count
+from apps.admin.models import AuditLog
 from django.utils import timezone
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
@@ -36,7 +37,40 @@ from .serializers import (
 )
 
 
-class RegistrationRequestViewSet(viewsets.ModelViewSet):
+def _audit_event(request, action, obj, old_values=None, new_values=None):
+    forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
+    ip_address = forwarded.split(",")[0].strip() if forwarded else request.META.get("REMOTE_ADDR")
+    AuditLog.objects.create(
+        user_id=request.user.pk if request.user.is_authenticated else None,
+        action=action,
+        module="admin_operations",
+        object_type=obj.__class__.__name__,
+        object_id=str(obj.pk),
+        old_values=old_values or {},
+        new_values=new_values or {},
+        ip_address=ip_address or None,
+    )
+
+
+class AuditedModelViewSet(viewsets.ModelViewSet):
+    def perform_create(self, serializer):
+        instance = serializer.save()
+        _audit_event(self.request, "create", instance, new_values={"id": instance.pk})
+
+    def perform_update(self, serializer):
+        instance = serializer.save()
+        _audit_event(
+            self.request, "update", instance,
+            new_values={"changed_fields": sorted(serializer.validated_data.keys())},
+        )
+
+    def perform_destroy(self, instance):
+        object_id = instance.pk
+        _audit_event(self.request, "delete", instance, old_values={"id": object_id})
+        instance.delete()
+
+
+class RegistrationRequestViewSet(AuditedModelViewSet):
     queryset = RegistrationRequest.objects.all()
     serializer_class = RegistrationRequestSerializer
     permission_classes = (AdminOperationsPermission,)
@@ -58,7 +92,8 @@ class RegistrationRequestViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         user = self.request.user
-        serializer.save(applicant_user_id=user.pk if user.is_authenticated else None)
+        instance = serializer.save(applicant_user_id=user.pk if user.is_authenticated else None)
+        _audit_event(self.request, "submit", instance, new_values={"email": instance.email, "requested_role": instance.requested_role})
 
     @action(detail=True, methods=("post",))
     def approve(self, request, pk=None):
@@ -70,6 +105,7 @@ class RegistrationRequestViewSet(viewsets.ModelViewSet):
         item.reviewed_at = timezone.now()
         item.decision_reason = str(request.data.get("reason", "")).strip()
         item.save(update_fields=("status", "reviewed_by_id", "reviewed_at", "decision_reason", "updated_at"))
+        _audit_event(request, "approve", item, old_values={"status": "pending"}, new_values={"status": item.status})
         return Response(self.get_serializer(item).data)
 
     @action(detail=True, methods=("post",))
@@ -85,10 +121,11 @@ class RegistrationRequestViewSet(viewsets.ModelViewSet):
         item.reviewed_at = timezone.now()
         item.decision_reason = reason
         item.save(update_fields=("status", "reviewed_by_id", "reviewed_at", "decision_reason", "updated_at"))
+        _audit_event(request, "reject", item, old_values={"status": "pending"}, new_values={"status": item.status})
         return Response(self.get_serializer(item).data)
 
 
-class ReferralViewSet(viewsets.ModelViewSet):
+class ReferralViewSet(AuditedModelViewSet):
     queryset = Referral.objects.all()
     serializer_class = ReferralSerializer
     permission_classes = (AdminOperationsPermission,)
@@ -99,7 +136,7 @@ class ReferralViewSet(viewsets.ModelViewSet):
     }
 
 
-class CourseBatchViewSet(viewsets.ModelViewSet):
+class CourseBatchViewSet(AuditedModelViewSet):
     queryset = CourseBatch.objects.all()
     serializer_class = CourseBatchSerializer
     permission_classes = (AdminOperationsPermission,)
@@ -110,10 +147,11 @@ class CourseBatchViewSet(viewsets.ModelViewSet):
     }
 
     def perform_create(self, serializer):
-        serializer.save(created_by_id=self.request.user.pk)
+        instance = serializer.save(created_by_id=self.request.user.pk)
+        _audit_event(self.request, "create", instance, new_values={"id": instance.pk})
 
 
-class BatchScheduleViewSet(viewsets.ModelViewSet):
+class BatchScheduleViewSet(AuditedModelViewSet):
     queryset = BatchSchedule.objects.all()
     serializer_class = BatchScheduleSerializer
     permission_classes = (AdminOperationsPermission,)
@@ -127,7 +165,7 @@ class BatchScheduleViewSet(viewsets.ModelViewSet):
         serializer.save(created_by_id=self.request.user.pk)
 
 
-class BatchEnrollmentViewSet(viewsets.ModelViewSet):
+class BatchEnrollmentViewSet(AuditedModelViewSet):
     queryset = BatchEnrollment.objects.all()
     serializer_class = BatchEnrollmentSerializer
     permission_classes = (AdminOperationsPermission,)
@@ -138,7 +176,7 @@ class BatchEnrollmentViewSet(viewsets.ModelViewSet):
     }
 
 
-class VideoCategoryViewSet(viewsets.ModelViewSet):
+class VideoCategoryViewSet(AuditedModelViewSet):
     queryset = VideoCategory.objects.all()
     serializer_class = VideoCategorySerializer
     permission_classes = (AdminOperationsPermission,)
@@ -152,7 +190,7 @@ class VideoCategoryViewSet(viewsets.ModelViewSet):
         serializer.save(created_by_id=self.request.user.pk)
 
 
-class VideoAssetViewSet(viewsets.ModelViewSet):
+class VideoAssetViewSet(AuditedModelViewSet):
     queryset = VideoAsset.objects.all()
     serializer_class = VideoAssetSerializer
     permission_classes = (AdminOperationsPermission,)
@@ -163,10 +201,11 @@ class VideoAssetViewSet(viewsets.ModelViewSet):
     }
 
     def perform_create(self, serializer):
-        serializer.save(uploaded_by_id=self.request.user.pk)
+        instance = serializer.save(uploaded_by_id=self.request.user.pk)
+        _audit_event(self.request, "create", instance, new_values={"id": instance.pk})
 
 
-class EmailProvisioningRequestViewSet(viewsets.ModelViewSet):
+class EmailProvisioningRequestViewSet(AuditedModelViewSet):
     queryset = EmailProvisioningRequest.objects.all()
     serializer_class = EmailProvisioningRequestSerializer
     permission_classes = (AdminOperationsPermission,)
@@ -190,6 +229,7 @@ class EmailProvisioningRequestViewSet(viewsets.ModelViewSet):
         item.reviewed_at = timezone.now()
         item.decision_notes = str(request.data.get("notes", "")).strip()
         item.save(update_fields=("status", "reviewed_by_id", "reviewed_at", "decision_notes", "updated_at"))
+        _audit_event(request, "approve", item, old_values={"status": "pending"}, new_values={"status": item.status})
         return Response(self.get_serializer(item).data)
 
     @action(detail=True, methods=("post",))
@@ -204,6 +244,7 @@ class EmailProvisioningRequestViewSet(viewsets.ModelViewSet):
         item.external_reference = external_reference
         item.provisioned_at = timezone.now()
         item.save(update_fields=("status", "external_reference", "provisioned_at", "updated_at"))
+        _audit_event(request, "provision", item, new_values={"status": item.status, "external_reference": external_reference})
         return Response(self.get_serializer(item).data)
 
 
@@ -251,6 +292,7 @@ class KYCVerificationAdminViewSet(viewsets.ReadOnlyModelViewSet):
                 decision=decision,
                 notes=notes,
             )
+            _audit_event(request, "review", verification, new_values={"status": verification.status, "decision": decision})
         return Response(self.get_serializer(verification).data)
 
 
@@ -267,15 +309,15 @@ class AdminOperationsDashboardView(APIView):
 
     def get(self, request):
         return Response({
-            "registration_requests": RegistrationRequest.objects.values("status").annotate(total=Count("id")),
+            "registration_requests": list(RegistrationRequest.objects.values("status").annotate(total=Count("id"))),
             "kyc_reviews": KYCReviewEvent.objects.count(),
             "pending_kyc": StudentVerification.objects.filter(status="pending").count(),
-            "referrals": Referral.objects.values("status").annotate(total=Count("id")),
+            "referrals": list(Referral.objects.values("status").annotate(total=Count("id"))),
             "active_batches": CourseBatch.objects.filter(status="active").count(),
             "scheduled_sessions": BatchSchedule.objects.filter(
                 is_cancelled=False, starts_at__gte=timezone.now()
             ).count(),
-            "video_assets": VideoAsset.objects.values("processing_status").annotate(total=Count("id")),
+            "video_assets": list(VideoAsset.objects.values("processing_status").annotate(total=Count("id"))),
             "pending_email_requests": EmailProvisioningRequest.objects.filter(status="pending").count(),
         })
 
