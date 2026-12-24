@@ -65,12 +65,16 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen = false, onClose })
         return [
           { to: '/student/dashboard', label: 'Dashboard', icon: LayoutDashboard },
           { to: '/student/my-courses', label: 'My Courses', icon: BookOpen },
+          { to: '/student/course-requests', label: 'Course Requests', icon: ClipboardList },
           { to: '/student/my-progress', label: 'My Progress', icon: TrendingUp },
+          { to: '/student/rewards', label: 'Stars & Rewards', icon: Star },
           { to: '/student/assignments', label: 'Assignments', icon: CheckSquare },
           { to: '/student/quiz', label: 'Quizzes', icon: HelpCircle },
-          { to: '/student/certificates', label: 'Certificates', icon: Award },
           { to: '/student/live-classes', label: 'Live Classes', icon: Video },
+          { to: '/student/certificates', label: 'Certificates', icon: Award },
+          { to: '/student/wishlist', label: 'Wishlist', icon: Star },
           { to: '/student/community', label: 'Community', icon: MessageSquare },
+          { to: '/student/messages', label: 'Messages', icon: MessageSquare },
           { to: '/student/profile', label: 'My Profile', icon: UserIcon },
           { to: '/student/settings', label: 'Settings', icon: Settings },
         ];

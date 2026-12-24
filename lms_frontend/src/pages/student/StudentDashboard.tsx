@@ -15,6 +15,8 @@ import {
   ExternalLink,
   AlertCircle,
   Compass,
+  Star,
+  MessageSquare,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
@@ -180,6 +182,29 @@ export const StudentDashboard: React.FC = () => {
           </div>
         </div>
       )}
+
+      <section aria-label="Student services" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Link to="/student/my-courses" className="group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-emerald-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><BookOpen className="h-4 w-4" /></span>
+          <p className="mt-3 text-sm font-semibold text-slate-900">My learning</p>
+          <p className="mt-1 text-xs text-slate-500">{loading ? 'Loading courses…' : `${stats.in_progress} in progress · ${stats.completed} completed`}</p>
+        </Link>
+        <Link to="/student/course-requests" className="group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-emerald-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-50 text-sky-700"><Compass className="h-4 w-4" /></span>
+          <p className="mt-3 text-sm font-semibold text-slate-900">Course access</p>
+          <p className="mt-1 text-xs text-slate-500">{loading ? 'Loading requests…' : `${data?.pending_course_requests || 0} requests awaiting review`}</p>
+        </Link>
+        <Link to="/student/rewards" className="group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-emerald-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-700"><Star className="h-4 w-4" /></span>
+          <p className="mt-3 text-sm font-semibold text-slate-900">Rewards</p>
+          <p className="mt-1 text-xs text-slate-500">{loading ? 'Loading rewards…' : `${data?.star_balance || 0} stars · ${data?.reward_tier?.name || 'Standard tier'}`}</p>
+        </Link>
+        <Link to="/student/messages" className="group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-emerald-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-50 text-violet-700"><MessageSquare className="h-4 w-4" /></span>
+          <p className="mt-3 text-sm font-semibold text-slate-900">Stay connected</p>
+          <p className="mt-1 text-xs text-slate-500">{loading ? 'Loading updates…' : `${data?.unread_notifications || 0} unread notifications`}</p>
+        </Link>
+      </section>
 
       <section aria-label="Learning summary" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {statCards.map(({ label, value, helper, icon: Icon, iconStyle }) => (

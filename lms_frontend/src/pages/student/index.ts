@@ -1,4 +1,6 @@
 export { StudentDashboard } from './StudentDashboard';
+export { StudentCourseRequests } from './StudentCourseRequests';
+export { StudentRewards } from './StudentRewards';
 export { MyCourses } from './MyCourses';
 export { StudentCourseDetail } from './StudentCourseDetail';
 export { StudentLearningPlayer } from './StudentLearningPlayer';

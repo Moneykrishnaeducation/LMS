@@ -18,6 +18,8 @@ import { Login } from './pages/auth/Login';
 // Student Panel pages (16 routes)
 import {
   StudentDashboard,
+  StudentCourseRequests,
+  StudentRewards,
   MyCourses,
   StudentCourseDetail,
   StudentLearningPlayer,
@@ -107,6 +109,8 @@ const AppRoutes: React.FC = () => {
           <Route path="/student" element={<ProtectedRoute allowedRoles={['student']}><DashboardLayout /></ProtectedRoute>}>
             <Route index element={<Navigate to="/student/dashboard" replace />} />
             <Route path="dashboard" element={<StudentDashboard />} />
+            <Route path="course-requests" element={<StudentCourseRequests />} />
+            <Route path="rewards" element={<StudentRewards />} />
             <Route path="my-courses" element={<MyCourses />} />
             <Route path="course/:id" element={<StudentCourseDetail />} />
             <Route path="my-progress" element={<MyProgress />} />

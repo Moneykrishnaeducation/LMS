@@ -917,6 +917,13 @@ export const api = {
         })),
         upcoming_live_classes: safeArray<LiveClass>(data.upcoming_live_classes),
         certificates: safeArray<Certificate>(data.certificates),
+        pending_course_requests: Number(data.pending_course_requests) || 0,
+        referrals_count: Number(data.referrals_count) || 0,
+        star_balance: Number(data.star_balance) || 0,
+        unread_notifications: Number(data.unread_notifications) || 0,
+        reward_tier: data.reward_tier || null,
+        next_reward_tier: data.next_reward_tier || null,
+        stars_to_next_tier: Number(data.stars_to_next_tier) || 0,
       };
     } catch {
       // Graceful fallback to individual endpoints
@@ -954,6 +961,25 @@ export const api = {
         certificates: certList,
       };
     }
+  },
+
+  async getStudentCourseRequests(): Promise<Array<{ id: number; course_id: number; message: string; status: string; decision_reason?: string; created_at: string }>> {
+    const res = await apiClient.get('/admin-operations/course-requests/');
+    return safeArray(res.data);
+  },
+
+  async createStudentCourseRequest(courseId: number, message: string): Promise<void> {
+    await apiClient.post('/admin-operations/course-requests/', { course_id: courseId, message });
+  },
+
+  async getStudentRewards(): Promise<{ star_balance: number; is_premium: boolean; current_tier: any; next_tier: any; stars_to_next_tier: number }> {
+    const res = await apiClient.get('/admin-operations/students/rewards/');
+    return res.data;
+  },
+
+  async getStudentStarHistory(): Promise<{ balance: number; transactions: Array<{ id: number; points_delta: number; transaction_type: string; source: string; description: string; created_at: string }> }> {
+    const res = await apiClient.get('/admin-operations/students/stars/');
+    return res.data;
   },
 
   // Student Progress Telemetry

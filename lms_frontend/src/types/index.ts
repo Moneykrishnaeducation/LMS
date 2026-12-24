@@ -678,6 +678,13 @@ export interface StudentDashboardData {
   enrollments: Enrollment[];
   upcoming_live_classes: LiveClass[];
   certificates: Certificate[];
+  pending_course_requests?: number;
+  referrals_count?: number;
+  star_balance?: number;
+  unread_notifications?: number;
+  reward_tier?: { code: string; name: string; minimum_stars: number; benefits?: unknown } | null;
+  next_reward_tier?: { code: string; name: string; minimum_stars: number; benefits?: unknown } | null;
+  stars_to_next_tier?: number;
 }
 
 // Student Community & Discussions
