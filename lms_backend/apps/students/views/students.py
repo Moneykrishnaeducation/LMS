@@ -374,6 +374,9 @@ class StudentDashboardView(APIView):
                 'enrollments': [],
                 'upcoming_live_classes': [],
                 'certificates': [],
+                'reward_tier': None,
+                'next_reward_tier': None,
+                'stars_to_next_tier': 0,
             })
 
         # 1. Enrollments
