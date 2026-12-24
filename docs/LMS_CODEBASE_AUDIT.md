@@ -154,3 +154,25 @@ Prioritize work in this order:
 ## Repository guidance
 
 Future contributors and agents should read this report before implementation work, then inspect the current code paths they plan to change. Update the report when routes, authentication, or core data ownership changes. Root `AGENTS.md` points contributors here.
+
+
+### Staff and Student backend workflow extension (2026-12-24)
+
+The Staff and Student portal requirements are merged into the existing backend domains rather than implemented as separate data silos.
+
+- Added `CourseAccessRequest` and `StarTransaction` in `apps.admin_operations.workflow_models`, registered through the app models module.
+- Added migration `0002_staff_student_workflows` for request tracking and an auditable star ledger.
+- Added authenticated course request list/create API. Students can only list their own requests; only published courses can be requested; duplicate active requests are prevented.
+- Added permission-gated staff review API. Approval creates/reactivates the student's existing Enrollment record; rejected and needs-information decisions retain review notes and reviewer identity.
+- Added student star balance/history API, calculated from the transaction ledger rather than a mutable balance field.
+- Added permission-gated staff star award API with idempotency keys to prevent duplicate awards.
+- Added permission catalogue entries `course_requests.read`, `course_requests.review`, and `rewards.award`; grants remain an explicit Superuser action.
+- The Staff/Student experiences continue to use existing accounts, student/staff profiles, course/lesson JSON, assignments, quizzes, live classes, Zoom recordings, support tickets, KYC, certificates, notifications and official mailbox request models.
+
+API paths:
+- `GET/POST /api/v1/admin-operations/course-requests/`
+- `POST /api/v1/admin-operations/course-requests/{id}/review/`
+- `GET /api/v1/admin-operations/students/stars/`
+- `POST /api/v1/admin-operations/staff/stars/award/`
+
+Important: the change does not modify frontend files, apply migrations to production, create external mailboxes/Zoom meetings, implement private video streaming authorization, or activate automated referral payouts. Run migration and permission seeding in staging first, and perform API/authorization tests before rollout.
