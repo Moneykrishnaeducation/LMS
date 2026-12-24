@@ -69,6 +69,7 @@ class Referral(models.Model):
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="created", db_index=True)
     converted_at = models.DateTimeField(null=True, blank=True)
     reward_reference = models.CharField(max_length=120, blank=True, default="")
+    reward_points = models.PositiveIntegerField(default=0)
     notes = models.TextField(blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
