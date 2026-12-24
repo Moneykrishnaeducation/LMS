@@ -83,6 +83,7 @@ class RegistrationRequestViewSet(AuditedModelViewSet):
         "destroy": "registration_requests.delete",
         "approve": "registration_requests.approve",
         "reject": "registration_requests.approve",
+        "mark_under_review": "registration_requests.update",
     }
 
     def get_permissions(self):
@@ -94,6 +95,16 @@ class RegistrationRequestViewSet(AuditedModelViewSet):
         user = self.request.user
         instance = serializer.save(applicant_user_id=user.pk if user.is_authenticated else None)
         _audit_event(self.request, "submit", instance, new_values={"email": instance.email, "requested_role": instance.requested_role})
+
+    @action(detail=True, methods=("post",))
+    def mark_under_review(self, request, pk=None):
+        item = self.get_object()
+        if item.status != "pending":
+            raise ValidationError({"status": "Only pending requests can move to review."})
+        item.status = "under_review"
+        item.save(update_fields=("status", "updated_at"))
+        _audit_event(request, "mark_under_review", item, old_values={"status": "pending"}, new_values={"status": item.status})
+        return Response(self.get_serializer(item).data)
 
     @action(detail=True, methods=("post",))
     def approve(self, request, pk=None):
@@ -136,6 +147,18 @@ class ReferralViewSet(AuditedModelViewSet):
         "create": "referrals.create", "update": "referrals.update",
         "partial_update": "referrals.update", "destroy": "referrals.delete",
     }
+
+    def perform_update(self, serializer):
+        previous_status = serializer.instance.status
+        instance = serializer.save()
+        if instance.status in ("enrolled", "rewarded") and not instance.converted_at:
+            instance.converted_at = timezone.now()
+            instance.save(update_fields=("converted_at", "updated_at"))
+        _audit_event(
+            self.request, "update", instance,
+            old_values={"status": previous_status},
+            new_values={"status": instance.status},
+        )
 
 
 class CourseBatchViewSet(AuditedModelViewSet):
