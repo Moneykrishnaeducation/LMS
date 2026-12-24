@@ -148,8 +148,23 @@ class RegistrationRequestViewSet(AuditedModelViewSet):
         item.reviewed_by_id = request.user.pk
         item.reviewed_at = timezone.now()
         item.decision_reason = reason
-        item.save(update_fields=("status", "reviewed_by_id", "reviewed_at", "decision_reason", "updated_at"))
-        _audit_event(request, "reject", item, old_values={"status": previous_status}, new_values={"status": item.status})
+        with transaction.atomic():
+            item.save(update_fields=("status", "reviewed_by_id", "reviewed_at", "decision_reason", "updated_at"))
+            if item.referral_code:
+                referral = Referral.objects.select_for_update().filter(
+                    referral_code__iexact=item.referral_code,
+                    referred_email__iexact=item.email,
+                ).first()
+                if referral and referral.status in ("created", "registered"):
+                    referral.status = "rejected"
+                    referral.notes = (referral.notes + "\nRegistration request rejected: " + reason).strip()
+                    referral.save(update_fields=("status", "notes", "updated_at"))
+                    _audit_event(
+                        request, "registration_referral_rejected", referral,
+                        old_values={"status": "created"},
+                        new_values={"status": "rejected", "registration_request_id": item.pk},
+                    )
+            _audit_event(request, "reject", item, old_values={"status": previous_status}, new_values={"status": item.status})
         return Response(self.get_serializer(item).data)
 
 
