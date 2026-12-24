@@ -22,6 +22,7 @@ from .models import (
     VideoCategory,
 )
 from .permissions import AdminOperationsPermission
+from .workflow_models import StarTransaction
 from .serializers import (
     BatchEnrollmentSerializer,
     BatchScheduleSerializer,
@@ -150,15 +151,29 @@ class ReferralViewSet(AuditedModelViewSet):
 
     def perform_update(self, serializer):
         previous_status = serializer.instance.status
-        instance = serializer.save()
-        if instance.status in ("enrolled", "rewarded") and not instance.converted_at:
-            instance.converted_at = timezone.now()
-            instance.save(update_fields=("converted_at", "updated_at"))
-        _audit_event(
-            self.request, "update", instance,
-            old_values={"status": previous_status},
-            new_values={"status": instance.status},
-        )
+        with transaction.atomic():
+            instance = serializer.save()
+            if instance.status in ("enrolled", "rewarded") and not instance.converted_at:
+                instance.converted_at = timezone.now()
+                instance.save(update_fields=("converted_at", "updated_at"))
+            if instance.status == "rewarded" and previous_status != "rewarded":
+                if instance.reward_points <= 0:
+                    raise ValidationError({"reward_points": "Set a positive star reward before marking this referral as rewarded."})
+                StarTransaction.objects.create(
+                    student_user_id=instance.referrer_user_id,
+                    points_delta=instance.reward_points,
+                    transaction_type="earned",
+                    source="referral",
+                    source_reference=str(instance.pk),
+                    idempotency_key=f"referral-{instance.pk}-reward",
+                    description=f"Verified referral reward: {instance.referral_code}",
+                    created_by_id=self.request.user.pk,
+                )
+            _audit_event(
+                self.request, "update", instance,
+                old_values={"status": previous_status},
+                new_values={"status": instance.status, "reward_points": instance.reward_points},
+            )
 
 
 class CourseBatchViewSet(AuditedModelViewSet):
