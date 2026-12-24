@@ -215,6 +215,82 @@ The new permission class does not use the legacy \`is_admin_user()\` override: o
 - Login events and session management are available through the existing `audit-logs/` and `auth/sessions/` routes; login and 2FA success now create tracked sessions, and revocation invalidates session-bound access and refresh tokens.
 - Existing database references in the new app are scalar IDs rather than foreign keys to legacy apps. The consolidated legacy apps have no migration history in this branch; avoiding cross-app FK dependencies lets this app migrate independently without attempting to recreate existing tables. Serializer validation checks key course, student and batch references. A later schema-normalization project can add true FK constraints after baseline migrations for the legacy apps are safely established.
 
+### Example write payloads
+
+\`\`\`json
+{
+  "first_name": "Asha",
+  "last_name": "Kumar",
+  "email": "asha@example.com",
+  "phone": "+91XXXXXXXXXX",
+  "requested_role": "student",
+  "course_id": 42,
+  "message": "I would like to join the next batch."
+}
+\`\`\`
+
+\`\`\`json
+{
+  "course_id": 42,
+  "name": "January 2027 Batch",
+  "code": "JAN-2027-42",
+  "instructor_user_id": 17,
+  "starts_on": "2027-01-05",
+  "ends_on": "2027-04-30",
+  "timezone": "Asia/Kolkata",
+  "capacity": 35,
+  "status": "scheduled"
+}
+\`\`\`
+
+\`\`\`json
+{
+  "batch_id": 8,
+  "title": "Week 1 - Live Class",
+  "starts_at": "2027-01-06T10:00:00+05:30",
+  "ends_at": "2027-01-06T11:00:00+05:30",
+  "timezone": "Asia/Kolkata",
+  "meeting_provider": "zoom",
+  "meeting_url": "https://example.invalid/meeting"
+}
+\`\`\`
+
+\`\`\`json
+{
+  "title": "Introduction to Markets",
+  "category_id": 3,
+  "course_id": 42,
+  "source_type": "upload",
+  "storage_key": "course-media/42/intro.mp4",
+  "mime_type": "video/mp4",
+  "file_size": 125000000,
+  "duration_seconds": 900,
+  "visibility": "enrolled",
+  "processing_status": "ready"
+}
+\`\`\`
+
+\`\`\`json
+{
+  "requested_email": "asha.kumar@company.example",
+  "display_name": "Asha Kumar",
+  "provider": "google_workspace",
+  "department": "Student Support",
+  "reason": "Official support mailbox"
+}
+\`\`\`
+
+KYC review payload:
+
+\`\`\`json
+{
+  "decision": "needs_info",
+  "notes": "Please upload a clearer address proof."
+}
+\`\`\`
+
+Use the actual upload response's storage reference in \`storage_key\`; do not invent a key or send a local file path. All timestamps should include an explicit UTC offset. \`needs_info\` keeps the submission pending and records the review note/event so it can be reviewed again.
+
 ## 8. Required response and error conventions
 
 Recommended standard success envelope for new endpoints:
