@@ -1,0 +1,267 @@
+# Admin Backend / Database Handoff
+
+**Target branch:** `feature/eight-app-backend-restructure`  
+**Backend:** Django 5.x + Django REST Framework + SimpleJWT  
+**Database:** PostgreSQL  
+**API base:** `/api/v1/`  
+**Scope:** Admin backend and database contract. No frontend implementation is included in this document.
+
+> This is an integration handoff based on the current backend source and route configuration. It distinguishes mounted APIs from recommended additions; it does not claim that every Admin screen or workflow is complete. The frontend team should integrate only the mounted endpoints listed as current and treat planned endpoints as unavailable until backend implementation is merged.
+
+## 1. Admin product scope
+
+Admin workspace modules:
+
+1. Admin dashboard and reports
+2. Direct login / account administration
+3. Staff and student directory
+4. New-user application and approval workflow
+5. KYC verification
+6. Courses, categories, sections, lessons and video library
+7. Quiz centre and attempts/results
+8. Live sessions, meeting links, attendance and recordings
+9. Student referrals and conversion monitoring
+10. Query/support centre
+11. Assignment monitoring and grading
+12. Course completion and certificate monitoring
+13. Official email account provisioning requests
+14. Audit log and notification centre
+
+Admin is not the Superuser role. Superuser retains platform-level control, including critical role/permission assignment and configuration. Admin access should be granular and explicitly permission-gated.
+
+## 2. Authentication contract
+
+The backend issues JWTs in HttpOnly cookies; the frontend must not read or store access/refresh token values in JavaScript storage.
+
+### Login bootstrap
+- `GET /api/v1/auth/csrf/` — obtain CSRF cookie before a state-changing request.
+- `POST /api/v1/auth/login/` — authenticate.
+- `POST /api/v1/auth/refresh/` — rotate/refresh the session when needed.
+- `POST /api/v1/auth/logout/` — revoke/logout.
+- `GET /api/v1/roles-permissions/me/` — resolve current role and permission codes.
+
+For cookie-authenticated POST/PATCH/PUT/DELETE requests:
+- Send credentials (`withCredentials: true`).
+- Send the CSRF cookie value in the `X-CSRFToken` header.
+- Treat `401` as unauthenticated; treat `403` as authenticated but forbidden (do not automatically log out on every 403).
+- Never trust a role value sent by the browser.
+
+### Role response example
+```json
+{
+  "user_id": 42,
+  "email": "admin@example.com",
+  "role": "admin",
+  "roles": ["admin"],
+  "permissions": ["courses.read", "courses.update", "students.read"],
+  "is_staff": false,
+  "is_superuser": false
+}
+```
+
+The exact permission codes depend on the seeded role-permission records. The backend currently resolves role and permission codes through `roles_permissions`.
+
+## 3. Current mounted Admin-related APIs
+
+All paths below are relative to `/api/v1/`.
+
+| Module | Current endpoint(s) | Notes |
+|---|---|---|
+| Admin dashboard | `GET analytics/dashboard/` | Admin-only KPI/telemetry endpoint |
+| Analytics reports | `GET analytics/reports/` | Admin analytics report |
+| Daily analytics | `GET analytics/daily/` | Admin CRUD viewset; verify whether writes should be restricted to Superuser/system |
+| Activity logs | `GET analytics/activity-logs/` | Read-only activity log viewset; inspect role scope before exposing |
+| Audit logs | `audit-logs/` | Admin audit-log routes are mounted; use pagination |
+| Admin profiles | `admin-panel/profiles/` | Admin profile viewset |
+| Roles | `roles-permissions/roles/` | Role catalogue; role writes should be Superuser-only |
+| Permissions | `roles-permissions/permissions/` | Permission catalogue; permission writes should be Superuser-only |
+| Role permissions | `roles-permissions/role-permissions/` | Role-to-permission assignments; Superuser-only recommended |
+| User roles | `roles-permissions/user-roles/` | Role assignment; Superuser-only recommended |
+| My permissions | `roles-permissions/me/` | Current user's resolved access |
+| Users/accounts | `accounts/` | User/profile/account routes; check per-action permissions |
+| Student profiles | `students/student-profiles/` | Admin/staff account manager can list/manage; staff scoping applies |
+| KYC | `students/verifications/` | Student verification viewset |
+| Courses/categories | `courses/courses/`, `courses/categories/` | Course/category CRUD and moderation |
+| Lesson sections/lessons | `lessons/sections/`, `lessons/lessons/` | Lesson structure currently stored inside Course.sections JSON |
+| Upload | `courses/upload/`, `lessons/upload/` | Multipart upload; current extension/size allowlists apply |
+| Enrollments | `enrollments/` | Enrollment routes |
+| Learning progress | `learning-progress/` | Progress routes |
+| Assignments | `assignments/` | Assignment and submission routes |
+| Quizzes | `quizzes/` | Quiz and attempt routes |
+| Certificates | `certificates/` | Certificate routes |
+| Live classes | `live-classes/live-classes/` | LiveClass viewset; Zoom integration configured |
+| Meeting aliases | `meetings/` | Create/list/detail/update/delete/start/end/join/participants/recording |
+| Attendance | `attendance/` | Attendance routes |
+| Support | `support/` | Support ticket routes; verify staff/admin list visibility and assignment workflow |
+| Notifications | `notifications/` | Notification routes |
+| Email marketing | `email-marketing/` | Campaign/template functionality; not the same as creating corporate mailboxes |
+
+### Query conventions
+- Use pagination; default DRF page size is 20. Course list supports `page_size` up to 100.
+- Course listing supports search and filters such as `approval_status`, `category`, `level`, `status`, and `instructor`.
+- Student profiles support `search` and `status`.
+- Preserve backend response envelopes; some endpoints return DRF paginated objects (`count`, `next`, `previous`, `results`) and others return direct objects.
+
+## 4. Admin dashboard response contract
+
+Current endpoint: `GET /api/v1/analytics/dashboard/?time_range=Last%2030%20Days`
+
+Supported time range values in current code:
+- `Today`
+- `Last 7 Days`
+- `Last 30 Days`
+- `This Year`
+
+The dashboard currently returns a telemetry payload containing summary metrics, time-series datasets, recent users, and top courses. Frontend must treat all counts as server-derived and must not calculate authorization from dashboard labels.
+
+**Known data-quality caveat:** the existing revenue aggregation sums course list prices across enrollments; it is not a payment ledger and must not be displayed as collected/settled revenue. Label it as an estimated enrolled course value or hide it until payment transactions exist.
+
+## 5. Video and lesson integration
+
+Current lesson authoring is represented by Course → `sections` JSON → nested `lessons`. A lesson currently carries fields such as:
+- `id`, `section_id`, `title`, `description`
+- `lesson_type`
+- `video_url`, `content`, `attachment_url`, `resources`
+- `duration_seconds`, `sort_order`
+- `is_preview`, `is_downloadable`, `is_published`
+
+Video sources should be represented with an explicit source type rather than inferred only from the URL:
+- `upload` — managed uploaded media
+- `youtube` — YouTube video ID/URL
+- `external` — approved external provider URL
+- `hosted` — private/managed streaming provider
+
+For the current schema, the lesson `video_url` is the playback reference. The upload endpoint returns `url`, `full_url`, `filename`, `size`, `file_type`, and `extension`. Do not assume that an uploaded video is private: the current media serving policy needs a dedicated lesson/video authorization check before private course media is used.
+
+**Recommended database evolution (backend work required):**
+- Normalize `Course.sections` and nested lessons into `course_sections` and `lessons` tables.
+- Add `video_assets` with source type, provider, provider asset ID, storage key, duration, MIME type, visibility, processing state, and uploader.
+- Add explicit course/batch/lesson access grants where access differs from enrollment defaults.
+- Keep a migration/backfill path from existing JSON lessons; do not drop JSON until data is verified.
+
+## 6. Admin-only permissions matrix
+
+This is the recommended target policy. Enforce it in DRF permissions and queryset scoping; frontend route guards are only presentation.
+
+| Capability | Superuser | Admin | Staff | Student |
+|---|---:|---:|---:|---:|
+| View operational dashboard | Yes | Yes | Scoped dashboard | Own learning dashboard |
+| Manage staff/student accounts | Yes | Granted scope | Assigned tasks only | Own profile |
+| Approve KYC | Yes | Yes, if granted | No by default | Submit/view own |
+| Create/edit courses and lessons | Yes | Yes, if granted | Assigned courses only | No |
+| Publish/archive courses | Yes | Yes, if granted | No by default | No |
+| Upload/manage videos | Yes | Yes, if granted | Assigned courses only | Watch allowed lessons |
+| Manage quizzes/assignments | Yes | Yes, if granted | Assigned courses only | Attempt/submit |
+| Create live sessions | Yes | Yes, if granted | Assigned courses only | Join permitted sessions |
+| View referrals | Yes | Yes, if granted | Assigned cohort only | Own referral status |
+| Manage support tickets | Yes | Yes | Assigned tickets | Own tickets |
+| Issue/revoke certificates | Yes | Yes, if granted | Recommend/review only | View own |
+| Manage roles/permissions | Yes | No | No | No |
+| System-wide configuration | Yes | No | No | No |
+| View audit logs | Yes | Yes, read-only if granted | No | No |
+
+Do not implement "75% edit" or "30% edit" as arbitrary percentages. Use explicit permission codes (for example `courses.update`, `courses.publish`, `kyc.review`, `users.deactivate`) and object-level scope (assigned course, assigned ticket, own student record).
+
+## 7. Workflows requiring explicit backend support
+
+The following are product requirements, not confirmed complete features in the current branch:
+
+| Workflow | Required persistent data / behavior | Suggested API contract |
+|---|---|---|
+| New-user request form | Applicant details, requested role, optional course, status, reviewer, decision reason, timestamps | `POST /registration-requests/`; `GET /registration-requests/`; `POST /registration-requests/{id}/approve/`; `POST /registration-requests/{id}/reject/` |
+| Official email creation centre | Mailbox request, requested address, provider, status, external provisioning reference, approver; no password storage | `/email-provisioning-requests/` |
+| Referral monitoring | Referral code, referrer, referred student, attribution source, conversion/enrollment status, anti-self-referral rules | `/referrals/`, `/referrals/summary/` |
+| Batch/course timings | Batch, course, instructor, timezone, start/end, recurrence, capacity, enrollment relation | `/batches/`, `/batches/{id}/schedules/` |
+| KYC review history | Review decision, reviewer, reason, immutable history | Extend `students/verifications/` with review history and explicit approve/reject actions |
+| Video asset catalogue | Video source metadata, categories/tags, ownership, access grants, processing state | `/video-assets/`, `/video-categories/` |
+| Live recording lifecycle | Provider recording ID, download/playback URL, processing state, retention, consent metadata | Extend live-class `recording/` endpoint and webhook handling |
+| Certificate completion monitoring | Eligibility rule evaluation, issue/revoke events, verification | Extend `certificates/` with eligibility and audit actions |
+| Admin notification centre | Recipient, event, read state, delivery status | Extend `notifications/` |
+| Admin login audit | Session/device/login outcomes, IP, user agent, timestamp | Extend auth audit events; do not expose credentials or token values |
+
+These endpoints should not be called by the frontend until the backend implementation and OpenAPI/API documentation are merged.
+
+## 8. Required response and error conventions
+
+Recommended standard success envelope for new endpoints:
+
+```json
+{
+  "success": true,
+  "message": "Request approved.",
+  "data": {
+    "id": 123,
+    "status": "approved"
+  }
+}
+```
+
+Recommended validation error:
+
+```json
+{
+  "success": false,
+  "message": "Validation failed.",
+  "errors": {
+    "email": ["A valid email address is required."]
+  }
+}
+```
+
+HTTP semantics:
+- `200` read/update/action success
+- `201` created
+- `204` successful delete with no body
+- `400` invalid input/state transition
+- `401` missing/invalid authentication
+- `403` authenticated but insufficient permission
+- `404` missing or out-of-scope resource (avoid leaking private object existence)
+- `409` duplicate/conflicting workflow state
+- `429` rate limited
+
+## 9. Database and migration guidance
+
+PostgreSQL is the configured database. Django migrations are the source of truth; do not manually alter production tables.
+
+Before each backend release:
+1. Review model and migration diffs.
+2. Run `python manage.py makemigrations --check --dry-run`.
+3. Run `python manage.py migrate --plan`.
+4. Apply migrations to a disposable/staging PostgreSQL database.
+5. Run `python manage.py check` and the relevant test suite.
+6. Verify rollback/restore procedures before production rollout.
+
+Existing schema caveats:
+- Course sections and lessons are nested JSON, not relational lesson rows.
+- `LessonProgress.lesson_id` is not a foreign key to a lesson model.
+- KYC documents and assignment submissions are sensitive; enforce private storage and per-object authorization.
+- Referral, batch schedule, mailbox provisioning, and registration request workflows need explicit relational models if not already present elsewhere in the codebase.
+- Avoid storing mailbox passwords, raw authentication tokens, or unnecessary KYC document values in logs.
+
+## 10. Frontend integration checklist
+
+- [ ] Bootstrap CSRF and authenticate using the cookie session.
+- [ ] Call `roles-permissions/me/` after login and use returned permissions to render navigation/actions.
+- [ ] Use mounted APIs only; do not assume planned paths exist.
+- [ ] Implement loading, empty, validation, forbidden, unauthenticated, and server-error states separately.
+- [ ] Keep 403 distinct from 401.
+- [ ] Use server pagination and filters; do not fetch all users/courses to filter in the browser.
+- [ ] Do not expose KYC files through public URLs.
+- [ ] Render video only when the backend grants access to the lesson.
+- [ ] Use timezone-aware ISO timestamps for class schedules.
+- [ ] Treat Zoom recording as asynchronous: show pending/processing/ready/failed states.
+- [ ] Do not display enrollment list-price sums as realized revenue.
+- [ ] Do not build UI against the planned APIs in Section 7 until they are implemented.
+
+## 11. Backend acceptance criteria
+
+- Every Admin endpoint requires authentication and a specific permission.
+- Staff queries are scoped to assigned courses/students/tickets; students are scoped to their own records.
+- Superuser-only operations cannot be performed by Admin.
+- Every sensitive create/update/delete/approval action writes an audit event.
+- KYC and assignment files require authenticated, object-level access checks.
+- Video playback checks enrollment/explicit access and publication state.
+- New-user, KYC, support, referral, certificate, and email-provisioning workflows have explicit state transitions.
+- All new schema changes ship with migrations and tests.
+- API examples and response shapes are verified against running tests before frontend handoff.
+
