@@ -23,6 +23,8 @@ from .workflow_views import (
     StudentReferralView,
     StudentOfficialMailRequestView,
     StaffWorkspaceDashboardView,
+    RewardTierViewSet,
+    StudentRewardStatusView,
 )
 
 router = DefaultRouter()
@@ -36,6 +38,7 @@ router.register("video-assets", VideoAssetViewSet, basename="video-asset")
 router.register("email-provisioning-requests", EmailProvisioningRequestViewSet, basename="email-provisioning")
 router.register("kyc-submissions", KYCVerificationAdminViewSet, basename="admin-kyc")
 router.register("kyc-review-events", KYCReviewEventViewSet, basename="kyc-review-event")
+router.register("reward-tiers", RewardTierViewSet, basename="reward-tier")
 
 urlpatterns = [
     path("staff/dashboard/", StaffWorkspaceDashboardView.as_view(), name="staff-workspace-dashboard"),
@@ -44,6 +47,7 @@ urlpatterns = [
     path("course-requests/", CourseAccessRequestListCreateView.as_view(), name="course-access-requests"),
     path("course-requests/<int:pk>/review/", CourseAccessRequestReviewView.as_view(), name="course-access-request-review"),
     path("students/stars/", StudentStarsView.as_view(), name="student-stars"),
+    path("students/rewards/", StudentRewardStatusView.as_view(), name="student-reward-status"),
     path("students/referrals/", StudentReferralView.as_view(), name="student-referrals"),
     path("students/official-mail-requests/", StudentOfficialMailRequestView.as_view(), name="student-official-mail-requests"),
     path("staff/stars/award/", StaffAwardStarsView.as_view(), name="staff-award-stars"),
