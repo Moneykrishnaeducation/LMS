@@ -624,7 +624,7 @@ export const StudentCourseDetail: React.FC = () => {
                 if (isEnrolled) {
                   navigate(`/learn/${course.id}/lesson/${lesson.id}`);
                 } else if (lesson.is_preview) {
-                  navigate(`/courses/${course.id}`);
+                  navigate(`/student/course/${course.id}`);
                 }
               }}
             />

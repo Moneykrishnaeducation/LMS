@@ -146,7 +146,7 @@ export const StudentDashboard: React.FC = () => {
                 </Link>
               )}
               <Link
-                to="/courses"
+                to="/student/course-requests"
                 className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >
                 <Compass className="h-4 w-4" />
@@ -270,7 +270,7 @@ export const StudentDashboard: React.FC = () => {
             <h2 className="mt-1 text-xl font-bold tracking-tight text-slate-900">My courses</h2>
             <p className="mt-1 text-sm text-slate-500">Your enrolled courses and learning progress.</p>
           </div>
-          <Link to="/courses" className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 transition hover:text-emerald-900">
+          <Link to="/student/course-requests" className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 transition hover:text-emerald-900">
             Browse catalog <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
@@ -284,7 +284,7 @@ export const StudentDashboard: React.FC = () => {
             <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700"><BookOpen className="h-6 w-6" /></span>
             <h3 className="mt-4 text-base font-semibold text-slate-900">Your learning journey starts here</h3>
             <p className="mt-1.5 max-w-md text-sm leading-6 text-slate-500">You do not have any enrolled courses yet. Explore the course catalog to find a subject you want to learn.</p>
-            <Link to="/courses" className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800">
+            <Link to="/student/course-requests" className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800">
               Explore courses <ArrowRight className="h-4 w-4" />
             </Link>
           </div>

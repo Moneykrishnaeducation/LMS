@@ -698,7 +698,7 @@ export const StudentProfile: React.FC = () => {
                     Explore our curriculum catalog to begin your learning journey.
                   </p>
                   <Link
-                    to="/courses"
+                    to="/student/course-requests"
                     className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-500 transition-all shadow-sm"
                   >
                     <span>Browse Catalog</span>
@@ -908,7 +908,7 @@ export const StudentProfile: React.FC = () => {
                 Explore our full selection of academic and professional courses.
               </p>
               <Link
-                to="/courses"
+                to="/student/course-requests"
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-500 transition-all shadow-md shadow-emerald-600/25"
               >
                 <span>Browse Catalog</span>

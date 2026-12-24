@@ -539,7 +539,7 @@ export const MyProgress: React.FC = () => {
               You haven't enrolled in any learning programs yet. Browse our comprehensive curriculum to start learning and unlocking certificates.
             </p>
             <Link
-              to="/courses"
+              to="/student/course-requests"
               className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-500 transition-all shadow-md shadow-emerald-600/30"
             >
               <span>Explore Course Catalog</span>

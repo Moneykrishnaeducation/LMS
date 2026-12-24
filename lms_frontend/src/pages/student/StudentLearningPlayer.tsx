@@ -437,7 +437,7 @@ export const StudentLearningPlayer: React.FC = () => {
           </div>
           <div className="pt-2">
             <Link
-              to={targetCourseId ? `/courses/${targetCourseId}` : '/courses'}
+              to={targetCourseId ? `/student/course/${targetCourseId}` : '/student/course-requests'}
               className="text-xs text-slate-500 hover:text-slate-300 transition-colors"
             >
               &larr; Return to Course Overview
@@ -476,7 +476,7 @@ export const StudentLearningPlayer: React.FC = () => {
           </div>
           <div className="space-y-3 pt-2">
             <Link
-              to={`/courses/${course.id}`}
+              to={`/student/course/${course.id}`}
               className="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/30 transition-all cursor-pointer"
             >
               <span>Go to Course Enrollment Page</span>

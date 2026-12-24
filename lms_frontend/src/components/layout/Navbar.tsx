@@ -11,7 +11,6 @@ import {
   PlusCircle, 
   ShieldCheck, 
   LogOut, 
-  Sparkles,
   Menu,
   X,
   Users,
@@ -27,7 +26,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
-import { RoleType, UserNotification } from '../../types';
+import { UserNotification } from '../../types';
 
 export interface NavbarProps {
   fluid?: boolean;
@@ -134,7 +133,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         return `/student/settings?tab=${ntype === 'security' ? 'security' : 'verification'}`;
       }
       if (ntype === 'enrollment' || ntype === 'marketing') {
-        return item.reference_id ? `/courses/${item.reference_id}` : '/student/my-courses';
+        return item.reference_id ? `/student/course/${item.reference_id}` : '/student/my-courses';
       }
       return '/student/dashboard';
     }
@@ -233,15 +232,9 @@ export const Navbar: React.FC<NavbarProps> = ({
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchQuery.trim()) {
-      navigate(`/courses?search=${encodeURIComponent(searchQuery.trim())}`);
+      const searchPath = role === 'student' ? '/student/course-requests' : '/courses';
+      navigate(`${searchPath}?search=${encodeURIComponent(searchQuery.trim())}`);
     }
-  };
-
-  const roleBadgeColors: Record<RoleType, string> = {
-    student: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    instructor: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    admin: 'bg-purple-50 text-purple-700 border-purple-200',
-    staff: 'bg-amber-50 text-amber-700 border-amber-200',
   };
 
   return (
@@ -272,8 +265,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             />
           </Link>
 
-          {/* Center Desktop Navigation links */}
-          <nav className="hidden lg:flex items-center justify-center gap-2.5 lg:gap-3 2xl:gap-5 h-full shrink-0">
+          {/* Authenticated workspace navigation is provided by the role sidebar. */}
+          {!isAuthenticated && <nav className="hidden lg:flex items-center justify-center gap-2.5 lg:gap-3 2xl:gap-5 h-full shrink-0">
             <Link 
               to="/" 
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
@@ -318,7 +311,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 My Workspace
               </Link>
             )}
-          </nav>
+          </nav>}
 
           {/* Right actions (Search + Auth/User) */}
           <div className="flex items-center gap-2 xl:gap-2.5 shrink-0">
@@ -336,17 +329,6 @@ export const Navbar: React.FC<NavbarProps> = ({
               </form>
             </div>}
             
-            {/* User Role Badge (Read-only) */}
-            {isAuthenticated && (
-              <div
-                className={`hidden xl:flex items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 text-[11px] 2xl:text-xs font-semibold rounded-lg border shadow-2xs ${roleBadgeColors[role]}`}
-                title={`Active: ${role.toUpperCase()}`}
-              >
-                <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                <span className="capitalize">{role} Workspace</span>
-              </div>
-            )}
-
             {/* Quick Action Button for Admin */}
             {role === 'admin' && (
               <Link
@@ -700,7 +682,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             )}
 
             {/* Mobile menu trigger */}
-            <button
+            {(!isAuthenticated || Boolean(onMobileMenuToggle)) && <button
               type="button"
               onClick={() => (onMobileMenuToggle ? onMobileMenuToggle() : setMobileMenuOpen(!mobileMenuOpen))}
               aria-label="Toggle navigation menu"
@@ -709,12 +691,12 @@ export const Navbar: React.FC<NavbarProps> = ({
               } p-1.5 sm:p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors shrink-0`}
             >
               {(onMobileMenuToggle ? isMobileMenuOpen : mobileMenuOpen) ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
+            </button>}
           </div>
         </div>
 
         {/* Mobile dropdown (for public / non-sidebar pages) */}
-        {!onMobileMenuToggle && mobileMenuOpen && (
+        {!onMobileMenuToggle && !isAuthenticated && mobileMenuOpen && (
           <div className="lg:hidden py-4 border-t border-slate-200 space-y-2">
             {isAuthenticated && <form onSubmit={handleSearch} className="pb-2 relative">
               <input

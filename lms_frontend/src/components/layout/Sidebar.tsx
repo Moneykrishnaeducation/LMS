@@ -94,17 +94,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen = false, onClose })
 
   const renderNavigation = (mobile = false) => (
     <>
-      <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
-        <div className="flex items-center gap-3 min-w-0">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-teal-700 ring-1 ring-teal-100">
-            <GraduationCap className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <p className="text-sm font-bold tracking-tight text-slate-900">Learning workspace</p>
-            <p className="mt-0.5 text-[11px] font-medium text-slate-500">{roleLabel} portal</p>
-          </div>
-        </div>
-        {mobile && (
+      {mobile && (
+        <div className="flex justify-end px-3 pt-3">
           <button
             type="button"
             onClick={onClose}
@@ -113,10 +104,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen = false, onClose })
           >
             <X className="h-4 w-4" />
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
-      <div className="px-4 pb-2 pt-5">
+      <div className="px-4 pb-2 pt-4">
         <p className="px-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">Workspace menu</p>
       </div>
 

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, BookOpen, CheckCircle2, Clock3, FileText, LoaderCircle, Search, Send, ShieldQuestion, XCircle } from 'lucide-react';
 import { api } from '../../services/api';
 import { Course } from '../../types';
@@ -14,11 +14,12 @@ const statusMeta: Record<string, { label: string; className: string; icon: React
 };
 
 export const StudentCourseRequests: React.FC = () => {
+  const [searchParams] = useSearchParams();
   const [requests, setRequests] = useState<CourseRequest[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
   const [courseId, setCourseId] = useState('');
   const [message, setMessage] = useState('');
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => searchParams.get('search') || '');
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -70,7 +71,7 @@ export const StudentCourseRequests: React.FC = () => {
       <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-100">Course access</p>
       <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Request a course and track your access</h1>
       <p className="mt-3 max-w-2xl text-sm leading-6 text-emerald-50/90">Choose a published course to request. Staff review your request before protected lessons become available.</p>
-      <Link to="/courses" className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">Browse course catalogue <ArrowRight className="h-4 w-4" /></Link>
+      <a href="#request-form" className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">Choose a course <ArrowRight className="h-4 w-4" /></a>
     </header>
 
     {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{error}</p>}
@@ -79,7 +80,7 @@ export const StudentCourseRequests: React.FC = () => {
     <section className="grid gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(300px,0.9fr)]">
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
         <div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><Send className="h-5 w-5" /></span><div><h2 className="font-bold text-slate-900">Start a request</h2><p className="mt-0.5 text-xs text-slate-500">You can request each course once while a request is active.</p></div></div>
-        <form onSubmit={submitRequest} className="mt-5 space-y-4">
+        <form id="request-form" onSubmit={submitRequest} className="mt-5 space-y-4">
           <label className="block text-sm font-semibold text-slate-800">Find a course
             <span className="relative mt-2 block"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input value={search} onChange={(event) => setSearch(event.target.value)} type="search" placeholder="Search published courses" className="min-h-11 w-full rounded-xl border border-slate-300 py-2 pl-9 pr-3 text-sm font-normal outline-none placeholder:text-slate-400 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100" /></span>
           </label>

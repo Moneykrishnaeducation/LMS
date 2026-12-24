@@ -50,7 +50,7 @@ export const StudentWishlist: React.FC = () => {
             Browse our course catalog and save interesting programs to revisit anytime.
           </p>
           <Link
-            to="/courses"
+            to="/student/course-requests"
             className="inline-block px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-200 mt-2"
           >
             Explore Catalog
@@ -100,7 +100,7 @@ export const StudentWishlist: React.FC = () => {
                     <Trash2 className="w-4 h-4" />
                   </button>
                   <Link
-                    to={`/courses/${item.course.id}`}
+                    to={`/student/course/${item.course.id}`}
                     className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 transition-colors"
                   >
                     <span>Enroll Now</span>
