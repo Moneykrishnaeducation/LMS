@@ -48,6 +48,22 @@ class UserSerializer(serializers.ModelSerializer):
             return obj.student_profile.student_code
         return f"STU-{obj.id:04d}"
 
+    def validate_email(self, value):
+        request = self.context.get('request')
+        actor = getattr(request, 'user', None) if request else None
+        if (
+            self.instance
+            and actor
+            and actor.is_authenticated
+            and actor.pk == self.instance.pk
+            and get_primary_role(actor) == 'student'
+            and value.casefold() != self.instance.email.casefold()
+        ):
+            raise serializers.ValidationError(
+                'Student login email is protected. Contact an administrator to request a change.'
+            )
+        return value
+
     def update(self, instance, validated_data):
         request = self.context.get('request')
         role_value = request.data.get('role') if request and hasattr(request, 'data') else None
