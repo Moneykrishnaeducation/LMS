@@ -35,13 +35,13 @@ class StaffWorkspaceDashboardView(APIView):
         ).values_list("pk", flat=True)
         enrollment_scope = Enrollment.objects.filter(course_id__in=course_scope)
         submissions = AssignmentSubmission.objects.filter(
-            models.Q(assignment__instructor_id=request.user.pk) |
-            models.Q(assignment__course_id__in=course_scope)
+            Q(assignment__instructor_id=request.user.pk) |
+            Q(assignment__course_id__in=course_scope)
         )
         sessions = LiveClass.objects.filter(
-            models.Q(instructor_id=request.user.pk) |
-            models.Q(created_by_id=request.user.pk) |
-            models.Q(course_id__in=course_scope)
+            Q(instructor_id=request.user.pk) |
+            Q(created_by_id=request.user.pk) |
+            Q(course_id__in=course_scope)
         )
         tickets = SupportTicket.objects.filter(assigned_staff_id=request.user.pk)
         pending_requests = CourseAccessRequest.objects.filter(status__in=("pending", "under_review")).count() if (
