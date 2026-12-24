@@ -21,6 +21,22 @@ class RegistrationRequestSerializer(serializers.ModelSerializer):
         course_id = attrs.get("course_id")
         if course_id and not Course.objects.filter(pk=course_id).exists():
             raise serializers.ValidationError({"course_id": "The selected course does not exist."})
+        referral_code = str(attrs.get("referral_code", getattr(self.instance, "referral_code", "")) or "").strip()
+        email = str(attrs.get("email", getattr(self.instance, "email", "")) or "").strip()
+        if referral_code:
+            referral = Referral.objects.filter(referral_code__iexact=referral_code).first()
+            if not referral or referral.status in ("rejected", "rewarded"):
+                raise serializers.ValidationError({"referral_code": "This referral code is invalid or no longer active."})
+            if referral.referred_email and referral.referred_email.casefold() != email.casefold():
+                raise serializers.ValidationError({"referral_code": "This referral code was issued for a different email address."})
+            referrer = User.objects.filter(pk=referral.referrer_user_id).only("email").first()
+            if referrer and referrer.email.casefold() == email.casefold():
+                raise serializers.ValidationError({"referral_code": "Self-referrals are not allowed."})
+            duplicate_attribution = Referral.objects.filter(
+                referred_email__iexact=email,
+            ).exclude(pk=referral.pk).exclude(status="rejected").exists()
+            if duplicate_attribution:
+                raise serializers.ValidationError({"referral_code": "This email is already associated with another referral."})
         return attrs
 
     class Meta:
