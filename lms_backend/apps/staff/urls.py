@@ -1,4 +1,4 @@
-"""All Staff API routes, mounted at /staff-api/."""
+"""All Staff API routes, mounted at /staff/."""
 import inspect
 import re
 
