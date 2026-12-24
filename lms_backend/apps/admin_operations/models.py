@@ -292,4 +292,4 @@ class KYCReviewEvent(models.Model):
 
 
 # Register the additional Staff/Student workflow models with Django's app registry.
-from .workflow_models import CourseAccessRequest, StarTransaction  # noqa: E402,F401
+from .workflow_models import CourseAccessRequest, RewardTier, StarTransaction  # noqa: E402,F401
