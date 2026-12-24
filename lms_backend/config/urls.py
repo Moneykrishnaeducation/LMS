@@ -269,25 +269,19 @@ api_v1_patterns = [
     path('auth/refresh/', CookieTokenRefreshView.as_view(), name='token_refresh'),
     path('auth/verify/', TokenVerifyView.as_view(), name='token_verify'),
 
-    # Apps Routing
+    # Apps Routing — role-level URL aggregators.
+    # These files centralize Admin, Staff and Student routes while preserving
+    # the existing public /api/v1/ endpoint prefixes.
+    path('', include('apps.admin.urls')),
+    path('', include('apps.staff.urls')),
+    path('', include('apps.students.urls')),
     path('auth/', include('apps.authentication.views.authentication_urls')),
     path('accounts/', include('apps.accounts.views.accounts_urls')),
     path('roles-permissions/', include('apps.roles_permissions.views.roles_permissions_urls')),
     path('organizations/', include('apps.organizations.views.organizations_urls')),
-    path('admin-panel/', include('apps.admin.views.admin_panel_urls')),
     path('admin-operations/', include('apps.admin_operations.urls')),
-    path('students/', include('apps.students.views.students_urls')),
-    path('staff/', include('apps.staff.urls')),
-    path('courses/', include('apps.staff.views.courses_urls')),
-    path('lessons/', include('apps.staff.views.lessons_urls')),
-    path('enrollments/', include('apps.students.views.enrollments_urls')),
-    path('learning-progress/', include('apps.students.views.learning_progress_urls')),
-    path('assignments/', include('apps.staff.views.assignments_urls')),
-    path('quizzes/', include('apps.staff.views.quizzes_urls')),
-    path('certificates/', include('apps.staff.views.certificates_urls')),
-    path('live-classes/', include('apps.staff.views.live_classes_urls')),
     path('meetings/', include((meeting_patterns, 'meetings'), namespace='v1-meetings')),
-    path('webhooks/zoom/', ZoomWebhookView.as_view(), name='v1-zoom-webhook'),
+        path('webhooks/zoom/', ZoomWebhookView.as_view(), name='v1-zoom-webhook'),
     path('attendance/', include('apps.staff.views.attendance_urls')),
     path('community/', include('apps.students.views.community_urls')),
     path('messaging/', include('apps.staff.views.messaging_urls')),
