@@ -549,3 +549,5 @@ Migration:
 The Student reward status and dashboard also return `is_premium`, computed from the active reward tier threshold. A zero-star base tier is treated as Standard; premium thresholds are defined by Admin.
 
 Staff quiz authoring and monitoring is permission-scoped: grant `quizzes.read` and `quizzes.manage` to the intended Staff roles. Staff can manage quizzes only for courses they teach or are actively assigned to. Students can read published quizzes and submit attempts only when enrolled; learner responses do not include answer keys or explanations.
+
+Legacy Django `is_staff=True` accounts retain read-only quiz monitoring compatibility; quiz create/update/delete and question authoring still require `quizzes.manage`. Role-based Staff should receive `quizzes.read` for monitoring access.
