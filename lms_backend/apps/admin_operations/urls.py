@@ -1,0 +1,35 @@
+from rest_framework.routers import DefaultRouter
+from django.urls import path
+
+from .views import (
+    AdminOperationsDashboardView,
+    BatchEnrollmentViewSet,
+    BatchScheduleViewSet,
+    CourseBatchViewSet,
+    EmailProvisioningRequestViewSet,
+    KYCReviewEventViewSet,
+    KYCVerificationAdminViewSet,
+    ReferralSummaryView,
+    ReferralViewSet,
+    RegistrationRequestViewSet,
+    VideoAssetViewSet,
+    VideoCategoryViewSet,
+)
+
+router = DefaultRouter()
+router.register("registration-requests", RegistrationRequestViewSet, basename="registration-request")
+router.register("referrals", ReferralViewSet, basename="admin-referral")
+router.register("batches", CourseBatchViewSet, basename="admin-batch")
+router.register("batch-schedules", BatchScheduleViewSet, basename="admin-batch-schedule")
+router.register("batch-enrollments", BatchEnrollmentViewSet, basename="admin-batch-enrollment")
+router.register("video-categories", VideoCategoryViewSet, basename="video-category")
+router.register("video-assets", VideoAssetViewSet, basename="video-asset")
+router.register("email-provisioning-requests", EmailProvisioningRequestViewSet, basename="email-provisioning")
+router.register("kyc-submissions", KYCVerificationAdminViewSet, basename="admin-kyc")
+router.register("kyc-review-events", KYCReviewEventViewSet, basename="kyc-review-event")
+
+urlpatterns = [
+    path("dashboard/", AdminOperationsDashboardView.as_view(), name="admin-operations-dashboard"),
+    path("referrals/summary/", ReferralSummaryView.as_view(), name="admin-referral-summary"),
+]
+urlpatterns += router.urls
