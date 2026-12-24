@@ -74,6 +74,9 @@ class StaffWorkspaceDashboardView(APIView):
         pending_kyc = StudentVerification.objects.filter(status="pending").count() if (
             is_admin_user(request.user) or user_has_permission(request.user, "kyc.read")
         ) else None
+        pending_referrals = Referral.objects.filter(status__in=("created", "registered", "enrolled")).count() if (
+            is_admin_user(request.user) or user_has_permission(request.user, "referrals.read")
+        ) else None
         average_progress = enrollment_scope.aggregate(avg=Avg("progress_percentage"))["avg"]
         return Response({
             "students_in_assigned_courses": enrollment_scope.values("student_id").distinct().count(),
@@ -82,6 +85,7 @@ class StaffWorkspaceDashboardView(APIView):
             "average_student_progress": round(float(average_progress or 0), 2),
             "pending_course_requests": pending_requests,
             "pending_kyc_reviews": pending_kyc,
+            "pending_referrals": pending_referrals,
             "pending_assignments": submissions.filter(status__in=("submitted", "processing")).count(),
             "completed_assignments": submissions.filter(status__in=("graded", "completed")).count(),
             "upcoming_live_sessions": sessions.filter(status="scheduled", scheduled_start__gte=timezone.now()).count(),
