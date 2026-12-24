@@ -10,7 +10,7 @@ from rest_framework.views import APIView
 from apps.accounts.models import User
 from apps.staff.models import Course
 from apps.students.models import Enrollment
-from apps.roles_permissions.roles_permissions__permissions import get_user_permission_codes
+from apps.roles_permissions.roles_permissions__permissions import get_primary_role, get_user_permission_codes
 from .models import CourseAccessRequest, StarTransaction
 
 
@@ -54,8 +54,8 @@ class CourseAccessRequestListCreateView(APIView):
         ])
 
     def post(self, request):
-        if "course_requests.read" in _codes(request.user) and not request.user.is_superuser:
-            raise PermissionDenied("Staff accounts cannot submit student course requests.")
+        if get_primary_role(request.user) != "student":
+            raise PermissionDenied("Only student accounts can submit course access requests.")
         course_id = request.data.get("course_id")
         if not course_id:
             raise ValidationError({"course_id": "A course is required."})
@@ -146,7 +146,8 @@ class StaffAwardStarsView(APIView):
             raise ValidationError({"points_delta": "A whole-number points amount is required."})
         if points <= 0:
             raise ValidationError({"points_delta": "Awarded stars must be greater than zero."})
-        if not User.objects.filter(pk=student_id, is_active=True).exists():
+        student = User.objects.filter(pk=student_id, is_active=True).first()
+        if not student or get_primary_role(student) != "student":
             raise ValidationError({"student_user_id": "The active student account does not exist."})
         key = str(request.data.get("idempotency_key", "")).strip()
         if not key:
