@@ -551,3 +551,6 @@ The Student reward status and dashboard also return `is_premium`, computed from 
 Staff quiz authoring and monitoring is permission-scoped: grant `quizzes.read` and `quizzes.manage` to the intended Staff roles. Staff can manage quizzes only for courses they teach or are actively assigned to. Students can read published quizzes and submit attempts only when enrolled; learner responses do not include answer keys or explanations.
 
 Legacy Django `is_staff=True` accounts retain read-only quiz monitoring compatibility; quiz create/update/delete and question authoring still require `quizzes.manage`. Role-based Staff should receive `quizzes.read` for monitoring access.
+
+
+**Media security note:** authenticated cookie-based requests for lesson-linked local videos are checked against course access. Anonymous direct media requests preserve legacy upload compatibility, while premium URLs are removed from anonymous/student API payloads. For strict protection against a previously leaked URL, move course videos to private object storage and issue short-lived signed playback URLs before production.
