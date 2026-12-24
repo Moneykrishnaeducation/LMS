@@ -4,6 +4,9 @@ from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
 
 from django.conf import settings
+from django.utils import timezone
+
+from .models import UserSession
 
 
 class CookieJWTAuthentication(JWTAuthentication):
@@ -16,6 +19,14 @@ class CookieJWTAuthentication(JWTAuthentication):
         try:
             validated_token = self.get_validated_token(raw_token)
             user = self.get_user(validated_token)
+            session_id = validated_token.payload.get("session_id")
+            if session_id and not UserSession.objects.filter(
+                pk=session_id,
+                user=user,
+                revoked_at__isnull=True,
+                expires_at__gt=timezone.now(),
+            ).exists():
+                raise AuthenticationFailed("This login session has been revoked or expired.")
         except (InvalidToken, TokenError) as exc:
             raise AuthenticationFailed('Authentication session is invalid or expired.') from exc
         if request.method not in ('GET', 'HEAD', 'OPTIONS', 'TRACE'):
