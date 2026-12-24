@@ -271,6 +271,7 @@ class StaffAwardStarsView(APIView):
         key = str(request.data.get("idempotency_key", "")).strip()
         if not key:
             raise ValidationError({"idempotency_key": "A unique idempotency key is required."})
+        created = True
         try:
             item = StarTransaction.objects.create(
                 student_user_id=student_id,
@@ -283,18 +284,20 @@ class StaffAwardStarsView(APIView):
                 created_by_id=request.user.pk,
             )
         except IntegrityError:
+            created = False
             item = StarTransaction.objects.filter(idempotency_key=key).first()
             if not item:
                 raise
             if item.student_user_id != int(student_id) or item.points_delta != points:
                 raise ValidationError({"idempotency_key": "This key was already used for a different reward."})
-        Notification.objects.create(
-            user_id=item.student_user_id,
-            title="You earned stars!",
-            message=f"{item.points_delta} stars have been added to your rewards balance.",
-            notification_type="rewards",
-            reference_type="star_transaction",
-            reference_id=item.pk,
-        )
-        _audit_workflow_action(request, "STARS_AWARDED", "rewards", "StarTransaction", item.pk, {"student_user_id": item.student_user_id, "points_delta": item.points_delta, "source": item.source})
+        if created:
+            Notification.objects.create(
+                user_id=item.student_user_id,
+                title="You earned stars!",
+                message=f"{item.points_delta} stars have been added to your rewards balance.",
+                notification_type="rewards",
+                reference_type="star_transaction",
+                reference_id=item.pk,
+            )
+            _audit_workflow_action(request, "STARS_AWARDED", "rewards", "StarTransaction", item.pk, {"student_user_id": item.student_user_id, "points_delta": item.points_delta, "source": item.source})
         return Response({"id": item.pk, "student_user_id": item.student_user_id, "points_delta": item.points_delta}, status=status.HTTP_201_CREATED)
