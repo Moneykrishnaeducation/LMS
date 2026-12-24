@@ -54,32 +54,21 @@ import {
   StaffProfile,
 } from './pages/staff';
 
-// Super Admin Console pages (25 routes)
+// Super Admin Console pages
 import {
   AdminDashboard,
   AdminUsers,
-  AdminStaff,
-  AdminInstructors,
   AdminRolesPermissions,
   AdminCourses,
   AdminCategories,
   AdminEnrollments,
-  AdminMemberships,
-  AdminSubscriptions,
-  AdminPayments,
-  AdminTransactions,
   AdminLiveClasses,
   AdminAssignments,
   AdminQuizzes,
   AdminCertificates,
   AdminCommunity,
-  AdminEmailMarketing,
-  AdminNotifications,
-  AdminCoupons,
   AdminReviews,
   AdminReportsAnalytics,
-  AdminCMS,
-  AdminSettings,
   AdminAuditLogs,
   AdminVerifications,
 } from './pages/admin';
@@ -157,8 +146,14 @@ const AppRoutes: React.FC = () => {
             <Route path="users" element={<AdminUsers />} />
             <Route path="verifications" element={<AdminVerifications />} />
             <Route path="staff" element={<Navigate to="/admin/users" replace />} />
-            {/* <Route path="instructors" element={<AdminInstructors />} />
-            <Route path="roles-permissions" element={<AdminRolesPermissions />} /> */}
+            <Route
+              path="roles-permissions"
+              element={
+                <ProtectedRoute allowedRoles={['admin']} requireSuperuser>
+                  <AdminRolesPermissions />
+                </ProtectedRoute>
+              }
+            />
             <Route path="courses" element={<AdminCourses />} />
             <Route path="course-create" element={<StaffCourseCreate />} />
             <Route path="course-edit/:id" element={<StaffCourseEdit />} />

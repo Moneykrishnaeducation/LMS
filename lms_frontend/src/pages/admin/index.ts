@@ -1,33 +1,37 @@
-// Super Admin Console Pages (25 Routes)
-export { AdminDashboard } from './AdminDashboard';
-export { AdminUsers } from './AdminUsers';
-export { AdminStaff } from './AdminStaff';
-export { AdminInstructors } from './AdminInstructors';
-export { AdminRolesPermissions } from './AdminRolesPermissions';
-export { AdminCourses } from './AdminCourses';
-export { AdminCategories } from './AdminCategories';
-export { AdminEnrollments } from './AdminEnrollments';
-export { AdminMemberships } from './AdminMemberships';
-export { AdminSubscriptions } from './AdminSubscriptions';
-export { AdminPayments } from './AdminPayments';
-export { AdminTransactions } from './AdminTransactions';
-export { AdminLiveClasses } from './AdminLiveClasses';
-export { AdminAssignments } from './AdminAssignments';
-export { AdminQuizzes } from './AdminQuizzes';
-export { AdminCertificates } from './AdminCertificates';
-export { AdminCommunity } from './AdminCommunity';
-export { AdminEmailMarketing } from './AdminEmailMarketing';
-export { AdminNotifications } from './AdminNotifications';
-export { AdminCoupons } from './AdminCoupons';
-export { AdminReviews } from './AdminReviews';
-export { AdminReportsAnalytics } from './AdminReportsAnalytics';
-export { AdminCMS } from './AdminCMS';
-export { AdminSettings } from './AdminSettings';
-export { AdminAuditLogs } from './AdminAuditLogs';
-export { AdminVerifications } from './AdminVerifications';
+// Dashboard & Analytics
+export { AdminDashboard } from './dashboard/AdminDashboard';
+export { AdminReportsAnalytics } from './dashboard/AdminReportsAnalytics';
 
-// Backward-Compatibility Aliases
-export { UserManagement } from './UserManagement';
-export { CourseApprovals } from './CourseApprovals';
-export { FinancialsView } from './FinancialsView';
-export { SystemSettings } from './SystemSettings';
+// Users & Verifications
+export { AdminUsers } from './users/AdminUsers';
+export { AdminVerifications } from './users/AdminVerifications';
+
+// Learning & Catalog
+export { AdminCourses } from './learning/AdminCourses';
+export { AdminCategories } from './learning/AdminCategories';
+export { AdminEnrollments } from './learning/AdminEnrollments';
+
+// Assessments & Credentials
+export { AdminAssignments } from './assessments/AdminAssignments';
+export { AdminQuizzes } from './assessments/AdminQuizzes';
+export { AdminCertificates } from './assessments/AdminCertificates';
+
+// Engagement & Live Learning
+export { AdminLiveClasses } from './engagement/AdminLiveClasses';
+export { AdminCommunity } from './engagement/AdminCommunity';
+export { AdminReviews } from './engagement/AdminReviews';
+
+// Governance & Platform Administration
+export { AdminAuditLogs } from './governance/AdminAuditLogs';
+export { AdminRolesPermissions } from './governance/AdminRolesPermissions';
+export { AdminSettings } from './governance/AdminSettings';
+export { AdminCMS } from './governance/AdminCMS';
+export { AdminEmailMarketing } from './governance/AdminEmailMarketing';
+export { AdminNotifications } from './governance/AdminNotifications';
+
+// Commerce (Deferred)
+export { AdminMemberships } from './commerce/AdminMemberships';
+export { AdminSubscriptions } from './commerce/AdminSubscriptions';
+export { AdminPayments } from './commerce/AdminPayments';
+export { AdminTransactions } from './commerce/AdminTransactions';
+export { AdminCoupons } from './commerce/AdminCoupons';

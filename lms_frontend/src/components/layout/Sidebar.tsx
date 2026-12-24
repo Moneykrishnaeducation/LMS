@@ -4,7 +4,7 @@ import {
   LayoutDashboard, BookOpen, Video, Award, PlusCircle, CheckSquare, Users,
   Settings, Compass, HelpCircle, MessageSquare, User as UserIcon, Layers,
   Star, BarChart3, FolderTree, ShieldCheck, X, GraduationCap, ClipboardList,
-  TrendingUp
+  TrendingUp, Key
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
@@ -20,7 +20,7 @@ type NavigationLink = {
 };
 
 export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen = false, onClose }) => {
-  const { role } = useAuth();
+  const { role, isSuperuser } = useAuth();
 
   const getLinks = (): NavigationLink[] => {
     switch (role) {
@@ -59,6 +59,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen = false, onClose })
           { to: '/admin/reviews', label: 'Reviews', icon: Star },
           { to: '/admin/reports-analytics', label: 'Reports & Analytics', icon: TrendingUp },
           { to: '/admin/audit-logs', label: 'Audit Logs', icon: ShieldCheck },
+          ...(isSuperuser ? [{ to: '/admin/roles-permissions', label: 'Roles & Permissions', icon: Key }] : []),
         ];
       case 'student':
       default:
@@ -82,7 +83,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen = false, onClose })
   };
 
   const links = getLinks();
-  const roleLabel = role === 'admin' ? 'Administrator' : role === 'student' ? 'Student' : role === 'instructor' ? 'Instructor' : 'Staff';
+  const roleLabel =
+    role === 'admin'
+      ? (isSuperuser ? 'Superuser' : 'Administrator')
+      : role === 'student'
+        ? 'Student'
+        : role === 'instructor'
+          ? 'Instructor'
+          : 'Staff';
 
   const renderNavigation = (mobile = false) => (
     <>

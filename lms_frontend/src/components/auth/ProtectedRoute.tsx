@@ -6,10 +6,11 @@ import { RoleType } from '../../types';
 interface ProtectedRouteProps {
   children: React.ReactNode;
   allowedRoles?: RoleType[];
+  requireSuperuser?: boolean;
 }
 
-export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowedRoles }) => {
-  const { user, role, isAuthenticated, isLoading, logout } = useAuth();
+export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowedRoles, requireSuperuser = false }) => {
+  const { user, role, isSuperuser, isAuthenticated, isLoading, logout } = useAuth();
   const roleDenied = Boolean(
     isAuthenticated
     && user
@@ -40,6 +41,10 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowe
 
   if (!isAuthenticated || !user) {
     return <Navigate to="/" replace />;
+  }
+
+  if (requireSuperuser && !isSuperuser) {
+    return <Navigate to="/admin/dashboard" replace />;
   }
 
   return <>{children}</>;

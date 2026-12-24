@@ -10,6 +10,7 @@ import {
 interface AuthContextType {
   user: User | null;
   role: RoleType;
+  isSuperuser: boolean;
   token: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
@@ -140,6 +141,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode; skipInitialAuth
       value={{
         user,
         role,
+        isSuperuser: Boolean(user?.is_superuser),
         token,
         isAuthenticated: !!user,
         isLoading,
