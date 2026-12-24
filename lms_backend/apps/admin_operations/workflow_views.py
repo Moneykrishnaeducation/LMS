@@ -13,7 +13,7 @@ from apps.admin.models import AuditLog
 from apps.staff.models import AssignmentSubmission, Course, LiveClass, StaffCourseAssignment, SupportTicket
 from apps.students.models import Enrollment, Notification, StudentProfile
 from apps.roles_permissions.roles_permissions__permissions import is_admin_user, user_has_permission
-from .models import CourseAccessRequest, Referral, StarTransaction
+from .models import CourseAccessRequest, EmailProvisioningRequest, Referral, StarTransaction
 
 
 def _require_code(user, code):
@@ -177,6 +177,60 @@ class CourseAccessRequestReviewView(APIView):
             _audit_workflow_action(request, "COURSE_ACCESS_REQUEST_REVIEWED", "course_requests", "CourseAccessRequest", item.pk, {"status": decision, "reason": reason})
         return Response({"id": item.pk, "status": item.status, "decision_reason": item.decision_reason})
 
+
+
+
+class StudentOfficialMailRequestView(APIView):
+    permission_classes = (IsAuthenticated,)
+
+    def get(self, request):
+        if not StudentProfile.objects.filter(user_id=request.user.pk, status="active").exists():
+            raise PermissionDenied("Only active students can access official mail requests.")
+        queryset = EmailProvisioningRequest.objects.filter(requested_by_id=request.user.pk)
+        return Response([
+            {
+                "id": item.pk,
+                "requested_email": item.requested_email,
+                "display_name": item.display_name,
+                "provider": item.provider,
+                "department": item.department,
+                "reason": item.reason,
+                "status": item.status,
+                "decision_notes": item.decision_notes,
+                "created_at": item.created_at,
+                "updated_at": item.updated_at,
+            }
+            for item in queryset
+        ])
+
+    def post(self, request):
+        if not StudentProfile.objects.filter(user_id=request.user.pk, status="active").exists():
+            raise PermissionDenied("Only active students can submit official mail requests.")
+        requested_email = str(request.data.get("requested_email", "")).strip().lower()
+        display_name = str(request.data.get("display_name") or request.user.get_full_name()).strip()
+        provider = str(request.data.get("provider", "google_workspace")).strip().lower()
+        if not requested_email or "@" not in requested_email:
+            raise ValidationError({"requested_email": "Enter the official email address you are requesting."})
+        if not display_name:
+            raise ValidationError({"display_name": "A display name is required."})
+        if provider not in ("google_workspace", "microsoft_365"):
+            raise ValidationError({"provider": "Choose google_workspace or microsoft_365."})
+        if EmailProvisioningRequest.objects.filter(requested_email__iexact=requested_email).exists():
+            raise ValidationError({"requested_email": "A request for this email address already exists."})
+        item = EmailProvisioningRequest.objects.create(
+            requested_by_id=request.user.pk,
+            requested_email=requested_email,
+            display_name=display_name,
+            provider=provider,
+            department=str(request.data.get("department", ""))[:120],
+            reason=str(request.data.get("reason", "")),
+        )
+        return Response({
+            "id": item.pk,
+            "requested_email": item.requested_email,
+            "status": item.status,
+            "created_at": item.created_at,
+        }, status=status.HTTP_201_CREATED)
 
 
 class StudentReferralView(APIView):
