@@ -46,6 +46,7 @@ For cookie-authenticated POST/PATCH/PUT/DELETE requests:
 - Treat `401` as unauthenticated/session revoked; treat `403` as authenticated but forbidden (do not automatically log out on every 403).
 - Use `GET /api/v1/auth/sessions/` for the login-session table and `POST /api/v1/auth/sessions/{id}/revoke/` for revocation. Do not attempt to read token hashes; they are intentionally excluded from the API.
 - Never trust a role value sent by the browser.
+- Tokens issued before database-backed session tracking was added do not contain a session ID. They remain valid until access-token expiry; a valid legacy refresh token is upgraded to a tracked session on its next refresh.
 
 ### Role response example
 ```json
