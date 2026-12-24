@@ -1,6 +1,7 @@
 import uuid
 
 from django.db import models
+from django.db.models import Q
 from django.utils import timezone
 
 
@@ -76,7 +77,7 @@ class Referral(models.Model):
         db_table = "admin_referrals"
         ordering = ["-created_at"]
         constraints = [
-            models.UniqueConstraint(fields=["referrer_user_id", "referred_email"], name="adm_referrer_email_uniq"),
+            models.UniqueConstraint(fields=["referrer_user_id", "referred_email"], condition=~Q(referred_email=""), name="adm_referrer_email_uniq"),
         ]
 
     def __str__(self):
