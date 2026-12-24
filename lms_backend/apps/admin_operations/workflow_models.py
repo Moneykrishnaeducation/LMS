@@ -85,3 +85,22 @@ class RewardTier(models.Model):
 
     def __str__(self):
         return f"{self.name} ({self.minimum_stars}+ stars)"
+
+
+class QuizStarRewardRule(models.Model):
+    id = models.BigAutoField(primary_key=True)
+    quiz_id = models.BigIntegerField(unique=True, db_index=True)
+    stars_awarded = models.PositiveIntegerField()
+    minimum_percentage = models.DecimalField(max_digits=5, decimal_places=2, default=50.00)
+    award_once_per_student = models.BooleanField(default=True)
+    is_active = models.BooleanField(default=True, db_index=True)
+    created_by_id = models.BigIntegerField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "admin_quiz_star_reward_rules"
+        ordering = ["quiz_id"]
+
+    def __str__(self):
+        return f"Quiz {self.quiz_id}: {self.stars_awarded} stars at {self.minimum_percentage}%+"
