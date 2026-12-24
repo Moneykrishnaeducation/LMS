@@ -132,7 +132,7 @@ Prioritize work in this order:
 ### Session design: current state and remaining work
 
 - Current code issues `HttpOnly` JWT cookies and enforces CSRF on state-changing authenticated requests. Verify production `Secure`, `SameSite`, allowed-origin, cookie-domain, and reverse-proxy settings; validate `Origin`/`Referer` as defense in depth.
-- Keep access tokens short-lived. Rotate refresh tokens and blacklist/revoke the old token on each rotation; persist revocation or session state so logout, password change, account suspension, and 2FA reset can revoke all active sessions.
+- Keep access tokens short-lived. Rotate refresh tokens and blacklist/revoke the old token on each rotation; persist revocation or session state so logout, password change, account suspension, and 2FA reset can revoke all active sessions. The current branch binds newly issued access and refresh tokens to `UserSession` rows; validate this behavior with the session security tests before deployment.
 - Make logout call a protected server endpoint and revoke the presented refresh/session identifier before clearing browser state. Treat revocation failure as an observable error rather than unconditional success.
 - Add login, password-reset, 2FA verify, and resend throttling by account and source IP. Use generic responses where account existence could otherwise be inferred; invalidate all sibling challenges after success and store only hashes of OTPs.
 - Require email verification before enabling sensitive capabilities. Require recent password/2FA confirmation for 2FA disable, email change, and other high-risk account actions.
@@ -142,7 +142,8 @@ Prioritize work in this order:
 
 ### Authentication test checklist
 
-- The backend refresh endpoint rotates cookies and blacklists old refresh tokens; the current frontend does not invoke it automatically. If automatic refresh is added, verify single retry behavior and concurrent 401 handling.
+- The backend refresh endpoint rotates cookies, checks the tracked session and refresh-token hash, and blacklists old refresh tokens; the current frontend does not invoke it automatically. If automatic refresh is added, verify single retry behavior and concurrent 401 handling.
+- The Admin session inventory is `GET /api/v1/auth/sessions/`; `POST /api/v1/auth/sessions/{id}/revoke/` revokes a session. Access JWTs carrying a revoked session ID are rejected on the next API request.
 - Refresh rotation invalidates the prior token; logout and password reset revoke outstanding refresh sessions. (Blacklist support is configured; verify after applying migrations.)
 - Disabled/deleted users and changed roles lose access immediately or within a clearly bounded session window.
 - 2FA challenge expiry, attempt cap, resend cooldown, backup-code single use, and replay protection work under concurrent requests.
