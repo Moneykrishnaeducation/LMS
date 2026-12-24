@@ -25,6 +25,7 @@ from .workflow_views import (
     StaffWorkspaceDashboardView,
     RewardTierViewSet,
     StudentRewardStatusView,
+    QuizStarRewardRuleViewSet,
 )
 
 router = DefaultRouter()
@@ -39,6 +40,7 @@ router.register("email-provisioning-requests", EmailProvisioningRequestViewSet, 
 router.register("kyc-submissions", KYCVerificationAdminViewSet, basename="admin-kyc")
 router.register("kyc-review-events", KYCReviewEventViewSet, basename="kyc-review-event")
 router.register("reward-tiers", RewardTierViewSet, basename="reward-tier")
+router.register("quiz-star-reward-rules", QuizStarRewardRuleViewSet, basename="quiz-star-reward-rule")
 
 urlpatterns = [
     path("staff/dashboard/", StaffWorkspaceDashboardView.as_view(), name="staff-workspace-dashboard"),
