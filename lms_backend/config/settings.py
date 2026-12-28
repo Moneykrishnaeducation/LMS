@@ -72,17 +72,10 @@ INSTALLED_APPS = [
 
 ]
 
-# The consolidated legacy apps intentionally use syncdb rather than committed
-# migrations. Ignore stale local migration files left from the previous app split.
-MIGRATION_MODULES = {
-    'accounts': None,
-    'authentication': None,
-    'roles_permissions': None,
-    'organizations': None,
-    'lms_admin': None,
-    'staff': None,
-    'students': None,
-}
+# All installed LMS apps use Django migrations. The consolidated apps previously
+# disabled migrations, which caused syncdb to create the custom User model before
+# Django's auth_group table and broke clean PostgreSQL test databases. Generate and
+# commit initial migrations for these apps before deploying schema changes.
 
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
