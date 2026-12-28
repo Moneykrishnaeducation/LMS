@@ -49,7 +49,7 @@ class AdminDashboardAnalyticsTests(TestCase):
         )
 
     def test_client_and_enrollment_overview_uses_real_db_counts(self):
-        dashboard_url = '/api/v1/analytics/dashboard/'
+        dashboard_url = '/admin/dashboard/'
         self.assertEqual(self.client.get(dashboard_url).status_code, status.HTTP_401_UNAUTHORIZED)
 
         self.client.force_authenticate(user=self.student)
@@ -93,20 +93,20 @@ class AdminDashboardAnalyticsTests(TestCase):
         old_enr = Enrollment.objects.create(student=old_user, course=self.course, status='active')
         Enrollment.objects.filter(id=old_enr.id).update(enrolled_at=timezone.now() - timedelta(days=15))
 
-        res2 = self.client.get('/api/v1/analytics/dashboard/')
+        res2 = self.client.get('/admin/dashboard/')
         chart2 = res2.data['revenue_chart']
         self.assertEqual(chart2['Week']['total'], 2)
         self.assertEqual(chart2['Month']['total'], 4)
         self.assertEqual(chart2['Year']['total'], 4)
 
     def test_cms_and_organizations_do_not_leak_sensitive_models(self):
-        self.assertEqual(self.client.get('/api/v1/cms/audit-logs/').status_code, status.HTTP_404_NOT_FOUND)
-        self.assertEqual(self.client.get('/api/v1/cms/user-activity-logs/').status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(self.client.get('/admin/cms/audit-logs/').status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(self.client.get('/admin/cms/user-activity-logs/').status_code, status.HTTP_404_NOT_FOUND)
         self.assertEqual(
-            self.client.get('/api/v1/organizations/organization-users/').status_code,
+            self.client.get('/organizations/organization-users/').status_code,
             status.HTTP_401_UNAUTHORIZED,
         )
 
         self.client.force_authenticate(user=self.student)
-        post_log = self.client.post('/api/v1/analytics/activity-logs/', {'action': 'fake'}, format='json')
+        post_log = self.client.post('/admin/activity-logs/', {'action': 'fake'}, format='json')
         self.assertEqual(post_log.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
