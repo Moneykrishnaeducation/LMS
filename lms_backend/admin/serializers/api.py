@@ -40,6 +40,7 @@ class CourseSerializer(serializers.ModelSerializer):
     thumbnail = serializers.CharField(required=False, allow_blank=True, write_only=True)
     thumbnail_url = serializers.CharField(required=False, allow_blank=True, max_length=1000)
     subtitle = serializers.CharField(required=False, allow_blank=True, write_only=True)
+    category = serializers.PrimaryKeyRelatedField(queryset=CourseCategory.objects.all(), required=False, allow_null=True)
     category_id = serializers.IntegerField(required=False, allow_null=True, write_only=True)
     slug = serializers.SlugField(required=False, allow_blank=True, max_length=240)
     sections = serializers.ListField(required=False, write_only=True)
@@ -65,8 +66,12 @@ class CourseSerializer(serializers.ModelSerializer):
                 attrs["category"] = cat
         if not attrs.get("category") and not self.instance:
             default_cat = CourseCategory.objects.filter(is_active=True).order_by("display_order", "id").first()
-            if default_cat:
-                attrs["category"] = default_cat
+            if not default_cat:
+                default_cat, _ = CourseCategory.objects.get_or_create(
+                    slug="general",
+                    defaults={"name": "General", "is_active": True},
+                )
+            attrs["category"] = default_cat
         return attrs
 
     def _unique_slug(self, title: str, raw_slug: str = "") -> str:
