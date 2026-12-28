@@ -74,7 +74,7 @@ const GoogleLogo: React.FC = () => (
 export const Login: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { login, completeTwoFactorLogin, isAuthenticated, user, role: currentRole } = useAuth();
+  const { login, completeTwoFactorLogin, isAuthenticated, isAuthInitialized, user, role: currentRole } = useAuth();
   const redirect = searchParams.get('redirect');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -120,7 +120,7 @@ export const Login: React.FC = () => {
   }, [twoFactorResendCooldown]);
 
   const navigateAfterLogin = (loggedUser: User) => {
-    if (redirect && redirect.startsWith('/')) {
+    if (redirect && redirect.startsWith('/') && !redirect.startsWith('//')) {
       navigate(redirect, { replace: true });
       return;
     }
@@ -137,7 +137,9 @@ export const Login: React.FC = () => {
   // Auto-redirect if user is already authenticated
   useEffect(() => {
     if (isAuthenticated && user) {
-      if (currentRole === 'admin') {
+      if (redirect && redirect.startsWith('/') && !redirect.startsWith('//')) {
+        navigate(redirect, { replace: true });
+      } else if (currentRole === 'admin') {
         navigate('/admin/dashboard', { replace: true });
       } else if (currentRole === 'instructor' || currentRole === 'staff') {
         navigate('/staff/dashboard', { replace: true });
@@ -145,7 +147,7 @@ export const Login: React.FC = () => {
         navigate('/student/dashboard', { replace: true });
       }
     }
-  }, [isAuthenticated, user, currentRole, navigate]);
+  }, [isAuthenticated, user, currentRole, navigate, redirect]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -358,6 +360,17 @@ export const Login: React.FC = () => {
       setForgotLoading(false);
     }
   };
+
+  if (!isAuthInitialized) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4" role="status" aria-live="polite">
+        <div className="flex flex-col items-center gap-3 text-center">
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-blue-700 border-t-transparent" aria-hidden="true" />
+          <p className="text-sm font-semibold text-slate-600">Checking your session…</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div

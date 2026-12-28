@@ -14,6 +14,7 @@ interface AuthContextType {
   token: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+  isAuthInitialized: boolean;
   login: (email: string, password?: string) => Promise<User | TwoFactorChallengeResponse>;
   completeTwoFactorLogin: (challengeToken: string, code: string) => Promise<User>;
   register: (data: { email: string; username: string; first_name: string; last_name: string; password?: string; role?: string }) => Promise<void>;
@@ -28,6 +29,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode; skipInitialAuth
   const [token, setToken] = useState<string | null>(null);
   const [role, setRole] = useState<RoleType>('student');
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isAuthInitialized, setIsAuthInitialized] = useState(false);
 
   useEffect(() => {
     const handleExpiredSession = () => {
@@ -67,7 +69,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode; skipInitialAuth
         }
       })
       .finally(() => {
-        if (active) setIsLoading(false);
+        if (active) {
+          setIsLoading(false);
+          setIsAuthInitialized(true);
+        }
       });
 
     return () => {
@@ -145,6 +150,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode; skipInitialAuth
         token,
         isAuthenticated: !!user,
         isLoading,
+        isAuthInitialized,
         login,
         completeTwoFactorLogin,
         register,

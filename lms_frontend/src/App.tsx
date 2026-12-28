@@ -68,7 +68,7 @@ import {
 const AppRoutes: React.FC = () => {
   const { pathname } = useLocation();
   return (
-    <AuthProvider skipInitialAuthCheck={pathname === '/' || pathname === '/login'}>
+    <AuthProvider skipInitialAuthCheck={pathname === '/'}>
         <Routes>
           {/* Public Views in MainLayout */}
           <Route element={<MainLayout />}>
