@@ -2280,7 +2280,7 @@ export const api = {
 
   async deleteNotification(id: number): Promise<boolean> {
     try {
-      await apiClient.delete(`/student/notifications/notifications/${id}/`);
+      await apiClient.delete(`/admin/notifications/${id}/`);
       return true;
     } catch {
       return false;
