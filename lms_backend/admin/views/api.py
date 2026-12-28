@@ -1,3 +1,5 @@
+from datetime import timedelta
+from django.db.models import Count, Q, Sum
 from django.utils import timezone
 from rest_framework import viewsets
 from rest_framework.decorators import api_view, permission_classes
@@ -69,17 +71,229 @@ class UserViewSet(viewsets.ModelViewSet):
     ordering_fields = ("id", "date_joined", "last_login")
 
 
+def _format_time_ago(dt):
+    if not dt:
+        return "Recently"
+    seconds = max(1, int((timezone.now() - dt).total_seconds()))
+    if seconds < 60:
+        return f"{seconds} sec ago"
+    minutes = seconds // 60
+    if minutes < 60:
+        return f"{minutes} min ago"
+    hours = minutes // 60
+    if hours < 24:
+        return f"{hours} hr{'s' if hours > 1 else ''} ago"
+    days = hours // 24
+    if days < 30:
+        return f"{days} day{'s' if days > 1 else ''} ago"
+    months = days // 30
+    return f"{months} mo{'s' if months > 1 else ''} ago"
+
+
+def _calc_growth(current_count, prev_count):
+    if prev_count > 0:
+        growth = round(((current_count - prev_count) / prev_count) * 100)
+        return f"{'+' if growth >= 0 else ''}{growth}%"
+    if current_count > 0:
+        return "+100%"
+    return "+0%"
+
+
+def _build_activity_dataset(now, buckets):
+    points = []
+    labels = []
+    for start_dt, end_dt, label in buckets:
+        clients = User.objects.filter(
+            is_active=True,
+            is_staff=False,
+            is_superuser=False,
+            date_joined__gte=start_dt,
+            date_joined__lt=end_dt,
+        ).exclude(role__in=[User.Role.ADMIN, User.Role.STAFF]).count()
+        enrollments = CourseEnrollment.objects.filter(
+            enrolled_at__gte=start_dt,
+            enrolled_at__lt=end_dt,
+        ).count()
+        total = clients + enrollments
+        labels.append(label)
+        points.append({
+            "date": label,
+            "amount": total,
+            "clients": clients,
+            "enrollments": enrollments,
+            "label": f"{clients} clients · {enrollments} enrollments",
+        })
+    total_val = sum(p["amount"] for p in points)
+    highest = max(points, key=lambda p: p["amount"]) if points else {
+        "date": now.strftime("%b %d"),
+        "amount": 0,
+        "label": "0",
+    }
+    return {
+        "labels": labels,
+        "points": points,
+        "total": total_val,
+        "highest": {
+            "date": highest["date"],
+            "amount": highest["amount"],
+            "label": highest["label"],
+        },
+    }
+
+
 @api_view(("GET",))
 @permission_classes((IsAuthenticated, IsAdminRole))
 def dashboard(request):
+    now = timezone.now()
+    time_range = (request.query_params.get("time_range") or "Last 30 Days").strip()
+    window_days = {
+        "Today": 1,
+        "Last 7 Days": 7,
+        "Last 30 Days": 30,
+        "This Year": 365,
+    }.get(time_range, 30)
+    last_window = now - timedelta(days=window_days)
+    prev_window = last_window - timedelta(days=window_days)
+
+    total_users = User.objects.filter(is_active=True).count()
+    students_count = User.objects.filter(
+        is_active=True, is_staff=False, is_superuser=False
+    ).exclude(role__in=[User.Role.ADMIN, User.Role.STAFF]).count()
+    staff_count = User.objects.filter(
+        is_active=True
+    ).filter(Q(role=User.Role.STAFF) | Q(is_staff=True, is_superuser=False)).exclude(role=User.Role.ADMIN).count()
+    admin_count = User.objects.filter(
+        is_active=True
+    ).filter(Q(is_superuser=True) | Q(role=User.Role.ADMIN)).count()
+
+    total_courses = Course.objects.count()
+    published_courses = Course.objects.filter(status=Course.Status.PUBLISHED).count()
+    total_enrollments = CourseEnrollment.objects.count()
+    total_revenue = float(
+        CourseEnrollment.objects.filter(course__price__gt=0).aggregate(total=Sum("course__price"))["total"] or 0.0
+    )
+
+    u_curr = User.objects.filter(date_joined__gte=last_window).count()
+    u_prev = User.objects.filter(date_joined__gte=prev_window, date_joined__lt=last_window).count()
+    c_curr = Course.objects.filter(created_at__gte=last_window).count()
+    c_prev = Course.objects.filter(created_at__gte=prev_window, created_at__lt=last_window).count()
+    e_curr = CourseEnrollment.objects.filter(enrolled_at__gte=last_window).count()
+    e_prev = CourseEnrollment.objects.filter(enrolled_at__gte=prev_window, enrolled_at__lt=last_window).count()
+    rev_curr = float(
+        CourseEnrollment.objects.filter(course__price__gt=0, enrolled_at__gte=last_window)
+        .aggregate(total=Sum("course__price"))["total"] or 0.0
+    )
+    rev_prev = float(
+        CourseEnrollment.objects.filter(course__price__gt=0, enrolled_at__gte=prev_window, enrolled_at__lt=last_window)
+        .aggregate(total=Sum("course__price"))["total"] or 0.0
+    )
+
+    today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    week_buckets = [
+        (today_start - timedelta(days=i), today_start - timedelta(days=i - 1), (today_start - timedelta(days=i)).strftime("%a"))
+        for i in range(6, -1, -1)
+    ]
+    month_buckets = [
+        (today_start - timedelta(days=i * 5 + 4), today_start - timedelta(days=i * 5 - 1), (today_start - timedelta(days=i * 5)).strftime("%b %d"))
+        for i in range(5, -1, -1)
+    ]
+    year_buckets = []
+    for offset in range(11, -1, -1):
+        month_index = (now.year * 12 + now.month - 1) - offset
+        y, m = divmod(month_index, 12)
+        m += 1
+        start_dt = now.replace(year=y, month=m, day=1, hour=0, minute=0, second=0, microsecond=0)
+        next_y, next_m = divmod(month_index + 1, 12)
+        next_m += 1
+        end_dt = now.replace(year=next_y, month=next_m, day=1, hour=0, minute=0, second=0, microsecond=0)
+        year_buckets.append((start_dt, end_dt, start_dt.strftime("%b")))
+
+    recent_users = []
+    for u in User.objects.order_by("-date_joined", "-id")[:6]:
+        full_name = (u.get_full_name() or "").strip() or u.username or u.email
+        parts = [p for p in full_name.split() if p]
+        initials = (parts[0][0] + (parts[1][0] if len(parts) > 1 else "")).upper() if parts else "U"
+        if u.is_superuser or u.role == User.Role.ADMIN:
+            role_label = "Admin"
+            badge_bg = "bg-rose-50 text-rose-700"
+        elif u.role == User.Role.STAFF or u.is_staff:
+            role_label = "Staff"
+            badge_bg = "bg-indigo-50 text-indigo-700"
+        else:
+            role_label = "Client"
+            badge_bg = "bg-emerald-50 text-emerald-700"
+        recent_users.append({
+            "id": u.id,
+            "name": full_name,
+            "email": u.email,
+            "role": role_label,
+            "role_badge_bg": badge_bg,
+            "time_ago": _format_time_ago(u.date_joined),
+            "avatar": u.avatar_url or "",
+            "initials": initials,
+            "created_at": u.date_joined.isoformat() if u.date_joined else None,
+        })
+
+    spark_colors = ["#0f766e", "#2563eb", "#7c3aed", "#d97706", "#059669"]
+    top_courses = []
+    for idx, course in enumerate(
+        Course.objects.annotate(students_count=Count("enrollments")).order_by("-students_count", "-id")[:5]
+    ):
+        sc = int(course.students_count or 0)
+        rev_amt = round(sc * float(course.price or 0), 2)
+        top_courses.append({
+            "id": course.id,
+            "title": course.title,
+            "thumbnail": course.thumbnail_url or None,
+            "students": f"{sc:,} students",
+            "students_count": sc,
+            "rating": "0.0",
+            "revenue": f"${int(rev_amt):,}",
+            "revenue_amount": rev_amt,
+            "spark_color": spark_colors[idx % len(spark_colors)],
+            "spark_path": "M 0 18 Q 20 12, 40 14 T 80 6",
+        })
+
+    denom = max(1, total_users)
+    clients_pct = round((students_count / denom) * 100)
+    staff_pct = round((staff_count / denom) * 100)
+    admin_pct = max(0, 100 - clients_pct - staff_pct) if total_users > 0 else 0
+
     return Response({
-        "users": User.objects.count(),
-        "students": User.objects.filter(role=User.Role.STUDENT).count(),
-        "staff": User.objects.filter(role=User.Role.STAFF).count(),
-        "courses": Course.objects.count(),
-        "published_courses": Course.objects.filter(status=Course.Status.PUBLISHED).count(),
+        "users": total_users,
+        "students": students_count,
+        "staff": staff_count,
+        "courses": total_courses,
+        "published_courses": published_courses,
         "pending_signups": SignupRequest.objects.filter(status=SignupRequest.Status.PENDING).count(),
         "pending_submissions": AssignmentSubmission.objects.filter(status=AssignmentSubmission.Status.SUBMITTED).count(),
         "open_queries": StudentQuery.objects.exclude(status=StudentQuery.Status.CLOSED).count(),
-        "generated_at": timezone.now(),
+        "generated_at": now,
+        "kpi": {
+            "total_users": total_users,
+            "users_growth": _calc_growth(u_curr, u_prev),
+            "total_courses": total_courses,
+            "courses_growth": _calc_growth(c_curr, c_prev),
+            "total_revenue": total_revenue,
+            "revenue_growth": _calc_growth(rev_curr, rev_prev),
+            "total_enrollments": total_enrollments,
+            "enrollments_growth": _calc_growth(e_curr, e_prev),
+        },
+        "revenue_chart": {
+            "Week": _build_activity_dataset(now, week_buckets),
+            "Month": _build_activity_dataset(now, month_buckets),
+            "Year": _build_activity_dataset(now, year_buckets),
+        },
+        "recent_users": recent_users,
+        "top_courses": top_courses,
+        "platform_stats": {
+            "total_users": total_users,
+            "total_users_formatted": f"{total_users:,}",
+            "clients_percentage": clients_pct,
+            "staff_percentage": staff_pct,
+            "instructors_percentage": admin_pct,
+            "clients_count": students_count,
+            "staff_count": staff_count,
+            "instructors_count": admin_count,
+        },
     })
