@@ -72,20 +72,6 @@ INSTALLED_APPS = [
 
 ]
 
-# The eight consolidated LMS domain apps are intentionally syncdb-managed
-# while the migration history from the legacy split is reconciled. Keep Django's
-# built-in auth/contenttypes migrations enabled so auth_group exists before
-# syncdb creates the custom User model's M2M tables. admin_operations retains
-# its committed migrations and is not part of this override.
-MIGRATION_MODULES = {
-    'accounts': None,
-    'authentication': None,
-    'roles_permissions': None,
-    'organizations': None,
-    'lms_admin': None,
-    'staff': None,
-    'students': None,
-}
 
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
