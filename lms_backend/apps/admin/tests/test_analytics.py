@@ -112,6 +112,30 @@ class AdminDashboardAnalyticsTests(TestCase):
         self.assertEqual(post_log.status_code, status.HTTP_403_FORBIDDEN)
 
 
+    def test_admin_notification_broadcast_is_admin_only(self):
+        url = "/admin/notifications/"
+        self.assertEqual(self.client.get(url).status_code, status.HTTP_401_UNAUTHORIZED)
+        self.client.force_authenticate(user=self.student)
+        self.assertEqual(self.client.get(url).status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(
+            self.client.post(url, {"title": "Notice", "message": "Message"}, format="json").status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+
+        self.client.force_authenticate(user=self.admin)
+        created = self.client.post(
+            url,
+            {"title": "Maintenance", "message": "Scheduled maintenance", "notification_type": "system"},
+            format="json",
+        )
+        self.assertEqual(created.status_code, status.HTTP_201_CREATED)
+        notification_id = created.data["id"]
+        self.assertEqual(self.client.get(url).status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            self.client.delete(f"{url}{notification_id}/").status_code,
+            status.HTTP_204_NO_CONTENT,
+        )
+
     def test_admin_sensitive_endpoints_are_not_available_to_staff_or_students(self):
         sensitive_urls = (
             '/admin/reports/',
