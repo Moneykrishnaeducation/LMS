@@ -26,6 +26,21 @@ class UserManager(BaseUserManager):
 
 
 class User(AbstractBaseUser, PermissionsMixin):
+    # Explicit auth dependencies prevent syncdb from creating the through tables
+    # before Django's built-in auth_group/auth_permission tables exist.
+    groups = models.ManyToManyField(
+        "auth.Group",
+        blank=True,
+        related_name="lms_user_set",
+        related_query_name="lms_user",
+    )
+    user_permissions = models.ManyToManyField(
+        "auth.Permission",
+        blank=True,
+        related_name="lms_user_set",
+        related_query_name="lms_user",
+    )
+
     GENDER_CHOICES = (
         ('male', 'Male'),
         ('female', 'Female'),
