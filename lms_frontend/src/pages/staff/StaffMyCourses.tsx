@@ -54,6 +54,7 @@ export const StaffMyCourses: React.FC = () => {
   const [categories, setCategories] = useState<CourseCategory[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   
   // Filtering & Search
   const [search, setSearch] = useState('');
@@ -77,15 +78,18 @@ export const StaffMyCourses: React.FC = () => {
   const [previewModalCourse, setPreviewModalCourse] = useState<Course | null>(null);
   const [loadingPreviewCourse, setLoadingPreviewCourse] = useState(false);
   const [previewDetailedCourse, setPreviewDetailedCourse] = useState<Course | null>(null);
+  const [previewError, setPreviewError] = useState<string | null>(null);
 
   // 2. Curriculum & Modules Modal State
   const [curriculumModalCourse, setCurriculumModalCourse] = useState<Course | null>(null);
   const [loadingCurriculum, setLoadingCurriculum] = useState(false);
   const [curriculumCourse, setCurriculumCourse] = useState<Course | null>(null);
+  const [curriculumError, setCurriculumError] = useState<string | null>(null);
 
   // 3. Quick Edit Modal State
   const [quickEditCourse, setQuickEditCourse] = useState<Course | null>(null);
   const [savingQuickEdit, setSavingQuickEdit] = useState(false);
+  const [quickEditError, setQuickEditError] = useState<string | null>(null);
   const [quickEditForm, setQuickEditForm] = useState({
     title: '',
     subtitle: '',
@@ -97,11 +101,13 @@ export const StaffMyCourses: React.FC = () => {
   // 4. Deletion Modal State
   const [deleteModalCourse, setDeleteModalCourse] = useState<Course | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   // Load courses & categories
   const loadCourses = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
     else setLoading(true);
+    setLoadError(null);
 
     try {
       const [coursesData, categoriesData] = await Promise.all([
@@ -112,6 +118,7 @@ export const StaffMyCourses: React.FC = () => {
       setCategories(categoriesData);
     } catch (err) {
       console.error('Failed to load courses', err);
+      setLoadError('Failed to load courses. Please check your connection and try again.');
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -126,8 +133,10 @@ export const StaffMyCourses: React.FC = () => {
   useEffect(() => {
     if (!previewModalCourse) {
       setPreviewDetailedCourse(null);
+      setPreviewError(null);
       return;
     }
+    setPreviewError(null);
     setPreviewDetailedCourse(previewModalCourse);
     if (!previewModalCourse.sections || previewModalCourse.sections.length === 0) {
       setLoadingPreviewCourse(true);
@@ -135,7 +144,10 @@ export const StaffMyCourses: React.FC = () => {
         .then(detailed => {
           if (detailed) setPreviewDetailedCourse(detailed);
         })
-        .catch(console.error)
+        .catch(err => {
+          console.error(err);
+          setPreviewError('Failed to load full course syllabus preview.');
+        })
         .finally(() => setLoadingPreviewCourse(false));
     }
   }, [previewModalCourse]);
@@ -144,8 +156,10 @@ export const StaffMyCourses: React.FC = () => {
   useEffect(() => {
     if (!curriculumModalCourse) {
       setCurriculumCourse(null);
+      setCurriculumError(null);
       return;
     }
+    setCurriculumError(null);
     setCurriculumCourse(curriculumModalCourse);
     if (!curriculumModalCourse.sections || curriculumModalCourse.sections.length === 0) {
       setLoadingCurriculum(true);
@@ -153,13 +167,17 @@ export const StaffMyCourses: React.FC = () => {
         .then(detailed => {
           if (detailed) setCurriculumCourse(detailed);
         })
-        .catch(console.error)
+        .catch(err => {
+          console.error(err);
+          setCurriculumError('Failed to load full module and lesson structure.');
+        })
         .finally(() => setLoadingCurriculum(false));
     }
   }, [curriculumModalCourse]);
 
   // Handle Quick Edit Open
   const openQuickEdit = (course: Course) => {
+    setQuickEditError(null);
     setQuickEditCourse(course);
     setQuickEditForm({
       title: course.title || '',
@@ -175,10 +193,11 @@ export const StaffMyCourses: React.FC = () => {
     e.preventDefault();
     if (!quickEditCourse) return;
     if (!quickEditForm.title.trim()) {
-      alert('Please enter a course program title.');
+      setQuickEditError('Please enter a course program title.');
       return;
     }
 
+    setQuickEditError(null);
     setSavingQuickEdit(true);
     try {
       const payload: Partial<Course> = {
@@ -208,7 +227,7 @@ export const StaffMyCourses: React.FC = () => {
       setQuickEditCourse(null);
     } catch (err) {
       console.error('Failed to update course:', err);
-      alert('Failed to save course changes. Please check network and try again.');
+      setQuickEditError('Failed to save course changes. Please check network and try again.');
     } finally {
       setSavingQuickEdit(false);
     }
@@ -217,15 +236,19 @@ export const StaffMyCourses: React.FC = () => {
   // Handle Course Deletion
   const confirmDelete = async () => {
     if (!deleteModalCourse) return;
+    setDeleteError(null);
     setDeletingId(deleteModalCourse.id);
     try {
       const ok = await api.deleteCourse(deleteModalCourse.id);
       if (ok) {
         setCourses(prev => prev.filter(c => c.id !== deleteModalCourse.id));
         setDeleteModalCourse(null);
+      } else {
+        setDeleteError('Failed to delete course. Please try again.');
       }
     } catch (err) {
       console.error('Failed to delete course', err);
+      setDeleteError('Failed to delete course. Please check your connection and try again.');
     } finally {
       setDeletingId(null);
     }
@@ -368,7 +391,7 @@ export const StaffMyCourses: React.FC = () => {
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
             </div>
 
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-white">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
               {isAdmin ? 'My Course Offerings' : 'Course Offerings (View Only)'}
             </h1>
 
@@ -416,6 +439,25 @@ export const StaffMyCourses: React.FC = () => {
       </div>
 
       {/* 3 Telemetry KPI Cards */}
+      {loadError && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800 shadow-xs"
+        >
+          <div className="flex items-center gap-2.5">
+            <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
+            <span className="font-semibold">{loadError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => loadCourses(false)}
+            className="rounded-xl bg-rose-600 px-3 py-1.5 font-bold text-white transition hover:bg-rose-700 cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {/* Total Courses Card */}
         <div className="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-xs hover:shadow-md transition-all group">
@@ -807,7 +849,10 @@ export const StaffMyCourses: React.FC = () => {
 
                               {/* 4. Delete Confirmation Modal Button */}
                               <button
-                                onClick={() => setDeleteModalCourse(course)}
+                                onClick={() => {
+                                  setDeleteError(null);
+                                  setDeleteModalCourse(course);
+                                }}
                                 disabled={deletingId === course.id}
                                 className="p-2 rounded-xl bg-rose-50/80 hover:bg-rose-100 text-rose-600 border border-rose-200/60 shadow-2xs transition-all hover:scale-105 active:scale-95 cursor-pointer disabled:opacity-50 group/act relative"
                                 title="Delete Course Program"
@@ -949,7 +994,10 @@ export const StaffMyCourses: React.FC = () => {
 
                         {isAdmin && (
                           <button
-                            onClick={() => setDeleteModalCourse(course)}
+                            onClick={() => {
+                              setDeleteError(null);
+                              setDeleteModalCourse(course);
+                            }}
                             className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200/60 shadow-2xs transition-all hover:scale-105 active:scale-95 cursor-pointer"
                             title="Delete Course"
                           >
@@ -1060,6 +1108,15 @@ export const StaffMyCourses: React.FC = () => {
 
             {/* Scrollable Modal Body */}
             <div className="p-6 overflow-y-auto space-y-6">
+              {previewError && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800"
+                >
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                  <span className="font-semibold">{previewError}</span>
+                </div>
+              )}
               
               {/* Media Player Showcase */}
               {previewDetailedCourse.preview_video ? (
@@ -1242,6 +1299,15 @@ export const StaffMyCourses: React.FC = () => {
 
             {/* Scrollable Curriculum List */}
             <div className="p-6 overflow-y-auto space-y-4 flex-1">
+              {curriculumError && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800"
+                >
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                  <span className="font-semibold">{curriculumError}</span>
+                </div>
+              )}
               {loadingCurriculum ? (
                 <div className="py-12 text-center space-y-3">
                   <Loader2 className="w-6 h-6 text-teal-600 animate-spin mx-auto" />
@@ -1431,6 +1497,15 @@ export const StaffMyCourses: React.FC = () => {
 
             {/* Form */}
             <form onSubmit={handleSaveQuickEdit} className="p-6 overflow-y-auto space-y-4 flex-1 text-xs">
+              {quickEditError && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-rose-800"
+                >
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                  <span className="font-semibold leading-relaxed">{quickEditError}</span>
+                </div>
+              )}
               
               {/* Title */}
               <div>
@@ -1642,6 +1717,16 @@ export const StaffMyCourses: React.FC = () => {
             )}
 
             {/* Action Buttons */}
+            {deleteError && (
+              <div
+                role="alert"
+                className="flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800"
+              >
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                <span className="font-semibold leading-relaxed">{deleteError}</span>
+              </div>
+            )}
+
             <div className="flex items-center justify-end gap-3 pt-2">
               <button
                 onClick={() => setDeleteModalCourse(null)}

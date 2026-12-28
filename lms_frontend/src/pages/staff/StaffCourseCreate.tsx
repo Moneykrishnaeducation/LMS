@@ -28,7 +28,8 @@ import {
   HelpCircle,
   BookOpen,
   ArrowRight,
-  Lock
+  Lock,
+  X
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { Course, CourseSection, CourseLesson, CourseLevel, CourseCategory } from '../../types';
@@ -50,6 +51,7 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
 
   const [activeTab, setActiveTab] = useState<'details' | 'curriculum' | 'pricing'>('details');
   const [saving, setSaving] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [categories, setCategories] = useState<CourseCategory[]>([]);
 
   // Form State
@@ -104,6 +106,7 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
         }
       } catch (err) {
         console.error('Failed to load categories:', err);
+        setErrorMessage('Failed to load course categories. Please refresh and try again.');
       }
     };
     loadCategories();
@@ -129,10 +132,11 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
   ) => {
     const targetSource = videoElement || videoUrlToUse || previewVideo || allUploadedLessonVideos[0]?.video_url;
     if (!targetSource) {
-      alert('Please upload or select a video first to generate a thumbnail.');
+      setErrorMessage('Please upload or select a video first to generate a thumbnail.');
       return;
     }
 
+    setErrorMessage(null);
     setGeneratingThumbnail(true);
     try {
       const thumbnailFile = await captureVideoFrameToFile(targetSource, 1.0, `thumb_${Date.now()}.jpg`);
@@ -150,7 +154,7 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
         if (dataUrl) setThumbnail(dataUrl);
       } catch (e) {
         console.error('Thumbnail capture error:', e);
-        alert('Could not extract thumbnail from this video. You can upload an image directly.');
+        setErrorMessage('Could not extract thumbnail from this video. You can upload an image directly.');
       }
     } finally {
       setGeneratingThumbnail(false);
@@ -160,6 +164,7 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
   const handleThumbnailUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setErrorMessage(null);
     setUploadingThumbnail(true);
     try {
       const res = await api.uploadFile(file, 'images');
@@ -168,7 +173,7 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
       }
     } catch (err) {
       console.error('Thumbnail upload error:', err);
-      alert('Failed to upload thumbnail image. Please try again.');
+      setErrorMessage('Failed to upload thumbnail image. Please try again.');
     } finally {
       setUploadingThumbnail(false);
       if (e.target) e.target.value = '';
@@ -178,6 +183,7 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
   const handlePreviewVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setErrorMessage(null);
     setUploadingPreviewVideo(true);
     try {
       const res = await api.uploadFile(file, 'videos');
@@ -189,7 +195,7 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
       }
     } catch (err) {
       console.error('Course video upload error:', err);
-      alert('Failed to upload course preview video. Please try again.');
+      setErrorMessage('Failed to upload course preview video. Please try again.');
     } finally {
       setUploadingPreviewVideo(false);
       if (e.target) e.target.value = '';
@@ -263,11 +269,12 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
 
   const handleSaveCourse = async () => {
     if (!title.trim()) {
-      alert('Please enter a course program title in Step 1');
+      setErrorMessage('Please enter a course program title in Step 1.');
       setActiveTab('details');
       return;
     }
 
+    setErrorMessage(null);
     setSaving(true);
     try {
       let finalThumbnail = thumbnail.trim();
@@ -312,7 +319,7 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
       }
     } catch (err) {
       console.error('Failed to create course:', err);
-      alert('Failed to publish course. Please try again.');
+      setErrorMessage('Failed to publish course. Please try again.');
     } finally {
       setSaving(false);
     }
@@ -431,6 +438,24 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
       </div>
 
       {/* Stepper Navigation Tabs */}
+      {errorMessage && (
+        <div
+          role="alert"
+          className="flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800 shadow-xs"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+          <span className="flex-1 font-semibold leading-relaxed">{errorMessage}</span>
+          <button
+            type="button"
+            onClick={() => setErrorMessage(null)}
+            aria-label="Dismiss error"
+            className="rounded-lg p-1 text-rose-500 transition hover:bg-rose-100 hover:text-rose-800 cursor-pointer"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {/* Step 1 Pill */}
         <button

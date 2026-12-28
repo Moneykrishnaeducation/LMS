@@ -6,7 +6,9 @@ import {
   CheckCircle,
   Save,
   Lock,
-  Eye
+  Eye,
+  AlertCircle,
+  X
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { Course, CourseSection, CourseLesson } from '../../types';
@@ -22,16 +24,24 @@ export const StaffLessons: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   useEffect(() => {
     const load = async () => {
-      const data = await api.getCourses();
-      setCourses(data);
-      if (data.length > 0) {
-        setSelectedCourseId(data[0].id);
-        const detailed = await api.getCourseById(data[0].id);
-        setCurrentCourse(detailed || data[0]);
+      try {
+        setErrorMessage(null);
+        const data = await api.getCourses();
+        setCourses(data);
+        if (data.length > 0) {
+          setSelectedCourseId(data[0].id);
+          const detailed = await api.getCourseById(data[0].id);
+          setCurrentCourse(detailed || data[0]);
+        }
+      } catch (err) {
+        console.error('Failed to load courses:', err);
+        setErrorMessage('Failed to load courses and lessons. Please refresh and try again.');
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     };
     load();
   }, []);
@@ -40,9 +50,13 @@ export const StaffLessons: React.FC = () => {
     setSelectedCourseId(courseId);
     setLoading(true);
     setSaveSuccess(false);
+    setErrorMessage(null);
     try {
       const detailed = await api.getCourseById(courseId);
       setCurrentCourse(detailed);
+    } catch (err) {
+      console.error('Failed to load course details:', err);
+      setErrorMessage('Failed to load curriculum for the selected course. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -133,6 +147,7 @@ export const StaffLessons: React.FC = () => {
     if (!currentCourse || !isAdmin) return;
     setSaving(true);
     setSaveSuccess(false);
+    setErrorMessage(null);
     try {
       const updated = await api.updateCourse(currentCourse.id, {
         sections: currentCourse.sections,
@@ -144,7 +159,7 @@ export const StaffLessons: React.FC = () => {
       setTimeout(() => setSaveSuccess(false), 4000);
     } catch (err) {
       console.error('Failed to save curriculum:', err);
-      alert('Error updating curriculum. Please try again.');
+      setErrorMessage('Error updating curriculum. Please try again.');
     } finally {
       setSaving(false);
     }
@@ -210,6 +225,24 @@ export const StaffLessons: React.FC = () => {
           </div>
         </div>
       </section>
+
+      {errorMessage && (
+        <div
+          role="alert"
+          className="flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+        >
+          <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" />
+          <span className="flex-1 font-semibold leading-relaxed">{errorMessage}</span>
+          <button
+            type="button"
+            onClick={() => setErrorMessage(null)}
+            aria-label="Dismiss error"
+            className="rounded-lg p-1 text-rose-500 transition hover:bg-rose-100 hover:text-rose-800 cursor-pointer"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
 
       {saveSuccess && (
         <div className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-800">

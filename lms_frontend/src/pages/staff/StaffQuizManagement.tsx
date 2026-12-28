@@ -29,6 +29,9 @@ import {
 import { api } from '../../services/api';
 import { Quiz, Course } from '../../types';
 import { useAuth } from '../../context/AuthContext';
+import { AdminToast, AdminToastMessage } from '../../components/admin/AdminToast';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 interface ParsedOption {
   char?: string;
@@ -52,7 +55,10 @@ export const StaffQuizManagement: React.FC = () => {
   const [selectedCourseId, setSelectedCourseId] = useState<number | undefined>(undefined);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [toast, setToast] = useState<AdminToastMessage | null>(null);
+  const [createQuizError, setCreateQuizError] = useState<string | null>(null);
 
   // Create Quiz Form
   const [title, setTitle] = useState('');
@@ -72,9 +78,21 @@ export const StaffQuizManagement: React.FC = () => {
   const [activeEditorTab, setActiveEditorTab] = useState<'upload' | 'manual'>('upload');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const isViewerModalOpen = Boolean(activeQuizForQuestions && !isAdmin);
+  const isWorkshopModalOpen = Boolean(isAdmin && activeQuizForQuestions);
+  const isCreateOpen = Boolean(isAdmin && isCreateModalOpen);
+
+  const viewerModalRef = useFocusTrap(isViewerModalOpen);
+  const workshopModalRef = useFocusTrap(isWorkshopModalOpen);
+  const createModalRef = useFocusTrap(isCreateOpen);
+
+  useEscapeKey(isViewerModalOpen || isWorkshopModalOpen, () => setActiveQuizForQuestions(null));
+  useEscapeKey(isCreateOpen, () => setIsCreateModalOpen(false));
+
   const loadData = async () => {
     try {
       setLoading(true);
+      setLoadError(null);
       const [qList, cList] = await Promise.all([
         api.getQuizzes(),
         api.getCourses(),
@@ -84,6 +102,9 @@ export const StaffQuizManagement: React.FC = () => {
       if (cList.length > 0 && selectedCourseId === undefined) {
         setSelectedCourseId(cList[0].id);
       }
+    } catch (err: any) {
+      console.error('Failed to load quizzes:', err);
+      setLoadError(err?.message || 'Failed to load quizzes and courses. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -99,6 +120,7 @@ export const StaffQuizManagement: React.FC = () => {
 
     const matchedCourse = courses.find(c => c.id === selectedCourseId) || courses[0];
 
+    setCreateQuizError(null);
     try {
       const payload: Partial<Quiz> = {
         course_id: matchedCourse?.id || 0,
@@ -137,7 +159,9 @@ export const StaffQuizManagement: React.FC = () => {
       setDescription('');
       setIsCreateModalOpen(false);
     } catch (err: any) {
-      alert('Failed to create quiz: ' + (err?.message || 'Unknown error'));
+      const msg = 'Failed to create quiz: ' + (err?.message || 'Unknown error');
+      setCreateQuizError(msg);
+      setToast({ type: 'error', title: 'Create Failed', message: msg });
     }
   };
 
@@ -271,8 +295,12 @@ export const StaffQuizManagement: React.FC = () => {
         document.body.removeChild(a);
         window.URL.revokeObjectURL(url);
       }
-    } catch (err) {
-      alert('Could not download template: ' + String(err));
+    } catch (err: any) {
+      setToast({
+        type: 'error',
+        title: 'Template Download Failed',
+        message: 'Could not download template: ' + (err?.message || String(err)),
+      });
     }
   };
 
@@ -319,9 +347,11 @@ export const StaffQuizManagement: React.FC = () => {
   );
 
   const totalQuestionsInBank = quizzes.reduce((sum, q) => sum + (q.questions?.length || 0), 0);
+  const readyQuizzesCount = quizzes.filter(q => (q.questions?.length || 0) > 0).length;
 
   return (
     <div className="mx-auto max-w-[1400px] space-y-7 pb-16 font-sans">
+      <AdminToast toast={toast} onDismiss={() => setToast(null)} />
       
       <section className="relative isolate overflow-hidden rounded-[30px] bg-[#102e24] px-5 py-6 text-white shadow-xl shadow-emerald-950/10 sm:px-8 sm:py-8">
         <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_82%_15%,rgba(74,222,128,0.22),transparent_38%),radial-gradient(ellipse_at_8%_100%,rgba(132,204,22,0.12),transparent_34%)]" />
@@ -333,7 +363,7 @@ export const StaffQuizManagement: React.FC = () => {
               <span className="h-1.5 w-1.5 rounded-full bg-lime-300 shadow-[0_0_10px_rgba(190,242,100,0.9)]" />
               {isAdmin ? 'Assessment atelier' : 'Assessment Directory (View Only)'}
             </div>
-            <h1 className="text-3xl font-black leading-tight tracking-tight sm:text-4xl">
+            <h1 className="text-2xl sm:text-3xl font-bold leading-tight tracking-tight">
               {isAdmin ? (
                 <>Make every question<br className="hidden sm:block" /> count.</>
               ) : (
@@ -360,7 +390,10 @@ export const StaffQuizManagement: React.FC = () => {
                 </button>
 
                 <button
-                  onClick={() => setIsCreateModalOpen(true)}
+                  onClick={() => {
+                    setCreateQuizError(null);
+                    setIsCreateModalOpen(true);
+                  }}
                   className="flex items-center gap-2 rounded-xl bg-lime-300 px-5 py-3 text-xs font-black text-emerald-950 shadow-lg shadow-black/15 transition hover:bg-lime-200 active:scale-[0.98]"
                 >
                   <Plus className="h-4 w-4" />
@@ -376,6 +409,25 @@ export const StaffQuizManagement: React.FC = () => {
           </div>
         </div>
       </section>
+
+      {loadError && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800 shadow-xs"
+        >
+          <div className="flex items-center gap-2.5">
+            <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
+            <span className="font-semibold">{loadError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={loadData}
+            className="rounded-xl bg-rose-600 px-3 py-1.5 font-bold text-white transition hover:bg-rose-700 cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
@@ -410,11 +462,15 @@ export const StaffQuizManagement: React.FC = () => {
 
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 shadow-sm sm:p-5">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-black uppercase tracking-[0.14em] text-emerald-800/60">Student sync</span>
+            <span className="text-[10px] font-black uppercase tracking-[0.14em] text-emerald-800/60">Ready to assign</span>
             <CheckCircle2 className="h-4 w-4 text-emerald-700" />
           </div>
-          <p className="mt-3 text-3xl font-black tracking-tight text-emerald-800">Live</p>
-          <span className="mt-1 block text-[11px] font-semibold text-emerald-800/70">Changes publish instantly</span>
+          <p className="mt-3 text-3xl font-black tracking-tight text-emerald-800">
+            {quizzes.length > 0 ? `${readyQuizzesCount}/${quizzes.length}` : '—'}
+          </p>
+          <span className="mt-1 block text-[11px] font-semibold text-emerald-800/70">
+            {quizzes.length > 0 ? 'With questions in bank' : 'No assessments yet'}
+          </span>
         </div>
       </div>
 
@@ -550,6 +606,7 @@ export const StaffQuizManagement: React.FC = () => {
       {activeQuizForQuestions && !isAdmin && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-[#071b14]/75 p-2 backdrop-blur-md sm:p-5">
           <div
+            ref={viewerModalRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="question-viewer-title"
@@ -636,6 +693,7 @@ export const StaffQuizManagement: React.FC = () => {
       {isAdmin && activeQuizForQuestions && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-[#071b14]/75 p-2 backdrop-blur-md sm:p-5">
           <div
+            ref={workshopModalRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="question-manager-title"
@@ -1007,6 +1065,7 @@ Marks: 2`}
       {isAdmin && isCreateModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#071b14]/75 p-3 backdrop-blur-md sm:p-5">
           <div
+            ref={createModalRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="create-quiz-title"
@@ -1051,6 +1110,15 @@ Marks: 2`}
                 <p className="mt-1 text-xs text-slate-500">You can add questions right after creating the quiz.</p>
               </div>
               <form onSubmit={handleCreateQuiz} className="space-y-4 text-xs">
+              {createQuizError && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-rose-800"
+                >
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                  <span className="font-semibold leading-relaxed">{createQuizError}</span>
+                </div>
+              )}
               {courses.length > 0 && (
                 <div className="space-y-1">
                   <label className="font-bold text-slate-700">Course</label>

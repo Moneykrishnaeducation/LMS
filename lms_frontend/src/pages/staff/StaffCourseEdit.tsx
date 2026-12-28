@@ -20,7 +20,10 @@ import {
   Image as ImageIcon,
   Camera,
   Lock,
-  Eye
+  Eye,
+  AlertCircle,
+  AlertTriangle,
+  X
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { Course, CourseSection, CourseLesson, CourseLevel } from '../../types';
@@ -40,6 +43,8 @@ export const StaffCourseEdit: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [warningMessage, setWarningMessage] = useState<string | null>(null);
 
   // Form State
   const [title, setTitle] = useState('');
@@ -62,17 +67,26 @@ export const StaffCourseEdit: React.FC = () => {
   useEffect(() => {
     if (!id) return;
     const load = async () => {
-      const course = await api.getCourseById(id);
-      if (course) {
-        setTitle(course.title);
-        setSubtitle(course.subtitle || '');
-        setDescription(course.description || '');
-        setThumbnail(course.thumbnail || '');
-        setPreviewVideo(course.preview_video || '');
-        setLevel(course.course_level || 'beginner');
-        setSections(course.sections || []);
+      try {
+        setErrorMessage(null);
+        const course = await api.getCourseById(id);
+        if (course) {
+          setTitle(course.title);
+          setSubtitle(course.subtitle || '');
+          setDescription(course.description || '');
+          setThumbnail(course.thumbnail || '');
+          setPreviewVideo(course.preview_video || '');
+          setLevel(course.course_level || 'beginner');
+          setSections(course.sections || []);
+        } else {
+          setErrorMessage('Course details could not be loaded.');
+        }
+      } catch (err) {
+        console.error('Failed to load course:', err);
+        setErrorMessage('Failed to load course details. Please refresh and try again.');
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     };
     load();
   }, [id]);
@@ -100,10 +114,12 @@ export const StaffCourseEdit: React.FC = () => {
   ) => {
     const targetSource = videoElement || videoUrlToUse || previewVideo || allUploadedLessonVideos[0]?.video_url;
     if (!targetSource) {
-      alert('Please upload or select a video first to generate a thumbnail.');
+      setErrorMessage('Please upload or select a video first to generate a thumbnail.');
       return;
     }
 
+    setErrorMessage(null);
+    setWarningMessage(null);
     setGeneratingThumbnail(true);
     try {
       const thumbnailFile = await captureVideoFrameToFile(targetSource, 1.0, `thumb_${Date.now()}.jpg`);
@@ -121,7 +137,7 @@ export const StaffCourseEdit: React.FC = () => {
         if (dataUrl) setThumbnail(dataUrl);
       } catch (e) {
         console.error('Thumbnail extraction error:', e);
-        alert('Could not extract thumbnail from this video.');
+        setErrorMessage('Could not extract thumbnail from this video.');
       }
     } finally {
       setGeneratingThumbnail(false);
@@ -131,6 +147,7 @@ export const StaffCourseEdit: React.FC = () => {
   const handleThumbnailUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setErrorMessage(null);
     setUploadingThumbnail(true);
     try {
       const res = await api.uploadFile(file, 'images');
@@ -138,7 +155,8 @@ export const StaffCourseEdit: React.FC = () => {
         setThumbnail(res.url);
       }
     } catch (err) {
-      alert('Failed to upload thumbnail image');
+      console.error('Thumbnail upload failed:', err);
+      setErrorMessage('Failed to upload thumbnail image.');
     } finally {
       setUploadingThumbnail(false);
       if (e.target) e.target.value = '';
@@ -148,6 +166,7 @@ export const StaffCourseEdit: React.FC = () => {
   const handlePreviewVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setErrorMessage(null);
     setUploadingPreviewVideo(true);
     try {
       const res = await api.uploadFile(file, 'videos');
@@ -158,7 +177,8 @@ export const StaffCourseEdit: React.FC = () => {
         }
       }
     } catch (err) {
-      alert('Failed to upload preview video');
+      console.error('Preview video upload failed:', err);
+      setErrorMessage('Failed to upload preview video.');
     } finally {
       setUploadingPreviewVideo(false);
       if (e.target) e.target.value = '';
@@ -243,6 +263,8 @@ export const StaffCourseEdit: React.FC = () => {
     if (!id || !isAdmin) return;
     setSaving(true);
     setSaveSuccess(false);
+    setErrorMessage(null);
+    setWarningMessage(null);
     try {
       let finalThumbnail = thumbnail.trim();
       let finalPreviewVideo = previewVideo.trim();
@@ -253,7 +275,10 @@ export const StaffCourseEdit: React.FC = () => {
           const thumbFile = await captureVideoFrameToFile(vSrc, 1.0, `thumb_${Date.now()}.jpg`);
           const res = await api.uploadFile(thumbFile, 'images');
           if (res?.url) finalThumbnail = res.url;
-        } catch (e) {}
+        } catch (e) {
+          console.warn('Auto-thumbnail generation failed during save:', e);
+          setWarningMessage('Could not auto-generate a thumbnail from the video. Your course changes were still saved.');
+        }
       }
 
       const updated = await api.updateCourse(Number(id), {
@@ -279,7 +304,7 @@ export const StaffCourseEdit: React.FC = () => {
       setTimeout(() => setSaveSuccess(false), 4000);
     } catch (err) {
       console.error('Failed to update course:', err);
-      alert('Error updating course details.');
+      setErrorMessage('Error updating course details. Please try again.');
     } finally {
       setSaving(false);
     }
@@ -290,7 +315,7 @@ export const StaffCourseEdit: React.FC = () => {
   if (loading) {
     return (
       <div className="p-12 text-center text-xs text-slate-400 space-y-2">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600 mx-auto"></div>
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-teal-700 mx-auto"></div>
         <p>Loading course curriculum & video assets...</p>
       </div>
     );
@@ -355,7 +380,7 @@ export const StaffCourseEdit: React.FC = () => {
             <button
               onClick={handleSave}
               disabled={saving}
-              className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-200 flex items-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
+              className="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-md shadow-teal-200 flex items-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
             >
               <Save className="w-4 h-4" />
               <span>{saving ? 'Saving...' : 'Save Curriculum'}</span>
@@ -369,13 +394,49 @@ export const StaffCourseEdit: React.FC = () => {
         </div>
       </div>
 
+      {errorMessage && (
+        <div
+          role="alert"
+          className="flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800 shadow-xs"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+          <span className="flex-1 font-semibold leading-relaxed">{errorMessage}</span>
+          <button
+            type="button"
+            onClick={() => setErrorMessage(null)}
+            aria-label="Dismiss error"
+            className="rounded-lg p-1 text-rose-500 transition hover:bg-rose-100 hover:text-rose-800 cursor-pointer"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
+      {warningMessage && (
+        <div
+          role="status"
+          className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 shadow-xs"
+        >
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+          <span className="flex-1 font-semibold leading-relaxed">{warningMessage}</span>
+          <button
+            type="button"
+            onClick={() => setWarningMessage(null)}
+            aria-label="Dismiss warning"
+            className="rounded-lg p-1 text-amber-600 transition hover:bg-amber-100 hover:text-amber-900 cursor-pointer"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
       {/* Tabs */}
       <div className="flex items-center gap-2 border-b border-slate-200 text-xs font-semibold">
         <button
           onClick={() => setActiveTab('curriculum')}
           className={`flex items-center gap-2 pb-3 px-3 transition-colors cursor-pointer ${
             activeTab === 'curriculum'
-              ? 'border-b-2 border-indigo-600 text-indigo-600 font-bold'
+              ? 'border-b-2 border-teal-700 text-teal-700 font-bold'
               : 'text-slate-500 hover:text-slate-900'
           }`}
         >
@@ -386,7 +447,7 @@ export const StaffCourseEdit: React.FC = () => {
           onClick={() => setActiveTab('details')}
           className={`flex items-center gap-2 pb-3 px-3 transition-colors cursor-pointer ${
             activeTab === 'details'
-              ? 'border-b-2 border-indigo-600 text-indigo-600 font-bold'
+              ? 'border-b-2 border-teal-700 text-teal-700 font-bold'
               : 'text-slate-500 hover:text-slate-900'
           }`}
         >
@@ -397,7 +458,7 @@ export const StaffCourseEdit: React.FC = () => {
           onClick={() => setActiveTab('pricing')}
           className={`flex items-center gap-2 pb-3 px-3 transition-colors cursor-pointer ${
             activeTab === 'pricing'
-              ? 'border-b-2 border-indigo-600 text-indigo-600 font-bold'
+              ? 'border-b-2 border-teal-700 text-teal-700 font-bold'
               : 'text-slate-500 hover:text-slate-900'
           }`}
         >
@@ -418,7 +479,7 @@ export const StaffCourseEdit: React.FC = () => {
             {isAdmin && (
               <button
                 onClick={handleAddSection}
-                className="px-3.5 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-bold hover:bg-indigo-100 flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="px-3.5 py-1.5 rounded-xl bg-teal-50 text-teal-800 text-xs font-bold hover:bg-teal-100 flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add Module</span>
@@ -434,7 +495,7 @@ export const StaffCourseEdit: React.FC = () => {
               >
                 <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100">
                   <div className="flex items-center gap-2 flex-1">
-                    <span className="w-6 h-6 rounded-md bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0">
+                    <span className="w-6 h-6 rounded-md bg-teal-700 text-white text-xs font-bold flex items-center justify-center shrink-0">
                       {sIdx + 1}
                     </span>
                     {isAdmin ? (
@@ -446,7 +507,7 @@ export const StaffCourseEdit: React.FC = () => {
                           const val = e.target.value;
                           setSections(sections.map(s => s.id === section.id ? { ...s, title: val } : s));
                         }}
-                        className="font-bold text-sm text-slate-900 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-indigo-500 outline-none px-1 py-0.5 w-full"
+                        className="font-bold text-sm text-slate-900 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-teal-600 outline-none px-1 py-0.5 w-full"
                       />
                     ) : (
                       <span className="font-bold text-sm text-slate-900 px-1 py-0.5">
@@ -509,7 +570,7 @@ export const StaffCourseEdit: React.FC = () => {
               value={title}
               disabled={!isAdmin}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none disabled:opacity-80 disabled:cursor-not-allowed"
+              className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none disabled:opacity-80 disabled:cursor-not-allowed"
             />
           </div>
 
@@ -520,7 +581,7 @@ export const StaffCourseEdit: React.FC = () => {
               value={subtitle}
               disabled={!isAdmin}
               onChange={(e) => setSubtitle(e.target.value)}
-              className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none disabled:opacity-80 disabled:cursor-not-allowed"
+              className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none disabled:opacity-80 disabled:cursor-not-allowed"
             />
           </div>
 
@@ -531,7 +592,7 @@ export const StaffCourseEdit: React.FC = () => {
               value={description}
               disabled={!isAdmin}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none leading-relaxed disabled:opacity-80 disabled:cursor-not-allowed"
+              className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none leading-relaxed disabled:opacity-80 disabled:cursor-not-allowed"
             />
           </div>
 
@@ -541,7 +602,7 @@ export const StaffCourseEdit: React.FC = () => {
               value={level}
               disabled={!isAdmin}
               onChange={(e) => setLevel(e.target.value as CourseLevel)}
-              className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none disabled:opacity-80 disabled:cursor-not-allowed"
+              className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none disabled:opacity-80 disabled:cursor-not-allowed"
             >
               <option value="beginner">Beginner</option>
               <option value="intermediate">Intermediate</option>
@@ -557,13 +618,13 @@ export const StaffCourseEdit: React.FC = () => {
         <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-2xs space-y-6">
           {/* Uploaded Curriculum Videos Quick Picker */}
           {isAdmin && allUploadedLessonVideos.length > 0 && (
-            <div className="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200 space-y-3">
+            <div className="p-4 rounded-2xl bg-teal-50/70 border border-teal-200 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-indigo-950 uppercase tracking-wider flex items-center gap-1.5">
-                  <Video className="w-4 h-4 text-indigo-600" />
+                <span className="text-xs font-bold text-teal-950 uppercase tracking-wider flex items-center gap-1.5">
+                  <Video className="w-4 h-4 text-teal-700" />
                   <span>Uploaded Curriculum Videos ({allUploadedLessonVideos.length})</span>
                 </span>
-                <span className="text-[10px] font-semibold text-indigo-600 bg-white px-2 py-0.5 rounded-full border border-indigo-200">
+                <span className="text-[10px] font-semibold text-teal-700 bg-white px-2 py-0.5 rounded-full border border-teal-200">
                   Ready to link
                 </span>
               </div>
@@ -576,8 +637,8 @@ export const StaffCourseEdit: React.FC = () => {
                       key={i}
                       className={`p-3 rounded-xl border flex items-center justify-between gap-3 text-xs transition-all ${
                         isSelected
-                          ? 'bg-white border-indigo-500 shadow-sm ring-1 ring-indigo-400'
-                          : 'bg-white/80 border-slate-200 text-slate-700 hover:border-indigo-300'
+                          ? 'bg-white border-teal-600 shadow-sm ring-1 ring-teal-500'
+                          : 'bg-white/80 border-slate-200 text-slate-700 hover:border-teal-300'
                       }`}
                     >
                       <div className="truncate pr-2 min-w-0">
@@ -598,8 +659,8 @@ export const StaffCourseEdit: React.FC = () => {
                           }}
                           className={`px-2.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
                             isSelected
-                              ? 'bg-indigo-600 text-white'
-                              : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700'
+                              ? 'bg-teal-700 text-white'
+                              : 'bg-teal-50 hover:bg-teal-100 text-teal-800'
                           }`}
                         >
                           {isSelected ? '✓ In Use' : 'Use Video'}
@@ -626,7 +687,7 @@ export const StaffCourseEdit: React.FC = () => {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                  <Video className="w-4 h-4 text-indigo-600" />
+                  <Video className="w-4 h-4 text-teal-700" />
                   <span>Course Promotional / Preview Video</span>
                 </label>
                 <p className="text-[11px] text-slate-400">
@@ -639,7 +700,7 @@ export const StaffCourseEdit: React.FC = () => {
                   type="button"
                   onClick={() => previewVideoInputRef.current?.click()}
                   disabled={uploadingPreviewVideo}
-                  className="px-4 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold flex items-center gap-2 transition-all cursor-pointer self-start sm:self-auto disabled:opacity-50"
+                  className="px-4 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-bold flex items-center gap-2 transition-all cursor-pointer self-start sm:self-auto disabled:opacity-50"
                 >
                   {uploadingPreviewVideo ? (
                     <>
@@ -663,7 +724,7 @@ export const StaffCourseEdit: React.FC = () => {
                   value={previewVideo}
                   onChange={(e) => setPreviewVideo(e.target.value)}
                   placeholder="Or paste video URL..."
-                  className="w-full px-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none font-mono text-[11px]"
+                  className="w-full px-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none font-mono text-[11px]"
                 />
                 {previewVideo && (
                   <button
@@ -787,7 +848,7 @@ export const StaffCourseEdit: React.FC = () => {
                   value={thumbnail}
                   onChange={(e) => setThumbnail(e.target.value)}
                   placeholder="Or paste direct image URL..."
-                  className="w-full px-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none font-mono text-[11px]"
+                  className="w-full px-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none font-mono text-[11px]"
                 />
                 {thumbnail && (
                   <button
