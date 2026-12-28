@@ -503,9 +503,13 @@ export const AdminCourses: React.FC = () => {
                   <div className="flex items-start gap-3">
                     <CourseThumbnail course={course} className="h-12 w-16 rounded-lg" />
                     <div className="min-w-0 flex-1">
-                      <Link to={`/courses/${course.id}`} className="line-clamp-2 text-sm font-bold text-slate-900 hover:text-teal-700">
+                      <button
+                        type="button"
+                        onClick={() => openInspectCourse(course)}
+                        className="line-clamp-2 text-left text-sm font-bold text-slate-900 hover:text-teal-700 cursor-pointer"
+                      >
                         {course.title}
-                      </Link>
+                      </button>
                       <p className="mt-0.5 text-xs text-slate-500">
                         {course.instructor_name} &bull; {course.category?.name || 'General'}
                       </p>
@@ -590,12 +594,13 @@ export const AdminCourses: React.FC = () => {
                       <div className="flex items-center gap-3 min-w-[220px] max-w-xs">
                         <CourseThumbnail course={course} className="w-14 h-9 rounded-lg shadow-2xs" />
                         <div className="min-w-0 flex-1">
-                          <Link
-                            to={`/courses/${course.id}`}
-                            className="font-bold text-slate-900 hover:text-teal-700 transition-colors line-clamp-1 block"
+                          <button
+                            type="button"
+                            onClick={() => openInspectCourse(course)}
+                            className="font-bold text-slate-900 hover:text-teal-700 transition-colors line-clamp-1 block text-left cursor-pointer"
                           >
                             {course.title}
-                          </Link>
+                          </button>
                           <p className="text-[11px] text-slate-400 font-normal mt-0.5 whitespace-nowrap">
                             {course.students_count} students • {course.rating} ★
                           </p>
@@ -1049,13 +1054,6 @@ export const AdminCourses: React.FC = () => {
                   className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-teal-800"
                 >
                   <Video className="h-3.5 w-3.5" /> Edit & Upload Videos
-                </Link>
-                <Link
-                  to={`/courses/${inspectCourse.id}`}
-                  onClick={closeInspectCourse}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
-                >
-                  <Eye className="h-3.5 w-3.5" /> Open Full Page
                 </Link>
               </div>
               <div className="flex items-center gap-2">

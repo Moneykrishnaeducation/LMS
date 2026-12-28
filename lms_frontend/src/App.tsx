@@ -1,6 +1,6 @@
 import React, { Suspense } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { AuthProvider } from './context/AuthContext';
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { MainLayout } from './components/layout/MainLayout';
 import { DashboardLayout } from './components/layout/DashboardLayout';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
@@ -77,6 +77,16 @@ const RouteLoadingFallback: React.FC = () => (
   </div>
 );
 
+const StudentOnlyCourseRedirect: React.FC = () => {
+  const { id } = useParams();
+  const { isAuthenticated, isLoading, role } = useAuth();
+  if (isLoading) return <RouteLoadingFallback />;
+  if (!isAuthenticated) return <Navigate to={`/login?redirect=/student/courses/${id}`} replace />;
+  if (role === 'admin') return <Navigate to="/admin/courses" replace />;
+  if (role === 'staff' || role === 'instructor') return <Navigate to="/staff/my-courses" replace />;
+  return <Navigate to={`/student/courses/${id}`} replace />;
+};
+
 const AppRoutes: React.FC = () => {
   const { pathname } = useLocation();
   return (
@@ -87,7 +97,7 @@ const AppRoutes: React.FC = () => {
           <Route element={<MainLayout />}>
             <Route path="/" element={<LandingPage />} />
             <Route path="/courses" element={<CourseCatalog />} />
-            <Route path="/courses/:id" element={<CourseDetail />} />
+            <Route path="/courses/:id" element={<StudentOnlyCourseRedirect />} />
             <Route path="/live-classes" element={<LiveClassesCatalog />} />
             <Route path="/reviews" element={<CommunityReviews />} />
             <Route path="/community-reviews" element={<Navigate to="/reviews" replace />} />
@@ -106,6 +116,7 @@ const AppRoutes: React.FC = () => {
             <Route path="course-requests" element={<StudentCourseRequests />} />
             <Route path="rewards" element={<StudentRewards />} />
             <Route path="my-courses" element={<MyCourses />} />
+            <Route path="courses/:id" element={<CourseDetail />} />
             <Route path="course/:id" element={<StudentCourseDetail />} />
             <Route path="my-progress" element={<MyProgress />} />
             <Route path="assignments" element={<StudentAssignments />} />
