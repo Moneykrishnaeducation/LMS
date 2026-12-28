@@ -6,7 +6,9 @@ from django.db.models import Avg, Q, Count
 from ..models import Course, CourseCategory
 from ..serializers.courses import CourseSerializer, CourseCategorySerializer
 from ..courses__permissions import IsAdminOrReadOnly, is_staff_or_admin_user
-from apps.roles_permissions.roles_permissions__permissions import IsStaffOrAdminOrReadOnly
+from apps.roles_permissions.roles_permissions__permissions import IsAdminOrReadOnly, IsStaffOrAdminOrReadOnly, is_admin_user
+from apps.staff.models import StaffCourseAssignment
+from rest_framework.exceptions import PermissionDenied
 from django.contrib.auth import get_user_model
 from apps.admin.audit_logs__utils import log_audit_event
 from apps.roles_permissions.roles_permissions__permissions import is_account_manager_user
@@ -20,7 +22,7 @@ is_admin_or_staff_user = is_account_manager_user
 class CourseCategoryViewSet(viewsets.ModelViewSet):
     queryset = CourseCategory.objects.annotate(courses_count=Count('courses')).order_by('name')
     serializer_class = CourseCategorySerializer
-    permission_classes = [IsStaffOrAdminOrReadOnly]
+    permission_classes = [IsAdminOrReadOnly]
 
     def get_queryset(self):
         qs = CourseCategory.objects.annotate(courses_count=Count('courses')).order_by('name')
@@ -105,6 +107,12 @@ class CourseViewSet(viewsets.ModelViewSet):
     queryset = Course.objects.all().select_related('category', 'instructor', 'updated_by').order_by('-id')
     serializer_class = CourseSerializer
     permission_classes = [IsStaffOrAdminOrReadOnly]
+    permission_map = {
+        'POST': 'course.create',
+        'PUT': 'course.update',
+        'PATCH': 'course.update',
+        'DELETE': 'course.delete',
+    }
     pagination_class = CoursePagination
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
     search_fields = [
@@ -217,7 +225,7 @@ class CourseViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         user = self.request.user
         if not user or not user.is_authenticated:
-            user = User.objects.filter(is_staff=True).first() or User.objects.first()
+            raise PermissionDenied("Authentication is required to create a course.")
         course = serializer.save(instructor=user, updated_by=user)
         log_audit_event(
             action='COURSE_CREATED',
@@ -241,13 +249,27 @@ class CourseViewSet(viewsets.ModelViewSet):
             except Exception:
                 pass
 
+    def _validate_staff_course_scope(self, course):
+        user = self.request.user
+        if is_admin_user(user):
+            return
+        assigned = bool(
+            course
+            and (
+                course.instructor_id == user.pk
+                or StaffCourseAssignment.objects.filter(
+                    staff_id=user.pk, course_id=course.pk, status='active'
+                ).exists()
+            )
+        )
+        if not assigned:
+            raise PermissionDenied("Staff can manage only courses assigned to them.")
+
     def perform_update(self, serializer):
         prev_status = getattr(serializer.instance, 'approval_status', None)
-        user = self.request.user if (self.request.user and self.request.user.is_authenticated) else None
-        if user:
-            course = serializer.save(updated_by=user)
-        else:
-            course = serializer.save()
+        user = self.request.user
+        self._validate_staff_course_scope(serializer.instance)
+        course = serializer.save(updated_by=user)
         log_audit_event(
             action='COURSE_UPDATED',
             module='courses',
@@ -276,6 +298,7 @@ class CourseViewSet(viewsets.ModelViewSet):
         Associated CourseSections and CourseLessons are CASCADE deleted.
         """
         instance = self.get_object()
+        self._validate_staff_course_scope(instance)
         course_id = instance.id
         course_title = instance.title
         self.perform_destroy(instance)
