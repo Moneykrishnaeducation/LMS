@@ -166,9 +166,70 @@ export const AdminEmailMarketing: React.FC = () => {
         </div>
       </div>
 
-      {/* Campaigns Table */}
+      {/* Campaigns Table & Mobile Cards */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
-        <div className="overflow-x-auto">
+        {/* Mobile Cards */}
+        <div className="space-y-3 p-3 lg:hidden">
+          {loading ? (
+            <p className="py-8 text-center text-xs text-slate-500">Loading email campaigns...</p>
+          ) : loadError ? (
+            <div className="py-8 text-center">
+              <p className="text-sm font-semibold text-slate-700">Could not load campaigns</p>
+              <button
+                type="button"
+                onClick={loadCampaigns}
+                className="mt-3 inline-flex min-h-9 items-center rounded-lg bg-teal-700 px-3.5 text-xs font-semibold text-white hover:bg-teal-800"
+              >
+                Retry
+              </button>
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="py-10 text-center text-slate-500">
+              <Mail className="w-8 h-8 mx-auto mb-2 text-slate-300" aria-hidden="true" />
+              <p className="text-xs font-medium">No campaigns found. Click &ldquo;New draft campaign&rdquo; to create one.</p>
+            </div>
+          ) : (
+            filtered.map((camp) => (
+              <article key={camp.id} className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <h3 className="truncate text-sm font-bold text-slate-900">{camp.name}</h3>
+                    <p className="line-clamp-1 text-xs text-slate-500 mt-0.5">Subject: {camp.subject}</p>
+                  </div>
+                  <span
+                    className={`shrink-0 px-2.5 py-1 rounded-full font-bold text-[10px] border ${
+                      camp.status === 'sent'
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : 'bg-amber-50 text-amber-700 border-amber-200'
+                    }`}
+                  >
+                    {camp.status.toUpperCase()}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-600">
+                  <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold text-[10px]">
+                    {camp.audience}
+                  </span>
+                  <span className="font-mono font-semibold text-slate-800">
+                    {(camp.sent_count || 0).toLocaleString()} dispatched
+                  </span>
+                  <span className="text-slate-400">&bull;</span>
+                  <span className="font-semibold text-slate-700">
+                    Open rate: {Number(camp.open_rate) > 0 ? `${camp.open_rate}%` : '—'}
+                  </span>
+                </div>
+
+                <div className="border-t border-slate-100 pt-2 text-[11px] text-slate-500">
+                  {new Date(camp.sent_at).toLocaleDateString()}
+                </div>
+              </article>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden overflow-x-auto lg:block">
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-100">
               <tr>

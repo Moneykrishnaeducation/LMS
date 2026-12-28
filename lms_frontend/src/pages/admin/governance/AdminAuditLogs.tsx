@@ -26,6 +26,7 @@ import { api, apiClient } from '../../../services/api';
 import { AuditLogEntry, AuditLogStats } from '../../../types';
 import { AdminSectionHeader } from '../../../components/admin';
 import { useEscapeKey } from '../../../hooks/useEscapeKey';
+import { useFocusTrap } from '../../../hooks/useFocusTrap';
 
 // Dynamically formats module identifier into clean readable title without hardcoded dictionaries
 const formatModuleName = (mod: string | undefined): string => {
@@ -153,6 +154,7 @@ export const AdminAuditLogs: React.FC = () => {
   const [copiedPayload, setCopiedPayload] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(15);
+  const detailModalRef = useFocusTrap<HTMLDivElement>(Boolean(selectedLog));
 
   const fetchData = async () => {
     setLoading(true);
@@ -173,6 +175,12 @@ export const AdminAuditLogs: React.FC = () => {
       }
 
       const raw = logsResult.value.data;
+      if (typeof raw === 'string' && raw.trim().startsWith('<')) {
+        setEndpointUnavailable(true);
+        setLogs([]);
+        setStats(null);
+        return;
+      }
       const logsData = Array.isArray(raw)
         ? raw.filter((item: any) => item != null && typeof item === 'object')
         : raw && typeof raw === 'object' && Array.isArray(raw.results)
@@ -197,7 +205,12 @@ export const AdminAuditLogs: React.FC = () => {
       }));
 
       setLogs(mapped);
-      setStats(statsResult.status === 'fulfilled' ? statsResult.value.data : null);
+      const statsData =
+        statsResult.status === 'fulfilled' &&
+        !(typeof statsResult.value.data === 'string' && statsResult.value.data.trim().startsWith('<'))
+          ? statsResult.value.data
+          : null;
+      setStats(statsData);
     } catch {
       setLogs([]);
       setStats(null);
@@ -688,9 +701,137 @@ export const AdminAuditLogs: React.FC = () => {
         </div>
       </div>
 
-      {/* Logs Table */}
+      {/* Logs Table & Mobile Cards */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
-        <div className="overflow-x-auto">
+        {/* Mobile Cards */}
+        <div className="space-y-3 p-3 lg:hidden">
+          {loading ? (
+            <div className="flex flex-col items-center justify-center gap-3 py-12 text-slate-400">
+              <RefreshCw className="w-6 h-6 animate-spin text-emerald-600" aria-hidden="true" />
+              <p className="text-sm font-semibold text-slate-600">Loading audit records from database...</p>
+            </div>
+          ) : endpointUnavailable ? (
+            <div className="flex flex-col items-center justify-center gap-2 py-10 text-center text-slate-500">
+              <Info className="w-7 h-7 text-amber-500" aria-hidden="true" />
+              <p className="text-sm font-bold text-slate-700">Audit log endpoint not mounted</p>
+              <p className="text-xs text-slate-500 max-w-sm">
+                The current backend API is not serving JSON data for the legacy audit logs route, so no events can be displayed here.
+              </p>
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="flex flex-col items-center justify-center gap-2 py-10 text-center text-slate-400">
+              <ShieldAlert className="w-8 h-8 text-slate-300" aria-hidden="true" />
+              <p className="text-sm font-bold text-slate-700">
+                {activeRoleTab === 'client'
+                  ? 'No client / student audit events found'
+                  : activeRoleTab === 'staff'
+                  ? 'No staff / instructor audit events found'
+                  : activeRoleTab === 'admin'
+                  ? 'No admin or system audit events found'
+                  : 'No audit events found'}
+              </p>
+              <p className="text-xs text-slate-500 max-w-sm">
+                {search || moduleFilter !== 'all' || actionFilter !== 'all' || activeRoleTab !== 'all'
+                  ? 'No events match the active search or role criteria. Try adjusting your search query or reset your filters.'
+                  : 'Real platform activity logs will be recorded here automatically as users interact with the system.'}
+              </p>
+              {(search || moduleFilter !== 'all' || actionFilter !== 'all' || activeRoleTab !== 'all') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveRoleTab('all');
+                    setSearch('');
+                    setModuleFilter('all');
+                    setActionFilter('all');
+                  }}
+                  className="mt-2 px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-bold transition-colors cursor-pointer"
+                >
+                  Clear all filters
+                </button>
+              )}
+            </div>
+          ) : (
+            paginatedLogs.map((log) => {
+              const time = formatTimestamp(log.created_at || log.timestamp);
+              const actorEmail = log.user_email || 'System';
+              const actorName = log.user_name || actorEmail;
+              const actorInitials = actorName ? actorName.charAt(0).toUpperCase() : 'S';
+              const roleCategory = getLogRoleCategory(log);
+
+              return (
+                <article
+                  key={log.id}
+                  className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-4"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className={`w-8 h-8 rounded-full border text-xs font-black flex items-center justify-center shrink-0 shadow-2xs ${
+                        roleCategory === 'admin'
+                          ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                          : roleCategory === 'staff'
+                          ? 'bg-teal-50 border-teal-300 text-teal-800'
+                          : 'bg-sky-50 border-sky-300 text-sky-800'
+                      }`}>
+                        {actorInitials}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <h3 className="truncate text-xs font-bold text-slate-900">{actorName}</h3>
+                          <span className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider ${getRoleBadgeStyle(log.user_role, roleCategory)}`}>
+                            {log.user_role || (log.user ? 'USER' : 'SYSTEM')}
+                          </span>
+                        </div>
+                        {log.user_email && (
+                          <p className="truncate text-[11px] font-mono text-slate-400">{log.user_email}</p>
+                        )}
+                      </div>
+                    </div>
+                    <span className="shrink-0 text-[11px] font-bold text-slate-700">{time.relative}</span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-bold ${getActionBadgeStyle(log.action)}`}>
+                      <span className="w-1.5 h-1.5 rounded-full bg-current shrink-0" />
+                      <span>{log.action}</span>
+                    </span>
+                    <span className="px-2.5 py-1 rounded-lg bg-emerald-50/60 text-emerald-900 font-semibold text-[11px] border border-emerald-200/80">
+                      {formatModuleName(log.module)}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 font-mono">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-50 border border-slate-200 text-slate-600">
+                      <Globe className="w-3 h-3 text-slate-400" aria-hidden="true" />
+                      <span>{log.ip_address || '—'}</span>
+                    </span>
+                    {log.object_type && (
+                      <span className="truncate">
+                        <span className="text-slate-400">Target: </span>
+                        <span className="font-semibold text-slate-700">{log.object_type}</span>
+                        {log.object_id && <span className="text-emerald-700 font-bold"> #{log.object_id}</span>}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
+                    <span className="text-[11px] font-mono text-slate-400">{time.full}</span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedLog(log)}
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-800 shadow-2xs transition-colors"
+                    >
+                      <Eye className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+                      <span>Inspect</span>
+                    </button>
+                  </div>
+                </article>
+              );
+            })
+          )}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden overflow-x-auto lg:block">
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50/80 text-slate-600 font-bold uppercase tracking-wider border-b border-slate-200 text-[11px]">
               <tr>
@@ -719,7 +860,7 @@ export const AdminAuditLogs: React.FC = () => {
                       <Info className="w-7 h-7 text-amber-500" aria-hidden="true" />
                       <p className="text-sm font-bold text-slate-700">Audit log endpoint not mounted</p>
                       <p className="text-xs text-slate-500 max-w-sm">
-                        The current backend API returned 404 for the legacy audit logs route, so no events can be displayed here.
+                        The current backend API is not serving JSON data for the legacy audit logs route, so no events can be displayed here.
                       </p>
                     </div>
                   </td>
@@ -937,10 +1078,12 @@ export const AdminAuditLogs: React.FC = () => {
           onClick={() => setSelectedLog(null)}
         >
           <div
+            ref={detailModalRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-label={`Audit Record ${selectedLog.id}`}
-            className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden lms-scale-in"
+            className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden lms-scale-in focus:outline-none"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
@@ -965,6 +1108,8 @@ export const AdminAuditLogs: React.FC = () => {
               </div>
 
               <button
+                type="button"
+                aria-label="Close audit record details"
                 onClick={() => setSelectedLog(null)}
                 className="w-8 h-8 rounded-full bg-white hover:bg-slate-100 border border-slate-200 text-slate-400 hover:text-slate-600 flex items-center justify-center cursor-pointer transition-colors"
               >

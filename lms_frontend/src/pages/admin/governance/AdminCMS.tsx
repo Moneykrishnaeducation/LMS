@@ -50,6 +50,11 @@ export const AdminCMS: React.FC = () => {
     try {
       const res = await apiClient.get('/admin/cms/website-pages/');
       const raw = res.data;
+      if (typeof raw === 'string' && raw.trim().startsWith('<')) {
+        setPages([]);
+        setEndpointUnavailable(true);
+        return;
+      }
       const data = Array.isArray(raw)
         ? raw.filter((item: any) => item != null && typeof item === 'object')
         : raw && typeof raw === 'object' && Array.isArray(raw.results)
@@ -246,9 +251,91 @@ export const AdminCMS: React.FC = () => {
         </div>
       </div>
 
-      {/* Table */}
+      {/* Table & Mobile Cards */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
-        <div className="overflow-x-auto">
+        {/* Mobile Cards */}
+        <div className="space-y-3 p-3 lg:hidden">
+          {loading ? (
+            <p className="py-8 text-center text-xs text-slate-500">Loading CMS pages...</p>
+          ) : loadError ? (
+            <div className="py-8 text-center">
+              <p className="text-sm font-semibold text-slate-700">Could not load CMS pages</p>
+              <button
+                type="button"
+                onClick={loadPages}
+                className="mt-3 inline-flex min-h-9 items-center rounded-lg bg-teal-700 px-3.5 text-xs font-semibold text-white hover:bg-teal-800"
+              >
+                Retry
+              </button>
+            </div>
+          ) : endpointUnavailable ? (
+            <div className="py-10 text-center text-slate-500">
+              <Info className="w-7 h-7 mx-auto mb-2 text-amber-500" aria-hidden="true" />
+              <p className="text-xs font-semibold text-slate-700">CMS pages endpoint not mounted in the current API.</p>
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="py-10 text-center text-slate-500">
+              <FileText className="w-8 h-8 mx-auto mb-2 text-slate-300" aria-hidden="true" />
+              <p className="text-xs font-medium">No CMS pages found. Click &ldquo;New CMS page&rdquo; to create one.</p>
+            </div>
+          ) : (
+            filtered.map((page) => (
+              <article key={page.id} className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <Globe className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" aria-hidden="true" />
+                    <div className="min-w-0">
+                      <h3 className="truncate text-sm font-bold text-slate-900">{page.title}</h3>
+                      <p className="truncate text-[11px] font-mono text-slate-400">/{page.slug}</p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleTogglePublish(page.id)}
+                    className={`shrink-0 px-2.5 py-1 rounded-full text-[10px] font-bold border transition-colors cursor-pointer ${
+                      page.is_published
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                        : 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100'
+                    }`}
+                  >
+                    {page.is_published ? 'Published' : 'Draft'}
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                  <span>Updated {page.last_updated}</span>
+                  <span className="font-mono font-semibold text-slate-700">
+                    {(page.views || 0).toLocaleString()} views
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-2.5">
+                  <button
+                    type="button"
+                    onClick={() => handleOpenEdit(page)}
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-slate-100 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-200 transition-colors cursor-pointer"
+                    aria-label={`Edit ${page.title}`}
+                  >
+                    <Edit2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Edit</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeletingPage(page)}
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-rose-50 px-3 text-xs font-semibold text-rose-600 hover:bg-rose-100 transition-colors cursor-pointer"
+                    aria-label={`Delete ${page.title}`}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Delete</span>
+                  </button>
+                </div>
+              </article>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden overflow-x-auto lg:block">
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-100">
               <tr>

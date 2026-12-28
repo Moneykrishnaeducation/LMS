@@ -161,7 +161,47 @@ export const AdminReportsAnalytics: React.FC = () => {
           <p className="text-xs text-slate-500">Ranked by learner enrollment and student rating</p>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Mobile Cards */}
+        <div className="space-y-3 p-3 lg:hidden">
+          {loading ? (
+            <p className="py-8 text-center text-xs text-slate-500">Loading course analytics...</p>
+          ) : courses.length === 0 ? (
+            <p className="py-8 text-center text-xs text-slate-500">No courses published yet.</p>
+          ) : (
+            courses.map((c) => (
+              <article key={c.id} className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <h4 className="line-clamp-2 text-sm font-bold text-slate-900">{c.title}</h4>
+                  <span
+                    className={`shrink-0 px-2.5 py-1 rounded-full font-semibold text-[10px] border ${
+                      (c.students_count || 0) > 10
+                        ? 'bg-teal-50 text-teal-800 border-teal-200'
+                        : 'bg-slate-50 text-slate-600 border-slate-200'
+                    }`}
+                  >
+                    {(c.students_count || 0) > 10 ? 'Popular' : 'Active'}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
+                  <span>
+                    <strong className="text-slate-900">{(c.students_count || 0).toLocaleString()}</strong> learners
+                  </span>
+                  <span className="text-slate-300">&bull;</span>
+                  <span>
+                    <strong className="text-slate-900">{c.sections?.length || 0}</strong> modules
+                  </span>
+                  <span className="text-slate-300">&bull;</span>
+                  <span className="font-semibold text-amber-600">
+                    {c.rating ? `★ ${Number(c.rating).toFixed(1)}` : '—'}
+                  </span>
+                </div>
+              </article>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden overflow-x-auto lg:block">
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-100">
               <tr>
