@@ -213,3 +213,20 @@ The Staff and Student requirements are implemented as extensions of the existing
 - Quiz reward automation: Admin-configured per-quiz star rules now award students through the star ledger after a passing attempt, with configurable threshold and once-per-student/per-attempt behavior. Migration `0006_quiz_star_reward_rules` creates the rules table.
 
 - Media compatibility: authenticated cookie sessions are checked for lesson-linked local premium videos. Anonymous media requests retain legacy behavior; protected URLs are redacted from learner-facing API payloads. Strict anti-leak protection requires private object storage and signed URLs.
+
+
+## 6. Admin remediation update (2026-12-28)
+
+The following changes were applied directly to `feature/eight-app-backend-restructure` after re-verifying the current source:
+
+- Removed dynamic model discovery from the Admin URL configuration. Coupon, membership, payment, and subscription endpoints are not mounted until their domain models and workflows exist; this prevents unrelated Admin models (including audit and activity logs) from appearing under commerce URL namespaces.
+- Replaced dynamic coupon and membership serializers/viewsets with explicit empty exports while those domains remain unimplemented.
+- Restricted Admin reports, audit logs, activity logs, and email campaign/template APIs to the Admin role rather than the broader Staff-or-Admin/account-manager groups.
+- Aligned Admin Operations authorization with shared RBAC: active Admin and Super Admin role holders can use Admin Operations; non-Admin users still need the endpoint's granular permission code.
+- Corrected the Admin KYC frontend API to use `/admin/kyc-submissions/` and the `review` action with the backend's `decision` / `notes` payload. Admin KYC list/review failures now propagate instead of being reported as locally successful.
+- Corrected the frontend auth interceptor so HTTP 403 permission denials do not clear the user's session; HTTP 401 remains the authentication-expiry signal.
+- Added regression tests for Staff/Student denial on Admin-only endpoints and for absent unsafe commerce CRUD routes.
+
+**Verification status:** source changes and tests were committed, but tests, migrations, frontend type-check/build, and end-to-end browser flows have not been executed in this remote editing session. The previously observed test-database setup failure involving the missing `auth_group` table remains a separate CI/bootstrap issue until a fresh run confirms otherwise.
+
+**Still outstanding:** implement real commerce models and payment lifecycle before exposing those screens; persist Admin settings; reconcile the full roles/permissions UI with the permission catalogue; verify CMS field mapping and all Admin route-to-API contracts; improve audit old/new value capture and request correlation; review shared Staff endpoint overrides used by Admin pages. Do not treat these areas as complete based on the remediation above.
