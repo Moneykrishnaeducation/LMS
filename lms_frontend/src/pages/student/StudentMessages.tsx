@@ -158,7 +158,7 @@ export const StudentMessages: React.FC = () => {
                   key={c.id}
                   onClick={() => handleSelectConversation(c)}
                   className={`p-4 cursor-pointer transition-colors flex items-start gap-3 ${
-                    isSelected ? 'bg-emerald-50/70 border-l-4 border-emerald-600' : 'hover:bg-slate-50'
+                    isSelected ? 'bg-teal-50/70 border-l-4 border-teal-700' : 'hover:bg-slate-50'
                   }`}
                 >
                   <div className="relative shrink-0">
@@ -169,7 +169,7 @@ export const StudentMessages: React.FC = () => {
                         className="w-10 h-10 rounded-full object-cover"
                       />
                     ) : (
-                      <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center">
+                      <div className="w-10 h-10 rounded-full bg-teal-100 text-teal-900 font-bold text-xs flex items-center justify-center">
                         {(c.contact_name || 'U').charAt(0).toUpperCase()}
                       </div>
                     )}
@@ -183,7 +183,7 @@ export const StudentMessages: React.FC = () => {
                       <h4 className="font-bold text-xs text-slate-900 truncate">{c.contact_name}</h4>
                       <span className="text-[10px] text-slate-400">{c.updated_at}</span>
                     </div>
-                    <span className="text-[10px] font-semibold text-emerald-700">{c.contact_role}</span>
+                    <span className="text-[10px] font-semibold text-teal-800">{c.contact_role}</span>
                     <p className="text-xs text-slate-500 truncate mt-0.5">{c.last_message}</p>
                   </div>
                 </div>
@@ -206,7 +206,7 @@ export const StudentMessages: React.FC = () => {
                       className="w-9 h-9 rounded-full object-cover"
                     />
                   ) : (
-                    <div className="w-9 h-9 rounded-full bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center">
+                    <div className="w-9 h-9 rounded-full bg-teal-100 text-teal-900 font-bold text-xs flex items-center justify-center">
                       {(activeConversation.contact_name || 'U').charAt(0).toUpperCase()}
                     </div>
                   )}
@@ -234,12 +234,12 @@ export const StudentMessages: React.FC = () => {
                     <div
                       className={`max-w-md p-3.5 rounded-2xl text-xs leading-relaxed ${
                         m.is_me
-                          ? 'bg-emerald-600 text-white rounded-br-xs shadow-sm shadow-emerald-100'
+                          ? 'bg-teal-700 text-white rounded-br-xs shadow-sm shadow-teal-100'
                           : 'bg-white border border-slate-200 text-slate-800 rounded-bl-xs shadow-2xs'
                       }`}
                     >
                       <p>{m.content}</p>
-                      <span className={`text-[10px] block mt-1 text-right ${m.is_me ? 'text-emerald-100' : 'text-slate-400'}`}>
+                      <span className={`text-[10px] block mt-1 text-right ${m.is_me ? 'text-teal-100' : 'text-slate-400'}`}>
                         {m.timestamp}
                       </span>
                     </div>
@@ -254,11 +254,11 @@ export const StudentMessages: React.FC = () => {
                   placeholder={`Write a message to ${activeConversation.contact_name}...`}
                   value={inputMessage}
                   onChange={(e) => setInputMessage(e.target.value)}
-                  className="flex-1 px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none"
+                  className="flex-1 px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none"
                 />
                 <button
                   type="submit"
-                  className="p-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition-colors shrink-0"
+                  className="p-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white shadow-xs transition-colors shrink-0"
                 >
                   <Send className="w-4 h-4" />
                 </button>

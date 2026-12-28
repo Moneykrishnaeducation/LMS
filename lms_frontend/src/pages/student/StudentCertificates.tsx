@@ -191,7 +191,7 @@ export const StudentCertificates: React.FC = () => {
           <div className="pt-2 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-center gap-2.5 sm:gap-3">
             <Link
               to="/student/my-courses"
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition-all shadow-sm shadow-emerald-200"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold rounded-xl transition-all shadow-sm shadow-teal-200"
             >
               <BookOpen className="w-4 h-4" />
               <span>Go to My Courses</span>
@@ -215,8 +215,8 @@ export const StudentCertificates: React.FC = () => {
               <div className="border-4 border-double border-amber-100 p-4 sm:p-10 rounded-xl sm:rounded-2xl text-center space-y-5 sm:space-y-6 relative bg-gradient-to-b from-amber-50/20 via-white to-amber-50/20 print:border-2">
                 
                 <div className="space-y-2">
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider sm:tracking-widest max-w-full">
-                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-100 text-teal-900 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider sm:tracking-widest max-w-full">
+                    <ShieldCheck className="w-3.5 h-3.5 text-teal-800 shrink-0" />
                     <span>Official Certification of Achievement &bull; Approved</span>
                   </div>
                   <h2 className="text-xl sm:text-4xl font-serif font-black text-slate-900 tracking-tight">
@@ -226,7 +226,7 @@ export const StudentCertificates: React.FC = () => {
                 </div>
 
                 <div className="py-2 border-b-2 border-slate-200 max-w-md mx-auto">
-                  <span className="text-xl sm:text-3xl font-bold text-emerald-950 font-serif break-words">
+                  <span className="text-xl sm:text-3xl font-bold text-teal-950 font-serif break-words">
                     {cert.student_name || 'Graduate Student'}
                   </span>
                 </div>
@@ -234,7 +234,7 @@ export const StudentCertificates: React.FC = () => {
                 <div className="max-w-xl mx-auto space-y-2 text-xs text-slate-600 leading-relaxed">
                   <p>For successfully fulfilling all program requirements, assignments, and curriculum evaluations for:</p>
                   <p className="text-sm sm:text-lg font-black text-slate-900 break-words">{cert.course_title}</p>
-                  <p className="text-[11px] text-emerald-700 font-semibold">
+                  <p className="text-[11px] text-teal-800 font-semibold">
                     With an overall distinction score of {cert.grade_percentage || 100}%
                   </p>
                 </div>
@@ -276,9 +276,9 @@ export const StudentCertificates: React.FC = () => {
                 </button>
                 <button
                   onClick={() => setSelectedVerifyCert(cert)}
-                  className="px-4 py-2.5 sm:py-2 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-bold transition-colors flex items-center justify-center gap-2 border border-emerald-200 cursor-pointer"
+                  className="px-4 py-2.5 sm:py-2 rounded-xl bg-teal-50 text-teal-800 hover:bg-teal-100 text-xs font-bold transition-colors flex items-center justify-center gap-2 border border-teal-200 cursor-pointer"
                 >
-                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                  <ShieldCheck className="w-4 h-4 text-teal-700" />
                   <span>Verify Online</span>
                 </button>
               </div>
@@ -341,7 +341,7 @@ export const StudentCertificates: React.FC = () => {
                   <span className="truncate">{selectedVerifyCert.certificate_number}</span>
                   <button
                     onClick={() => handleCopyCode(selectedVerifyCert.certificate_number)}
-                    className="p-1 hover:text-emerald-600 transition-colors ml-2"
+                    className="p-1 hover:text-teal-700 transition-colors ml-2"
                     title="Copy Certificate Number"
                   >
                     <Copy className="w-3.5 h-3.5" />

@@ -270,7 +270,7 @@ export const StudentAssignments: React.FC = () => {
     <div className="space-y-5 sm:space-y-6 min-w-0">
       {/* Header */}
       <div className="pb-4 sm:pb-6 border-b border-slate-200">
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold mb-2">
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-50 text-teal-800 border border-teal-200 text-xs font-semibold mb-2">
           <CheckSquare className="w-3.5 h-3.5 shrink-0" />
           <span>Practical Capstones</span>
         </div>
@@ -290,14 +290,14 @@ export const StudentAssignments: React.FC = () => {
             onClick={() => setFilter('all')}
             className={`px-3 sm:px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
               filter === 'all'
-                ? 'bg-emerald-600 text-white shadow-xs'
+                ? 'bg-teal-700 text-white shadow-xs'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
           >
             <span>All Assignments</span>
             <span
               className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                filter === 'all' ? 'bg-emerald-500 text-white' : 'bg-slate-200 text-slate-700'
+                filter === 'all' ? 'bg-teal-600 text-white' : 'bg-slate-200 text-slate-700'
               }`}
             >
               {tabCounts.all}
@@ -344,14 +344,14 @@ export const StudentAssignments: React.FC = () => {
             onClick={() => setFilter('graded')}
             className={`px-3 sm:px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
               filter === 'graded'
-                ? 'bg-emerald-600 text-white shadow-xs'
+                ? 'bg-teal-700 text-white shadow-xs'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
           >
             <span>Graded &amp; Verified</span>
             <span
               className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                filter === 'graded' ? 'bg-emerald-500 text-white' : 'bg-slate-200 text-slate-700'
+                filter === 'graded' ? 'bg-teal-600 text-white' : 'bg-slate-200 text-slate-700'
               }`}
             >
               {tabCounts.graded}
@@ -366,7 +366,7 @@ export const StudentAssignments: React.FC = () => {
             placeholder="Search assignments or courses..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none transition-colors"
+            className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none transition-colors"
           />
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
         </div>
@@ -444,7 +444,7 @@ export const StudentAssignments: React.FC = () => {
               >
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4">
                   <div className="space-y-1.5 min-w-0">
-                    <span className="inline-block text-[10px] font-bold px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 uppercase tracking-wider">
+                    <span className="inline-block text-[10px] font-bold px-2.5 py-0.5 rounded-md bg-teal-50 text-teal-800 border border-teal-200 uppercase tracking-wider">
                       {assignment.course_title}
                     </span>
                     <h3 className="text-base sm:text-xl font-bold text-slate-900 mt-1 leading-snug">
@@ -502,7 +502,7 @@ export const StudentAssignments: React.FC = () => {
                     </span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <Award className="w-4 h-4 text-emerald-600" />
+                    <Award className="w-4 h-4 text-teal-700" />
                     <span>Score: {assignment.total_points} Pts (Pass: {assignment.passing_marks ?? 40} Pts)</span>
                   </div>
                   {assignment.instructor_name && (
@@ -553,7 +553,7 @@ export const StudentAssignments: React.FC = () => {
                             rel="noreferrer"
                             download
                             title="Download document directly"
-                            className="px-2 py-1 bg-white border-l border-slate-200 text-slate-600 hover:text-emerald-700 transition-colors"
+                            className="px-2 py-1 bg-white border-l border-slate-200 text-slate-600 hover:text-teal-800 transition-colors"
                           >
                             <Download className="w-3.5 h-3.5" />
                           </a>
@@ -565,7 +565,7 @@ export const StudentAssignments: React.FC = () => {
                             href={submittedFile}
                             target="_blank"
                             rel="noreferrer"
-                            className="text-emerald-600 hover:text-emerald-800 font-medium underline flex items-center gap-1"
+                            className="text-teal-700 hover:text-teal-900 font-medium underline flex items-center gap-1"
                           >
                             <span>Submitted Repository</span>
                             <ExternalLink className="w-3 h-3" />
@@ -601,7 +601,7 @@ export const StudentAssignments: React.FC = () => {
                           rel="noreferrer"
                           download
                           title="Download directly"
-                          className="px-1.5 py-1 bg-white border-l border-slate-200 text-slate-600 hover:text-emerald-700"
+                          className="px-1.5 py-1 bg-white border-l border-slate-200 text-slate-600 hover:text-teal-800"
                         >
                           <Download className="w-3 h-3" />
                         </a>
@@ -651,7 +651,7 @@ export const StudentAssignments: React.FC = () => {
                     className={`w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-xl text-white text-xs font-bold shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer ${
                       isResubmit
                         ? 'bg-rose-600 hover:bg-rose-700'
-                        : 'bg-emerald-600 hover:bg-emerald-700'
+                        : 'bg-teal-700 hover:bg-teal-800'
                     }`}
                   >
                     {isResubmit ? <Upload className="w-3.5 h-3.5" /> : <Send className="w-3.5 h-3.5" />}
@@ -683,7 +683,7 @@ export const StudentAssignments: React.FC = () => {
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold uppercase mb-1">
+                <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200 text-[10px] font-bold uppercase mb-1">
                   {activeModal.course_title}
                 </div>
                 <h3 className="text-base sm:text-lg font-bold text-slate-900">
@@ -736,7 +736,7 @@ export const StudentAssignments: React.FC = () => {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <label className="font-bold text-slate-800 flex items-center gap-1.5">
-                      <Paperclip className="w-3.5 h-3.5 text-emerald-600" />
+                      <Paperclip className="w-3.5 h-3.5 text-teal-700" />
                       <span>Attach Document (Word, PDF, Excel)</span>
                     </label>
                     <span className="text-[10px] text-slate-400 font-medium">
@@ -788,8 +788,8 @@ export const StudentAssignments: React.FC = () => {
                       onClick={() => fileInputRef.current?.click()}
                       className={`p-5 rounded-2xl border-2 border-dashed text-center cursor-pointer transition-all space-y-2 ${
                         isDragOver
-                          ? 'border-emerald-500 bg-emerald-50/50'
-                          : 'border-slate-200 hover:border-emerald-400 bg-slate-50/50 hover:bg-white'
+                          ? 'border-teal-600 bg-teal-50/50'
+                          : 'border-slate-200 hover:border-teal-400 bg-slate-50/50 hover:bg-white'
                       }`}
                     >
                       <input
@@ -800,7 +800,7 @@ export const StudentAssignments: React.FC = () => {
                         className="hidden"
                       />
 
-                      <div className="w-10 h-10 rounded-2xl bg-emerald-100/70 text-emerald-700 flex items-center justify-center mx-auto shadow-2xs">
+                      <div className="w-10 h-10 rounded-2xl bg-teal-100/70 text-teal-800 flex items-center justify-center mx-auto shadow-2xs">
                         <Upload className="w-5 h-5" />
                       </div>
 
@@ -832,7 +832,7 @@ export const StudentAssignments: React.FC = () => {
                               title: `${activeModal.title} - Your Previous Deliverable`
                             })
                           }
-                          className="text-emerald-700 hover:text-emerald-900 font-bold underline flex items-center gap-1 cursor-pointer"
+                          className="text-teal-800 hover:text-teal-900 font-bold underline flex items-center gap-1 cursor-pointer"
                         >
                           <Eye className="w-3 h-3" />
                           <span>Preview File</span>
@@ -863,7 +863,7 @@ export const StudentAssignments: React.FC = () => {
                     placeholder="https://github.com/username/project-repo"
                     value={repoUrl}
                     onChange={(e) => setRepoUrl(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none font-mono text-[11px]"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none font-mono text-[11px]"
                   />
                 </div>
 
@@ -875,7 +875,7 @@ export const StudentAssignments: React.FC = () => {
                     placeholder="Provide details about test accounts, key findings in your spreadsheet, or report conclusions..."
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none leading-relaxed"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none leading-relaxed"
                   />
                 </div>
 
@@ -891,7 +891,7 @@ export const StudentAssignments: React.FC = () => {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="flex-1 sm:flex-initial px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold shadow-md shadow-emerald-200 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="flex-1 sm:flex-initial px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 disabled:opacity-50 text-white font-bold shadow-md shadow-teal-200 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <Send className="w-3.5 h-3.5" />
                     <span>{isSubmitting ? 'Uploading...' : 'Confirm & Submit'}</span>

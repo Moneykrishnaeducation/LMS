@@ -169,7 +169,7 @@ export const StudentLiveClasses: React.FC = () => {
     <div className="space-y-5 sm:space-y-6 min-w-0">
       <div className="pb-4 sm:pb-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold mb-2">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-50 text-teal-800 border border-teal-200 text-xs font-semibold mb-2">
             <Video className="w-3.5 h-3.5 shrink-0" />
             <span>Interactive Live Classes & Zoom Webinars</span>
           </div>
@@ -186,7 +186,7 @@ export const StudentLiveClasses: React.FC = () => {
             type="button"
             onClick={() => setActiveTab('upcoming')}
             className={`flex-1 sm:flex-initial text-center whitespace-nowrap px-3 sm:px-3.5 py-1.5 rounded-xl transition-all cursor-pointer ${
-              activeTab === 'upcoming' ? 'bg-white text-emerald-800 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              activeTab === 'upcoming' ? 'bg-white text-teal-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             Upcoming ({upcomingClasses.length})
@@ -195,7 +195,7 @@ export const StudentLiveClasses: React.FC = () => {
             type="button"
             onClick={() => setActiveTab('recordings')}
             className={`flex-1 sm:flex-initial text-center whitespace-nowrap px-3 sm:px-3.5 py-1.5 rounded-xl transition-all cursor-pointer ${
-              activeTab === 'recordings' ? 'bg-white text-emerald-800 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              activeTab === 'recordings' ? 'bg-white text-teal-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             Recordings ({recordedOrCompleted.length})
@@ -204,7 +204,7 @@ export const StudentLiveClasses: React.FC = () => {
             type="button"
             onClick={() => setActiveTab('all')}
             className={`flex-1 sm:flex-initial text-center whitespace-nowrap px-3 sm:px-3.5 py-1.5 rounded-xl transition-all cursor-pointer ${
-              activeTab === 'all' ? 'bg-white text-emerald-800 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              activeTab === 'all' ? 'bg-white text-teal-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             All ({classes.length})
@@ -248,13 +248,13 @@ export const StudentLiveClasses: React.FC = () => {
       )}
 
       {soonReminder && (
-        <div className="rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50 to-teal-50/70 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="rounded-2xl border border-teal-200 bg-gradient-to-r from-teal-50 to-teal-100/50 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-teal-700 text-white flex items-center justify-center shrink-0">
               <Bell className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <p className="text-[11px] font-black uppercase tracking-wider text-emerald-800">
+              <p className="text-[11px] font-black uppercase tracking-wider text-teal-900">
                 {soonReminder.status === 'live' ? 'Live Class In Progress' : 'Upcoming Live Class Reminder'}
               </p>
               <p className="text-xs font-bold text-slate-900 mt-0.5 break-words">
@@ -272,7 +272,7 @@ export const StudentLiveClasses: React.FC = () => {
             <button
               type="button"
               onClick={() => handleJoinMeeting(soonReminder)}
-              className="w-full sm:w-auto px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+              className="w-full sm:w-auto px-4 py-2 rounded-xl bg-teal-800 hover:bg-teal-900 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
             >
               <ExternalLink className="w-3.5 h-3.5" />
               <span>Join Zoom Meeting</span>
@@ -320,7 +320,7 @@ export const StudentLiveClasses: React.FC = () => {
                 <div className="space-y-4">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 uppercase tracking-wider">
+                      <span className="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-teal-50 text-teal-800 border border-teal-200 uppercase tracking-wider">
                         {item.meeting_provider.replace('_', ' ')}
                       </span>
                       <span
@@ -345,7 +345,7 @@ export const StudentLiveClasses: React.FC = () => {
 
                   <div>
                     {item.course_title && (
-                      <div className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 mb-1">
+                      <div className="flex items-center gap-1.5 text-[11px] font-bold text-teal-800 mb-1">
                         <BookOpen className="w-3.5 h-3.5 shrink-0" />
                         <span className="truncate">{item.course_title}</span>
                       </div>
@@ -416,7 +416,7 @@ export const StudentLiveClasses: React.FC = () => {
                         className={`w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer disabled:opacity-50 inline-flex items-center justify-center ${
                           item.is_registered
                             ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                            : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm'
+                            : 'bg-teal-700 hover:bg-teal-800 text-white shadow-sm'
                         }`}
                       >
                         {item.is_registered ? (
@@ -490,7 +490,7 @@ export const StudentLiveClasses: React.FC = () => {
           >
             <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-slate-900 text-white flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-teal-300">
                   Session Recording
                 </p>
                 <h3 className="text-sm font-black truncate">{watchingClass.item.title}</h3>

@@ -103,7 +103,7 @@ export const StudentCommunity: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 sm:pb-6 border-b border-slate-200">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold mb-2">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-50 text-teal-800 border border-teal-200 text-xs font-semibold mb-2">
             <MessageSquare className="w-3.5 h-3.5" />
             <span>Learner Network</span>
           </div>
@@ -117,7 +117,7 @@ export const StudentCommunity: React.FC = () => {
 
         <button
           onClick={() => setIsModalOpen(true)}
-          className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-200 flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+          className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-md shadow-teal-200 flex items-center justify-center gap-2 shrink-0 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           <span>New Discussion Topic</span>
@@ -133,7 +133,7 @@ export const StudentCommunity: React.FC = () => {
               onClick={() => setCategoryFilter(c)}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                 categoryFilter === c
-                  ? 'bg-emerald-600 text-white shadow-xs'
+                  ? 'bg-teal-700 text-white shadow-xs'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
@@ -148,7 +148,7 @@ export const StudentCommunity: React.FC = () => {
             placeholder="Search discussions..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none"
+            className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none"
           />
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
         </div>
@@ -160,7 +160,7 @@ export const StudentCommunity: React.FC = () => {
           <button
             type="button"
             onClick={() => setRefreshKey(key => key + 1)}
-            className="inline-flex items-center gap-1.5 self-start font-bold text-emerald-800 hover:text-emerald-900 sm:self-auto"
+            className="inline-flex items-center gap-1.5 self-start font-bold text-teal-900 hover:text-teal-900 sm:self-auto"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             Retry
@@ -181,7 +181,7 @@ export const StudentCommunity: React.FC = () => {
             <div
               key={post.id}
               className={`bg-white rounded-2xl sm:rounded-3xl border p-4 sm:p-7 shadow-2xs hover:shadow-md transition-all space-y-3.5 sm:space-y-4 ${
-                post.is_pinned ? 'border-emerald-200 bg-gradient-to-r from-emerald-50/20 to-white' : 'border-slate-200'
+                post.is_pinned ? 'border-teal-200 bg-gradient-to-r from-teal-50/20 to-white' : 'border-slate-200'
               }`}
             >
               <div className="flex flex-wrap items-start justify-between gap-2.5 sm:gap-4">
@@ -190,10 +190,10 @@ export const StudentCommunity: React.FC = () => {
                     <img
                       src={post.author_avatar}
                       alt={post.author_name}
-                      className="w-9 h-9 sm:w-10 sm:h-10 rounded-full object-cover ring-2 ring-emerald-100 shrink-0"
+                      className="w-9 h-9 sm:w-10 sm:h-10 rounded-full object-cover ring-2 ring-teal-100 shrink-0"
                     />
                   ) : (
-                    <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center shrink-0">
+                    <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-teal-100 text-teal-900 font-bold text-xs flex items-center justify-center shrink-0">
                       {post.author_name?.[0] || 'U'}
                     </div>
                   )}
@@ -211,7 +211,7 @@ export const StudentCommunity: React.FC = () => {
                 </div>
 
                 {post.is_pinned && (
-                  <span className="flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200 shrink-0">
+                  <span className="flex items-center gap-1 text-[11px] font-bold text-teal-800 bg-teal-50 px-2.5 py-1 rounded-full border border-teal-200 shrink-0">
                     <Pin className="w-3 h-3" />
                     Pinned
                   </span>
@@ -224,7 +224,7 @@ export const StudentCommunity: React.FC = () => {
               </div>
 
               {post.comments && post.comments.length > 0 && (
-                <div className="space-y-2 border-l-2 border-emerald-200 pl-3 sm:pl-4">
+                <div className="space-y-2 border-l-2 border-teal-200 pl-3 sm:pl-4">
                   {post.comments.map((comment) => {
                     const isInstructorReply = comment.author_role === 'Instructor & Moderator';
                     return (
@@ -232,7 +232,7 @@ export const StudentCommunity: React.FC = () => {
                         key={comment.id}
                         className={`rounded-2xl border p-3 sm:p-3.5 ${
                           isInstructorReply
-                            ? 'border-emerald-200 bg-emerald-50/80'
+                            ? 'border-teal-200 bg-teal-50/80'
                             : 'border-slate-200 bg-slate-50'
                         }`}
                       >
@@ -241,10 +241,10 @@ export const StudentCommunity: React.FC = () => {
                             <img
                               src={comment.author_avatar}
                               alt={comment.author_name || 'Community member'}
-                              className="h-7 w-7 rounded-full object-cover ring-1 ring-emerald-100 shrink-0"
+                              className="h-7 w-7 rounded-full object-cover ring-1 ring-teal-100 shrink-0"
                             />
                           ) : (
-                            <div className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-100 text-[10px] font-black text-emerald-800 shrink-0">
+                            <div className="flex h-7 w-7 items-center justify-center rounded-full bg-teal-100 text-[10px] font-black text-teal-900 shrink-0">
                               {comment.author_name?.[0]?.toUpperCase() || 'U'}
                             </div>
                           )}
@@ -252,7 +252,7 @@ export const StudentCommunity: React.FC = () => {
                             {comment.author_name || 'Community member'}
                           </span>
                           {isInstructorReply && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[9px] font-black uppercase tracking-wide text-emerald-800">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[9px] font-black uppercase tracking-wide text-teal-900">
                               <ShieldCheck className="h-3 w-3" />
                               Instructor
                             </span>
@@ -276,14 +276,14 @@ export const StudentCommunity: React.FC = () => {
                     {post.category}
                   </span>
                   {post.tags?.map(t => (
-                    <span key={t} className="text-[11px] text-emerald-700 font-medium">#{t}</span>
+                    <span key={t} className="text-[11px] text-teal-800 font-medium">#{t}</span>
                   ))}
                 </div>
 
                 <div className="flex items-center gap-4 text-slate-500">
                   <button
                     onClick={() => handleUpvote(post.id)}
-                    className="flex items-center gap-1.5 hover:text-emerald-600 transition-colors font-semibold"
+                    className="flex items-center gap-1.5 hover:text-teal-700 transition-colors font-semibold"
                   >
                     <ThumbsUp className="w-3.5 h-3.5" />
                     <span>{post.upvotes}</span>
@@ -328,7 +328,7 @@ export const StudentCommunity: React.FC = () => {
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   required
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none"
                 />
               </div>
 
@@ -337,7 +337,7 @@ export const StudentCommunity: React.FC = () => {
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none"
                 >
                   <option value="Architecture & Security">Architecture & Security</option>
                   <option value="Frontend Engineering">Frontend Engineering</option>
@@ -354,7 +354,7 @@ export const StudentCommunity: React.FC = () => {
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
                   required
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none leading-relaxed"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none leading-relaxed"
                 />
               </div>
 
@@ -368,7 +368,7 @@ export const StudentCommunity: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 sm:flex-initial px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-md shadow-emerald-200 cursor-pointer"
+                  className="flex-1 sm:flex-initial px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold shadow-md shadow-teal-200 cursor-pointer"
                 >
                   Publish Discussion
                 </button>

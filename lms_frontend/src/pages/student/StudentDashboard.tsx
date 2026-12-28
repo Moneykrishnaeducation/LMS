@@ -90,7 +90,7 @@ export const StudentDashboard: React.FC = () => {
       value: stats.in_progress,
       helper: 'Courses you are working on',
       icon: BookOpen,
-      iconStyle: 'bg-emerald-50 text-emerald-700',
+      iconStyle: 'bg-teal-50 text-teal-800',
     },
     {
       label: 'Completed',
@@ -117,20 +117,20 @@ export const StudentDashboard: React.FC = () => {
 
   return (
     <div className="mx-auto w-full max-w-[1440px] space-y-7 pb-8 sm:space-y-8">
-      <section className="relative isolate overflow-hidden rounded-[28px] bg-gradient-to-br from-[#064e3b] via-[#047857] to-[#0f766e] px-5 py-7 text-white shadow-lg shadow-emerald-950/10 sm:px-8 sm:py-9 lg:px-10">
+      <section className="relative isolate overflow-hidden rounded-[28px] bg-gradient-to-br from-teal-950 via-teal-900 to-teal-700 px-5 py-7 text-white shadow-lg shadow-teal-950/10 sm:px-8 sm:py-9 lg:px-10">
         <div className="pointer-events-none absolute -right-20 -top-28 h-80 w-80 rounded-full border-[44px] border-white/[0.06]" />
         <div className="pointer-events-none absolute -bottom-32 right-[22%] h-72 w-72 rounded-full bg-teal-300/10 blur-3xl" />
         <div className="relative z-10 flex flex-col justify-between gap-7 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
-            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[11px] font-semibold tracking-wide text-emerald-50 backdrop-blur">
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[11px] font-semibold tracking-wide text-teal-50 backdrop-blur">
               <Sparkles className="h-3.5 w-3.5" />
               YOUR LEARNING SPACE
             </div>
-            <p className="mb-2 text-sm font-medium text-emerald-100">Your next milestone starts here</p>
+            <p className="mb-2 text-sm font-medium text-teal-100">Your next milestone starts here</p>
             <h1 className="text-2xl font-bold tracking-tight sm:text-3xl lg:text-[2.15rem]">
               Welcome back, {displayName}
             </h1>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-emerald-50/90">
+            <p className="mt-3 max-w-xl text-sm leading-6 text-teal-50/90">
               {stats.total_enrolled > 0
                 ? `You have ${stats.total_enrolled} enrolled ${stats.total_enrolled === 1 ? 'course' : 'courses'}. Keep your momentum going and make progress towards your learning goals.`
                 : 'Discover courses, build practical skills, and keep all your learning activity in one place.'}
@@ -139,7 +139,7 @@ export const StudentDashboard: React.FC = () => {
               {recentCourse?.course && (
                 <Link
                   to={recentLessonUrl}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-emerald-900 shadow-sm transition hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-emerald-800"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-teal-900 shadow-sm transition hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-teal-900"
                 >
                   <PlayCircle className="h-4 w-4" />
                   Resume learning
@@ -157,18 +157,18 @@ export const StudentDashboard: React.FC = () => {
           </div>
 
           <div className="relative hidden min-w-[210px] rounded-2xl border border-white/15 bg-white/[0.09] p-5 backdrop-blur-sm lg:block">
-            <div className="flex items-center gap-2 text-xs font-medium text-emerald-100">
+            <div className="flex items-center gap-2 text-xs font-medium text-teal-100">
               <TrendingUp className="h-4 w-4" />
               Overall course progress
             </div>
-            <p className="mt-3 text-4xl font-bold tracking-tight">{Math.round(stats.average_progress || 0)}<span className="ml-1 text-xl text-emerald-100">%</span></p>
+            <p className="mt-3 text-4xl font-bold tracking-tight">{Math.round(stats.average_progress || 0)}<span className="ml-1 text-xl text-teal-100">%</span></p>
             <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/20">
               <div
                 className="h-full rounded-full bg-white transition-all"
                 style={{ width: `${Math.min(100, Math.max(0, Number(stats.average_progress) || 0))}%` }}
               />
             </div>
-            <p className="mt-2 text-[11px] text-emerald-100">Across your enrolled courses</p>
+            <p className="mt-2 text-[11px] text-teal-100">Across your enrolled courses</p>
           </div>
         </div>
       </section>
@@ -184,22 +184,22 @@ export const StudentDashboard: React.FC = () => {
       )}
 
       <section aria-label="Student services" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Link to="/student/my-courses" className="group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-emerald-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><BookOpen className="h-4 w-4" /></span>
+        <Link to="/student/my-courses" className="group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-teal-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-50 text-teal-800"><BookOpen className="h-4 w-4" /></span>
           <p className="mt-3 text-sm font-semibold text-slate-900">My learning</p>
           <p className="mt-1 text-xs text-slate-500">{loading ? 'Loading courses…' : `${stats.in_progress} in progress · ${stats.completed} completed`}</p>
         </Link>
-        <Link to="/student/course-requests" className="group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-emerald-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600">
+        <Link to="/student/course-requests" className="group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-teal-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-50 text-sky-700"><Compass className="h-4 w-4" /></span>
           <p className="mt-3 text-sm font-semibold text-slate-900">Course access</p>
           <p className="mt-1 text-xs text-slate-500">{loading ? 'Loading requests…' : `${data?.pending_course_requests || 0} requests awaiting review`}</p>
         </Link>
-        <Link to="/student/rewards" className="group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-emerald-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600">
+        <Link to="/student/rewards" className="group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-teal-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-700"><Star className="h-4 w-4" /></span>
           <p className="mt-3 text-sm font-semibold text-slate-900">Rewards</p>
           <p className="mt-1 text-xs text-slate-500">{loading ? 'Loading rewards…' : `${data?.star_balance || 0} stars · ${data?.reward_tier?.name || 'Standard tier'}`}</p>
         </Link>
-        <Link to="/student/messages" className="group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-emerald-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600">
+        <Link to="/student/messages" className="group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-teal-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-50 text-violet-700"><MessageSquare className="h-4 w-4" /></span>
           <p className="mt-3 text-sm font-semibold text-slate-900">Stay connected</p>
           <p className="mt-1 text-xs text-slate-500">{loading ? 'Loading updates…' : `${data?.unread_notifications || 0} unread notifications`}</p>
@@ -224,7 +224,7 @@ export const StudentDashboard: React.FC = () => {
       {(stats.average_progress > 0 || stats.completed_lessons_count > 0 || stats.study_hours > 0) && (
         <section className="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:grid-cols-3 sm:p-5">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><TrendingUp className="h-5 w-5" /></span>
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-teal-800"><TrendingUp className="h-5 w-5" /></span>
             <div><p className="text-[11px] text-slate-500">Average completion</p><p className="mt-0.5 text-sm font-bold text-slate-900">{stats.average_progress}%</p></div>
           </div>
           <div className="flex items-center gap-3 sm:border-l sm:border-slate-100 sm:pl-5">
@@ -239,12 +239,12 @@ export const StudentDashboard: React.FC = () => {
       )}
 
       {recentCourse?.course && (
-        <section className="overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-sm">
+        <section className="overflow-hidden rounded-2xl border border-teal-100 bg-white shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-emerald-700">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-teal-800">
               <PlayCircle className="h-4 w-4" /> Continue where you left off
             </div>
-            <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">{recentProgress}% complete</span>
+            <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-900">{recentProgress}% complete</span>
           </div>
           <div className="flex flex-col gap-5 p-5 sm:p-6 md:flex-row md:items-center md:justify-between">
             <div className="min-w-0">
@@ -253,10 +253,10 @@ export const StudentDashboard: React.FC = () => {
                 {recentCourse.course.subtitle || recentCourse.course.description || 'Continue your lessons and work through your course curriculum.'}
               </p>
               <div className="mt-4 h-2 max-w-xl overflow-hidden rounded-full bg-slate-100">
-                <div className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500" style={{ width: `${recentProgress}%` }} />
+                <div className="h-full rounded-full bg-gradient-to-r from-teal-600 to-teal-500" style={{ width: `${recentProgress}%` }} />
               </div>
             </div>
-            <Link to={recentLessonUrl} className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2">
+            <Link to={recentLessonUrl} className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-teal-800 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2">
               <PlayCircle className="h-4 w-4" /> Continue course <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
@@ -266,11 +266,11 @@ export const StudentDashboard: React.FC = () => {
       <section className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-700">Your learning</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-teal-800">Your learning</p>
             <h2 className="mt-1 text-xl font-bold tracking-tight text-slate-900">My courses</h2>
             <p className="mt-1 text-sm text-slate-500">Your enrolled courses and learning progress.</p>
           </div>
-          <Link to="/student/course-requests" className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 transition hover:text-emerald-900">
+          <Link to="/student/course-requests" className="inline-flex items-center gap-1.5 text-sm font-semibold text-teal-800 transition hover:text-teal-900">
             Browse catalog <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
@@ -281,10 +281,10 @@ export const StudentDashboard: React.FC = () => {
           </div>
         ) : enrollments.filter((enrollment) => Boolean(enrollment.course)).length === 0 ? (
           <div className="flex flex-col items-center rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-9 text-center sm:py-11">
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700"><BookOpen className="h-6 w-6" /></span>
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-50 text-teal-800"><BookOpen className="h-6 w-6" /></span>
             <h3 className="mt-4 text-base font-semibold text-slate-900">Your learning journey starts here</h3>
             <p className="mt-1.5 max-w-md text-sm leading-6 text-slate-500">You do not have any enrolled courses yet. Explore the course catalog to find a subject you want to learn.</p>
-            <Link to="/student/course-requests" className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800">
+            <Link to="/student/course-requests" className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-xl bg-teal-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-900">
               Explore courses <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
@@ -305,11 +305,11 @@ export const StudentDashboard: React.FC = () => {
       <section className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-700">Learn together</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-teal-800">Learn together</p>
             <h2 className="mt-1 text-xl font-bold tracking-tight text-slate-900">Upcoming live sessions</h2>
             <p className="mt-1 text-sm text-slate-500">Your registered instructor-led sessions.</p>
           </div>
-          <Link to="/student/live-classes" className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 transition hover:text-emerald-900">
+          <Link to="/student/live-classes" className="inline-flex items-center gap-1.5 text-sm font-semibold text-teal-800 transition hover:text-teal-900">
             View schedule <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
@@ -319,14 +319,14 @@ export const StudentDashboard: React.FC = () => {
             <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-50 text-violet-700"><Video className="h-5 w-5" /></span>
             <p className="mt-3 text-sm font-semibold text-slate-900">No upcoming registered sessions</p>
             <p className="mt-1 text-xs text-slate-500">When you register for a live class, it will appear here.</p>
-            <Link to="/student/live-classes" className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:text-emerald-900">Explore live classes <ArrowRight className="h-4 w-4" /></Link>
+            <Link to="/student/live-classes" className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-teal-800 hover:text-teal-900">Explore live classes <ArrowRight className="h-4 w-4" /></Link>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
             {liveClasses.map((liveClass) => (
               <article key={liveClass.id} className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center">
                 <div className="min-w-0">
-                  <span className="inline-flex rounded-md bg-emerald-50 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-emerald-800">{liveClass.meeting_provider}</span>
+                  <span className="inline-flex rounded-md bg-teal-50 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-teal-900">{liveClass.meeting_provider}</span>
                   <h3 className="mt-2 truncate text-sm font-bold text-slate-900">{liveClass.title}</h3>
                   <p className="mt-1 text-xs text-slate-500">{liveClass.course_title}</p>
                   <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-500">
@@ -345,7 +345,7 @@ export const StudentDashboard: React.FC = () => {
                       if (liveClass.meeting_url) window.open(liveClass.meeting_url, '_blank', 'noopener,noreferrer');
                     }
                   }}
-                  className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+                  className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-teal-800 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-teal-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2"
                 >
                   <Video className="h-4 w-4" /> Join session
                 </button>
@@ -359,11 +359,11 @@ export const StudentDashboard: React.FC = () => {
         <section className="space-y-4">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-700">Your achievements</p>
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-teal-800">Your achievements</p>
               <h2 className="mt-1 text-xl font-bold tracking-tight text-slate-900">Earned certificates</h2>
               <p className="mt-1 text-sm text-slate-500">Your approved and issued credentials.</p>
             </div>
-            <Link to="/student/certificates" className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:text-emerald-900">
+            <Link to="/student/certificates" className="inline-flex items-center gap-1.5 text-sm font-semibold text-teal-800 hover:text-teal-900">
               View all ({certificates.length}) <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
@@ -375,7 +375,7 @@ export const StudentDashboard: React.FC = () => {
                 <p className="mt-2 text-xs text-slate-500">Certificate number</p>
                 <p className="mt-0.5 break-all font-mono text-xs text-slate-700">{certificate.certificate_number}</p>
                 <p className="mt-2 text-xs text-slate-500">Issued: {certificate.issue_date ? new Date(certificate.issue_date).toLocaleDateString() : 'Issued'}</p>
-                <Link to="/student/certificates" className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 hover:text-emerald-900">
+                <Link to="/student/certificates" className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-teal-800 hover:text-teal-900">
                   View certificate <ExternalLink className="h-3.5 w-3.5" />
                 </Link>
               </article>

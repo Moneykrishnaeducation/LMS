@@ -644,7 +644,7 @@ export const StudentSettings: React.FC = () => {
       <div className="pb-4 sm:pb-6 border-b border-slate-200">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold mb-2">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-50 text-teal-800 text-xs font-bold mb-2">
               <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
               <span>Student Account, Identity & Privacy Settings</span>
             </div>
@@ -815,11 +815,11 @@ export const StudentSettings: React.FC = () => {
           onClick={() => setActiveTab('verification')}
           className={`flex items-center gap-2 px-3 sm:px-4 py-2.5 sm:py-3 text-xs font-bold border-b-2 transition-all shrink-0 cursor-pointer whitespace-nowrap ${
             activeTab === 'verification'
-              ? 'border-emerald-600 text-emerald-700 bg-emerald-50/50 rounded-t-xl'
+              ? 'border-teal-700 text-teal-800 bg-teal-50/50 rounded-t-xl'
               : 'border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50 rounded-t-xl'
           }`}
         >
-          <ShieldCheck className="w-4 h-4 text-emerald-600" />
+          <ShieldCheck className="w-4 h-4 text-teal-700" />
           <span>ID & Address Verification</span>
           {verificationStatus === 'approved' ? (
             <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
@@ -834,7 +834,7 @@ export const StudentSettings: React.FC = () => {
           onClick={() => setActiveTab('profile')}
           className={`flex items-center gap-2 px-4 py-3 text-xs font-bold border-b-2 transition-all shrink-0 cursor-pointer ${
             activeTab === 'profile'
-              ? 'border-emerald-600 text-emerald-700 bg-emerald-50/50 rounded-t-xl'
+              ? 'border-teal-700 text-teal-800 bg-teal-50/50 rounded-t-xl'
               : 'border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50 rounded-t-xl'
           }`}
         >
@@ -846,7 +846,7 @@ export const StudentSettings: React.FC = () => {
           onClick={() => setActiveTab('address')}
           className={`flex items-center gap-2 px-4 py-3 text-xs font-bold border-b-2 transition-all shrink-0 cursor-pointer ${
             activeTab === 'address'
-              ? 'border-emerald-600 text-emerald-700 bg-emerald-50/50 rounded-t-xl'
+              ? 'border-teal-700 text-teal-800 bg-teal-50/50 rounded-t-xl'
               : 'border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50 rounded-t-xl'
           }`}
         >
@@ -858,7 +858,7 @@ export const StudentSettings: React.FC = () => {
           onClick={() => setActiveTab('notifications')}
           className={`flex items-center gap-2 px-4 py-3 text-xs font-bold border-b-2 transition-all shrink-0 cursor-pointer ${
             activeTab === 'notifications'
-              ? 'border-emerald-600 text-emerald-700 bg-emerald-50/50 rounded-t-xl'
+              ? 'border-teal-700 text-teal-800 bg-teal-50/50 rounded-t-xl'
               : 'border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50 rounded-t-xl'
           }`}
         >
@@ -870,7 +870,7 @@ export const StudentSettings: React.FC = () => {
           onClick={() => setActiveTab('security')}
           className={`flex items-center gap-2 px-4 py-3 text-xs font-bold border-b-2 transition-all shrink-0 cursor-pointer ${
             activeTab === 'security'
-              ? 'border-emerald-600 text-emerald-700 bg-emerald-50/50 rounded-t-xl'
+              ? 'border-teal-700 text-teal-800 bg-teal-50/50 rounded-t-xl'
               : 'border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50 rounded-t-xl'
           }`}
         >
@@ -886,10 +886,10 @@ export const StudentSettings: React.FC = () => {
         <div className="space-y-6">
           {/* If already Approved and not in re-upload mode */}
           {verificationStatus === 'approved' && !reuploadMode ? (
-            <div className="bg-white p-4 sm:p-8 rounded-2xl sm:rounded-3xl border border-emerald-200 shadow-2xs space-y-5 sm:space-y-6">
+            <div className="bg-white p-4 sm:p-8 rounded-2xl sm:rounded-3xl border border-teal-200 shadow-2xs space-y-5 sm:space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold shrink-0">
+                  <div className="w-8 h-8 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center font-bold shrink-0">
                     <CheckCircle2 className="w-5 h-5" />
                   </div>
                   <div>
@@ -935,7 +935,7 @@ export const StudentSettings: React.FC = () => {
                         url: verification?.id_proof_file_url || verification?.id_proof_url || idProofPreview,
                         filename: verification?.id_proof_name || idProofName || 'ID Document'
                       })}
-                      className="w-full sm:w-auto justify-center px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-emerald-700 border border-slate-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                      className="w-full sm:w-auto justify-center px-3 py-1.5 rounded-xl bg-white hover:bg-teal-50 text-teal-800 border border-slate-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
                     >
                       <Eye className="w-3.5 h-3.5" />
                       <span>Inspect ID Document</span>
@@ -970,7 +970,7 @@ export const StudentSettings: React.FC = () => {
                         url: verification?.address_proof_file_url || verification?.address_proof_url || addressProofPreview,
                         filename: verification?.address_proof_name || addressProofName || 'Address Document'
                       })}
-                      className="w-full sm:w-auto justify-center px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-emerald-700 border border-slate-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                      className="w-full sm:w-auto justify-center px-3 py-1.5 rounded-xl bg-white hover:bg-teal-50 text-teal-800 border border-slate-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
                     >
                       <Eye className="w-3.5 h-3.5" />
                       <span>Inspect Address Proof</span>
@@ -1016,7 +1016,7 @@ export const StudentSettings: React.FC = () => {
               {/* Progress Steps */}
               <div className="p-4 rounded-2xl bg-amber-50/60 border border-amber-200 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold shrink-0">
+                  <div className="w-8 h-8 rounded-full bg-teal-700 text-white flex items-center justify-center font-bold shrink-0">
                     <Check className="w-4 h-4" />
                   </div>
                   <div>
@@ -1069,7 +1069,7 @@ export const StudentSettings: React.FC = () => {
               {/* Form Intro Banner */}
               <div className="bg-white p-4 sm:p-8 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-2xs space-y-2">
                 <div className="flex items-center gap-2 text-slate-900 font-bold text-sm sm:text-base">
-                  <UploadCloud className="w-5 h-5 text-emerald-600 shrink-0" />
+                  <UploadCloud className="w-5 h-5 text-teal-700 shrink-0" />
                   <h2>Upload Government Identity & Address Proofs</h2>
                 </div>
                 <p className="text-xs text-slate-500 leading-relaxed">
@@ -1091,7 +1091,7 @@ export const StudentSettings: React.FC = () => {
               <div className="bg-white p-4 sm:p-8 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-2xs space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
                   <div className="flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 font-black text-xs flex items-center justify-center shrink-0">
+                    <span className="w-6 h-6 rounded-lg bg-teal-100 text-teal-800 font-black text-xs flex items-center justify-center shrink-0">
                       1
                     </span>
                     <h3 className="font-bold text-slate-900 text-sm">Step 1: ID Proof Document</h3>
@@ -1106,7 +1106,7 @@ export const StudentSettings: React.FC = () => {
                       value={idProofType}
                       onChange={(e) => setIdProofType(e.target.value as IdProofType)}
                       required
-                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none font-medium"
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none font-medium"
                     >
                       <option value="national_id">National Identity Card (Aadhaar / SSN / National ID)</option>
                       <option value="passport">International Passport</option>
@@ -1124,7 +1124,7 @@ export const StudentSettings: React.FC = () => {
                       value={idProofNumber}
                       onChange={(e) => setIdProofNumber(e.target.value)}
                       required
-                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none font-mono"
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none font-mono"
                     />
                   </div>
                 </div>
@@ -1180,14 +1180,14 @@ export const StudentSettings: React.FC = () => {
                       </div>
                     </div>
                   ) : (
-                    <label className="border-2 border-dashed border-slate-200 hover:border-emerald-500 rounded-2xl p-6 sm:p-8 flex flex-col items-center justify-center gap-2 bg-slate-50/50 hover:bg-emerald-50/20 cursor-pointer transition-all">
+                    <label className="border-2 border-dashed border-slate-200 hover:border-teal-600 rounded-2xl p-6 sm:p-8 flex flex-col items-center justify-center gap-2 bg-slate-50/50 hover:bg-teal-50/20 cursor-pointer transition-all">
                       <input
                         type="file"
                         accept="image/png,image/jpeg,image/webp,application/pdf"
                         onChange={(e) => handleFileChange(e, 'id')}
                         className="hidden"
                       />
-                      <div className="w-12 h-12 rounded-2xl bg-white shadow-xs border border-slate-200 flex items-center justify-center text-emerald-600">
+                      <div className="w-12 h-12 rounded-2xl bg-white shadow-xs border border-slate-200 flex items-center justify-center text-teal-700">
                         <FileUp className="w-6 h-6" />
                       </div>
                       <div className="text-center">
@@ -1207,7 +1207,7 @@ export const StudentSettings: React.FC = () => {
               <div className="bg-white p-4 sm:p-8 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-2xs space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
                   <div className="flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 font-black text-xs flex items-center justify-center shrink-0">
+                    <span className="w-6 h-6 rounded-lg bg-teal-100 text-teal-800 font-black text-xs flex items-center justify-center shrink-0">
                       2
                     </span>
                     <h3 className="font-bold text-slate-900 text-sm">Step 2: Address Proof Document & Residence</h3>
@@ -1223,7 +1223,7 @@ export const StudentSettings: React.FC = () => {
                         value={addressProofType}
                         onChange={(e) => setAddressProofType(e.target.value as AddressProofType)}
                         required
-                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none font-medium"
+                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none font-medium"
                       >
                         <option value="utility_bill">Utility Bill (Electricity, Water, Gas, Broadband)</option>
                         <option value="bank_statement">Bank Account Statement (Last 3 Months)</option>
@@ -1241,7 +1241,7 @@ export const StudentSettings: React.FC = () => {
                         value={country}
                         onChange={(e) => setCountry(e.target.value)}
                         required
-                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none"
+                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none"
                       />
                     </div>
                   </div>
@@ -1254,7 +1254,7 @@ export const StudentSettings: React.FC = () => {
                       value={residentialAddress}
                       onChange={(e) => setResidentialAddress(e.target.value)}
                       required
-                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none"
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none"
                     />
                   </div>
 
@@ -1267,7 +1267,7 @@ export const StudentSettings: React.FC = () => {
                         value={city}
                         onChange={(e) => setCity(e.target.value)}
                         required
-                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none"
+                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none"
                       />
                     </div>
 
@@ -1279,7 +1279,7 @@ export const StudentSettings: React.FC = () => {
                         value={state}
                         onChange={(e) => setState(e.target.value)}
                         required
-                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none"
+                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none"
                       />
                     </div>
 
@@ -1291,7 +1291,7 @@ export const StudentSettings: React.FC = () => {
                         value={postalCode}
                         onChange={(e) => setPostalCode(e.target.value)}
                         required
-                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none font-mono"
+                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none font-mono"
                       />
                     </div>
                   </div>
@@ -1348,14 +1348,14 @@ export const StudentSettings: React.FC = () => {
                       </div>
                     </div>
                   ) : (
-                    <label className="border-2 border-dashed border-slate-200 hover:border-emerald-500 rounded-2xl p-6 sm:p-8 flex flex-col items-center justify-center gap-2 bg-slate-50/50 hover:bg-emerald-50/20 cursor-pointer transition-all">
+                    <label className="border-2 border-dashed border-slate-200 hover:border-teal-600 rounded-2xl p-6 sm:p-8 flex flex-col items-center justify-center gap-2 bg-slate-50/50 hover:bg-teal-50/20 cursor-pointer transition-all">
                       <input
                         type="file"
                         accept="image/png,image/jpeg,image/webp,application/pdf"
                         onChange={(e) => handleFileChange(e, 'address')}
                         className="hidden"
                       />
-                      <div className="w-12 h-12 rounded-2xl bg-white shadow-xs border border-slate-200 flex items-center justify-center text-emerald-600">
+                      <div className="w-12 h-12 rounded-2xl bg-white shadow-xs border border-slate-200 flex items-center justify-center text-teal-700">
                         <FileUp className="w-6 h-6" />
                       </div>
                       <div className="text-center">
@@ -1373,13 +1373,13 @@ export const StudentSettings: React.FC = () => {
 
               {/* CARD 3: DECLARATION & SUBMISSION */}
               <div className="bg-white p-4 sm:p-8 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-2xs space-y-5">
-                <label className="flex items-start gap-3 p-3.5 sm:p-4 rounded-2xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-emerald-50/40 transition-colors">
+                <label className="flex items-start gap-3 p-3.5 sm:p-4 rounded-2xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-teal-50/40 transition-colors">
                   <input
                     type="checkbox"
                     checked={agreementChecked}
                     onChange={(e) => setAgreementChecked(e.target.checked)}
                     required
-                    className="w-4 h-4 mt-0.5 accent-emerald-600 text-emerald-600 rounded shrink-0"
+                    className="w-4 h-4 mt-0.5 accent-teal-700 text-teal-700 rounded shrink-0"
                   />
                   <div className="text-xs text-slate-600 leading-relaxed">
                     <p className="font-bold text-slate-900">Legal Declaration & Verification Agreement</p>
@@ -1397,7 +1397,7 @@ export const StudentSettings: React.FC = () => {
                   <button
                     type="submit"
                     disabled={isSubmittingVerification}
-                    className="w-full sm:w-auto px-8 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-lg shadow-emerald-200 flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50"
+                    className="w-full sm:w-auto px-8 py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs shadow-lg shadow-teal-200 flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50"
                   >
                     {isSubmittingVerification ? (
                       <>
@@ -1425,7 +1425,7 @@ export const StudentSettings: React.FC = () => {
         <form onSubmit={handleSaveProfile} className="space-y-6">
           <div className="bg-white p-4 sm:p-8 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-2xs space-y-5">
             <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
-              <User className="w-4 h-4 text-emerald-600 shrink-0" />
+              <User className="w-4 h-4 text-teal-700 shrink-0" />
               <h3 className="font-bold text-slate-900 text-sm">Personal Information & Identity</h3>
             </div>
 
@@ -1443,10 +1443,10 @@ export const StudentSettings: React.FC = () => {
                   <img
                     src={user.profile_image}
                     alt={user.first_name || 'Profile'}
-                    className="w-16 h-16 rounded-2xl object-cover ring-2 ring-emerald-500/30"
+                    className="w-16 h-16 rounded-2xl object-cover ring-2 ring-teal-600/30"
                   />
                 ) : (
-                  <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white font-black text-xl flex items-center justify-center ring-2 ring-emerald-500/30">
+                  <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-teal-600 to-teal-800 text-white font-black text-xl flex items-center justify-center ring-2 ring-teal-600/30">
                     {(user?.first_name?.[0] || user?.username?.[0] || 'S').toUpperCase()}
                   </div>
                 )}
@@ -1471,7 +1471,7 @@ export const StudentSettings: React.FC = () => {
                     type="button"
                     onClick={() => avatarInputRef.current?.click()}
                     disabled={avatarUploading}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-all shadow-2xs active:scale-95 cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold transition-all shadow-2xs active:scale-95 cursor-pointer disabled:opacity-50"
                   >
                     <Camera className="w-3.5 h-3.5" />
                     <span>{avatarUploading ? 'Uploading...' : 'Upload New Photo'}</span>
@@ -1488,7 +1488,7 @@ export const StudentSettings: React.FC = () => {
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
                   required
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none"
                 />
               </div>
 
@@ -1499,7 +1499,7 @@ export const StudentSettings: React.FC = () => {
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
                   required
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none"
                 />
               </div>
 
@@ -1530,7 +1530,7 @@ export const StudentSettings: React.FC = () => {
                   placeholder="Phone number"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none"
                 />
               </div>
 
@@ -1540,7 +1540,7 @@ export const StudentSettings: React.FC = () => {
                   type="date"
                   value={dateOfBirth}
                   onChange={(e) => setDateOfBirth(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none"
                 />
               </div>
 
@@ -1549,7 +1549,7 @@ export const StudentSettings: React.FC = () => {
                 <select
                   value={gender}
                   onChange={(e) => setGender(e.target.value as any)}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none"
                 >
                   <option value="prefer_not_to_say">Prefer not to say</option>
                   <option value="male">Male</option>
@@ -1565,7 +1565,7 @@ export const StudentSettings: React.FC = () => {
                   value={bio}
                   onChange={(e) => setBio(e.target.value)}
                   placeholder="Share a short headline about your background and what you are learning..."
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none"
                 />
               </div>
             </div>
@@ -1574,7 +1574,7 @@ export const StudentSettings: React.FC = () => {
               <button
                 type="submit"
                 disabled={profileSaving}
-                className="w-full sm:w-auto justify-center px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-200 flex items-center gap-2 transition-all cursor-pointer"
+                className="w-full sm:w-auto justify-center px-6 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs shadow-md shadow-teal-200 flex items-center gap-2 transition-all cursor-pointer"
               >
                 {profileSaving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                 <span>Save Profile Changes</span>
@@ -1592,7 +1592,7 @@ export const StudentSettings: React.FC = () => {
           <div className="bg-white p-4 sm:p-8 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-2xs space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-emerald-600 shrink-0" />
+                <MapPin className="w-4 h-4 text-teal-700 shrink-0" />
                 <h3 className="font-bold text-slate-900 text-sm">Official Residential Address</h3>
               </div>
               <span className="text-[11px] text-slate-400">Used for certificate records & shipping</span>
@@ -1606,7 +1606,7 @@ export const StudentSettings: React.FC = () => {
                   placeholder="Enter street address & apartment/suite"
                   value={residentialAddress}
                   onChange={(e) => setResidentialAddress(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none"
                 />
               </div>
 
@@ -1618,7 +1618,7 @@ export const StudentSettings: React.FC = () => {
                     placeholder="City"
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none"
                   />
                 </div>
 
@@ -1629,7 +1629,7 @@ export const StudentSettings: React.FC = () => {
                     placeholder="State / Province"
                     value={state}
                     onChange={(e) => setState(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none"
                   />
                 </div>
 
@@ -1640,7 +1640,7 @@ export const StudentSettings: React.FC = () => {
                     placeholder="Postal / ZIP Code"
                     value={postalCode}
                     onChange={(e) => setPostalCode(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none font-mono"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none font-mono"
                   />
                 </div>
               </div>
@@ -1652,7 +1652,7 @@ export const StudentSettings: React.FC = () => {
                   placeholder="Country"
                   value={country}
                   onChange={(e) => setCountry(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none"
                 />
               </div>
             </div>
@@ -1660,7 +1660,7 @@ export const StudentSettings: React.FC = () => {
             <div className="flex items-center justify-end pt-3 border-t border-slate-100">
               <button
                 type="submit"
-                className="w-full sm:w-auto justify-center px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-200 flex items-center gap-2 transition-all cursor-pointer"
+                className="w-full sm:w-auto justify-center px-6 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs shadow-md shadow-teal-200 flex items-center gap-2 transition-all cursor-pointer"
               >
                 <Save className="w-4 h-4" />
                 <span>Save Address Record</span>
@@ -1676,7 +1676,7 @@ export const StudentSettings: React.FC = () => {
       {activeTab === 'notifications' && (
         <div className="bg-white p-4 sm:p-8 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-2xs space-y-5">
           <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
-            <Bell className="w-4 h-4 text-emerald-600 shrink-0" />
+            <Bell className="w-4 h-4 text-teal-700 shrink-0" />
             <h3 className="font-bold text-slate-900 text-sm">Notification Preferences & Alerts</h3>
           </div>
 
@@ -1690,7 +1690,7 @@ export const StudentSettings: React.FC = () => {
                 type="checkbox"
                 checked={notifyWebinars}
                 onChange={(e) => setNotifyWebinars(e.target.checked)}
-                className="w-4 h-4 accent-emerald-600 text-emerald-600 rounded shrink-0"
+                className="w-4 h-4 accent-teal-700 text-teal-700 rounded shrink-0"
               />
             </label>
 
@@ -1703,7 +1703,7 @@ export const StudentSettings: React.FC = () => {
                 type="checkbox"
                 checked={notifyAssignments}
                 onChange={(e) => setNotifyAssignments(e.target.checked)}
-                className="w-4 h-4 accent-emerald-600 text-emerald-600 rounded shrink-0"
+                className="w-4 h-4 accent-teal-700 text-teal-700 rounded shrink-0"
               />
             </label>
 
@@ -1716,7 +1716,7 @@ export const StudentSettings: React.FC = () => {
                 type="checkbox"
                 checked={notifyCommunity}
                 onChange={(e) => setNotifyCommunity(e.target.checked)}
-                className="w-4 h-4 accent-emerald-600 text-emerald-600 rounded shrink-0"
+                className="w-4 h-4 accent-teal-700 text-teal-700 rounded shrink-0"
               />
             </label>
 
@@ -1729,7 +1729,7 @@ export const StudentSettings: React.FC = () => {
                 type="checkbox"
                 checked={notifySecurity}
                 onChange={(e) => setNotifySecurity(e.target.checked)}
-                className="w-4 h-4 accent-emerald-600 text-emerald-600 rounded shrink-0"
+                className="w-4 h-4 accent-teal-700 text-teal-700 rounded shrink-0"
               />
             </label>
 
@@ -1742,7 +1742,7 @@ export const StudentSettings: React.FC = () => {
                 type="checkbox"
                 checked={notifyMarketing}
                 onChange={(e) => setNotifyMarketing(e.target.checked)}
-                className="w-4 h-4 accent-emerald-600 text-emerald-600 rounded shrink-0"
+                className="w-4 h-4 accent-teal-700 text-teal-700 rounded shrink-0"
               />
             </label>
           </div>
@@ -1752,7 +1752,7 @@ export const StudentSettings: React.FC = () => {
               type="button"
               onClick={handleSaveNotifications}
               disabled={notifSaving}
-              className="w-full sm:w-auto justify-center px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-200 flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50"
+              className="w-full sm:w-auto justify-center px-6 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs shadow-md shadow-teal-200 flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50"
             >
               {notifSaving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               <span>{notifSaving ? 'Saving Preferences...' : 'Save Alert Preferences'}</span>
@@ -1768,7 +1768,7 @@ export const StudentSettings: React.FC = () => {
         <form onSubmit={handleSavePassword} className="space-y-6">
           <div className="bg-white p-4 sm:p-8 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-2xs space-y-5">
             <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
-              <Lock className="w-4 h-4 text-emerald-600 shrink-0" />
+              <Lock className="w-4 h-4 text-teal-700 shrink-0" />
               <h3 className="font-bold text-slate-900 text-sm">Update Password & Security Credentials</h3>
             </div>
 
@@ -1781,7 +1781,7 @@ export const StudentSettings: React.FC = () => {
                     placeholder="Enter current password"
                     value={currentPassword}
                     onChange={(e) => setCurrentPassword(e.target.value)}
-                    className="w-full pl-3.5 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none"
+                    className="w-full pl-3.5 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none"
                   />
                   <button
                     type="button"
@@ -1802,7 +1802,7 @@ export const StudentSettings: React.FC = () => {
                     placeholder="Min 8 chars, letter, number & symbol"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    className="w-full pl-3.5 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none"
+                    className="w-full pl-3.5 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none"
                   />
                   <button
                     type="button"
@@ -1823,7 +1823,7 @@ export const StudentSettings: React.FC = () => {
                     placeholder="Re-enter new password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="w-full pl-3.5 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none"
+                    className="w-full pl-3.5 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none"
                   />
                   <button
                     type="button"
@@ -1857,7 +1857,7 @@ export const StudentSettings: React.FC = () => {
                 onClick={openTwoFactorModal}
                 className={`w-full sm:w-auto px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 ${
                   twoFactorEnabled
-                    ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                    ? 'bg-teal-700 hover:bg-teal-800 text-white'
                     : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
                 }`}
               >
@@ -1869,7 +1869,7 @@ export const StudentSettings: React.FC = () => {
               <button
                 type="submit"
                 disabled={passwordSaving}
-                className="w-full sm:w-auto justify-center px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-200 flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50"
+                className="w-full sm:w-auto justify-center px-6 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs shadow-md shadow-teal-200 flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50"
               >
                 {passwordSaving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Lock className="w-4 h-4" />}
                 <span>{passwordSaving ? 'Updating Password...' : 'Update Password'}</span>
@@ -1943,7 +1943,7 @@ export const StudentSettings: React.FC = () => {
             aria-label="Two-Factor Authentication"
             className="bg-white rounded-2xl sm:rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden outline-none"
           >
-            <div className="bg-gradient-to-br from-emerald-900 via-emerald-800 to-emerald-600 px-5 py-4 text-white flex items-center justify-between gap-3">
+            <div className="bg-gradient-to-br from-teal-950 via-teal-900 to-teal-700 px-5 py-4 text-white flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
                   <ShieldCheck className="w-5 h-5" />
@@ -1956,7 +1956,7 @@ export const StudentSettings: React.FC = () => {
                       ? 'Save Your Backup Recovery Codes'
                       : 'Enable Two-Factor Authentication'}
                   </h3>
-                  <p className="text-[11px] text-emerald-100/90">
+                  <p className="text-[11px] text-teal-100/90">
                     {twoFactorModalMode === 'disable'
                       ? 'Confirm your password to turn off 2FA protection.'
                       : 'Add a second verification step when signing in.'}
@@ -1997,7 +1997,7 @@ export const StudentSettings: React.FC = () => {
                       value={disablePassword}
                       onChange={(e) => setDisablePassword(e.target.value)}
                       placeholder="Enter your password to confirm"
-                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none"
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none"
                     />
                   </div>
                   <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
@@ -2044,7 +2044,7 @@ export const StudentSettings: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setTwoFactorModalMode(null)}
-                      className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer"
+                      className="px-5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold cursor-pointer"
                     >
                       Done
                     </button>
@@ -2064,11 +2064,11 @@ export const StudentSettings: React.FC = () => {
                       }}
                       className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
                         setupMethod === 'email'
-                          ? 'border-emerald-600 bg-emerald-50/70 text-emerald-950 ring-2 ring-emerald-500/20'
+                          ? 'border-teal-700 bg-teal-50/70 text-teal-950 ring-2 ring-teal-600/20'
                           : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                       }`}
                     >
-                      <Mail className="w-4 h-4 text-emerald-600 mb-1.5" />
+                      <Mail className="w-4 h-4 text-teal-700 mb-1.5" />
                       <p className="font-bold">Email OTP</p>
                       <p className="text-[10px] opacity-75">6-digit code via email</p>
                     </button>
@@ -2082,11 +2082,11 @@ export const StudentSettings: React.FC = () => {
                       }}
                       className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
                         setupMethod === 'totp'
-                          ? 'border-emerald-600 bg-emerald-50/70 text-emerald-950 ring-2 ring-emerald-500/20'
+                          ? 'border-teal-700 bg-teal-50/70 text-teal-950 ring-2 ring-teal-600/20'
                           : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                       }`}
                     >
-                      <Smartphone className="w-4 h-4 text-emerald-600 mb-1.5" />
+                      <Smartphone className="w-4 h-4 text-teal-700 mb-1.5" />
                       <p className="font-bold">Authenticator App</p>
                       <p className="text-[10px] opacity-75">Google / MS Authenticator</p>
                     </button>
@@ -2105,7 +2105,7 @@ export const StudentSettings: React.FC = () => {
                         type="button"
                         disabled={setupLoading}
                         onClick={() => handleStartTwoFactorSetup()}
-                        className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                        className="px-5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                       >
                         <KeyRound className="w-3.5 h-3.5" />
                         <span>
@@ -2129,7 +2129,7 @@ export const StudentSettings: React.FC = () => {
                                 navigator.clipboard?.writeText(setupSecret);
                                 showToast('Secret key copied!');
                               }}
-                              className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:underline cursor-pointer"
+                              className="inline-flex items-center gap-1 text-[11px] font-bold text-teal-800 hover:underline cursor-pointer"
                             >
                               <Copy className="w-3 h-3" />
                               <span>Copy Key</span>
@@ -2156,7 +2156,7 @@ export const StudentSettings: React.FC = () => {
                           value={setupCode}
                           onChange={(e) => setSetupCode(e.target.value.replace(/\D/g, ''))}
                           placeholder="000000"
-                          className="w-full px-3.5 py-2.5 text-center font-mono text-base font-black tracking-widest bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none"
+                          className="w-full px-3.5 py-2.5 text-center font-mono text-base font-black tracking-widest bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none"
                         />
                       </div>
 
@@ -2171,7 +2171,7 @@ export const StudentSettings: React.FC = () => {
                         <button
                           type="submit"
                           disabled={setupLoading || setupCode.length !== 6}
-                          className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer disabled:opacity-50"
+                          className="px-5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold cursor-pointer disabled:opacity-50"
                         >
                           {setupLoading ? 'Verifying...' : 'Verify & Enable 2FA'}
                         </button>
