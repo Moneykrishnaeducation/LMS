@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Users, Search, Clock, CheckCircle2, XCircle, AlertCircle } from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Users, Search, Clock, CheckCircle2, XCircle, AlertCircle, RefreshCw } from 'lucide-react';
 import { api } from '../../services/api';
 import { AttendanceRecord } from '../../types';
 
@@ -8,15 +8,25 @@ export const StaffAttendance: React.FC = () => {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const load = async () => {
+  const load = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+    try {
       const data = await api.getAttendanceRecords();
       setRecords(data);
+    } catch (err) {
+      console.error('Failed to load attendance records:', err);
+      setLoadError('Could not load attendance records. Please try again.');
+    } finally {
       setLoading(false);
-    };
-    load();
+    }
   }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
 
   const filtered = records.filter(r => {
     const q = (search || '').toLowerCase();
@@ -30,7 +40,7 @@ export const StaffAttendance: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold mb-2">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-50 text-teal-700 text-xs font-semibold mb-2">
             <Users className="w-3.5 h-3.5" />
             <span>Attendance Telemetry</span>
           </div>
@@ -48,10 +58,27 @@ export const StaffAttendance: React.FC = () => {
             placeholder="Search students..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full sm:w-64 px-3.5 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:border-indigo-500 outline-none shadow-2xs"
+            className="w-full sm:w-64 px-3.5 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:border-teal-600 outline-none shadow-2xs"
           />
         </div>
       </div>
+
+      {loadError && (
+        <div role="alert" className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl border border-rose-200 bg-rose-50 text-rose-800 text-xs font-semibold">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+            <span>{loadError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={load}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shrink-0 cursor-pointer"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Retry</span>
+          </button>
+        </div>
+      )}
 
       {/* Table */}
       <div className="bg-white rounded-3xl border border-slate-200 shadow-2xs overflow-hidden">

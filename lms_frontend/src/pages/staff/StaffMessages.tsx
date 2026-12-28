@@ -1,8 +1,10 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  AlertCircle,
   ArrowLeft,
   MessageSquare,
   MessagesSquare,
+  RefreshCw,
   Search,
   Send,
   UserRound,
@@ -19,25 +21,37 @@ export const StaffMessages: React.FC = () => {
   const [inputMessage, setInputMessage] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [messagesError, setMessagesError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const load = async () => {
-      try {
-        const convList = await api.getConversations();
-        setConversations(convList);
-        if (convList.length > 0) {
-          setActiveConversation(convList[0]);
+  const loadConversations = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+    setMessagesError(null);
+    try {
+      const convList = await api.getConversations();
+      setConversations(convList);
+      if (convList.length > 0) {
+        setActiveConversation(convList[0]);
+        try {
           const msgList = await api.getChatMessages(convList[0].id);
           setMessages(msgList);
+        } catch (err) {
+          console.error('Failed to load chat messages:', err);
+          setMessagesError('Could not load messages for this conversation. Please try again.');
         }
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
       }
-    };
-    load();
+    } catch (err) {
+      console.error('Failed to load conversations:', err);
+      setLoadError('Could not load conversations. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    loadConversations();
+  }, [loadConversations]);
 
   const filteredConversations = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -52,8 +66,15 @@ export const StaffMessages: React.FC = () => {
 
   const handleSelectConversation = async (conversation: ChatConversation) => {
     setActiveConversation(conversation);
-    const msgList = await api.getChatMessages(conversation.id);
-    setMessages(msgList);
+    setMessagesError(null);
+    try {
+      const msgList = await api.getChatMessages(conversation.id);
+      setMessages(msgList);
+    } catch (err) {
+      console.error('Failed to load chat messages:', err);
+      setMessages([]);
+      setMessagesError('Could not load messages for this conversation. Please try again.');
+    }
   };
 
   const handleSendMessage = (e: React.FormEvent) => {
@@ -114,6 +135,23 @@ export const StaffMessages: React.FC = () => {
           </div>
         </div>
       </section>
+
+      {loadError && (
+        <div role="alert" className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs font-semibold text-rose-800">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
+            <span>{loadError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={loadConversations}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-teal-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-teal-800 cursor-pointer"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            <span>Retry</span>
+          </button>
+        </div>
+      )}
 
       <section className="flex h-[min(74vh,760px)] min-h-[520px] overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
         <aside className={`w-full shrink-0 flex-col border-r border-slate-200 bg-white md:flex md:w-[320px] lg:w-[360px] ${activeConversation ? 'hidden' : 'flex'}`}>
@@ -257,6 +295,22 @@ export const StaffMessages: React.FC = () => {
               </header>
 
               <div className="flex-1 space-y-5 overflow-y-auto p-4 sm:p-6">
+                {messagesError && (
+                  <div role="alert" className="flex items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-3.5 text-xs font-semibold text-rose-800">
+                    <div className="flex items-center gap-2">
+                      <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
+                      <span>{messagesError}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleSelectConversation(activeConversation)}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-teal-700 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-teal-800 cursor-pointer"
+                    >
+                      <RefreshCw className="h-3 w-3" />
+                      <span>Retry</span>
+                    </button>
+                  </div>
+                )}
                 {messages.length === 0 ? (
                   <div className="flex h-full min-h-48 flex-col items-center justify-center text-center">
                     <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-emerald-700 shadow-sm ring-1 ring-slate-200">

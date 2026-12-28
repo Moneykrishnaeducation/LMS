@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Video,
@@ -44,6 +44,7 @@ export const StaffLiveClasses: React.FC = () => {
   const [autoCreateZoom, setAutoCreateZoom] = useState(true);
 
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error' | 'info'; message: string } | null>(null);
 
@@ -62,8 +63,10 @@ export const StaffLiveClasses: React.FC = () => {
     setTimeout(() => setFeedback(null), 5000);
   };
 
-  useEffect(() => {
-    const load = async () => {
+  const load = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+    try {
       const [lcList, cList, zStatus] = await Promise.all([
         api.getLiveClasses(),
         api.getCourses(),
@@ -81,10 +84,17 @@ export const StaffLiveClasses: React.FC = () => {
       if (cList.length > 0) {
         setCourseId(cList[0].id);
       }
+    } catch (err) {
+      console.error('Failed to load live classes:', err);
+      setLoadError('Could not load live classes. Please try again.');
+    } finally {
       setLoading(false);
-    };
-    load();
+    }
   }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
 
   const handleSchedule = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -154,6 +164,9 @@ export const StaffLiveClasses: React.FC = () => {
       } else {
         notify('error', 'Unable to retrieve host start link.');
       }
+    } catch (err) {
+      console.error('Failed to start host meeting:', err);
+      notify('error', 'Failed to start live session. Please try again.');
     } finally {
       setStartingId(null);
     }
@@ -174,6 +187,9 @@ export const StaffLiveClasses: React.FC = () => {
       } else {
         notify('error', 'Failed to end live session.');
       }
+    } catch (err) {
+      console.error('Failed to end live session:', err);
+      notify('error', 'Failed to end live session. Please try again.');
     } finally {
       setStartingId(null);
     }
@@ -202,6 +218,9 @@ export const StaffLiveClasses: React.FC = () => {
         const list = await api.getLiveClassParticipants(liveClass.id, false);
         setParticipants(list);
       }
+    } catch (err) {
+      console.error('Failed to load participants:', err);
+      notify('error', sync ? 'Failed to sync Zoom attendance. Please try again.' : 'Failed to load participants.');
     } finally {
       setLoadingParticipants(false);
     }
@@ -221,6 +240,9 @@ export const StaffLiveClasses: React.FC = () => {
       } else {
         notify('info', res?.sync_error || 'No cloud recording available on Zoom yet.');
       }
+    } catch (err) {
+      console.error('Failed to sync recording:', err);
+      notify('error', 'Failed to sync cloud recording from Zoom.');
     } finally {
       setSyncingRecId(null);
     }
@@ -240,6 +262,9 @@ export const StaffLiveClasses: React.FC = () => {
       } else {
         notify('error', 'Failed to save meeting report.');
       }
+    } catch (err) {
+      console.error('Failed to submit meeting report:', err);
+      notify('error', 'Failed to save meeting report. Please try again.');
     } finally {
       setSavingReport(false);
     }
@@ -275,7 +300,7 @@ export const StaffLiveClasses: React.FC = () => {
                 {zoomApiActive ? 'Zoom S2S OAuth Connected' : 'Zoom Manual Link Mode'}
               </div>
             </div>
-            <h1 className="text-3xl font-black leading-tight tracking-tight sm:text-4xl">
+            <h1 className="text-2xl sm:text-3xl font-bold leading-tight tracking-tight">
               Bring your classroom<br className="hidden sm:block" /> together.
             </h1>
             <p className="mt-3 max-w-xl text-sm leading-6 text-emerald-50/70">
@@ -303,8 +328,26 @@ export const StaffLiveClasses: React.FC = () => {
         </div>
       </section>
 
+      {loadError && (
+        <div role="alert" className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs font-semibold text-rose-900">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
+            <span>{loadError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={load}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-teal-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-teal-800 cursor-pointer"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            <span>Retry</span>
+          </button>
+        </div>
+      )}
+
       {feedback && (
         <div
+          role={feedback.type === 'error' ? 'alert' : 'status'}
           className={`flex items-center justify-between rounded-2xl border p-4 text-xs font-semibold ${
             feedback.type === 'success'
               ? 'border-emerald-200 bg-emerald-50 text-emerald-900'

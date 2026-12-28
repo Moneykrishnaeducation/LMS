@@ -64,7 +64,7 @@ const getFileMetadata = (urlOrName: string) => {
     return {
       type: 'zip',
       label: 'Archive Package',
-      badgeClass: 'bg-purple-50 text-purple-700 border-purple-200',
+      badgeClass: 'bg-teal-50 text-teal-700 border-teal-200',
     };
   }
   return {
@@ -99,7 +99,10 @@ export const StaffAssignments: React.FC = () => {
   const [selectedAssignment, setSelectedAssignment] = useState<Assignment | null>(null);
   const [submissions, setSubmissions] = useState<AssignmentSubmission[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [loadingSubmissions, setLoadingSubmissions] = useState(false);
+  const [submissionsError, setSubmissionsError] = useState<string | null>(null);
+  const [gradeErrors, setGradeErrors] = useState<{ [subId: number]: string }>({});
   const [search, setSearch] = useState('');
   const [filterCourse, setFilterCourse] = useState('all');
 
@@ -135,6 +138,7 @@ export const StaffAssignments: React.FC = () => {
   const loadData = async () => {
     try {
       setLoading(true);
+      setLoadError(null);
       const [assignmentsData, coursesData] = await Promise.all([
         api.getStaffAssignments(),
         api.getCourses()
@@ -154,6 +158,7 @@ export const StaffAssignments: React.FC = () => {
       }
     } catch (err) {
       console.error('Failed to load staff assignments:', err);
+      setLoadError('Could not load assignments and courses. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -167,6 +172,7 @@ export const StaffAssignments: React.FC = () => {
   const loadSubmissions = async (assignmentId: number) => {
     try {
       setLoadingSubmissions(true);
+      setSubmissionsError(null);
       const data = await api.getAssignmentSubmissions(assignmentId);
       setSubmissions(data);
 
@@ -185,6 +191,7 @@ export const StaffAssignments: React.FC = () => {
     } catch (err) {
       console.error('Failed to load submissions for assignment:', err);
       setSubmissions([]);
+      setSubmissionsError('Could not load student submissions for this assignment. Please try again.');
     } finally {
       setLoadingSubmissions(false);
     }
@@ -200,6 +207,7 @@ export const StaffAssignments: React.FC = () => {
   const handleSaveGrade = async (subId: number) => {
     if (!selectedAssignment) return;
     setSavingSubId(subId);
+    setGradeErrors(prev => ({ ...prev, [subId]: '' }));
     try {
       const rawGrade = gradeInput[subId];
       const hasGrade = rawGrade !== undefined && rawGrade !== '';
@@ -237,9 +245,12 @@ export const StaffAssignments: React.FC = () => {
         // Refresh root list to update counters
         const freshAssignments = await api.getStaffAssignments();
         setAssignments(freshAssignments);
+      } else {
+        setGradeErrors(prev => ({ ...prev, [subId]: 'Could not save the grade. Please try again.' }));
       }
     } catch (err) {
       console.error('Failed to save grade:', err);
+      setGradeErrors(prev => ({ ...prev, [subId]: 'Could not save the grade. Please try again.' }));
     } finally {
       setSavingSubId(null);
     }
@@ -325,7 +336,7 @@ export const StaffAssignments: React.FC = () => {
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-50 text-purple-700 text-xs font-semibold mb-2 border border-purple-100">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-50 text-teal-700 text-xs font-semibold mb-2 border border-teal-100">
             <CheckSquare className="w-3.5 h-3.5" />
             <span>Staff Evaluation Center</span>
           </div>
@@ -351,7 +362,7 @@ export const StaffAssignments: React.FC = () => {
           {isAdmin ? (
             <button
               onClick={openCreateModal}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold shadow-md shadow-purple-200 transition-all cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-md shadow-teal-200 transition-all cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Upload New Assignment</span>
@@ -365,12 +376,29 @@ export const StaffAssignments: React.FC = () => {
         </div>
       </div>
 
+      {loadError && (
+        <div role="alert" className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl border border-rose-200 bg-rose-50 text-rose-800 text-xs font-semibold">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+            <span>{loadError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={loadData}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shrink-0 cursor-pointer"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Retry</span>
+          </button>
+        </div>
+      )}
+
       {/* KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
           <span className="text-xs text-slate-500 font-medium">Assigned Tasks</span>
           <p className="text-2xl font-black text-slate-900 mt-1">{assignments.length}</p>
-          <span className="text-[11px] text-purple-600 font-semibold mt-1 block">Active course deliverables</span>
+          <span className="text-[11px] text-teal-700 font-semibold mt-1 block">Active course deliverables</span>
         </div>
         <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
           <span className="text-xs text-slate-500 font-medium">Total Turn-ins</span>
@@ -392,7 +420,7 @@ export const StaffAssignments: React.FC = () => {
       {/* Main Content Layout */}
       {loading ? (
         <div className="p-16 text-center text-slate-500 space-y-2">
-          <RefreshCw className="w-8 h-8 animate-spin text-purple-600 mx-auto" />
+          <RefreshCw className="w-8 h-8 animate-spin text-teal-700 mx-auto" />
           <p className="text-xs font-semibold">Loading assignments & submissions gradebook...</p>
         </div>
       ) : assignments.length === 0 ? (
@@ -407,7 +435,7 @@ export const StaffAssignments: React.FC = () => {
           {isAdmin && (
             <button
               onClick={openCreateModal}
-              className="px-4 py-2 bg-purple-600 text-white rounded-xl text-xs font-bold hover:bg-purple-700 transition-colors inline-flex items-center gap-2 cursor-pointer mt-2"
+              className="px-4 py-2 bg-teal-700 text-white rounded-xl text-xs font-bold hover:bg-teal-800 transition-colors inline-flex items-center gap-2 cursor-pointer mt-2"
             >
               <Plus className="w-4 h-4" />
               <span>Upload Your First Assignment</span>
@@ -426,7 +454,7 @@ export const StaffAssignments: React.FC = () => {
                   placeholder="Filter assignments..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-purple-500 outline-none"
+                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none"
                 />
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5 pointer-events-none" />
               </div>
@@ -435,7 +463,7 @@ export const StaffAssignments: React.FC = () => {
                 <select
                   value={filterCourse}
                   onChange={(e) => setFilterCourse(e.target.value)}
-                  className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-700 font-medium outline-none focus:border-purple-500"
+                  className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-700 font-medium outline-none focus:border-teal-600"
                 >
                   <option value="all">All Courses ({assignments.length})</option>
                   {courses.map(c => (
@@ -460,12 +488,12 @@ export const StaffAssignments: React.FC = () => {
                     onClick={() => handleSelectAssignment(a)}
                     className={`p-4 rounded-2xl bg-white border cursor-pointer transition-all space-y-2 ${
                       isSelected
-                        ? 'border-purple-600 shadow-md ring-2 ring-purple-100 bg-purple-50/20'
+                        ? 'border-teal-600 shadow-md ring-2 ring-teal-100 bg-teal-50/20'
                         : 'border-slate-200 hover:border-slate-300'
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 border border-purple-100 uppercase truncate max-w-[170px]">
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-teal-50 text-teal-700 border border-teal-100 uppercase truncate max-w-[170px]">
                         {a.course_title || 'Course'}
                       </span>
                       <span className="text-xs font-mono font-bold text-slate-700">
@@ -510,7 +538,7 @@ export const StaffAssignments: React.FC = () => {
                 {/* Assignment Title & Specs */}
                 <div className="border-b border-slate-100 pb-5 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-bold px-2.5 py-1 rounded-lg bg-purple-50 text-purple-700 border border-purple-100">
+                    <span className="text-xs font-bold px-2.5 py-1 rounded-lg bg-teal-50 text-teal-700 border border-teal-100">
                       {selectedAssignment.course_title}
                     </span>
                     <span className="text-xs text-slate-500 font-medium flex items-center gap-1">
@@ -543,7 +571,7 @@ export const StaffAssignments: React.FC = () => {
                         href={selectedAssignment.attachment_url}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-purple-600 hover:text-purple-800 font-bold underline inline-flex items-center gap-1"
+                        className="text-teal-700 hover:text-teal-900 font-bold underline inline-flex items-center gap-1"
                       >
                         <span>Starter Specifications</span>
                         <ExternalLink className="w-3 h-3" />
@@ -570,13 +598,30 @@ export const StaffAssignments: React.FC = () => {
                       className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 transition-colors"
                       title="Reload student submissions"
                     >
-                      <RefreshCw className={`w-3.5 h-3.5 ${loadingSubmissions ? 'animate-spin text-purple-600' : ''}`} />
+                      <RefreshCw className={`w-3.5 h-3.5 ${loadingSubmissions ? 'animate-spin text-teal-700' : ''}`} />
                     </button>
                   </div>
 
+                  {submissionsError && (
+                    <div role="alert" className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3.5 rounded-2xl border border-rose-200 bg-rose-50 text-rose-800 text-xs font-semibold">
+                      <div className="flex items-center gap-2">
+                        <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+                        <span>{submissionsError}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => loadSubmissions(selectedAssignment.id)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-[11px] font-bold shrink-0 cursor-pointer"
+                      >
+                        <RefreshCw className="w-3 h-3" />
+                        <span>Retry</span>
+                      </button>
+                    </div>
+                  )}
+
                   {loadingSubmissions ? (
                     <div className="py-12 text-center text-slate-400 space-y-2">
-                      <RefreshCw className="w-6 h-6 animate-spin text-purple-500 mx-auto" />
+                      <RefreshCw className="w-6 h-6 animate-spin text-teal-600 mx-auto" />
                       <p className="text-xs">Fetching student deliverables...</p>
                     </div>
                   ) : submissions.length === 0 ? (
@@ -606,7 +651,7 @@ export const StaffAssignments: React.FC = () => {
                             {/* Student Header */}
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
                               <div className="flex items-center gap-2.5">
-                                <div className="w-8 h-8 rounded-full bg-purple-100 text-purple-700 font-bold text-xs flex items-center justify-center shrink-0">
+                                <div className="w-8 h-8 rounded-full bg-teal-100 text-teal-800 font-bold text-xs flex items-center justify-center shrink-0">
                                   {(sub.student_name || 'ST')
                                     .split(' ')
                                     .map(n => n[0])
@@ -643,7 +688,7 @@ export const StaffAssignments: React.FC = () => {
                               {sub.submitted_file ? (
                                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                   <span className="font-semibold text-slate-700 flex items-center gap-1.5">
-                                    <Paperclip className="w-3.5 h-3.5 text-purple-600" />
+                                    <Paperclip className="w-3.5 h-3.5 text-teal-700" />
                                     <span>Student Deliverable:</span>
                                   </span>
 
@@ -671,7 +716,7 @@ export const StaffAssignments: React.FC = () => {
                                         rel="noreferrer"
                                         download
                                         title="Download file directly"
-                                        className="px-2 py-1.5 bg-white border-l border-slate-200 text-slate-600 hover:text-purple-700 transition-colors"
+                                        className="px-2 py-1.5 bg-white border-l border-slate-200 text-slate-600 hover:text-teal-800 transition-colors"
                                       >
                                         <Download className="w-3.5 h-3.5" />
                                       </a>
@@ -681,7 +726,7 @@ export const StaffAssignments: React.FC = () => {
                                       href={sub.submitted_file}
                                       target="_blank"
                                       rel="noreferrer"
-                                      className="inline-flex items-center gap-1.5 px-3 py-1 bg-white border border-slate-200 rounded-lg text-purple-600 hover:text-purple-800 font-bold font-mono text-[11px] transition-colors shadow-2xs"
+                                      className="inline-flex items-center gap-1.5 px-3 py-1 bg-white border border-slate-200 rounded-lg text-teal-700 hover:text-teal-900 font-bold font-mono text-[11px] transition-colors shadow-2xs"
                                     >
                                       <span>Open Solution Link</span>
                                       <ExternalLink className="w-3 h-3" />
@@ -724,7 +769,7 @@ export const StaffAssignments: React.FC = () => {
                                             rel="noreferrer"
                                             download
                                             title="Download directly"
-                                            className="px-1.5 py-1 bg-white border-l border-slate-200 text-slate-600 hover:text-purple-700"
+                                            className="px-1.5 py-1 bg-white border-l border-slate-200 text-slate-600 hover:text-teal-800"
                                           >
                                             <Download className="w-3 h-3" />
                                           </a>
@@ -796,7 +841,7 @@ export const StaffAssignments: React.FC = () => {
                                     onChange={(e) =>
                                       setGradeInput({ ...gradeInput, [sub.id]: e.target.value })
                                     }
-                                    className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-purple-500 outline-none font-bold text-slate-900"
+                                    className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none font-bold text-slate-900"
                                   />
                                 </div>
 
@@ -809,7 +854,7 @@ export const StaffAssignments: React.FC = () => {
                                     onChange={(e) =>
                                       setStatusInput({ ...statusInput, [sub.id]: e.target.value })
                                     }
-                                    className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-purple-500 outline-none font-medium text-slate-700"
+                                    className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none font-medium text-slate-700"
                                   >
                                     <option value="graded">Graded & Accepted</option>
                                     <option value="resubmit">Requires Resubmission</option>
@@ -828,9 +873,16 @@ export const StaffAssignments: React.FC = () => {
                                   onChange={(e) =>
                                     setFeedbackInput({ ...feedbackInput, [sub.id]: e.target.value })
                                   }
-                                  className="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-purple-500 outline-none leading-relaxed"
+                                  className="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none leading-relaxed"
                                 />
                               </div>
+
+                              {gradeErrors[sub.id] && (
+                                <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 flex items-center gap-1.5">
+                                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                                  <span>{gradeErrors[sub.id]}</span>
+                                </p>
+                              )}
 
                               {/* Save Button & Confirmation */}
                               <div className="flex items-center justify-between pt-1">
@@ -847,7 +899,7 @@ export const StaffAssignments: React.FC = () => {
                                   type="button"
                                   onClick={() => handleSaveGrade(sub.id)}
                                   disabled={isSaving || (statusInput[sub.id] !== 'resubmit' && (gradeInput[sub.id] === undefined || gradeInput[sub.id] === ''))}
-                                  className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 disabled:opacity-50 text-white text-xs font-bold shadow-md shadow-purple-200 transition-all flex items-center gap-1.5 cursor-pointer"
+                                  className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 disabled:opacity-50 text-white text-xs font-bold shadow-md shadow-teal-200 transition-all flex items-center gap-1.5 cursor-pointer"
                                 >
                                   <Send className="w-3.5 h-3.5" />
                                   <span>
@@ -889,7 +941,7 @@ export const StaffAssignments: React.FC = () => {
           <div className="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-8 space-y-5 shadow-2xl border border-slate-200 my-8 lms-scale-in">
             <div className="flex items-center justify-between pb-4 border-b border-slate-100">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-purple-50 border border-purple-100 flex items-center justify-center text-purple-600">
+                <div className="w-10 h-10 rounded-2xl bg-teal-50 border border-teal-100 flex items-center justify-center text-teal-700">
                   <Upload className="w-5 h-5" />
                 </div>
                 <div>
@@ -919,7 +971,7 @@ export const StaffAssignments: React.FC = () => {
                   value={createCourseId}
                   onChange={(e) => setCreateCourseId(e.target.value)}
                   required
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-purple-500 outline-none font-medium text-slate-900"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none font-medium text-slate-900"
                 >
                   <option value="">Select course...</option>
                   {courses.map(c => (
@@ -938,7 +990,7 @@ export const StaffAssignments: React.FC = () => {
                   value={createTitle}
                   onChange={(e) => setCreateTitle(e.target.value)}
                   required
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-purple-500 outline-none font-medium text-slate-900"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none font-medium text-slate-900"
                 />
               </div>
 
@@ -949,7 +1001,7 @@ export const StaffAssignments: React.FC = () => {
                   placeholder="Detail what students must build, deliverable requirements, and rubric marks..."
                   value={createDescription}
                   onChange={(e) => setCreateDescription(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-purple-500 outline-none leading-relaxed"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none leading-relaxed"
                 />
               </div>
 
@@ -960,7 +1012,7 @@ export const StaffAssignments: React.FC = () => {
                   placeholder="https://github.com/org/repo-starter"
                   value={createAttachmentUrl}
                   onChange={(e) => setCreateAttachmentUrl(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-purple-500 outline-none font-mono text-[11px]"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none font-mono text-[11px]"
                 />
               </div>
 
@@ -971,7 +1023,7 @@ export const StaffAssignments: React.FC = () => {
                     type="datetime-local"
                     value={createDueDate}
                     onChange={(e) => setCreateDueDate(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-purple-500 outline-none font-medium"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none font-medium"
                   />
                 </div>
                 <div className="space-y-1">
@@ -981,7 +1033,7 @@ export const StaffAssignments: React.FC = () => {
                     min={1}
                     value={createTotalMarks}
                     onChange={(e) => setCreateTotalMarks(Number(e.target.value))}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-purple-500 outline-none font-bold"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none font-bold"
                   />
                 </div>
                 <div className="space-y-1">
@@ -991,7 +1043,7 @@ export const StaffAssignments: React.FC = () => {
                     min={1}
                     value={createPassingMarks}
                     onChange={(e) => setCreatePassingMarks(Number(e.target.value))}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-purple-500 outline-none font-bold"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none font-bold"
                   />
                 </div>
               </div>
@@ -1008,7 +1060,7 @@ export const StaffAssignments: React.FC = () => {
                 <button
                   type="submit"
                   disabled={creating}
-                  className="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 disabled:opacity-50 text-white font-bold shadow-md shadow-purple-200 transition-all flex items-center gap-2"
+                  className="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 disabled:opacity-50 text-white font-bold shadow-md shadow-teal-200 transition-all flex items-center gap-2"
                 >
                   {creating ? (
                     <>

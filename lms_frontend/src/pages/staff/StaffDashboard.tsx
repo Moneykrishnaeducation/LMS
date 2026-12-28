@@ -50,6 +50,7 @@ export const StaffDashboard: React.FC = () => {
   const [dashboardData, setDashboardData] = useState<StaffDashboardResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Chart Controls
   const [selectedMetric, setSelectedMetric] = useState<ChartMetric>('enrollments');
@@ -81,14 +82,18 @@ export const StaffDashboard: React.FC = () => {
     } else {
       setLoading(true);
     }
+    setLoadError(null);
 
     try {
       const data = await api.getStaffDashboard(period);
       if (data) {
         setDashboardData(data);
+      } else {
+        setLoadError('Could not load dashboard metrics. Please try again.');
       }
     } catch (err) {
       console.error('Failed to load staff dashboard via single endpoint', err);
+      setLoadError('Could not load dashboard metrics. Please try again.');
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -331,7 +336,7 @@ export const StaffDashboard: React.FC = () => {
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
             </div>
 
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-white">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
               {greeting}, {user?.first_name || user?.username || 'Instructor'}!
             </h1>
 
@@ -390,6 +395,23 @@ export const StaffDashboard: React.FC = () => {
         </div>
       </div>
 
+      {loadError && (
+        <div role="alert" className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs font-semibold text-rose-800">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+            <span>{loadError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => fetchDashboardData(selectedPeriod, true)}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 px-3 py-1.5 text-xs font-bold text-white cursor-pointer"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Retry</span>
+          </button>
+        </div>
+      )}
+
       {/* KPI Cards Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {/* Active Clients & Learners Card */}
@@ -418,7 +440,7 @@ export const StaffDashboard: React.FC = () => {
         <div className="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-xs hover:shadow-md transition-all group">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Active Programs</span>
-            <div className="w-10 h-10 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center group-hover:scale-110 transition-transform shadow-xs">
+            <div className="w-10 h-10 rounded-2xl bg-teal-50 text-teal-700 flex items-center justify-center group-hover:scale-110 transition-transform shadow-xs">
               <BookOpen className="w-5 h-5" />
             </div>
           </div>
@@ -427,7 +449,7 @@ export const StaffDashboard: React.FC = () => {
               {courses.length}
             </p>
             <div className="flex items-center gap-1.5 mt-1.5">
-              <span className="text-[11px] font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-md">
+              <span className="text-[11px] font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-md">
                 {kpis?.totalModules || courses.reduce((acc, c) => acc + (c.sections?.length || 1), 0)} modules
               </span>
               <span className="text-[11px] text-slate-400">published catalog</span>
@@ -692,7 +714,7 @@ export const StaffDashboard: React.FC = () => {
             <span className="text-sm font-bold text-slate-800 mt-0.5 block">
               {`${(monthlySummary?.total_enrollments ?? chartMetrics.sumVal).toLocaleString()} enrollments`}
             </span>
-            <span className="text-[10px] text-purple-600 font-semibold">Over {selectedPeriod === '6m' ? '6' : '12'} months</span>
+            <span className="text-[10px] text-teal-700 font-semibold">Over {selectedPeriod === '6m' ? '6' : '12'} months</span>
           </div>
 
           <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100">
@@ -1498,9 +1520,9 @@ export const StaffDashboard: React.FC = () => {
 
           <Link
             to="/staff/assignments"
-            className="p-5 rounded-3xl bg-white border border-slate-200 hover:border-purple-400 hover:shadow-md transition-all space-y-3 group"
+            className="p-5 rounded-3xl bg-white border border-slate-200 hover:border-teal-400 hover:shadow-md transition-all space-y-3 group"
           >
-            <div className="w-10 h-10 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center group-hover:scale-105 transition-transform shadow-xs">
+            <div className="w-10 h-10 rounded-2xl bg-teal-50 text-teal-700 flex items-center justify-center group-hover:scale-105 transition-transform shadow-xs">
               <CheckSquare className="w-5 h-5" />
             </div>
             <div>
@@ -1509,7 +1531,7 @@ export const StaffDashboard: React.FC = () => {
                 Review code repos, capstone submissions, enter marks, and send critique.
               </p>
             </div>
-            <div className="text-xs font-bold text-purple-600 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+            <div className="text-xs font-bold text-teal-700 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
               <span>Grade Homework</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </div>
@@ -1539,7 +1561,7 @@ export const StaffDashboard: React.FC = () => {
         <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <div className="p-2 rounded-xl bg-purple-50 text-purple-600">
+              <div className="p-2 rounded-xl bg-teal-50 text-teal-700">
                 <Video className="w-4 h-4" />
               </div>
               <h4 className="font-bold text-slate-900 text-sm">Upcoming Live Webinars</h4>
@@ -1581,7 +1603,7 @@ export const StaffDashboard: React.FC = () => {
                     href={item.meeting_url || '#'}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-[11px] shrink-0"
+                    className="px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-[11px] shrink-0"
                   >
                     Start Call
                   </a>

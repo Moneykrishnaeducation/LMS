@@ -128,7 +128,7 @@ export const StaffCommunity: React.FC = () => {
               <ShieldCheck className="h-3.5 w-3.5 text-lime-200" />
               Community care
             </div>
-            <h1 className="text-3xl font-black leading-tight tracking-tight sm:text-4xl">
+            <h1 className="text-2xl sm:text-3xl font-bold leading-tight tracking-tight">
               The learning<br className="hidden sm:block" /> commons.
             </h1>
             <p className="mt-3 max-w-xl text-sm leading-6 text-emerald-50/70">
