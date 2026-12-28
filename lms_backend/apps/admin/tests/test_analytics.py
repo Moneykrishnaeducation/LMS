@@ -109,7 +109,7 @@ class AdminDashboardAnalyticsTests(TestCase):
 
         self.client.force_authenticate(user=self.student)
         post_log = self.client.post('/admin/activity-logs/', {'action': 'fake'}, format='json')
-        self.assertEqual(post_log.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
+        self.assertEqual(post_log.status_code, status.HTTP_403_FORBIDDEN)
 
 
     def test_admin_sensitive_endpoints_are_not_available_to_staff_or_students(self):
