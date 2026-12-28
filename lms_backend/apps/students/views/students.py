@@ -30,7 +30,7 @@ from apps.staff.models import Certificate
 from apps.staff.serializers.certificates import CertificateSerializer
 from apps.students.models import LessonProgress
 from apps.roles_permissions.models import Role, UserRole
-from apps.roles_permissions.roles_permissions__permissions import IsStaffOrAdmin, IsAccountManager, is_staff_or_admin_user, is_account_manager_user, is_instructor_or_admin_user
+from apps.roles_permissions.roles_permissions__permissions import IsStaffOrAdmin, IsAccountManager, IsStudent, get_primary_role, is_staff_or_admin_user, is_account_manager_user, is_instructor_or_admin_user
 
 User = get_user_model()
 
@@ -351,7 +351,7 @@ class StudentDashboardView(APIView):
     GET /api/v1/students/dashboard/
     Returns personalized stats, enrolled courses, upcoming live workshops, and earned certificates.
     """
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [permissions.IsAuthenticated, IsStudent]
 
     def get(self, request):
         user = request.user
@@ -474,7 +474,7 @@ class StudentDashboardView(APIView):
                 'last_name': user.last_name,
                 'username': user.username,
                 'is_verified': bool(user.is_verified),
-                'role': 'admin' if user.is_superuser else ('instructor' if user.is_staff else 'student'),
+                'role': get_primary_role(user),
             },
             'stats': {
                 'total_enrolled': total_enrolled,
@@ -511,7 +511,7 @@ class StudentProgressView(APIView):
     GET /api/v1/students/progress/
     Returns streak, weekly study breakdown, overall completion metrics, and course-by-course status.
     """
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [permissions.IsAuthenticated, IsStudent]
 
     def get(self, request):
         user = request.user
