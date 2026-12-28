@@ -11,8 +11,9 @@ from django.utils import timezone
 from ..models import Assignment, AssignmentSubmission
 from ..serializers.assignments import AssignmentSerializer, AssignmentSubmissionSerializer
 from apps.roles_permissions.roles_permissions__mixins import RoleQuerySetMixin
-from apps.roles_permissions.roles_permissions__permissions import IsAdminOrReadOnly, IsStaffOrAdmin, is_staff_or_admin_user, is_account_manager_user, is_instructor_or_admin_user
+from apps.roles_permissions.roles_permissions__permissions import IsStaffOrAdminOrReadOnly, IsStaffOrAdmin, is_admin_user, is_staff_or_admin_user, is_account_manager_user, is_instructor_or_admin_user
 from apps.students.models import Enrollment
+from apps.staff.models import StaffCourseAssignment
 from rest_framework.exceptions import PermissionDenied
 
 
@@ -47,7 +48,7 @@ class AssignmentPagination(PageNumberPagination):
 class AssignmentViewSet(viewsets.ModelViewSet):
     queryset = Assignment.objects.all().order_by('-created_at', '-id')
     serializer_class = AssignmentSerializer
-    permission_classes = [IsAdminOrReadOnly]
+    permission_classes = [IsStaffOrAdminOrReadOnly]
     parser_classes = [MultiPartParser, FormParser, JSONParser]
     pagination_class = AssignmentPagination
 
@@ -68,21 +69,53 @@ class AssignmentViewSet(viewsets.ModelViewSet):
         headers = self.get_success_headers(serializer.data)
         return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
 
+    def _validate_staff_course_scope(self, course):
+        user = self.request.user
+        if is_admin_user(user):
+            return
+        if not is_staff_or_admin_user(user):
+            raise PermissionDenied("Only authorized Staff or Admin users can manage assignments.")
+        assigned = bool(
+            course
+            and (
+                course.instructor_id == user.pk
+                or StaffCourseAssignment.objects.filter(
+                    staff_id=user.pk, course_id=course.pk, status='active'
+                ).exists()
+            )
+        )
+        if not assigned:
+            raise PermissionDenied("Staff can manage assignments only for courses assigned to them.")
+
     def perform_create(self, serializer):
-        instructor_id = self.request.data.get('instructor_id') or self.request.data.get('instructor')
-        if instructor_id:
-            from django.contrib.auth import get_user_model
-            User = get_user_model()
-            try:
-                instructor = User.objects.get(id=instructor_id)
+        course = serializer.validated_data.get('course')
+        self._validate_staff_course_scope(course)
+        if is_admin_user(self.request.user):
+            instructor_id = self.request.data.get('instructor_id') or self.request.data.get('instructor')
+            if instructor_id:
+                from django.contrib.auth import get_user_model
+                User = get_user_model()
+                instructor = User.objects.filter(pk=instructor_id, is_active=True).first()
+                if not instructor:
+                    raise PermissionDenied("The selected instructor is unavailable.")
                 serializer.save(instructor=instructor)
                 return
-            except User.DoesNotExist:
-                pass
-        if self.request.user.is_authenticated:
-            serializer.save(instructor=self.request.user)
-        else:
-            serializer.save()
+        serializer.save(instructor=self.request.user)
+
+    def perform_update(self, serializer):
+        course = serializer.validated_data.get('course', serializer.instance.course)
+        self._validate_staff_course_scope(course)
+        if is_admin_user(self.request.user):
+            instructor_id = self.request.data.get('instructor_id') or self.request.data.get('instructor')
+            if instructor_id:
+                from django.contrib.auth import get_user_model
+                User = get_user_model()
+                instructor = User.objects.filter(pk=instructor_id, is_active=True).first()
+                if not instructor:
+                    raise PermissionDenied("The selected instructor is unavailable.")
+                serializer.save(instructor=instructor)
+                return
+        serializer.save(instructor=self.request.user)
 
     def update(self, request, *args, **kwargs):
         partial = kwargs.pop('partial', False)
@@ -114,11 +147,16 @@ class AssignmentViewSet(viewsets.ModelViewSet):
         user = self.request.user
         qs = Assignment.objects.all().select_related('course', 'instructor').prefetch_related('submissions')
 
-        is_account_manager = is_account_manager_user(user)
-        is_instructor = is_instructor_or_admin_user(user) and not is_account_manager
-        if is_instructor:
-            qs = qs.filter(instructor=user)
-        elif not is_account_manager:
+        if is_admin_user(user):
+            pass
+        elif is_staff_or_admin_user(user):
+            assigned_course_ids = StaffCourseAssignment.objects.filter(
+                staff_id=user.pk, status='active'
+            ).values_list('course_id', flat=True)
+            qs = qs.filter(
+                Q(instructor_id=user.pk) | Q(course_id__in=assigned_course_ids)
+            ).distinct()
+        else:
             qs = qs.filter(status='published')
 
         # Status filter for admin/staff
