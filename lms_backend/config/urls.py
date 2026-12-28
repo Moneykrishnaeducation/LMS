@@ -21,7 +21,7 @@ urlpatterns = [
     path("api/token/", TokenObtainPairView.as_view(), name="token_obtain_pair"),
     path("api/token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
     path("django-admin/", django_admin.site.urls),
-    path("admin/api/", include("admin.urls")),
-    path("staff/api/", include("staff.urls")),
-    path("student/api/", include("student.urls")),
+    path("api/admin/", include("admin.urls")),
+    path("api/staff/", include("staff.urls")),
+    path("api/student/", include("student.urls")),
 ]
