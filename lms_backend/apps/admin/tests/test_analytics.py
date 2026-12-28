@@ -8,7 +8,7 @@ from rest_framework import status
 from rest_framework.test import APIClient
 
 from apps.staff.models import Course
-from apps.students.models import Enrollment
+from apps.students.models import Enrollment, Notification
 
 User = get_user_model()
 
@@ -130,11 +130,23 @@ class AdminDashboardAnalyticsTests(TestCase):
         )
         self.assertEqual(created.status_code, status.HTTP_201_CREATED)
         notification_id = created.data["id"]
-        self.assertEqual(self.client.get(url).status_code, status.HTTP_200_OK)
+        self.assertEqual(created.data["recipient_count"], User.objects.filter(is_active=True).count())
+        self.assertEqual(
+            Notification.objects.filter(
+                reference_type=created.data["reference_type"],
+                reference_id=notification_id,
+            ).count(),
+            User.objects.filter(is_active=True).count(),
+        )
+        listed = self.client.get(url)
+        self.assertEqual(listed.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(listed.data), 1)
+        self.assertEqual(listed.data[0]["recipient_count"], User.objects.filter(is_active=True).count())
         self.assertEqual(
             self.client.delete(f"{url}{notification_id}/").status_code,
             status.HTTP_204_NO_CONTENT,
         )
+        self.assertFalse(Notification.objects.filter(reference_id=notification_id).exists())
 
     def test_admin_sensitive_endpoints_are_not_available_to_staff_or_students(self):
         sensitive_urls = (
