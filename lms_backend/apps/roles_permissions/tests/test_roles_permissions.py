@@ -283,10 +283,10 @@ class RoleBasedEndpointAccessTests(TestCase):
         self.assertEqual(self.client.get('/admin/audit-logs/audit-logs/').status_code, status.HTTP_403_FORBIDDEN)
         self.assertEqual(self.client.get('/admin/email-marketing/email-campaigns/').status_code, status.HTTP_403_FORBIDDEN)
 
-        # Staff can view staff dashboard & audit logs, and toggle student active
+        # Staff can view the staff dashboard and toggle student active, but cannot read Admin audit logs.
         self.client.force_authenticate(user=self.staff)
         self.assertEqual(self.client.get('/staff/dashboard/').status_code, status.HTTP_200_OK)
-        self.assertEqual(self.client.get('/admin/audit-logs/audit-logs/').status_code, status.HTTP_200_OK)
+        self.assertEqual(self.client.get('/admin/audit-logs/audit-logs/').status_code, status.HTTP_403_FORBIDDEN)
         self.assertEqual(
             self.client.post(f'/accounts/users/{self.student_b.id}/toggle-active/').status_code,
             status.HTTP_200_OK,
@@ -297,6 +297,7 @@ class RoleBasedEndpointAccessTests(TestCase):
         self.assertEqual(self.client.get('/staff/dashboard/').status_code, status.HTTP_403_FORBIDDEN)
         self.assertEqual(self.client.get('/staff/monthly-analytics/').status_code, status.HTTP_403_FORBIDDEN)
         self.assertEqual(self.client.get('/staff/clients/').status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(self.client.get('/admin/audit-logs/audit-logs/').status_code, status.HTTP_200_OK)
 
     def test_enrollments_isolation(self):
         # Student cannot revoke enrollments
