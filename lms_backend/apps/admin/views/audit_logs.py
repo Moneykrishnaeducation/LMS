@@ -10,18 +10,18 @@ from rest_framework.response import Response
 from ..models import AuditLog
 from ..serializers.audit_logs import AuditLogSerializer
 from ..audit_logs__utils import log_audit_event
-from apps.roles_permissions.roles_permissions__permissions import IsAccountManager
+from apps.roles_permissions.roles_permissions__permissions import IsAdmin
 
 
 class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = AuditLog.objects.all().select_related('user').order_by('-created_at')
     serializer_class = AuditLogSerializer
-    permission_classes = [IsAccountManager]
+    permission_classes = [IsAdmin]
 
     def get_permissions(self):
         if self.action == 'record':
-            return [IsAccountManager()]
-        return [IsAccountManager()]
+            return [IsAdmin()]
+        return [IsAdmin()]
 
     def get_queryset(self):
         qs = AuditLog.objects.all().select_related('user').order_by('-created_at')
@@ -210,7 +210,7 @@ class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
 
         return response
 
-    @action(detail=False, methods=['post'], permission_classes=[IsAccountManager])
+    @action(detail=False, methods=['post'], permission_classes=[IsAdmin])
     def record(self, request):
         action_name = request.data.get('action')
         module_name = request.data.get('module', 'system')
