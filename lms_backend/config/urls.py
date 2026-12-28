@@ -81,10 +81,14 @@ def _can_access_private_media(request, path):
             user = authenticated[0] if authenticated else None
     if not user or not user.is_active:
         if is_course_video:
-            # Anonymous media requests retain legacy compatibility. Premium video URLs
-            # are omitted from anonymous/student API payloads; authenticated cookie sessions
-            # are checked against course enrollment below.
-            return True
+            # Anonymous users may access only explicitly public preview/free lessons.
+            from apps.staff.models import Course
+            for course in Course.objects.only('id', 'sections', 'access_type').iterator():
+                for section in (course.sections or []):
+                    for lesson in (section.get('lessons') or []):
+                        if _normalized_media_reference(lesson.get('video_url', '')) != normalized_path:
+                            continue
+                        return bool(lesson.get('is_preview', False) or course.access_type == 'free')
         return False
     if is_admin_user(user):
         return True
@@ -113,20 +117,17 @@ def _can_access_private_media(request, path):
             return True
         from apps.staff.models import Course
         from apps.students.models import Enrollment
-        matched_lesson = False
         for course in Course.objects.only('id', 'sections', 'access_type').iterator():
             for section in (course.sections or []):
                 for lesson in (section.get('lessons') or []):
                     if _normalized_media_reference(lesson.get('video_url', '')) != normalized_path:
                         continue
-                    matched_lesson = True
                     if lesson.get('is_preview', False) or course.access_type == 'free':
                         return True
                     if Enrollment.objects.filter(student=user, course=course, status__in=('active', 'completed')).exists():
                         return True
-        # Preserve legacy generic uploads that are not attached to a course lesson.
-        # Lesson-linked video assets are protected above according to course access rules.
-        return not matched_lesson
+        # Unlinked or unknown video assets are private by default.
+        return False
 
     submissions = AssignmentSubmission.objects.filter(
         Q(student=user) | Q(assignment__instructor=user)
