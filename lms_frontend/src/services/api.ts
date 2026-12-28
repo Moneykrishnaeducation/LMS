@@ -2265,88 +2265,18 @@ export const api = {
 
   // System Notifications & Client Notification Center
   async getNotifications(scope?: 'all' | 'me'): Promise<SystemNotification[]> {
-    try {
-      const url = scope === 'all' ? '/student/notifications/notifications/?scope=all' : '/student/notifications/notifications/';
-      const res = await apiClient.get(url);
-      return safeArray<SystemNotification>(res.data);
-    } catch {
-      return [];
-    }
-  },
-
-  async getMyNotifications(params?: { is_read?: boolean; notification_type?: string }): Promise<UserNotification[]> {
-    try {
-      const res = await apiClient.get('/student/notifications/notifications/', { params });
-      return safeArray<UserNotification>(res.data);
-    } catch {
-      return [];
-    }
-  },
-
-  async getUnreadNotificationCount(): Promise<number> {
-    try {
-      const res = await apiClient.get('/student/notifications/notifications/unread-count/');
-      return typeof res.data?.unread_count === 'number' ? res.data.unread_count : 0;
-    } catch {
-      return 0;
-    }
-  },
-
-  async markNotificationRead(id: number): Promise<UserNotification | null> {
-    try {
-      const res = await apiClient.post(`/student/notifications/notifications/${id}/mark-read/`);
-      return res.data;
-    } catch {
-      return null;
-    }
-  },
-
-  async markAllNotificationsRead(): Promise<boolean> {
-    try {
-      await apiClient.post('/student/notifications/notifications/mark-all-read/');
-      return true;
-    } catch {
-      return false;
-    }
-  },
-
-  async clearReadNotifications(): Promise<boolean> {
-    try {
-      await apiClient.post('/student/notifications/notifications/clear-read/');
-      return true;
-    } catch {
-      return false;
-    }
-  },
-
-  async getNotificationPreferences(): Promise<NotificationPreferences | null> {
-    try {
-      const res = await apiClient.get('/student/notifications/notification-preferences/me/');
-      return res.data;
-    } catch {
-      return null;
-    }
-  },
-
-  async updateNotificationPreferences(
-    data: Partial<NotificationPreferences>
-  ): Promise<NotificationPreferences | null> {
-    try {
-      const res = await apiClient.patch('/student/notifications/notification-preferences/me/', data);
-      return res.data;
-    } catch {
-      return null;
-    }
+    const url = scope === 'all'
+      ? '/admin/notifications/'
+      : '/student/notifications/notifications/';
+    const res = await apiClient.get(url);
+    return safeArray<SystemNotification>(res.data);
   },
 
   async createNotification(data: Partial<SystemNotification>): Promise<SystemNotification | null> {
-    try {
-      const res = await apiClient.post('/student/notifications/notifications/', data);
-      return res.data;
-    } catch {
-      return null;
-    }
+    const res = await apiClient.post('/admin/notifications/', data);
+    return res.data;
   },
+
 
   async deleteNotification(id: number): Promise<boolean> {
     try {
