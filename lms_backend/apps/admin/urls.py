@@ -42,6 +42,16 @@ email_router.register("email-campaigns", email_marketing.EmailCampaignViewSet)
 email_router.register("email-templates", email_marketing.EmailTemplateViewSet)
 
 
+class AdminNotificationDeleteView(APIView):
+    permission_classes = [IsAdmin]
+
+    def delete(self, request, pk):
+        deleted, _ = Notification.objects.filter(pk=pk, user__isnull=True).delete()
+        if not deleted:
+            return Response({"detail": "Notification not found."}, status=status.HTTP_404_NOT_FOUND)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
 class AdminNotificationListCreateView(APIView):
     permission_classes = [IsAdmin]
 
@@ -81,6 +91,7 @@ urlpatterns = [
     path("dashboard/", AdminDashboardView.as_view(), name="admin-dashboard"),
     path("reports/", ReportsView.as_view(), name="analytics-reports"),
     path("notifications/", AdminNotificationListCreateView.as_view(), name="admin-notifications"),
+    path("notifications/<int:pk>/", AdminNotificationDeleteView.as_view(), name="admin-notification-delete"),
     path("", include(core_router.urls)),
     path("audit-logs/", include(audit_router.urls)),
     path("cms/", include(cms_router.urls)),
