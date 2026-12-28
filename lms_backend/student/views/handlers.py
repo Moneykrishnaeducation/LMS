@@ -7,7 +7,7 @@ from rest_framework.response import Response
 from admin.models import Assignment, AssignmentSubmission, Certificate, Course, CourseEnrollment, Lesson, LessonProgress, LiveSession, Quiz, QuizAttempt, Referral, RewardTransaction, StudentQuery
 from admin.permissions.roles import IsStudentRole
 from admin.serializers.api import StudentCourseSerializer, StudentLessonSerializer, StudentQuizSerializer
-from .serializers import AssignmentSerializer, CertificateSerializer, EnrollmentSerializer, LiveSessionSerializer, ProgressSerializer, QuerySerializer, ReferralSerializer, RewardSerializer, StudentProfileSerializer, SubmissionSerializer, QuizAttemptSerializer
+from ..serializers import AssignmentSerializer, CertificateSerializer, EnrollmentSerializer, LiveSessionSerializer, ProgressSerializer, QuerySerializer, ReferralSerializer, RewardSerializer, StudentProfileSerializer, SubmissionSerializer, QuizAttemptSerializer
 
 class StudentBaseViewSet(viewsets.ModelViewSet):
     permission_classes = (permissions.IsAuthenticated, IsStudentRole)
