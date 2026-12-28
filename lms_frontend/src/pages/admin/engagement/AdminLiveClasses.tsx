@@ -47,6 +47,7 @@ import { LiveClass, LiveClassesPageStats, Course, User as UserType, LiveClassPar
 import { useAuth } from '../../../context/AuthContext';
 import { AdminSectionHeader } from '../../../components/admin';
 import { useEscapeKey } from '../../../hooks/useEscapeKey';
+import { useFocusTrap } from '../../../hooks/useFocusTrap';
 
 const mapLiveClassItem = (c: any): LiveClass => ({
   ...c,
@@ -249,6 +250,12 @@ export const AdminLiveClasses: React.FC = () => {
     setDeletingClass(null);
     setShowZoomModal(false);
   });
+
+  const viewModalRef = useFocusTrap<HTMLDivElement>(Boolean(viewingClass));
+  const createModalRef = useFocusTrap<HTMLDivElement>(showCreateModal);
+  const editModalRef = useFocusTrap<HTMLDivElement>(Boolean(editingClass));
+  const deleteModalRef = useFocusTrap<HTMLDivElement>(Boolean(deletingClass));
+  const zoomModalRef = useFocusTrap<HTMLDivElement>(showZoomModal);
 
   // Load Reference Data (Courses, Hosts, Students, Zoom Config)
   const loadReferenceData = async () => {
@@ -2003,8 +2010,13 @@ export const AdminLiveClasses: React.FC = () => {
           POPUP MODAL: ENHANCED ULTRA-PREMIUM DESIGN BASED ON image.png
           ========================================================================= */}
       {viewingClass && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto lms-fade-in">
-          <div role="dialog" aria-modal="true" aria-label="Live class details" className="bg-white rounded-[32px] max-w-4xl w-full shadow-[0_25px_70px_rgba(0,0,0,0.35)] border border-white/20 overflow-hidden my-6 relative lms-scale-in">
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto lms-fade-in"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget && !submitting) setViewingClass(null);
+          }}
+        >
+          <div ref={viewModalRef} role="dialog" aria-modal="true" aria-label="Live class details" tabIndex={-1} className="bg-white rounded-[32px] max-w-4xl w-full shadow-[0_25px_70px_rgba(0,0,0,0.35)] border border-white/20 overflow-hidden my-6 relative lms-scale-in">
             
             {/* 1. TOP HERO HEADER (DEEP FOREST GREEN WITH CANDLESTICK LAPTOP GRAPHIC) */}
             <div className="relative isolate overflow-hidden bg-gradient-to-br from-[#012d1f] via-[#044431] to-[#012217] text-white px-6 sm:px-9 pt-8 pb-14 shadow-inner">
@@ -2019,6 +2031,8 @@ export const AdminLiveClasses: React.FC = () => {
 
               {/* Close Button (Top-Right Glass Circle with hover rotation) */}
               <button
+                type="button"
+                aria-label="Close live class details"
                 onClick={() => setViewingClass(null)}
                 className="absolute top-5 right-5 z-20 w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-white flex items-center justify-center transition-all cursor-pointer backdrop-blur-sm hover:rotate-90 active:scale-95"
                 title="Close modal"
@@ -2644,8 +2658,13 @@ export const AdminLiveClasses: React.FC = () => {
           MODAL 2: SCHEDULE LIVE STREAM (CREATE)
           ========================================================================= */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto lms-fade-in">
-          <div role="dialog" aria-modal="true" aria-label="Schedule live session" className="bg-white rounded-[32px] max-w-2xl w-full shadow-2xl border border-white/20 overflow-hidden my-8 lms-scale-in">
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto lms-fade-in"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget && !submitting) setShowCreateModal(false);
+          }}
+        >
+          <div ref={createModalRef} role="dialog" aria-modal="true" aria-label="Schedule live session" tabIndex={-1} className="bg-white rounded-[32px] max-w-2xl w-full shadow-2xl border border-white/20 overflow-hidden my-8 lms-scale-in">
             {/* Header with Emerald Gradient */}
             <div className="px-6 py-5 bg-gradient-to-r from-[#012d1f] to-[#044431] text-white flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -2658,6 +2677,8 @@ export const AdminLiveClasses: React.FC = () => {
                 </div>
               </div>
               <button
+                type="button"
+                aria-label="Close schedule live session dialog"
                 onClick={() => setShowCreateModal(false)}
                 className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white/80 hover:text-white transition-colors cursor-pointer"
               >
@@ -2973,8 +2994,13 @@ export const AdminLiveClasses: React.FC = () => {
           MODAL 3: EDIT LIVE SESSION MODAL
           ========================================================================= */}
       {editingClass && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto lms-fade-in">
-          <div role="dialog" aria-modal="true" aria-label="Edit live session" className="bg-white rounded-[32px] max-w-2xl w-full shadow-2xl border border-white/20 overflow-hidden my-8 lms-scale-in">
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto lms-fade-in"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget && !submitting) setEditingClass(null);
+          }}
+        >
+          <div ref={editModalRef} role="dialog" aria-modal="true" aria-label="Edit live session" tabIndex={-1} className="bg-white rounded-[32px] max-w-2xl w-full shadow-2xl border border-white/20 overflow-hidden my-8 lms-scale-in">
             {/* Header */}
             <div className="px-6 py-5 bg-gradient-to-r from-[#012d1f] to-[#044431] text-white flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -2987,6 +3013,8 @@ export const AdminLiveClasses: React.FC = () => {
                 </div>
               </div>
               <button
+                type="button"
+                aria-label="Close edit live session dialog"
                 onClick={() => setEditingClass(null)}
                 className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white/80 hover:text-white transition-colors cursor-pointer"
               >
@@ -3272,8 +3300,13 @@ export const AdminLiveClasses: React.FC = () => {
           MODAL 4: CONFIRM DELETE MODAL
           ========================================================================= */}
       {deletingClass && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-4">
-          <div role="dialog" aria-modal="true" aria-label="Delete live session" className="bg-white rounded-[32px] max-w-md w-full p-6 sm:p-8 shadow-2xl border border-white/20 text-center lms-scale-in">
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-4"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget && !submitting) setDeletingClass(null);
+          }}
+        >
+          <div ref={deleteModalRef} role="dialog" aria-modal="true" aria-label="Delete live session" tabIndex={-1} className="bg-white rounded-[32px] max-w-md w-full p-6 sm:p-8 shadow-2xl border border-white/20 text-center lms-scale-in">
             <div className="w-14 h-14 rounded-2xl bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-600 mx-auto mb-4">
               <Trash2 className="w-7 h-7" />
             </div>
@@ -3308,8 +3341,13 @@ export const AdminLiveClasses: React.FC = () => {
           MODAL 5: ZOOM API & WEBHOOK STATUS MODAL
           ========================================================================= */}
       {showZoomModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
-          <div role="dialog" aria-modal="true" aria-label="Zoom integration setup" className="bg-white rounded-[32px] max-w-2xl w-full shadow-2xl border border-white/20 overflow-hidden my-8 lms-scale-in">
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget && !submitting) setShowZoomModal(false);
+          }}
+        >
+          <div ref={zoomModalRef} role="dialog" aria-modal="true" aria-label="Zoom integration setup" tabIndex={-1} className="bg-white rounded-[32px] max-w-2xl w-full shadow-2xl border border-white/20 overflow-hidden my-8 lms-scale-in">
             <div className="px-6 py-5 bg-gradient-to-r from-[#012d1f] to-[#044431] text-white flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-2xl bg-white/10 flex items-center justify-center text-emerald-300">
@@ -3322,6 +3360,7 @@ export const AdminLiveClasses: React.FC = () => {
               </div>
               <button
                 type="button"
+                aria-label="Close Zoom integration setup"
                 onClick={() => setShowZoomModal(false)}
                 className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white/80 hover:text-white cursor-pointer"
               >
