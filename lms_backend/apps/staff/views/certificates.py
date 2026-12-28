@@ -4,7 +4,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from ..models import Certificate
 from ..serializers.certificates import CertificateSerializer, PublicCertificateVerificationSerializer
-from ..certificates__services import auto_issue_eligible_certificates, claim_certificate_for_course
+from ..certificates__services import claim_certificate_for_course
 from apps.roles_permissions.roles_permissions__permissions import IsAdmin, IsAccountManager, is_account_manager_user, is_instructor_or_admin_user
 
 
@@ -30,11 +30,6 @@ class CertificateViewSet(viewsets.ModelViewSet):
             return Certificate.objects.none()
 
         is_privileged = is_account_manager_user(user)
-        # Automatically issue certificates for any completed course enrollments
-        auto_issue_eligible_certificates(
-            student=user if not is_privileged else None
-        )
-
         status_filter = self.request.query_params.get('status')
 
         if is_privileged:
