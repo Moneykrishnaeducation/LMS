@@ -15,7 +15,7 @@ from apps.staff.models import Course
 from apps.students.models import Enrollment
 from apps.staff.models import StaffProfile
 from apps.roles_permissions.roles_permissions__mixins import RoleQuerySetMixin
-from apps.roles_permissions.roles_permissions__permissions import IsAdmin, IsStaffOrAdmin, IsAccountManager
+from apps.roles_permissions.roles_permissions__permissions import IsAdmin
 
 User = get_user_model()
 
@@ -44,7 +44,7 @@ def format_time_ago(dt):
 class UserActivityLogViewSet(RoleQuerySetMixin, viewsets.ReadOnlyModelViewSet):
     queryset = UserActivityLog.objects.all().order_by('-created_at')
     serializer_class = UserActivityLogSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [IsAdmin]
     user_field = 'user'
 
 
@@ -356,7 +356,7 @@ class AdminDashboardView(APIView):
 
 
 class ReportsView(APIView):
-    permission_classes = [IsAccountManager]
+    permission_classes = [IsAdmin]
 
     def get(self, request):
         enrollments_by_course = Enrollment.objects.values('course__title').annotate(count=Count('id')).order_by('-count')[:10]
