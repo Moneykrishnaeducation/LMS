@@ -359,6 +359,9 @@ class LiveSessionAttendance(TimestampedModel):
     duration_seconds = models.PositiveIntegerField(default=0)
     attendance_status = models.CharField(max_length=20, default="absent")
 
+    class Meta:
+        db_table = "live_session_attendance"
+
 
 class ReferralCode(TimestampedModel):
     owner = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="referral_code_record")
