@@ -10,7 +10,7 @@ from rest_framework.response import Response
 from apps.staff.models import Course
 from apps.staff.courses__permissions import IsAdminOrReadOnly, IsAdminOnly
 from apps.students.models import Enrollment
-from apps.roles_permissions.roles_permissions__permissions import is_staff_or_admin_user
+from apps.roles_permissions.roles_permissions__permissions import IsStaffOrAdmin, IsStaffOrAdminOrReadOnly, is_staff_or_admin_user
 
 
 
@@ -44,7 +44,7 @@ def _lesson_payload(request, course, lesson):
 
 
 class CourseSectionViewSet(viewsets.ViewSet):
-    permission_classes = [IsAdminOrReadOnly]
+    permission_classes = [IsStaffOrAdminOrReadOnly]
 
     def list(self, request):
         course_param = request.query_params.get('course') or request.query_params.get('course_id')
@@ -156,7 +156,7 @@ class CourseLessonViewSet(viewsets.ViewSet):
 
 
 class FileUploadView(APIView):
-    permission_classes = [IsAdminOnly]
+    permission_classes = [IsStaffOrAdmin]
     parser_classes = [MultiPartParser, FormParser]
 
     ALLOWED_EXTENSIONS = {
