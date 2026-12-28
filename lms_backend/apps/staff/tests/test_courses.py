@@ -65,53 +65,53 @@ class CourseAndUploadPermissionTests(TestCase):
 
     def test_staff_can_view_courses_and_lessons(self):
         self.client.force_authenticate(user=self.staff_user)
-        self.assertEqual(self.client.get('/api/v1/courses/courses/').status_code, status.HTTP_200_OK)
-        self.assertEqual(self.client.get(f'/api/v1/courses/courses/{self.course.id}/').status_code, status.HTTP_200_OK)
-        self.assertEqual(self.client.get('/api/v1/lessons/lessons/').status_code, status.HTTP_200_OK)
+        self.assertEqual(self.client.get('/staff/courses/courses/').status_code, status.HTTP_200_OK)
+        self.assertEqual(self.client.get(f'/staff/courses/courses/{self.course.id}/').status_code, status.HTTP_200_OK)
+        self.assertEqual(self.client.get('/staff/lessons/lessons/').status_code, status.HTTP_200_OK)
 
     def test_staff_cannot_create_update_delete_course_or_upload_media(self):
         self.client.force_authenticate(user=self.staff_user)
 
-        create_course = self.client.post('/api/v1/courses/courses/', {'title': 'Blocked Course'}, format='json')
+        create_course = self.client.post('/staff/courses/courses/', {'title': 'Blocked Course'}, format='json')
         self.assertEqual(create_course.status_code, status.HTTP_403_FORBIDDEN)
 
         patch_course = self.client.patch(
-            f'/api/v1/courses/courses/{self.course.id}/',
+            f'/staff/courses/courses/{self.course.id}/',
             {'title': 'Updated By Staff'},
             format='json',
         )
         self.assertEqual(patch_course.status_code, status.HTTP_403_FORBIDDEN)
 
-        delete_course = self.client.delete(f'/api/v1/courses/courses/{self.course.id}/')
+        delete_course = self.client.delete(f'/staff/courses/courses/{self.course.id}/')
         self.assertEqual(delete_course.status_code, status.HTTP_403_FORBIDDEN)
 
         create_lesson = self.client.post(
-            '/api/v1/lessons/lessons/',
+            '/staff/lessons/lessons/',
             {'section': self.section_id, 'title': 'Blocked Lesson'},
             format='json',
         )
         self.assertEqual(create_lesson.status_code, status.HTTP_403_FORBIDDEN)
 
         video_file = SimpleUploadedFile('lecture.mp4', b'fake-video-bytes', content_type='video/mp4')
-        upload_lessons = self.client.post('/api/v1/lessons/upload/', {'file': video_file}, format='multipart')
+        upload_lessons = self.client.post('/staff/lessons/upload/', {'file': video_file}, format='multipart')
         self.assertEqual(upload_lessons.status_code, status.HTTP_403_FORBIDDEN)
 
         video_file_2 = SimpleUploadedFile('lecture2.mp4', b'fake-video-bytes', content_type='video/mp4')
-        upload_courses = self.client.post('/api/v1/courses/upload/', {'file': video_file_2}, format='multipart')
+        upload_courses = self.client.post('/staff/courses/upload/', {'file': video_file_2}, format='multipart')
         self.assertEqual(upload_courses.status_code, status.HTTP_403_FORBIDDEN)
 
     def test_admin_can_create_course_and_upload_media(self):
         self.client.force_authenticate(user=self.admin_user)
 
         create_course = self.client.post(
-            '/api/v1/courses/courses/',
+            '/staff/courses/courses/',
             {'title': 'Admin Created Course', 'status': 'published'},
             format='json',
         )
         self.assertEqual(create_course.status_code, status.HTTP_201_CREATED)
 
         video_file = SimpleUploadedFile('admin_lecture.mp4', b'fake-video-bytes', content_type='video/mp4')
-        upload_res = self.client.post('/api/v1/lessons/upload/', {'file': video_file}, format='multipart')
+        upload_res = self.client.post('/staff/lessons/upload/', {'file': video_file}, format='multipart')
         self.assertEqual(upload_res.status_code, status.HTTP_201_CREATED)
         self.assertTrue(upload_res.data.get('success'))
 
@@ -124,7 +124,7 @@ class CourseAndUploadPermissionTests(TestCase):
                 self.client.force_authenticate(user=self.admin_user)
                 payload = b'0123456789abcdef'
                 video_file = SimpleUploadedFile('range_lecture.mp4', payload, content_type='video/mp4')
-                upload_res = self.client.post('/api/v1/lessons/upload/', {'file': video_file}, format='multipart')
+                upload_res = self.client.post('/staff/lessons/upload/', {'file': video_file}, format='multipart')
                 self.assertEqual(upload_res.status_code, status.HTTP_201_CREATED)
                 media_url = upload_res.data['url']
 
@@ -199,23 +199,23 @@ class AssignmentAndQuizPermissionTests(TestCase):
     def test_staff_cannot_create_edit_delete_assignments_but_can_grade(self):
         self.client.force_authenticate(user=self.staff_user)
 
-        self.assertEqual(self.client.get('/api/v1/assignments/assignments/').status_code, status.HTTP_200_OK)
+        self.assertEqual(self.client.get('/staff/assignments/assignments/').status_code, status.HTTP_200_OK)
         self.assertEqual(
-            self.client.post('/api/v1/assignments/assignments/', {'title': 'New', 'course': self.course.id}, format='json').status_code,
+            self.client.post('/staff/assignments/assignments/', {'title': 'New', 'course': self.course.id}, format='json').status_code,
             status.HTTP_403_FORBIDDEN,
         )
         self.assertEqual(
-            self.client.patch(f'/api/v1/assignments/assignments/{self.assignment.id}/', {'title': 'Edited'}, format='json').status_code,
+            self.client.patch(f'/staff/assignments/assignments/{self.assignment.id}/', {'title': 'Edited'}, format='json').status_code,
             status.HTTP_403_FORBIDDEN,
         )
         self.assertEqual(
-            self.client.delete(f'/api/v1/assignments/assignments/{self.assignment.id}/').status_code,
+            self.client.delete(f'/staff/assignments/assignments/{self.assignment.id}/').status_code,
             status.HTTP_403_FORBIDDEN,
         )
 
         # Staff can still grade student submissions
         grade_res = self.client.patch(
-            f'/api/v1/assignments/assignment-submissions/{self.submission.id}/',
+            f'/staff/assignments/assignment-submissions/{self.submission.id}/',
             {'marks_obtained': 88, 'feedback': 'Good work', 'status': 'graded'},
             format='json',
         )
@@ -224,22 +224,22 @@ class AssignmentAndQuizPermissionTests(TestCase):
     def test_staff_cannot_modify_quizzes_or_upload_questions(self):
         self.client.force_authenticate(user=self.staff_user)
 
-        self.assertEqual(self.client.get('/api/v1/quizzes/quizzes/').status_code, status.HTTP_200_OK)
+        self.assertEqual(self.client.get('/staff/quizzes/quizzes/').status_code, status.HTTP_200_OK)
         self.assertEqual(
-            self.client.post('/api/v1/quizzes/quizzes/', {'title': 'Staff Quiz', 'course': self.course.id}, format='json').status_code,
+            self.client.post('/staff/quizzes/quizzes/', {'title': 'Staff Quiz', 'course': self.course.id}, format='json').status_code,
             status.HTTP_403_FORBIDDEN,
         )
         self.assertEqual(
-            self.client.patch(f'/api/v1/quizzes/quizzes/{self.quiz.id}/', {'title': 'Edited Quiz'}, format='json').status_code,
+            self.client.patch(f'/staff/quizzes/quizzes/{self.quiz.id}/', {'title': 'Edited Quiz'}, format='json').status_code,
             status.HTTP_403_FORBIDDEN,
         )
         self.assertEqual(
-            self.client.delete(f'/api/v1/quizzes/quizzes/{self.quiz.id}/').status_code,
+            self.client.delete(f'/staff/quizzes/quizzes/{self.quiz.id}/').status_code,
             status.HTTP_403_FORBIDDEN,
         )
         self.assertEqual(
             self.client.post(
-                f'/api/v1/quizzes/quizzes/{self.quiz.id}/batch-save-questions/',
+                f'/staff/quizzes/quizzes/{self.quiz.id}/batch-save-questions/',
                 {'questions': [{'question_text': 'Q1', 'options': [{'option_text': 'A', 'is_correct': True}]}]},
                 format='json',
             ).status_code,
@@ -250,14 +250,14 @@ class AssignmentAndQuizPermissionTests(TestCase):
         self.client.force_authenticate(user=self.admin_user)
 
         create_a = self.client.post(
-            '/api/v1/assignments/assignments/',
+            '/staff/assignments/assignments/',
             {'title': 'Admin Assignment', 'course_id': self.course.id, 'instructor_id': self.staff_user.id},
             format='json',
         )
         self.assertEqual(create_a.status_code, status.HTTP_201_CREATED)
 
         create_q = self.client.post(
-            '/api/v1/quizzes/quizzes/',
+            '/staff/quizzes/quizzes/',
             {'title': 'Admin Quiz', 'course_id': self.course.id},
             format='json',
         )
@@ -265,7 +265,7 @@ class AssignmentAndQuizPermissionTests(TestCase):
         q_id = create_q.data['id']
 
         batch_res = self.client.post(
-            f'/api/v1/quizzes/quizzes/{q_id}/batch-save-questions/',
+            f'/staff/quizzes/quizzes/{q_id}/batch-save-questions/',
             {
                 'questions': [
                     {
@@ -296,7 +296,7 @@ class AssignmentAndQuizPermissionTests(TestCase):
             )
 
         self.client.force_authenticate(user=self.admin_user)
-        page1 = self.client.get('/api/v1/courses/courses/?page=1&page_size=5&include_stats=1')
+        page1 = self.client.get('/staff/courses/courses/?page=1&page_size=5&include_stats=1')
         self.assertEqual(page1.status_code, status.HTTP_200_OK)
         self.assertEqual(page1.data['count'], 7)
         self.assertEqual(len(page1.data['results']), 5)
@@ -305,13 +305,13 @@ class AssignmentAndQuizPermissionTests(TestCase):
         self.assertEqual(page1.data['stats']['published_count'], 4)
         self.assertEqual(page1.data['stats']['pending_count'], 3)
 
-        page2 = self.client.get('/api/v1/courses/courses/?page=2&page_size=5&include_stats=1')
+        page2 = self.client.get('/staff/courses/courses/?page=2&page_size=5&include_stats=1')
         self.assertEqual(page2.status_code, status.HTTP_200_OK)
         self.assertEqual(len(page2.data['results']), 2)
         self.assertIsNone(page2.data['next'])
 
         filtered = self.client.get(
-            f'/api/v1/courses/courses/?page=1&page_size=5&approval_status=pending&search={self.staff_user.email}'
+            f'/staff/courses/courses/?page=1&page_size=5&approval_status=pending&search={self.staff_user.email}'
         )
         self.assertEqual(filtered.status_code, status.HTTP_200_OK)
         self.assertEqual(filtered.data['count'], 3)
@@ -328,7 +328,7 @@ class AssignmentAndQuizPermissionTests(TestCase):
             )
 
         self.client.force_authenticate(user=self.admin_user)
-        page1 = self.client.get('/api/v1/assignments/assignments/?page=1&page_size=5&include_stats=1')
+        page1 = self.client.get('/staff/assignments/assignments/?page=1&page_size=5&include_stats=1')
         self.assertEqual(page1.status_code, status.HTTP_200_OK)
         self.assertEqual(page1.data['count'], 7)
         self.assertEqual(len(page1.data['results']), 5)
@@ -337,13 +337,13 @@ class AssignmentAndQuizPermissionTests(TestCase):
         self.assertEqual(page1.data['stats']['submissions_count'], 1)
         self.assertEqual(page1.data['stats']['pending_count'], 1)
 
-        page2 = self.client.get('/api/v1/assignments/assignments/?page=2&page_size=5&include_stats=1')
+        page2 = self.client.get('/staff/assignments/assignments/?page=2&page_size=5&include_stats=1')
         self.assertEqual(page2.status_code, status.HTTP_200_OK)
         self.assertEqual(len(page2.data['results']), 2)
         self.assertIsNone(page2.data['next'])
 
         filtered = self.client.get(
-            f'/api/v1/assignments/assignments/?status=published&instructor={self.staff_user.id}&sort_by=points&page_size=5'
+            f'/staff/assignments/assignments/?status=published&instructor={self.staff_user.id}&sort_by=points&page_size=5'
         )
         self.assertEqual(filtered.status_code, status.HTTP_200_OK)
         self.assertEqual(filtered.data['count'], 5)
@@ -352,7 +352,7 @@ class AssignmentAndQuizPermissionTests(TestCase):
         # Staff requests resubmission with score 3 & feedback
         self.client.force_authenticate(user=self.staff_user)
         grade_res = self.client.patch(
-            f'/api/v1/assignments/assignment-submissions/{self.submission.id}/',
+            f'/staff/assignments/assignment-submissions/{self.submission.id}/',
             {'marks_obtained': 3, 'feedback': 'Fix section 2', 'status': 'resubmit'},
             format='json',
         )
@@ -361,24 +361,24 @@ class AssignmentAndQuizPermissionTests(TestCase):
 
         # Student sees resubmit status in pending tab (not graded)
         self.client.force_authenticate(user=self.student_user)
-        pending_res = self.client.get('/api/v1/assignments/assignments/?tab=pending')
+        pending_res = self.client.get('/staff/assignments/assignments/?tab=pending')
         self.assertEqual(pending_res.status_code, status.HTTP_200_OK)
         self.assertEqual(pending_res.data['count'], 1)
         self.assertEqual(pending_res.data['results'][0]['submission_status'], 'resubmit')
         self.assertEqual(pending_res.data['results'][0]['feedback'], 'Fix section 2')
 
-        graded_res = self.client.get('/api/v1/assignments/assignments/?tab=graded')
+        graded_res = self.client.get('/staff/assignments/assignments/?tab=graded')
         self.assertEqual(graded_res.status_code, status.HTTP_200_OK)
         self.assertEqual(graded_res.data['count'], 0)
 
-        summary_res = self.client.get('/api/v1/assignments/assignments/tab-summary/')
+        summary_res = self.client.get('/staff/assignments/assignments/tab-summary/')
         self.assertEqual(summary_res.data['pending'], 1)
         self.assertEqual(summary_res.data['graded'], 0)
 
         # Student re-uploads a revised document
         revised_file = SimpleUploadedFile('revised_solution.pdf', b'%PDF-1.4 revised content', content_type='application/pdf')
         reupload_res = self.client.post(
-            f'/api/v1/assignments/assignments/{self.assignment.id}/submit/',
+            f'/staff/assignments/assignments/{self.assignment.id}/submit/',
             {'file': revised_file, 'notes': 'Updated section 2 as requested'},
             format='multipart',
         )
@@ -390,7 +390,7 @@ class AssignmentAndQuizPermissionTests(TestCase):
         self.assertEqual(len(self.submission.files), 1)
         self.assertEqual(self.submission.files[0]['file_name'], 'revised_solution.pdf')
 
-        submitted_res = self.client.get('/api/v1/assignments/assignments/?tab=submitted')
+        submitted_res = self.client.get('/staff/assignments/assignments/?tab=submitted')
         self.assertEqual(submitted_res.status_code, status.HTTP_200_OK)
         self.assertEqual(submitted_res.data['count'], 1)
         self.assertEqual(submitted_res.data['results'][0]['submission_status'], 'submitted')
