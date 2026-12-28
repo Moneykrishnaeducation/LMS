@@ -60,8 +60,6 @@ def get_user_role_codes(user) -> set[str]:
     if getattr(user, 'is_staff', False) and not (codes & (ADMIN_ROLE_CODES | STAFF_ROLE_CODES)):
         codes.add('staff')
 
-    if not codes:
-        codes.add('student')
 
     return codes
 
