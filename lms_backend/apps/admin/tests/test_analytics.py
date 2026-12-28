@@ -148,12 +148,12 @@ class AdminDashboardAnalyticsTests(TestCase):
                 reference_type=created.data["reference_type"],
                 reference_id=notification_id,
             ).count(),
-            User.objects.filter(is_active=True).count(),
+            User.objects.filter(is_active=True, is_superuser=True).count(),
         )
         listed = self.client.get(url)
         self.assertEqual(listed.status_code, status.HTTP_200_OK)
         self.assertEqual(len(listed.data), 1)
-        self.assertEqual(listed.data[0]["recipient_count"], User.objects.filter(is_active=True).count())
+        self.assertEqual(listed.data[0]["recipient_count"], User.objects.filter(is_active=True, is_superuser=True).count())
         self.assertEqual(
             self.client.delete(f"{url}{notification_id}/").status_code,
             status.HTTP_204_NO_CONTENT,
