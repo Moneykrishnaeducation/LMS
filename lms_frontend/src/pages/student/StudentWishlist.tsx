@@ -1,25 +1,52 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bookmark, Trash2, ArrowRight, Star, Clock, Users, BookOpen } from 'lucide-react';
+import { Bookmark, Trash2, ArrowRight, Star, Clock, Users, BookOpen, AlertCircle, X } from 'lucide-react';
 import { api } from '../../services/api';
 import { WishlistItem } from '../../types';
 
 export const StudentWishlist: React.FC = () => {
   const [items, setItems] = useState<WishlistItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const load = async () => {
+  const loadWishlist = useCallback(async () => {
+    try {
+      setLoading(true);
+      setLoadError(null);
       const data = await api.getWishlist();
       setItems(data);
+    } catch (err: any) {
+      setLoadError(
+        err?.response?.data?.detail ||
+          err?.response?.data?.error ||
+          'Failed to load wishlist. Please try again.'
+      );
+    } finally {
       setLoading(false);
-    };
-    load();
+    }
   }, []);
 
+  useEffect(() => {
+    loadWishlist();
+  }, [loadWishlist]);
+
   const handleRemove = async (id: number) => {
-    await api.removeFromWishlist(id);
-    setItems(prev => prev.filter(w => w.id !== id));
+    setActionError(null);
+    try {
+      const removed = await api.removeFromWishlist(id);
+      if (removed) {
+        setItems(prev => prev.filter(w => w.id !== id));
+      } else {
+        setActionError('Failed to remove course from wishlist. Please try again.');
+      }
+    } catch (err: any) {
+      setActionError(
+        err?.response?.data?.detail ||
+          err?.response?.data?.error ||
+          'Failed to remove course from wishlist. Please try again.'
+      );
+    }
   };
 
   return (
@@ -37,6 +64,45 @@ export const StudentWishlist: React.FC = () => {
           Programs and bootcamps you've saved to enroll in your next learning cycle.
         </p>
       </div>
+
+      {loadError && (
+        <div
+          role="alert"
+          className="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-rose-800"
+        >
+          <div className="flex items-center gap-2 font-semibold">
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>{loadError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={loadWishlist}
+            className="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold transition-colors shrink-0 cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {actionError && (
+        <div
+          role="alert"
+          className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-3 text-xs text-rose-800"
+        >
+          <div className="flex items-center gap-2 font-semibold">
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>{actionError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setActionError(null)}
+            aria-label="Dismiss error"
+            className="p-1 text-rose-500 hover:text-rose-700 rounded-lg hover:bg-rose-100 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
 
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

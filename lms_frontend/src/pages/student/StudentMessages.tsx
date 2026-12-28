@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { 
   Send, 
   Search, 
@@ -6,7 +6,9 @@ import {
   User, 
   CheckCheck, 
   MoreVertical,
-  Paperclip
+  Paperclip,
+  AlertCircle,
+  X
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { ChatConversation, ChatMessage } from '../../types';
@@ -17,9 +19,13 @@ export const StudentMessages: React.FC = () => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputMessage, setInputMessage] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const load = async () => {
+  const loadConversations = useCallback(async () => {
+    try {
+      setLoading(true);
+      setLoadError(null);
       const convList = await api.getConversations();
       setConversations(convList);
       if (convList.length > 0) {
@@ -27,26 +33,56 @@ export const StudentMessages: React.FC = () => {
         const msgList = await api.getChatMessages(convList[0].id);
         setMessages(msgList);
       }
+    } catch (err: any) {
+      setLoadError(
+        err?.response?.data?.detail ||
+          err?.response?.data?.error ||
+          'Failed to load messages. Please try again.'
+      );
+    } finally {
       setLoading(false);
-    };
-    load();
+    }
   }, []);
+
+  useEffect(() => {
+    loadConversations();
+  }, [loadConversations]);
 
   const handleSelectConversation = async (conv: ChatConversation) => {
     setActiveConversation(conv);
-    const msgList = await api.getChatMessages(conv.id);
-    setMessages(msgList);
+    setActionError(null);
+    try {
+      const msgList = await api.getChatMessages(conv.id);
+      setMessages(msgList);
+    } catch (err: any) {
+      setActionError(
+        err?.response?.data?.detail ||
+          err?.response?.data?.error ||
+          'Failed to load conversation messages. Please try again.'
+      );
+    }
   };
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!inputMessage.trim() || !activeConversation) return;
 
-    const newMsg = await api.sendChatMessage(activeConversation.id, inputMessage.trim());
-    if (newMsg) {
-      setMessages(prev => [...prev, newMsg]);
+    setActionError(null);
+    try {
+      const newMsg = await api.sendChatMessage(activeConversation.id, inputMessage.trim());
+      if (newMsg) {
+        setMessages(prev => [...prev, newMsg]);
+        setInputMessage('');
+      } else {
+        setActionError('Failed to send message. Please try again.');
+      }
+    } catch (err: any) {
+      setActionError(
+        err?.response?.data?.detail ||
+          err?.response?.data?.error ||
+          'Failed to send message. Please try again.'
+      );
     }
-    setInputMessage('');
   };
 
   return (
@@ -59,6 +95,45 @@ export const StudentMessages: React.FC = () => {
           Communicate directly with your course instructors, mentors, and support advisors.
         </p>
       </div>
+
+      {loadError && (
+        <div
+          role="alert"
+          className="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-rose-800"
+        >
+          <div className="flex items-center gap-2 font-semibold">
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>{loadError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={loadConversations}
+            className="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold transition-colors shrink-0 cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {actionError && (
+        <div
+          role="alert"
+          className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-3 text-xs text-rose-800"
+        >
+          <div className="flex items-center gap-2 font-semibold">
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>{actionError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setActionError(null)}
+            aria-label="Dismiss error"
+            className="p-1 text-rose-500 hover:text-rose-700 rounded-lg hover:bg-rose-100 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
 
       <div className="bg-white rounded-3xl border border-slate-200 shadow-2xs overflow-hidden h-[620px] flex">
         

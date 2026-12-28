@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { 
   User, 
@@ -34,7 +34,8 @@ import {
   KeyRound,
   Copy,
   Smartphone,
-  EyeOff
+  EyeOff,
+  AlertCircle
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
@@ -45,6 +46,8 @@ import {
   AddressProofType 
 } from '../../types';
 import { getStrongPasswordError } from '../../utils/passwordValidation';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 const VALID_SETTINGS_TABS = ['verification', 'profile', 'address', 'notifications', 'security'] as const;
 type SettingsTab = (typeof VALID_SETTINGS_TABS)[number];
@@ -135,10 +138,18 @@ export const StudentSettings: React.FC = () => {
 
   // Toast / Feedback State
   const [toastMessage, setToastMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [profileSaving, setProfileSaving] = useState(false);
   const [previewModal, setPreviewModal] = useState<{ title: string; url: string; filename: string } | null>(null);
   const avatarInputRef = React.useRef<HTMLInputElement | null>(null);
   const [avatarUploading, setAvatarUploading] = useState(false);
+
+  const previewModalRef = useFocusTrap<HTMLDivElement>(Boolean(previewModal));
+  useEscapeKey(Boolean(previewModal), () => setPreviewModal(null));
+  const twoFactorModalRef = useFocusTrap<HTMLDivElement>(Boolean(twoFactorModalMode));
+  useEscapeKey(Boolean(twoFactorModalMode), () => {
+    if (!setupLoading) setTwoFactorModalMode(null);
+  });
 
   const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -174,92 +185,113 @@ export const StudentSettings: React.FC = () => {
   };
 
   // Load user data and verification status dynamically on mount
-  useEffect(() => {
-    const fetchUserData = async () => {
-      setVerificationLoading(true);
-      try {
-        const [res, currentMe, notifPrefs, tfaStatus] = await Promise.all([
-          api.getStudentVerificationStatus().catch(() => null),
-          api.getCurrentUser().catch(() => null),
-          api.getNotificationPreferences().catch(() => null),
-          api.getTwoFactorStatus().catch(() => null),
-        ]);
+  const fetchUserData = useCallback(async () => {
+    setVerificationLoading(true);
+    setLoadError(null);
+    try {
+      const [resResult, currentMeResult, notifPrefsResult, tfaStatusResult] = await Promise.allSettled([
+        api.getStudentVerificationStatus(),
+        api.getCurrentUser(),
+        api.getNotificationPreferences(),
+        api.getTwoFactorStatus(),
+      ]);
 
-        if (tfaStatus) {
-          setTwoFactorEnabled(Boolean(tfaStatus.is_enabled));
-          if (tfaStatus.method) setTwoFactorMethod(tfaStatus.method);
-          setBackupCodesRemaining(tfaStatus.backup_codes_remaining || 0);
-        }
+      const hadFailure =
+        resResult.status === 'rejected' ||
+        currentMeResult.status === 'rejected' ||
+        notifPrefsResult.status === 'rejected' ||
+        tfaStatusResult.status === 'rejected';
 
-        if (notifPrefs) {
-          setNotifyWebinars(Boolean(notifPrefs.webinars_enabled));
-          setNotifyAssignments(Boolean(notifPrefs.assignments_enabled));
-          setNotifyCommunity(Boolean(notifPrefs.community_enabled));
-          setNotifySecurity(Boolean(notifPrefs.security_enabled));
-          setNotifyMarketing(Boolean(notifPrefs.marketing_enabled));
-        }
+      const res = resResult.status === 'fulfilled' ? resResult.value : null;
+      const currentMe = currentMeResult.status === 'fulfilled' ? currentMeResult.value : null;
+      const notifPrefs = notifPrefsResult.status === 'fulfilled' ? notifPrefsResult.value : null;
+      const tfaStatus = tfaStatusResult.status === 'fulfilled' ? tfaStatusResult.value : null;
 
-        if (currentMe) {
-          setFirstName(currentMe.first_name || '');
-          setLastName(currentMe.last_name || '');
-          setEmail(currentMe.email || '');
-          setPhone(currentMe.phone || '');
-          setUsername(currentMe.username || '');
-          setDateOfBirth(currentMe.date_of_birth || '');
-          if (currentMe.gender) setGender(currentMe.gender);
-          setVerificationStatus(currentMe.is_verified ? 'approved' : 'unverified');
-
-          if (currentMe.profile) {
-            if (currentMe.profile.bio) setBio(currentMe.profile.bio);
-            if (currentMe.profile.address) setResidentialAddress(currentMe.profile.address);
-            if (currentMe.profile.city) setCity(currentMe.profile.city);
-            if (currentMe.profile.state) setState(currentMe.profile.state);
-            if (currentMe.profile.country) setCountry(currentMe.profile.country);
-            if (currentMe.profile.postal_code) setPostalCode(currentMe.profile.postal_code);
-          }
-        }
-
-        if (res) {
-          const req = res.verification;
-          setVerification(req);
-          if (res.is_verified) {
-            setVerificationStatus('approved');
-          } else if (req?.status === 'pending') {
-            setVerificationStatus('pending');
-          } else if (req?.status === 'rejected') {
-            setVerificationStatus('rejected');
-          } else {
-            setVerificationStatus('unverified');
-          }
-          if (updateUser) {
-            updateUser({ is_verified: Boolean(res.is_verified) });
-          }
-
-          if (req) {
-            if (req.id_proof_type) setIdProofType(req.id_proof_type);
-            if (req.id_proof_number) setIdProofNumber(req.id_proof_number);
-            if (req.id_proof_name) setIdProofName(req.id_proof_name);
-            if (req.id_proof_file_url || req.id_proof_url) setIdProofPreview(req.id_proof_file_url || req.id_proof_url || '');
-
-            if (req.address_proof_type) setAddressProofType(req.address_proof_type);
-            if (req.address_proof_name) setAddressProofName(req.address_proof_name);
-            if (req.address_proof_file_url || req.address_proof_url) setAddressProofPreview(req.address_proof_file_url || req.address_proof_url || '');
-
-            if (req.residential_address) setResidentialAddress(req.residential_address);
-            if (req.city) setCity(req.city);
-            if (req.state) setState(req.state);
-            if (req.country) setCountry(req.country);
-            if (req.postal_code) setPostalCode(req.postal_code);
-          }
-        }
-      } catch {
-        // Fallback
-      } finally {
-        setVerificationLoading(false);
+      if (hadFailure) {
+        setLoadError('Some account settings could not be loaded. Please try again.');
       }
-    };
-    fetchUserData();
+
+      if (tfaStatus) {
+        setTwoFactorEnabled(Boolean(tfaStatus.is_enabled));
+        if (tfaStatus.method) setTwoFactorMethod(tfaStatus.method);
+        setBackupCodesRemaining(tfaStatus.backup_codes_remaining || 0);
+      }
+
+      if (notifPrefs) {
+        setNotifyWebinars(Boolean(notifPrefs.webinars_enabled));
+        setNotifyAssignments(Boolean(notifPrefs.assignments_enabled));
+        setNotifyCommunity(Boolean(notifPrefs.community_enabled));
+        setNotifySecurity(Boolean(notifPrefs.security_enabled));
+        setNotifyMarketing(Boolean(notifPrefs.marketing_enabled));
+      }
+
+      if (currentMe) {
+        setFirstName(currentMe.first_name || '');
+        setLastName(currentMe.last_name || '');
+        setEmail(currentMe.email || '');
+        setPhone(currentMe.phone || '');
+        setUsername(currentMe.username || '');
+        setDateOfBirth(currentMe.date_of_birth || '');
+        if (currentMe.gender) setGender(currentMe.gender);
+        setVerificationStatus(currentMe.is_verified ? 'approved' : 'unverified');
+
+        if (currentMe.profile) {
+          if (currentMe.profile.bio) setBio(currentMe.profile.bio);
+          if (currentMe.profile.address) setResidentialAddress(currentMe.profile.address);
+          if (currentMe.profile.city) setCity(currentMe.profile.city);
+          if (currentMe.profile.state) setState(currentMe.profile.state);
+          if (currentMe.profile.country) setCountry(currentMe.profile.country);
+          if (currentMe.profile.postal_code) setPostalCode(currentMe.profile.postal_code);
+        }
+      }
+
+      if (res) {
+        const req = res.verification;
+        setVerification(req);
+        if (res.is_verified) {
+          setVerificationStatus('approved');
+        } else if (req?.status === 'pending') {
+          setVerificationStatus('pending');
+        } else if (req?.status === 'rejected') {
+          setVerificationStatus('rejected');
+        } else {
+          setVerificationStatus('unverified');
+        }
+        if (updateUser) {
+          updateUser({ is_verified: Boolean(res.is_verified) });
+        }
+
+        if (req) {
+          if (req.id_proof_type) setIdProofType(req.id_proof_type);
+          if (req.id_proof_number) setIdProofNumber(req.id_proof_number);
+          if (req.id_proof_name) setIdProofName(req.id_proof_name);
+          if (req.id_proof_file_url || req.id_proof_url) setIdProofPreview(req.id_proof_file_url || req.id_proof_url || '');
+
+          if (req.address_proof_type) setAddressProofType(req.address_proof_type);
+          if (req.address_proof_name) setAddressProofName(req.address_proof_name);
+          if (req.address_proof_file_url || req.address_proof_url) setAddressProofPreview(req.address_proof_file_url || req.address_proof_url || '');
+
+          if (req.residential_address) setResidentialAddress(req.residential_address);
+          if (req.city) setCity(req.city);
+          if (req.state) setState(req.state);
+          if (req.country) setCountry(req.country);
+          if (req.postal_code) setPostalCode(req.postal_code);
+        }
+      }
+    } catch (err: any) {
+      setLoadError(
+        err?.response?.data?.detail ||
+          err?.response?.data?.error ||
+          'Failed to load account settings. Please try again.'
+      );
+    } finally {
+      setVerificationLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    fetchUserData();
+  }, [fetchUserData]);
 
   // Synchronize when auth user changes
   useEffect(() => {
@@ -368,6 +400,8 @@ export const StudentSettings: React.FC = () => {
         setVerificationStatus('pending');
         setReuploadMode(false);
         showToast('Verification request successfully submitted to the Admin team!');
+      } else {
+        showToast('Failed to submit verification request. Please try again.', 'error');
       }
     } catch {
       showToast('Failed to submit verification request. Please try again.', 'error');
@@ -590,7 +624,9 @@ export const StudentSettings: React.FC = () => {
     <div className="space-y-6 sm:space-y-8 max-w-6xl pb-12 sm:pb-20 min-w-0">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className={`fixed bottom-4 left-4 right-4 sm:left-auto sm:bottom-6 sm:right-6 z-50 px-4 sm:px-5 py-3 sm:py-3.5 rounded-2xl shadow-2xl flex items-center gap-3 border text-xs font-bold transition-all lms-slide-in ${
+        <div
+          role={toastMessage.type === 'error' ? 'alert' : 'status'}
+          className={`fixed bottom-4 left-4 right-4 sm:left-auto sm:bottom-6 sm:right-6 z-50 px-4 sm:px-5 py-3 sm:py-3.5 rounded-2xl shadow-2xl flex items-center gap-3 border text-xs font-bold transition-all lms-slide-in ${
           toastMessage.type === 'success' 
             ? 'bg-slate-900 text-white border-emerald-500/50' 
             : 'bg-rose-900 text-white border-rose-700'
@@ -647,6 +683,25 @@ export const StudentSettings: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {loadError && (
+        <div
+          role="alert"
+          className="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-rose-800"
+        >
+          <div className="flex items-center gap-2 font-semibold">
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>{loadError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={fetchUserData}
+            className="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold transition-colors shrink-0 cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* Status Summary Banner */}
       {verificationStatus === 'approved' ? (
@@ -1826,8 +1881,15 @@ export const StudentSettings: React.FC = () => {
 
       {/* Document Inspector Modal */}
       {previewModal && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-white rounded-2xl sm:rounded-3xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh] sm:max-h-[85vh]">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <div
+            ref={previewModalRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Document preview"
+            className="bg-white rounded-2xl sm:rounded-3xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh] sm:max-h-[85vh] outline-none"
+          >
             <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between gap-3 bg-slate-50">
               <div className="min-w-0">
                 <h3 className="font-bold text-slate-900 text-sm truncate">{previewModal.title}</h3>
@@ -1872,8 +1934,15 @@ export const StudentSettings: React.FC = () => {
 
       {/* Two-Factor Authentication Setup / Disable Modal */}
       {twoFactorModalMode && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-white rounded-2xl sm:rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <div
+            ref={twoFactorModalRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Two-Factor Authentication"
+            className="bg-white rounded-2xl sm:rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden outline-none"
+          >
             <div className="bg-gradient-to-br from-emerald-900 via-emerald-800 to-emerald-600 px-5 py-4 text-white flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
@@ -1906,7 +1975,7 @@ export const StudentSettings: React.FC = () => {
 
             <div className="p-5 sm:p-6 space-y-4 text-xs">
               {setupError && (
-                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-semibold">
+                <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-semibold">
                   {setupError}
                 </div>
               )}

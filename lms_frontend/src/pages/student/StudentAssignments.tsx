@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { 
   CheckSquare, 
   Clock, 
@@ -24,6 +24,8 @@ import {
 import { api } from '../../services/api';
 import { Assignment, AssignmentTabSummary, AssignmentSubmissionFile } from '../../types';
 import { DocumentPreviewModal } from '../../components/common/DocumentPreviewModal';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 // Helper to determine document metadata from filename or URL
 const getFileMetadata = (urlOrName: string) => {
@@ -104,6 +106,7 @@ export const StudentAssignments: React.FC = () => {
     graded: 0,
   });
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Modal State
   const [activeModal, setActiveModal] = useState<Assignment | null>(null);
@@ -124,40 +127,49 @@ export const StudentAssignments: React.FC = () => {
   } | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const requestIdRef = useRef(0);
+
+  const submitModalRef = useFocusTrap<HTMLDivElement>(Boolean(activeModal && !previewFile));
+  useEscapeKey(Boolean(activeModal && !previewFile), () => {
+    if (!isSubmitting) setActiveModal(null);
+  });
 
   // Active-tab-based API call: triggers whenever filter (active tab) or search changes
-  useEffect(() => {
-    let isMounted = true;
-    const fetchAssignments = async () => {
-      try {
-        setLoading(true);
-        const [data, summary] = await Promise.all([
-          api.getStudentAssignments({
-            tab: filter,
-            search: search.trim() ? search.trim() : undefined,
-          }),
-          api.getAssignmentTabSummary(),
-        ]);
+  const fetchAssignments = useCallback(async () => {
+    const reqId = ++requestIdRef.current;
+    try {
+      setLoading(true);
+      setLoadError(null);
+      const [data, summary] = await Promise.all([
+        api.getStudentAssignments({
+          tab: filter,
+          search: search.trim() ? search.trim() : undefined,
+        }),
+        api.getAssignmentTabSummary(),
+      ]);
 
-        if (isMounted) {
-          setAssignments(data);
-          setTabCounts(summary);
-        }
-      } catch (err) {
-        console.error('Failed to load assignments:', err);
-      } finally {
-        if (isMounted) {
-          setLoading(false);
-        }
+      if (reqId === requestIdRef.current) {
+        setAssignments(data);
+        setTabCounts(summary);
       }
-    };
-
-    fetchAssignments();
-
-    return () => {
-      isMounted = false;
-    };
+    } catch (err: any) {
+      if (reqId === requestIdRef.current) {
+        setLoadError(
+          err?.response?.data?.detail ||
+            err?.response?.data?.error ||
+            'Failed to load assignments. Please try again.'
+        );
+      }
+    } finally {
+      if (reqId === requestIdRef.current) {
+        setLoading(false);
+      }
+    }
   }, [filter, search]);
+
+  useEffect(() => {
+    fetchAssignments();
+  }, [fetchAssignments]);
 
   const handleOpenModal = (assignment: Assignment) => {
     setActiveModal(assignment);
@@ -359,6 +371,25 @@ export const StudentAssignments: React.FC = () => {
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
         </div>
       </div>
+
+      {loadError && (
+        <div
+          role="alert"
+          className="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-rose-800"
+        >
+          <div className="flex items-center gap-2 font-semibold">
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>{loadError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={fetchAssignments}
+            className="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold transition-colors shrink-0 cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* Assignments List */}
       <div className="space-y-4">
@@ -641,8 +672,15 @@ export const StudentAssignments: React.FC = () => {
 
       {/* Submission Modal */}
       {activeModal && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl sm:rounded-3xl max-w-lg w-full p-5 sm:p-8 space-y-5 shadow-2xl border border-slate-200 my-auto max-h-[92vh] overflow-y-auto lms-scale-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
+          <div
+            ref={submitModalRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Assignment submission dialog"
+            className="bg-white rounded-2xl sm:rounded-3xl max-w-lg w-full p-5 sm:p-8 space-y-5 shadow-2xl border border-slate-200 my-auto max-h-[92vh] overflow-y-auto lms-scale-in outline-none"
+          >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold uppercase mb-1">
@@ -688,7 +726,7 @@ export const StudentAssignments: React.FC = () => {
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4 text-xs">
                 {submitError && (
-                  <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-semibold flex items-center gap-2">
+                  <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-semibold flex items-center gap-2">
                     <AlertCircle className="w-4 h-4 shrink-0" />
                     <span>{submitError}</span>
                   </div>

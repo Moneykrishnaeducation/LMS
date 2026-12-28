@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   Video,
   Calendar,
@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { LiveClass } from '../../types';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 const isValidRecordingUrl = (url?: string | null): boolean => {
   if (!url) return false;
@@ -49,20 +51,36 @@ const getEmbedUrl = (url: string): string | null => {
 export const StudentLiveClasses: React.FC = () => {
   const [classes, setClasses] = useState<LiveClass[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'upcoming' | 'recordings' | 'all'>('upcoming');
   const [joiningId, setJoiningId] = useState<number | null>(null);
   const [registeringId, setRegisteringId] = useState<number | null>(null);
   const [watchingClass, setWatchingClass] = useState<{ item: LiveClass; url: string } | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'error' | 'info' | 'success'; message: string } | null>(null);
 
-  useEffect(() => {
-    const load = async () => {
+  const recordingModalRef = useFocusTrap<HTMLDivElement>(Boolean(watchingClass));
+  useEscapeKey(Boolean(watchingClass), () => setWatchingClass(null));
+
+  const loadClasses = useCallback(async () => {
+    try {
+      setLoading(true);
+      setLoadError(null);
       const data = await api.getLiveClasses();
       setClasses(data);
+    } catch (err: any) {
+      setLoadError(
+        err?.response?.data?.detail ||
+          err?.response?.data?.error ||
+          'Failed to load live classes. Please try again.'
+      );
+    } finally {
       setLoading(false);
-    };
-    load();
+    }
   }, []);
+
+  useEffect(() => {
+    loadClasses();
+  }, [loadClasses]);
 
   const showToast = (type: 'error' | 'info' | 'success', message: string) => {
     setFeedback({ type, message });
@@ -79,7 +97,14 @@ export const StudentLiveClasses: React.FC = () => {
           'success',
           updated.is_registered ? 'You are registered for this live class.' : 'Registration cancelled.'
         );
+      } else {
+        showToast('error', 'Unable to update registration. Please try again.');
       }
+    } catch (err: any) {
+      showToast(
+        'error',
+        err?.response?.data?.detail || err?.response?.data?.error || 'Unable to update registration. Please try again.'
+      );
     } finally {
       setRegisteringId(null);
     }
@@ -100,7 +125,7 @@ export const StudentLiveClasses: React.FC = () => {
       }
     } catch (err: any) {
       const msg = err?.response?.data?.detail || item.join_policy_message || 'Unable to join meeting right now.';
-      showToast('info', msg);
+      showToast('error', msg);
     } finally {
       setJoiningId(null);
     }
@@ -187,8 +212,28 @@ export const StudentLiveClasses: React.FC = () => {
         </div>
       </div>
 
+      {loadError && (
+        <div
+          role="alert"
+          className="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-rose-800"
+        >
+          <div className="flex items-center gap-2 font-semibold">
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>{loadError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={loadClasses}
+            className="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold transition-colors shrink-0 cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
       {feedback && (
         <div
+          role={feedback.type === 'error' ? 'alert' : 'status'}
           className={`p-3.5 rounded-2xl border flex items-center gap-2.5 text-xs font-semibold ${
             feedback.type === 'error'
               ? 'bg-rose-50 border-rose-200 text-rose-800'
@@ -286,7 +331,7 @@ export const StudentLiveClasses: React.FC = () => {
                             ? 'bg-slate-100 text-slate-600'
                             : isCancelled
                             ? 'bg-slate-100 text-slate-400'
-                            : 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                            : 'bg-teal-50 text-teal-800 border border-teal-200'
                         }`}
                       >
                         {isLive && <span className="w-1.5 h-1.5 rounded-full bg-rose-600 animate-pulse" />}
@@ -412,7 +457,7 @@ export const StudentLiveClasses: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleWatchRecording(item)}
-                        className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                        className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
                       >
                         <PlayCircle className="w-4 h-4" />
                         <span>Watch Recording</span>
@@ -434,8 +479,15 @@ export const StudentLiveClasses: React.FC = () => {
 
       {/* Recording Player Modal */}
       {watchingClass && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-white rounded-2xl sm:rounded-3xl max-w-3xl w-full max-h-[92vh] overflow-y-auto shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+          <div
+            ref={recordingModalRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Session recording player"
+            className="bg-white rounded-2xl sm:rounded-3xl max-w-3xl w-full max-h-[92vh] overflow-y-auto shadow-2xl outline-none"
+          >
             <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-slate-900 text-white flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-300">
@@ -472,7 +524,7 @@ export const StudentLiveClasses: React.FC = () => {
                 </div>
               ) : (
                 <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 text-center space-y-3">
-                  <PlayCircle className="w-10 h-10 text-indigo-600 mx-auto" />
+                  <PlayCircle className="w-10 h-10 text-teal-700 mx-auto" />
                   <p className="text-sm font-bold text-slate-900">External Cloud Recording</p>
                   <p className="text-xs text-slate-500 max-w-md mx-auto">
                     This session recording is hosted externally. Click below to open the replay in a new tab.
@@ -481,7 +533,7 @@ export const StudentLiveClasses: React.FC = () => {
                     href={watchingClass.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold"
                   >
                     <ExternalLink className="w-4 h-4" />
                     <span>Open Cloud Recording</span>

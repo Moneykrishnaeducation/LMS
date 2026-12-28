@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { 
   Award, 
   Download, 
@@ -10,32 +10,46 @@ import {
   RefreshCw, 
   BookOpen, 
   Clock, 
-  XCircle 
+  XCircle,
+  AlertCircle
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { api } from '../../services/api';
 import { Certificate } from '../../types';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 export const StudentCertificates: React.FC = () => {
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedVerifyCert, setSelectedVerifyCert] = useState<Certificate | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
 
-  const loadCertificates = async () => {
+  const verifyModalRef = useFocusTrap<HTMLDivElement>(Boolean(selectedVerifyCert));
+  useEscapeKey(Boolean(selectedVerifyCert), () => setSelectedVerifyCert(null));
+
+  const loadCertificates = useCallback(async () => {
     try {
+      setLoadError(null);
       const data = await api.getCertificates();
       setCertificates(data);
+    } catch (err: any) {
+      setLoadError(
+        err?.response?.data?.detail ||
+          err?.response?.data?.error ||
+          'Failed to load certificates. Please try again.'
+      );
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     loadCertificates();
-  }, []);
+  }, [loadCertificates]);
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -95,6 +109,25 @@ export const StudentCertificates: React.FC = () => {
           <span>{refreshing ? 'Syncing...' : 'Sync Certificates'}</span>
         </button>
       </div>
+
+      {loadError && (
+        <div
+          role="alert"
+          className="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-rose-800 print:hidden"
+        >
+          <div className="flex items-center gap-2 font-semibold">
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>{loadError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={handleRefresh}
+            className="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold transition-colors shrink-0 cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* Pending Approval Section */}
       {pendingCertificates.length > 0 && (
@@ -256,8 +289,15 @@ export const StudentCertificates: React.FC = () => {
 
       {/* Online Verification Modal */}
       {selectedVerifyCert && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-3 sm:p-4 backdrop-blur-xs lms-fade-in">
-          <div className="bg-white rounded-2xl sm:rounded-3xl max-w-md w-full border border-slate-200 shadow-2xl p-5 sm:p-8 space-y-5 sm:space-y-6 relative max-h-[92vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-3 sm:p-4 backdrop-blur-xs lms-fade-in">
+          <div
+            ref={verifyModalRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Digital certificate verification"
+            className="bg-white rounded-2xl sm:rounded-3xl max-w-md w-full border border-slate-200 shadow-2xl p-5 sm:p-8 space-y-5 sm:space-y-6 relative max-h-[92vh] overflow-y-auto outline-none"
+          >
             <button
               onClick={() => setSelectedVerifyCert(null)}
               className="absolute top-4 right-4 p-1.5 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 transition-colors cursor-pointer"

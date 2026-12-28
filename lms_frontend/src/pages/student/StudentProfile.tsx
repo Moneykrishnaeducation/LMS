@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { 
   User as UserIcon, 
@@ -30,11 +30,14 @@ import {
   ChevronRight,
   Camera,
   Loader2,
-  X
+  X,
+  AlertCircle
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
 import { Enrollment, Certificate, StudentDashboardData } from '../../types';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 export const StudentProfile: React.FC = () => {
   const { user, updateUser } = useAuth();
@@ -53,44 +56,53 @@ export const StudentProfile: React.FC = () => {
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedSummary, setCopiedSummary] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const requestIdRef = React.useRef(0);
+
+  const shareModalRef = useFocusTrap<HTMLDivElement>(shareModalOpen);
+  useEscapeKey(shareModalOpen, () => setShareModalOpen(false));
+
+  const loadProfileData = useCallback(async () => {
+    const reqId = ++requestIdRef.current;
+    try {
+      setLoading(true);
+      setLoadError(null);
+      const dash = await api.getStudentDashboard();
+
+      if (reqId !== requestIdRef.current) return;
+
+      if (dash) {
+        setDashboardData(dash);
+        if (dash.user && typeof dash.user.is_verified === 'boolean') {
+          updateUser({ is_verified: dash.user.is_verified });
+        }
+        setEnrollments(dash.enrollments || []);
+        const validCerts = (dash.certificates || []).filter(
+          (c) => c.status === 'approved' || c.status === 'issued'
+        );
+        setCertificates(validCerts);
+        if (dash.stats) {
+          setStudyHours(dash.stats.study_hours || 0);
+          setCompletedLessonsCount(dash.stats.completed_lessons_count || 0);
+          setStreakDays(dash.stats.streak_days || 0);
+        }
+      }
+    } catch (err: any) {
+      if (reqId === requestIdRef.current) {
+        setLoadError(
+          err?.response?.data?.detail ||
+            err?.response?.data?.error ||
+            'Failed to load profile summary. Please try again.'
+        );
+      }
+    } finally {
+      if (reqId === requestIdRef.current) setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    let isMounted = true;
-    const loadProfileData = async () => {
-      try {
-        setLoading(true);
-        const dash = await api.getStudentDashboard().catch(() => null);
-
-        if (!isMounted) return;
-
-        if (dash) {
-          setDashboardData(dash);
-          if (dash.user && typeof dash.user.is_verified === 'boolean') {
-            updateUser({ is_verified: dash.user.is_verified });
-          }
-          setEnrollments(dash.enrollments || []);
-          const validCerts = (dash.certificates || []).filter(
-            (c) => c.status === 'approved' || c.status === 'issued'
-          );
-          setCertificates(validCerts);
-          if (dash.stats) {
-            setStudyHours(dash.stats.study_hours || 0);
-            setCompletedLessonsCount(dash.stats.completed_lessons_count || 0);
-            setStreakDays(dash.stats.streak_days || 0);
-          }
-        }
-      } catch (err) {
-        console.error('Error loading student profile telemetry:', err);
-      } finally {
-        if (isMounted) setLoading(false);
-      }
-    };
-
     loadProfileData();
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+  }, [loadProfileData]);
 
   const isVerified = Boolean(dashboardData?.user?.is_verified ?? user?.is_verified);
 
@@ -232,9 +244,11 @@ export const StudentProfile: React.FC = () => {
       } else {
         setImageToast({ message: 'Failed to upload photo. Please try again.', type: 'error' });
       }
-    } catch (err) {
-      console.error('Failed to upload profile photo:', err);
-      setImageToast({ message: 'Failed to upload photo. Please try again.', type: 'error' });
+    } catch (err: any) {
+      setImageToast({
+        message: err?.response?.data?.detail || 'Failed to upload photo. Please try again.',
+        type: 'error',
+      });
     } finally {
       setIsUploadingImage(false);
       setTimeout(() => setImageToast(null), 4000);
@@ -244,6 +258,24 @@ export const StudentProfile: React.FC = () => {
 
   return (
     <div className="w-full max-w-[1400px] mx-auto space-y-6 sm:space-y-8 pb-10 sm:pb-16 font-sans min-w-0">
+      {loadError && (
+        <div
+          role="alert"
+          className="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-rose-800"
+        >
+          <div className="flex items-center gap-2 font-semibold">
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>{loadError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={loadProfileData}
+            className="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold transition-colors shrink-0 cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      )}
       
       {/* 1. Header Hero Card with Brand Gradient & Ambient Glows */}
       <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-sm transition-all">
@@ -274,7 +306,9 @@ export const StudentProfile: React.FC = () => {
         {/* Profile Identity & Action Bar */}
         <div className="relative px-4 sm:px-10 pb-6 sm:pb-8 pt-0">
           {imageToast && (
-            <div className={`mb-4 mt-2 px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between border transition-all lms-fade-in ${
+            <div
+              role={imageToast.type === 'error' ? 'alert' : 'status'}
+              className={`mb-4 mt-2 px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between border transition-all lms-fade-in ${
               imageToast.type === 'success'
                 ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
                 : 'bg-rose-50 border-rose-200 text-rose-800'
@@ -1178,13 +1212,16 @@ export const StudentProfile: React.FC = () => {
       {/* Share Profile Modal */}
       {shareModalOpen && (
         <div
-          role="dialog"
-          aria-modal="true"
           className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
           onClick={() => setShareModalOpen(false)}
         >
           <div
-            className="bg-white rounded-2xl sm:rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden"
+            ref={shareModalRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Share academic profile"
+            className="bg-white rounded-2xl sm:rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden outline-none"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="bg-gradient-to-r from-emerald-900 via-slate-900 to-emerald-950 px-5 py-4 text-white flex items-center justify-between gap-3">
