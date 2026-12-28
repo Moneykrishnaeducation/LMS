@@ -18,7 +18,7 @@ class HealthCheckView(APIView):
 urlpatterns = [
     path("health/", HealthCheckView.as_view(), name="health-check"),
     path("django-admin/", django_admin.site.urls),
-    path("admin/", include("admin.urls")),
-    path("staff/", include("staff.urls")),
-    path("student/", include("student.urls")),
+    path("admin/api/", include("admin.urls")),
+    path("staff/api/", include("staff.urls")),
+    path("student/api/", include("student.urls")),
 ]
