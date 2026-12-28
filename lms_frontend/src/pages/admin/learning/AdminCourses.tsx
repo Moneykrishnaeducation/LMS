@@ -28,6 +28,49 @@ import { StaffCourseCreate, StaffLessons } from '../../staff';
 
 import { AdminSectionHeader } from '../../../components/admin';
 
+function resolveCourseThumbnail(course: Course): string | null {
+  if (course.thumbnail && course.thumbnail.trim()) {
+    return course.thumbnail.trim();
+  }
+  const candidates: string[] = [];
+  if (course.preview_video) candidates.push(course.preview_video);
+  for (const sec of course.sections || []) {
+    for (const les of sec.lessons || []) {
+      const url = les.video_url || (les as { content_url?: string }).content_url;
+      if (url) candidates.push(url);
+    }
+  }
+  for (const raw of candidates) {
+    const match = raw.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+    if (match) return `https://img.youtube.com/vi/${match[1]}/hqdefault.jpg`;
+  }
+  return null;
+}
+
+const CourseThumbnail: React.FC<{ course: Course; className: string; iconClassName?: string }> = ({
+  course,
+  className,
+  iconClassName = 'h-4 w-4 text-slate-400',
+}) => {
+  const [failed, setFailed] = useState(false);
+  const src = failed ? null : resolveCourseThumbnail(course);
+  if (src) {
+    return (
+      <img
+        src={src}
+        alt={course.title}
+        onError={() => setFailed(true)}
+        className={`${className} object-cover shrink-0 border border-slate-200`}
+      />
+    );
+  }
+  return (
+    <div className={`${className} bg-slate-100 flex items-center justify-center shrink-0 border border-slate-200`}>
+      <BookOpen className={iconClassName} aria-hidden="true" />
+    </div>
+  );
+};
+
 type CourseTool = 'create' | 'lessons' | null;
 
 export const AdminCourses: React.FC = () => {
@@ -415,13 +458,7 @@ export const AdminCourses: React.FC = () => {
               {courses.map((course) => (
                 <article key={course.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs space-y-3">
                   <div className="flex items-start gap-3">
-                    {course.thumbnail ? (
-                      <img src={course.thumbnail} alt="" className="h-12 w-16 shrink-0 rounded-lg border border-slate-200 object-cover" />
-                    ) : (
-                      <div className="flex h-12 w-16 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-100">
-                        <BookOpen className="h-4 w-4 text-slate-400" aria-hidden="true" />
-                      </div>
-                    )}
+                    <CourseThumbnail course={course} className="h-12 w-16 rounded-lg" />
                     <div className="min-w-0 flex-1">
                       <Link to={`/courses/${course.id}`} className="line-clamp-2 text-sm font-bold text-slate-900 hover:text-teal-700">
                         {course.title}
@@ -507,17 +544,7 @@ export const AdminCourses: React.FC = () => {
                   <tr key={course.id} className="hover:bg-slate-50/70 transition-colors">
                     <td className="px-4 sm:px-6 py-3.5 sm:py-4 align-middle">
                       <div className="flex items-center gap-3 min-w-[220px] max-w-xs">
-                        {course.thumbnail ? (
-                          <img
-                            src={course.thumbnail}
-                            alt={course.title}
-                            className="w-14 h-9 rounded-lg object-cover shrink-0 border border-slate-200 shadow-2xs"
-                          />
-                        ) : (
-                          <div className="w-14 h-9 rounded-lg bg-slate-100 flex items-center justify-center shrink-0 border border-slate-200">
-                            <BookOpen className="w-4 h-4 text-slate-400" />
-                          </div>
-                        )}
+                        <CourseThumbnail course={course} className="w-14 h-9 rounded-lg shadow-2xs" />
                         <div className="min-w-0 flex-1">
                           <Link
                             to={`/courses/${course.id}`}
