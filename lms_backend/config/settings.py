@@ -72,10 +72,20 @@ INSTALLED_APPS = [
 
 ]
 
-# All installed LMS apps use Django migrations. The consolidated apps previously
-# disabled migrations, which caused syncdb to create the custom User model before
-# Django's auth_group table and broke clean PostgreSQL test databases. Generate and
-# commit initial migrations for these apps before deploying schema changes.
+# The eight consolidated LMS domain apps are intentionally syncdb-managed
+# while the migration history from the legacy split is reconciled. Keep Django's
+# built-in auth/contenttypes migrations enabled so auth_group exists before
+# syncdb creates the custom User model's M2M tables. admin_operations retains
+# its committed migrations and is not part of this override.
+MIGRATION_MODULES = {
+    'accounts': None,
+    'authentication': None,
+    'roles_permissions': None,
+    'organizations': None,
+    'lms_admin': None,
+    'staff': None,
+    'students': None,
+}
 
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
