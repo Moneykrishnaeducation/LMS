@@ -6,7 +6,8 @@ from rest_framework.exceptions import ValidationError
 from django.db.models import Avg, CharField, Q
 from django.db.models.functions import Cast
 from ..enrollments__emails import send_course_enrollment_email
-from ..models import Enrollment\nfrom apps.staff.models import StaffCourseAssignment
+from ..models import Enrollment
+from apps.staff.models import StaffCourseAssignment
 from ..serializers.enrollments import EnrollmentSerializer
 from apps.roles_permissions.roles_permissions__permissions import IsStaffOrAdmin, IsStudent, IsAccountManager, is_staff_or_admin_user, is_account_manager_user, is_instructor_or_admin_user, is_admin_user
 
@@ -29,7 +30,7 @@ class EnrollmentPagination(PageNumberPagination):
         request = getattr(self, 'request', None)
         params = (getattr(request, 'query_params', None) or getattr(request, 'GET', {})) if request else {}
         if str(params.get('include_stats', '')).lower() in ('1', 'true') and is_account_manager_user(getattr(request, 'user', None)):
-            base_qs = Enrollment.objects.all()
+            base_qs = self.page.paginator.object_list
             avg_prog = base_qs.aggregate(avg=Avg('progress_percentage'))['avg']
             payload['stats'] = {
                 'total_count': base_qs.count(),
