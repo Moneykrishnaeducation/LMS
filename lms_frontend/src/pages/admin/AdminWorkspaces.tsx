@@ -16,6 +16,9 @@ import {
   Star,
   TrendingUp,
   FileSearch,
+  Settings,
+  FileText,
+  Mail,
 } from 'lucide-react';
 import { TabbedWorkspace } from '../../components/common/TabbedWorkspace';
 import { useAuth } from '../../context/AuthContext';
@@ -34,6 +37,10 @@ import { AdminCommunity } from './engagement/AdminCommunity';
 import { AdminReviews } from './engagement/AdminReviews';
 import { AdminReportsAnalytics } from './dashboard/AdminReportsAnalytics';
 import { AdminAuditLogs } from './governance/AdminAuditLogs';
+import { AdminCMS } from './governance/AdminCMS';
+import { AdminEmailMarketing } from './governance/AdminEmailMarketing';
+import { AdminNotifications } from './governance/AdminNotifications';
+import { AdminSettings } from './governance/AdminSettings';
 
 export const AdminUsersWorkspace: React.FC = () => {
   const { isSuperuser } = useAuth();
@@ -101,6 +108,10 @@ export const AdminGovernanceWorkspace: React.FC = () => (
     tabs={[
       { id: 'reports', label: 'Reports & Analytics', icon: TrendingUp, render: () => <AdminReportsAnalytics /> },
       { id: 'audit-logs', label: 'Audit Logs', icon: FileSearch, render: () => <AdminAuditLogs /> },
+      { id: 'cms', label: 'Website CMS', icon: FileText, render: () => <AdminCMS /> },
+      { id: 'email-marketing', label: 'Email Marketing', icon: Mail, render: () => <AdminEmailMarketing /> },
+      { id: 'notifications', label: 'Notifications', icon: MessageSquare, render: () => <AdminNotifications /> },
+      { id: 'settings', label: 'Settings', icon: Settings, render: () => <AdminSettings /> },
     ]}
   />
 );
