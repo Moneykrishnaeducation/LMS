@@ -73,6 +73,7 @@ export const AdminEnrollments: React.FC = () => {
   // Manual admission form
   const [selectedStudent, setSelectedStudent] = useState<number>(0);
   const [selectedCourse, setSelectedCourse] = useState<number>(0);
+  const [enrolledByCourse, setEnrolledByCourse] = useState<Record<number, number[]>>({});
 
   const showNotification = (type: 'success' | 'error', message: string) => {
     setFeedback({ type, message });
@@ -81,21 +82,35 @@ export const AdminEnrollments: React.FC = () => {
 
   const loadReferenceData = useCallback(async () => {
     try {
-      const [coursePage, userPage] = await Promise.all([
+      const [coursePage, userPage, allEnrollments] = await Promise.all([
         api.getCoursesPaginated({ page: 1, page_size: 100 }),
         api.getUsersPaginated({ page: 1, page_size: 100, role: 'student' }),
+        api.getEnrollments().catch(() => [] as Enrollment[]),
       ]);
       const courseData = coursePage.results;
       const studentOnlyData = userPage.results.filter(
         (u) => !u.is_superuser && !u.is_staff && String(u.role || 'student').toLowerCase() === 'student'
       );
+      const map: Record<number, number[]> = {};
+      for (const enr of allEnrollments) {
+        if (enr.status === 'cancelled') continue;
+        const cid = typeof enr.course === 'object' ? enr.course?.id : enr.course;
+        const sid = typeof enr.student === 'object' ? (enr.student as User)?.id : enr.student;
+        if (cid && sid) {
+          if (!map[cid]) map[cid] = [];
+          if (!map[cid].includes(sid)) map[cid].push(sid);
+        }
+      }
+      setEnrolledByCourse(map);
       setCourses(courseData);
       setStudents(studentOnlyData);
-      if (studentOnlyData.length > 0) {
-        setSelectedStudent((prev) => (studentOnlyData.some((u) => u.id === prev) ? prev : studentOnlyData[0].id));
-      } else {
-        setSelectedStudent(0);
-      }
+      const initialCourseId = courseData[0]?.id || 0;
+      const taken = new Set(map[initialCourseId] || []);
+      const firstAvailable = studentOnlyData.find((u) => !taken.has(u.id));
+      setSelectedStudent((prev) => {
+        if (prev && studentOnlyData.some((u) => u.id === prev) && !taken.has(prev)) return prev;
+        return firstAvailable ? firstAvailable.id : 0;
+      });
       if (courseData.length > 0) {
         setSelectedCourse((prev) => prev || courseData[0].id);
       }
@@ -1670,43 +1685,62 @@ export const AdminEnrollments: React.FC = () => {
             </div>
 
             <form onSubmit={handleManualEnroll} className="p-6 sm:p-7 space-y-4 bg-white relative">
-              <div>
-                <label className="text-[11px] font-bold text-slate-700 uppercase flex items-center gap-1.5">
-                  <UserIcon className="w-3.5 h-3.5 text-teal-700" />
-                  <span>Select Student / Client</span>
-                </label>
-                <select
-                  value={selectedStudent}
-                  onChange={(e) => setSelectedStudent(Number(e.target.value))}
-                  required
-                  className="w-full mt-1.5 px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-teal-600 font-semibold text-slate-700 transition-colors shadow-2xs"
-                >
-                  {students.map(u => (
-                    <option key={u.id} value={u.id}>
-                      {u.first_name || u.last_name ? `${u.first_name} ${u.last_name}`.trim() : u.username} ({u.email})
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {(() => {
+                const takenIds = new Set(enrolledByCourse[selectedCourse] || []);
+                const availableStudents = students.filter((u) => !takenIds.has(u.id));
+                return (
+                  <>
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-700 uppercase flex items-center gap-1.5">
+                        <BookOpen className="w-3.5 h-3.5 text-teal-700" />
+                        <span>Select Target Course Track</span>
+                      </label>
+                      <select
+                        value={selectedCourse}
+                        onChange={(e) => {
+                          const nextCourseId = Number(e.target.value);
+                          setSelectedCourse(nextCourseId);
+                          const nextTaken = new Set(enrolledByCourse[nextCourseId] || []);
+                          const nextFirst = students.find((u) => !nextTaken.has(u.id));
+                          setSelectedStudent(nextFirst ? nextFirst.id : 0);
+                        }}
+                        required
+                        className="w-full mt-1.5 px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-teal-600 font-semibold text-slate-700 transition-colors shadow-2xs"
+                      >
+                        {courses.map(c => (
+                          <option key={c.id} value={c.id}>
+                            {c.title}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
 
-              <div>
-                <label className="text-[11px] font-bold text-slate-700 uppercase flex items-center gap-1.5">
-                  <BookOpen className="w-3.5 h-3.5 text-teal-700" />
-                  <span>Select Target Course Track</span>
-                </label>
-                <select
-                  value={selectedCourse}
-                  onChange={(e) => setSelectedCourse(Number(e.target.value))}
-                  required
-                  className="w-full mt-1.5 px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-teal-600 font-semibold text-slate-700 transition-colors shadow-2xs"
-                >
-                  {courses.map(c => (
-                    <option key={c.id} value={c.id}>
-                      {c.title}
-                    </option>
-                  ))}
-                </select>
-              </div>
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-700 uppercase flex items-center gap-1.5">
+                        <UserIcon className="w-3.5 h-3.5 text-teal-700" />
+                        <span>Select Student / Client ({availableStudents.length} available)</span>
+                      </label>
+                      <select
+                        value={selectedStudent}
+                        onChange={(e) => setSelectedStudent(Number(e.target.value))}
+                        required
+                        disabled={availableStudents.length === 0}
+                        className="w-full mt-1.5 px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-teal-600 font-semibold text-slate-700 transition-colors shadow-2xs disabled:opacity-60"
+                      >
+                        {availableStudents.length === 0 ? (
+                          <option value={0}>All students are already enrolled in this course</option>
+                        ) : (
+                          availableStudents.map(u => (
+                            <option key={u.id} value={u.id}>
+                              {u.first_name || u.last_name ? `${u.first_name} ${u.last_name}`.trim() : u.username} ({u.email})
+                            </option>
+                          ))
+                        )}
+                      </select>
+                    </div>
+                  </>
+                );
+              })()}
 
               <div className="p-3.5 bg-teal-50/70 rounded-2xl border border-teal-100 flex items-start gap-2.5">
                 <Sparkles className="w-4 h-4 text-teal-700 shrink-0 mt-0.5" />
