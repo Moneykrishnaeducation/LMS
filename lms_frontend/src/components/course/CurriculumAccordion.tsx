@@ -54,15 +54,15 @@ export const CurriculumAccordion: React.FC<CurriculumAccordionProps> = ({
 
     switch (type) {
       case 'video':
-        return <PlayCircle className="w-4 h-4 text-indigo-600 shrink-0" />;
+        return <PlayCircle className="w-4 h-4 text-teal-600 shrink-0" aria-hidden="true" />;
       case 'pdf':
-        return <FileText className="w-4 h-4 text-rose-500 shrink-0" />;
+        return <FileText className="w-4 h-4 text-rose-500 shrink-0" aria-hidden="true" />;
       case 'ppt':
-        return <Presentation className="w-4 h-4 text-amber-500 shrink-0" />;
+        return <Presentation className="w-4 h-4 text-amber-500 shrink-0" aria-hidden="true" />;
       case 'quiz':
-        return <HelpCircle className="w-4 h-4 text-amber-600 shrink-0" />;
+        return <HelpCircle className="w-4 h-4 text-amber-600 shrink-0" aria-hidden="true" />;
       default:
-        return <FileText className="w-4 h-4 text-slate-500 shrink-0" />;
+        return <FileText className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />;
     }
   };
 
@@ -103,6 +103,9 @@ export const CurriculumAccordion: React.FC<CurriculumAccordionProps> = ({
           >
             {/* Module Accordion Header */}
             <button
+              type="button"
+              aria-expanded={isOpen}
+              aria-controls={`curriculum-section-${section.id}`}
               onClick={() => toggleSection(section.id)}
               className="w-full flex items-center justify-between p-4 sm:p-5 bg-gradient-to-r from-slate-50/90 via-slate-50/50 to-white hover:bg-slate-100/60 transition-colors text-left cursor-pointer"
             >
@@ -111,10 +114,10 @@ export const CurriculumAccordion: React.FC<CurriculumAccordionProps> = ({
                 <div className={`w-9 h-9 rounded-xl flex items-center justify-center font-black text-xs shrink-0 border transition-all ${
                   isModuleCompleted
                     ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                    : 'bg-indigo-50 text-indigo-700 border-indigo-100/90 shadow-2xs'
+                    : 'bg-teal-50 text-teal-700 border-teal-100/90 shadow-2xs'
                 }`}>
                   {isModuleCompleted ? (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600" aria-hidden="true" />
                   ) : (
                     <span>{formattedIndex}</span>
                   )}
@@ -138,13 +141,13 @@ export const CurriculumAccordion: React.FC<CurriculumAccordionProps> = ({
                     <span>{lessons.length} lecture{lessons.length !== 1 ? 's' : ''}</span>
                     <span className="w-1 h-1 rounded-full bg-slate-300" />
                     <span className="flex items-center gap-1">
-                      <Clock className="w-3 h-3 text-slate-400" />
+                      <Clock className="w-3 h-3 text-slate-400" aria-hidden="true" />
                       {formatDuration(totalDuration)}
                     </span>
                     {lessons.length > 0 && isEnrolled && (
                       <>
                         <span className="w-1 h-1 rounded-full bg-slate-300" />
-                        <span className={completedInModule > 0 ? 'text-indigo-600 font-semibold' : 'text-slate-400'}>
+                        <span className={completedInModule > 0 ? 'text-teal-700 font-semibold' : 'text-slate-400'}>
                           {completedInModule}/{lessons.length} completed
                         </span>
                       </>
@@ -156,16 +159,16 @@ export const CurriculumAccordion: React.FC<CurriculumAccordionProps> = ({
               {/* Toggle Chevron */}
               <div className="w-8 h-8 rounded-lg bg-slate-100/80 hover:bg-slate-200 text-slate-600 flex items-center justify-center shrink-0 transition-colors">
                 {isOpen ? (
-                  <ChevronUp className="w-4 h-4" />
+                  <ChevronUp className="w-4 h-4" aria-hidden="true" />
                 ) : (
-                  <ChevronDown className="w-4 h-4" />
+                  <ChevronDown className="w-4 h-4" aria-hidden="true" />
                 )}
               </div>
             </button>
 
             {/* Lessons List Inside Module */}
             {isOpen && (
-              <div className="divide-y divide-slate-100 bg-white border-t border-slate-100">
+              <div id={`curriculum-section-${section.id}`} className="divide-y divide-slate-100 bg-white border-t border-slate-100 lms-fade-in">
                 {lessons.map((lesson, lIdx) => {
                   const isActive = activeLessonId === lesson.id;
                   const isCompleted = Boolean((completedLessonIds && completedLessonIds.has(lesson.id)) || lesson.is_completed);
@@ -174,10 +177,18 @@ export const CurriculumAccordion: React.FC<CurriculumAccordionProps> = ({
                   return (
                     <div
                       key={lesson.id}
+                      role={canAccess && onSelectLesson ? 'button' : undefined}
+                      tabIndex={canAccess && onSelectLesson ? 0 : undefined}
                       onClick={() => canAccess && onSelectLesson && onSelectLesson(lesson)}
+                      onKeyDown={(e) => {
+                        if (canAccess && onSelectLesson && (e.key === 'Enter' || e.key === ' ')) {
+                          e.preventDefault();
+                          onSelectLesson(lesson);
+                        }
+                      }}
                       className={`flex items-center justify-between p-3.5 sm:p-4 text-xs transition-all ${
-                        canAccess ? 'cursor-pointer hover:bg-indigo-50/40 group' : 'opacity-70 bg-slate-50/40'
-                      } ${isActive ? 'bg-indigo-50/80 font-bold text-indigo-950 border-l-4 border-indigo-600' : 'text-slate-700'}`}
+                        canAccess ? 'cursor-pointer hover:bg-teal-50/40 group' : 'opacity-70 bg-slate-50/40'
+                      } ${isActive ? 'bg-teal-50/80 font-bold text-teal-950 border-l-4 border-teal-600' : 'text-slate-700'}`}
                     >
                       {/* Left: Icon, Number, Title & Type */}
                       <div className="flex items-center gap-3 flex-1 min-w-0 pr-4">
@@ -191,7 +202,7 @@ export const CurriculumAccordion: React.FC<CurriculumAccordionProps> = ({
 
                         <div className="min-w-0">
                           <p className={`text-xs font-semibold truncate ${
-                            isActive ? 'text-indigo-700 font-bold' : isCompleted ? 'text-slate-800' : 'text-slate-700 group-hover:text-indigo-600'
+                            isActive ? 'text-teal-700 font-bold' : isCompleted ? 'text-slate-800' : 'text-slate-700 group-hover:text-teal-700'
                           }`}>
                             {lesson.title}
                           </p>
@@ -210,14 +221,14 @@ export const CurriculumAccordion: React.FC<CurriculumAccordionProps> = ({
                         )}
 
                         {lesson.is_preview && !isEnrolled && (
-                          <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full border border-indigo-200">
+                          <span className="text-[10px] font-bold text-teal-700 bg-teal-50 px-2.5 py-0.5 rounded-full border border-teal-200">
                             Free Preview
                           </span>
                         )}
 
                         {!canAccess && (
                           <span className="inline-flex items-center gap-1 text-[11px] text-slate-400 bg-slate-100 px-2 py-0.5 rounded-md">
-                            <Lock className="w-3 h-3" />
+                            <Lock className="w-3 h-3" aria-hidden="true" />
                             <span>Locked</span>
                           </span>
                         )}
@@ -227,8 +238,8 @@ export const CurriculumAccordion: React.FC<CurriculumAccordionProps> = ({
                         </span>
 
                         {canAccess && (
-                          <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 group-hover:bg-indigo-600 group-hover:text-white transition-all text-[11px] font-bold shadow-2xs opacity-0 group-hover:opacity-100">
-                            <Play className="w-2.5 h-2.5 fill-current" />
+                          <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-teal-50 text-teal-700 group-hover:bg-teal-700 group-hover:text-white transition-all text-[11px] font-bold shadow-2xs opacity-0 group-hover:opacity-100">
+                            <Play className="w-2.5 h-2.5 fill-current" aria-hidden="true" />
                             <span>{isCompleted ? 'Review' : 'Play'}</span>
                           </span>
                         )}

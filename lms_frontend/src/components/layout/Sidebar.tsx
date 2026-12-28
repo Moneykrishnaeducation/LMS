@@ -7,6 +7,8 @@ import {
   TrendingUp, Key
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 export interface SidebarProps {
   mobileOpen?: boolean;
@@ -21,6 +23,8 @@ type NavigationLink = {
 
 export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen = false, onClose }) => {
   const { role, isSuperuser } = useAuth();
+  const mobileDrawerRef = useFocusTrap<HTMLElement>(mobileOpen);
+  useEscapeKey(mobileOpen, () => onClose?.());
 
   const getLinks = (): NavigationLink[] => {
     switch (role) {
@@ -91,7 +95,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen = false, onClose })
             aria-label="Close navigation"
             className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       )}
@@ -161,13 +165,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen = false, onClose })
             type="button"
             aria-label="Close navigation overlay"
             onClick={onClose}
-            className="fixed inset-0 cursor-default bg-slate-950/45 backdrop-blur-[2px]"
+            className="fixed inset-0 cursor-default bg-slate-950/45 backdrop-blur-[2px] lms-fade-in"
           />
           <aside
+            ref={mobileDrawerRef}
             role="dialog"
             aria-modal="true"
             aria-label={`${roleLabel} navigation menu`}
-            className="relative z-10 flex h-full w-72 max-w-[88vw] flex-col border-r border-slate-200 bg-white shadow-2xl"
+            className="relative z-10 flex h-full w-72 max-w-[88vw] flex-col border-r border-slate-200 bg-white shadow-2xl lms-fade-in"
           >
             {renderNavigation(true)}
           </aside>

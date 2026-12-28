@@ -18,7 +18,7 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, isEnrolled, prog
   const levelColors: Record<string, string> = {
     beginner: 'bg-emerald-50 text-emerald-700 border-emerald-200',
     intermediate: 'bg-teal-50 text-teal-700 border-teal-200',
-    advanced: 'bg-purple-50 text-purple-700 border-purple-200',
+    advanced: 'bg-amber-50 text-amber-800 border-amber-200',
     all_levels: 'bg-slate-100 text-slate-700 border-slate-200',
   };
 
@@ -68,7 +68,7 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, isEnrolled, prog
           />
         ) : (
           <div className="w-full h-full bg-gradient-to-br from-emerald-950 via-slate-900 to-emerald-900 flex flex-col items-center justify-center p-4 text-center">
-            <BookOpen className="w-8 h-8 text-emerald-400 opacity-60 mb-1" />
+            <BookOpen className="w-8 h-8 text-emerald-400 opacity-60 mb-1" aria-hidden="true" />
             <span className="text-[11px] font-bold text-slate-300 line-clamp-1">{course.title}</span>
           </div>
         )}
@@ -123,7 +123,14 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, isEnrolled, prog
               <span className="text-slate-600">Course Progress</span>
               <span className="text-emerald-600 font-bold">{progressNum}%</span>
             </div>
-            <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+            <div
+              role="progressbar"
+              aria-valuenow={progressNum}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="Course progress"
+              className="w-full h-2 bg-slate-100 rounded-full overflow-hidden"
+            >
               <div
                 className="h-full bg-gradient-to-r from-emerald-500 to-emerald-600 rounded-full transition-all duration-500"
                 style={{ width: `${progressNum}%` }}
@@ -134,7 +141,7 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, isEnrolled, prog
               className="mt-4 w-full flex items-center justify-center gap-2 py-2 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition-colors"
             >
               <span>Continue Learning</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
             </Link>
           </div>
         ) : (
@@ -142,16 +149,16 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, isEnrolled, prog
             {/* Meta tags */}
             <div className="flex items-center justify-between text-xs text-slate-500 py-2 border-t border-slate-100 mb-3">
               <div className="flex items-center gap-1 text-amber-500 font-semibold">
-                <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />
                 <span>{ratingNum.toFixed(1)}</span>
                 <span className="text-slate-400 font-normal">({reviewsCount})</span>
               </div>
               <div className="flex items-center gap-1">
-                <Clock className="w-3.5 h-3.5 text-slate-400" />
+                <Clock className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
                 <span>{durationLabel}</span>
               </div>
               <div className="flex items-center gap-1">
-                <Users className="w-3.5 h-3.5 text-slate-400" />
+                <Users className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
                 <span>{studentsCount.toLocaleString()}</span>
               </div>
             </div>
@@ -167,7 +174,7 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, isEnrolled, prog
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-emerald-600 transition-colors shadow-xs"
               >
                 <span>Details</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </Link>
             </div>
           </div>

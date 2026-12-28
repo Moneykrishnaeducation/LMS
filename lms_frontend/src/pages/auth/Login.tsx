@@ -18,6 +18,8 @@ import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
 import { TwoFactorChallengeResponse, User } from '../../types';
 import { checkStrongPassword, getStrongPasswordError } from '../../utils/passwordValidation';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 import loginBgImage from '../../public/login_bg.png';
 
 const MkeBrandMark: React.FC<{ className?: string }> = ({ className = 'w-8 h-8' }) => (
@@ -106,6 +108,10 @@ export const Login: React.FC = () => {
   const [forgotInfo, setForgotInfo] = useState('');
   const [resendCooldown, setResendCooldown] = useState(0);
   const otpInputRefs = useRef<Array<HTMLInputElement | null>>([]);
+  const forgotModalRef = useFocusTrap<HTMLDivElement>(forgotOpen);
+  const twoFactorModalRef = useFocusTrap<HTMLDivElement>(Boolean(twoFactorChallenge));
+  useEscapeKey(forgotOpen, () => setForgotOpen(false));
+  useEscapeKey(Boolean(twoFactorChallenge), () => setTwoFactorChallenge(null));
 
   useEffect(() => {
     if (resendCooldown <= 0) return;
@@ -409,21 +415,21 @@ export const Login: React.FC = () => {
           
 
             {successMessage && (
-              <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <div role="status" className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
                 <span>{successMessage}</span>
               </div>
             )}
 
             {error && (
-              <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+              <div role="alert" className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
                 {error}
               </div>
             )}
 
             {googleNotice && (
-              <div className="p-3 rounded-2xl bg-blue-50 border border-blue-200 text-blue-900 text-xs font-medium flex items-start gap-2">
-                <Info className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+              <div role="status" className="p-3 rounded-2xl bg-blue-50 border border-blue-200 text-blue-900 text-xs font-medium flex items-start gap-2">
+                <Info className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" aria-hidden="true" />
                 <span>{googleNotice}</span>
               </div>
             )}
@@ -501,8 +507,14 @@ export const Login: React.FC = () => {
 
       {/* Forgot Password OTP Modal */}
       {forgotOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-[28px] max-w-md w-full shadow-[0_24px_60px_-15px_rgba(10,45,105,0.38)] border border-slate-200/80 overflow-hidden">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 lms-fade-in">
+          <div
+            ref={forgotModalRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="forgot-password-modal-title"
+            className="bg-white rounded-[28px] max-w-md w-full shadow-[0_24px_60px_-15px_rgba(10,45,105,0.38)] border border-slate-200/80 overflow-hidden lms-scale-in"
+          >
             {/* Curved Royal Blue & Green Wave Modal Header */}
             <div className="bg-gradient-to-br from-[#064AB0] via-[#04378A] to-[#03235E] px-6 pt-5 pb-11 text-white relative overflow-hidden">
               <div className="absolute -top-10 -right-10 w-36 h-36 rounded-full bg-cyan-400/15 blur-2xl pointer-events-none" />
@@ -532,7 +544,7 @@ export const Login: React.FC = () => {
                   )}
                 </div>
                 <div>
-                  <h3 className="text-lg font-black tracking-tight text-white">
+                  <h3 id="forgot-password-modal-title" className="text-lg font-black tracking-tight text-white">
                     {forgotStep === 'email'
                       ? 'Reset Password via OTP'
                       : forgotStep === 'otp'
@@ -594,14 +606,14 @@ export const Login: React.FC = () => {
             {/* Modal Body */}
             <div className="px-6 pt-2 pb-6 space-y-4">
               {forgotError && (
-                <div className="p-2.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-semibold">
+                <div role="alert" className="p-2.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-semibold">
                   {forgotError}
                 </div>
               )}
 
               {forgotInfo && !forgotError && (
-                <div className="p-2.5 rounded-2xl bg-blue-50 border border-blue-200 text-blue-900 text-[11px] font-semibold flex items-start gap-2">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#0C63E4] shrink-0 mt-0.5" />
+                <div role="status" className="p-2.5 rounded-2xl bg-blue-50 border border-blue-200 text-blue-900 text-[11px] font-semibold flex items-start gap-2">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#0C63E4] shrink-0 mt-0.5" aria-hidden="true" />
                   <span>{forgotInfo}</span>
                 </div>
               )}
@@ -609,12 +621,14 @@ export const Login: React.FC = () => {
               {forgotStep === 'email' && (
                 <form onSubmit={handleSendOtp} className="space-y-3 text-xs">
                   <div className="space-y-1">
-                    <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-800">
-                      <Mail className="w-3.5 h-3.5 text-[#0B3B75]" />
+                    <label htmlFor="forgot-reset-email" className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-800">
+                      <Mail className="w-3.5 h-3.5 text-[#0B3B75]" aria-hidden="true" />
                       <span>Registered Email Address</span>
                     </label>
                     <input
+                      id="forgot-reset-email"
                       type="email"
+                      autoFocus
                       value={resetEmail}
                       onChange={(e) => setResetEmail(e.target.value)}
                       required
@@ -650,18 +664,19 @@ export const Login: React.FC = () => {
                 <form onSubmit={handleVerifyOtp} className="space-y-3 text-xs">
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <label className="text-[11px] font-bold text-slate-800">6-Digit Email OTP</label>
+                      <label id="forgot-otp-label" htmlFor="forgot-otp-digit-0" className="text-[11px] font-bold text-slate-800">6-Digit Email OTP</label>
                       <span className="text-[10.5px] font-semibold text-[#0C63E4] bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200">
                         Valid for 10 mins
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-6 gap-2 pt-0.5">
+                    <div role="group" aria-labelledby="forgot-otp-label" className="grid grid-cols-6 gap-2 pt-0.5">
                       {Array.from({ length: 6 }).map((_, idx) => {
                         const digit = (otpCode[idx] || '').trim();
                         return (
                           <input
                             key={idx}
+                            id={`forgot-otp-digit-${idx}`}
                             ref={(el) => {
                               otpInputRefs.current[idx] = el;
                             }}
@@ -734,13 +749,15 @@ export const Login: React.FC = () => {
               {forgotStep === 'password' && (
                 <form onSubmit={handleResetPassword} className="space-y-3 text-xs">
                   <div className="space-y-1">
-                    <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-800">
-                      <Lock className="w-3.5 h-3.5 text-[#0B3B75]" />
+                    <label htmlFor="forgot-new-password" className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-800">
+                      <Lock className="w-3.5 h-3.5 text-[#0B3B75]" aria-hidden="true" />
                       <span>New Password</span>
                     </label>
                     <div className="relative">
                       <input
+                        id="forgot-new-password"
                         type={showNewPassword ? 'text' : 'password'}
+                        autoFocus
                         value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)}
                         required
@@ -754,18 +771,19 @@ export const Login: React.FC = () => {
                         aria-label={showNewPassword ? 'Hide new password' : 'Show new password'}
                         className="text-slate-400 hover:text-slate-700 absolute right-3 top-1/2 -translate-y-1/2 p-1 cursor-pointer"
                       >
-                        {showNewPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                        {showNewPassword ? <EyeOff className="w-3.5 h-3.5" aria-hidden="true" /> : <Eye className="w-3.5 h-3.5" aria-hidden="true" />}
                       </button>
                     </div>
                   </div>
 
                   <div className="space-y-1">
-                    <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-800">
-                      <Lock className="w-3.5 h-3.5 text-[#0B3B75]" />
+                    <label htmlFor="forgot-confirm-password" className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-800">
+                      <Lock className="w-3.5 h-3.5 text-[#0B3B75]" aria-hidden="true" />
                       <span>Confirm New Password</span>
                     </label>
                     <div className="relative">
                       <input
+                        id="forgot-confirm-password"
                         type={showConfirmPassword ? 'text' : 'password'}
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
@@ -837,8 +855,14 @@ export const Login: React.FC = () => {
 
       {/* Two-Factor Authentication Login Challenge Modal */}
       {twoFactorChallenge && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-[28px] max-w-md w-full shadow-[0_24px_60px_-15px_rgba(10,45,105,0.38)] border border-slate-200/80 overflow-hidden">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 lms-fade-in">
+          <div
+            ref={twoFactorModalRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="two-factor-modal-title"
+            className="bg-white rounded-[28px] max-w-md w-full shadow-[0_24px_60px_-15px_rgba(10,45,105,0.38)] border border-slate-200/80 overflow-hidden lms-scale-in"
+          >
             <div className="bg-gradient-to-br from-[#064AB0] via-[#04378A] to-[#03235E] px-6 pt-5 pb-11 text-white relative overflow-hidden">
               <button
                 type="button"
@@ -859,7 +883,7 @@ export const Login: React.FC = () => {
                   <KeyRound className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-black tracking-tight text-white">
+                  <h3 id="two-factor-modal-title" className="text-lg font-black tracking-tight text-white">
                     Verify Your Sign-In
                   </h3>
                   <p className="text-xs text-blue-100/90 mt-0.5 leading-relaxed">
@@ -875,14 +899,14 @@ export const Login: React.FC = () => {
 
             <div className="px-6 pt-2 pb-6 space-y-4">
               {twoFactorError && (
-                <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                <div role="alert" className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
                   {twoFactorError}
                 </div>
               )}
 
               {twoFactorInfo && !twoFactorError && (
-                <div className="p-3 rounded-2xl bg-blue-50 border border-blue-200 text-blue-900 text-xs font-semibold flex items-start gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-[#0C63E4] shrink-0 mt-0.5" />
+                <div role="status" className="p-3 rounded-2xl bg-blue-50 border border-blue-200 text-blue-900 text-xs font-semibold flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-[#0C63E4] shrink-0 mt-0.5" aria-hidden="true" />
                   <span>{twoFactorInfo}</span>
                 </div>
               )}

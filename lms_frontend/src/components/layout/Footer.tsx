@@ -7,7 +7,7 @@ export const Footer: React.FC = () => (
     <div className="mx-auto grid max-w-7xl gap-10 px-5 py-11 sm:px-8 md:grid-cols-[1.5fr_1fr_1fr] lg:px-10">
       <div className="max-w-sm">
         <Link to="/" className="inline-flex items-center gap-2.5 text-white">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600"><GraduationCap className="h-5 w-5" /></span>
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600"><GraduationCap className="h-5 w-5" aria-hidden="true" /></span>
           <span className="text-sm font-extrabold tracking-tight">Money Krishna Education</span>
         </Link>
         <p className="mt-4 text-sm leading-6 text-slate-400">
@@ -31,7 +31,7 @@ export const Footer: React.FC = () => (
         <h2 className="text-xs font-bold uppercase tracking-[0.16em] text-white">Your learning space</h2>
         <p className="mt-4 max-w-xs text-sm leading-6 text-slate-400">Sign in to continue to your courses and learning workspace.</p>
         <Link to="/login" className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-blue-300 transition hover:text-white">
-          Sign in <ArrowUpRight className="h-4 w-4" />
+          Sign in <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
         </Link>
       </div>
     </div>

@@ -53,6 +53,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [notifLoading, setNotifLoading] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const notifRef = useRef<HTMLDivElement | null>(null);
+  const dropdownRef = useRef<HTMLDivElement | null>(null);
 
   const isAdminHeader = role === 'admin' || location.pathname.startsWith('/admin');
 
@@ -96,11 +97,15 @@ export const Navbar: React.FC<NavbarProps> = ({
       if (notifRef.current && !notifRef.current.contains(event.target as Node)) {
         setNotificationsOpen(false);
       }
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setDropdownOpen(false);
+      }
     };
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setNotificationsOpen(false);
         setDropdownOpen(false);
+        setMobileMenuOpen(false);
       }
     };
     document.addEventListener('mousedown', handleOutsideClick);
@@ -217,8 +222,8 @@ export const Navbar: React.FC<NavbarProps> = ({
     }
     if (t === 'enrollment') {
       return (
-        <span className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-          <BookOpen className="w-4 h-4" />
+        <span className="w-8 h-8 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center shrink-0">
+          <BookOpen className="w-4 h-4" aria-hidden="true" />
         </span>
       );
     }
@@ -271,7 +276,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           </Link>
 
           {/* Authenticated workspace navigation is provided by the role sidebar. */}
-          {!isAuthenticated && <nav className="hidden lg:flex items-center justify-center gap-2.5 lg:gap-3 2xl:gap-5 h-full shrink-0">
+          {!isAuthenticated && <nav aria-label="Primary navigation" className="hidden lg:flex items-center justify-center gap-2.5 lg:gap-3 2xl:gap-5 h-full shrink-0">
             <Link 
               to="/" 
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
@@ -376,7 +381,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <div
                     className={`absolute top-full mt-2 ${
                       fluid ? 'left-3 right-3' : 'left-0 right-0'
-                    } sm:left-auto sm:right-0 sm:w-96 rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden z-50`}
+                    } sm:left-auto sm:right-0 sm:w-96 rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden z-50 lms-slide-in`}
                   >
                     <div className="px-3.5 sm:px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/70">
                       <div className="flex items-center gap-2 min-w-0">
@@ -494,14 +499,17 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             {/* User Profile Dropdown or Auth Buttons */}
             {isAuthenticated ? (
-              <div className="relative">
+              <div className="relative" ref={dropdownRef}>
                 <button
                   type="button"
+                  aria-label="Open user menu"
+                  aria-expanded={dropdownOpen}
+                  aria-haspopup="true"
                   onClick={() => {
                     setDropdownOpen(!dropdownOpen);
                     setNotificationsOpen(false);
                   }}
-                  className="flex items-center gap-2 p-0.5 sm:p-1 sm:pl-2 text-sm rounded-full hover:bg-slate-100 transition-colors shrink-0"
+                  className="flex items-center gap-2 p-0.5 sm:p-1 sm:pl-2 text-sm rounded-full hover:bg-slate-100 transition-colors shrink-0 cursor-pointer"
                 >
                   <span className="hidden xl:block text-xs font-semibold text-slate-800 max-w-[120px] 2xl:max-w-[170px] truncate">
                     {user?.first_name || user?.username} {user?.last_name || ''}
@@ -524,7 +532,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </button>
 
                 {dropdownOpen && (
-                  <div className="absolute right-0 mt-2 w-64 rounded-xl bg-white shadow-xl border border-slate-200 py-2 z-50 animate-in fade-in">
+                  <div className="absolute right-0 mt-2 w-64 rounded-xl bg-white shadow-xl border border-slate-200 py-2 z-50 lms-slide-in">
                     <div className="px-4 py-3 border-b border-slate-100 flex items-center gap-3">
                       {user?.profile_image ? (
                         <img
@@ -662,12 +670,13 @@ export const Navbar: React.FC<NavbarProps> = ({
 
                     <div className="pt-1 border-t border-slate-100">
                       <button
+                        type="button"
                         onClick={() => {
                           setDropdownOpen(false);
                           logout();
                           navigate('/login');
                         }}
-                        className="w-full flex items-center gap-2.5 px-4 py-2 text-xs text-rose-600 hover:bg-rose-50 transition-colors"
+                        className="w-full flex items-center gap-2.5 px-4 py-2 text-xs text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
                       >
                         <LogOut className="w-4 h-4" />
                         <span>Sign Out</span>
@@ -695,27 +704,32 @@ export const Navbar: React.FC<NavbarProps> = ({
               type="button"
               onClick={() => (onMobileMenuToggle ? onMobileMenuToggle() : setMobileMenuOpen(!mobileMenuOpen))}
               aria-label="Toggle navigation menu"
+              aria-expanded={onMobileMenuToggle ? isMobileMenuOpen : mobileMenuOpen}
               className={`${
                 onMobileMenuToggle ? 'md:hidden' : 'lg:hidden'
-              } p-1.5 sm:p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors shrink-0`}
+              } p-1.5 sm:p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors shrink-0 cursor-pointer`}
             >
-              {(onMobileMenuToggle ? isMobileMenuOpen : mobileMenuOpen) ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              {(onMobileMenuToggle ? isMobileMenuOpen : mobileMenuOpen) ? <X className="w-5 h-5" aria-hidden="true" /> : <Menu className="w-5 h-5" aria-hidden="true" />}
             </button>}
           </div>
         </div>
 
         {/* Mobile dropdown (for public / non-sidebar pages) */}
         {!onMobileMenuToggle && !isAuthenticated && mobileMenuOpen && (
-          <div className="lg:hidden py-4 border-t border-slate-200 space-y-2">
-            {isAuthenticated && <form onSubmit={handleSearch} className="pb-2 relative">
+          <div className="lg:hidden py-4 border-t border-slate-200 space-y-2 lms-slide-in">
+            {isAuthenticated && <form onSubmit={handleSearch} className="pb-2 relative" role="search">
+              <label htmlFor="navbar-mobile-search-input" className="sr-only">
+                Search courses, skills, and topics
+              </label>
               <input
-                type="text"
+                id="navbar-mobile-search-input"
+                type="search"
                 placeholder="Search courses, skills, and topics..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-full focus:bg-white focus:border-[#0C63E4] outline-none"
               />
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+              <Search aria-hidden="true" className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
             </form>}
             <Link
               to="/"
