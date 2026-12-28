@@ -263,6 +263,41 @@ class RoleBasedEndpointAccessTests(TestCase):
         )
         self.assertEqual(legacy_role_res.status_code, status.HTTP_400_BAD_REQUEST)
 
+    def test_admin_role_cannot_grant_root_access_or_assign_admin_roles(self):
+        uid = uuid.uuid4().hex[:6]
+        ordinary_admin = User.objects.create_user(
+            email=f"ordinary_admin_{uid}@test.local",
+            username=f"ordinary_admin_{uid}",
+            password="Password123!",
+            first_name="Ordinary",
+            last_name="Admin",
+        )
+        admin_role = Role.objects.create(name="Administrator", code="ADMIN", is_active=True)
+        UserRole.objects.create(user=ordinary_admin, role=admin_role, assigned_by=self.admin)
+
+        self.client.force_authenticate(user=ordinary_admin)
+        root_permission = self.client.patch(
+            f"/roles-permissions/roles/{admin_role.pk}/",
+            {"permissions": ["all_access"]},
+            format="json",
+        )
+        self.assertEqual(root_permission.status_code, status.HTTP_400_BAD_REQUEST)
+
+        assign_admin = self.client.post(
+            "/roles-permissions/user-roles/",
+            {"user": self.student_a.pk, "role": admin_role.pk},
+            format="json",
+        )
+        self.assertEqual(assign_admin.status_code, status.HTTP_400_BAD_REQUEST)
+
+        self.client.force_authenticate(user=self.admin)
+        superuser_assignment = self.client.post(
+            "/roles-permissions/user-roles/",
+            {"user": self.student_a.pk, "role": admin_role.pk},
+            format="json",
+        )
+        self.assertEqual(superuser_assignment.status_code, status.HTTP_201_CREATED)
+
     def test_accounts_and_staff_endpoints_enforce_roles(self):
         # Unauthenticated requests are rejected before role checks.
         self.assertEqual(self.client.get('/accounts/users/').status_code, status.HTTP_401_UNAUTHORIZED)
