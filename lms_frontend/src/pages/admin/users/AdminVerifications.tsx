@@ -26,6 +26,7 @@ import { api } from '../../../services/api';
 import { StudentVerification, VerificationStatus } from '../../../types';
 import { AdminSectionHeader, AdminToast, AdminToastMessage } from '../../../components/admin';
 import { useEscapeKey } from '../../../hooks/useEscapeKey';
+import { useFocusTrap } from '../../../hooks/useFocusTrap';
 
 export const AdminVerifications: React.FC = () => {
   const [requests, setRequests] = useState<StudentVerification[]>([]);
@@ -91,6 +92,10 @@ export const AdminVerifications: React.FC = () => {
     setApproveModal(null);
     setRejectModal(null);
   });
+
+  const previewModalRef = useFocusTrap<HTMLDivElement>(Boolean(previewDoc));
+  const approveModalRef = useFocusTrap<HTMLDivElement>(Boolean(approveModal));
+  const rejectModalRef = useFocusTrap<HTMLDivElement>(Boolean(rejectModal));
 
   const handleApproveConfirm = async () => {
     if (!approveModal) return;
@@ -597,8 +602,22 @@ export const AdminVerifications: React.FC = () => {
 
       {/* Document Inspector / Preview Modal */}
       {previewDoc && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-          <div role="dialog" aria-modal="true" aria-label={previewDoc.title} className="bg-white rounded-2xl sm:rounded-3xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setPreviewDoc(null);
+            }
+          }}
+        >
+          <div
+            ref={previewModalRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-label={previewDoc.title}
+            className="bg-white rounded-2xl sm:rounded-3xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]"
+          >
             <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between gap-3 bg-slate-50">
               <div className="min-w-0 flex-1">
                 <h3 className="font-bold text-slate-900 text-sm">{previewDoc.title}</h3>
@@ -607,6 +626,8 @@ export const AdminVerifications: React.FC = () => {
                 </p>
               </div>
               <button
+                type="button"
+                aria-label="Close document preview"
                 onClick={() => setPreviewDoc(null)}
                 className="w-8 h-8 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-600 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
               >
@@ -658,8 +679,22 @@ export const AdminVerifications: React.FC = () => {
 
       {/* Approve Confirmation Modal */}
       {approveModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-          <div role="dialog" aria-modal="true" aria-label="Approve student verification" className="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-8 max-w-md w-full shadow-2xl border border-slate-100 space-y-5">
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && actionLoading === null) {
+              setApproveModal(null);
+            }
+          }}
+        >
+          <div
+            ref={approveModalRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Approve student verification"
+            className="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-8 max-w-md w-full shadow-2xl border border-slate-100 space-y-5"
+          >
             <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold">
               <CheckCircle2 className="w-6 h-6" />
             </div>
@@ -705,8 +740,22 @@ export const AdminVerifications: React.FC = () => {
 
       {/* Reject Modal */}
       {rejectModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-          <div role="dialog" aria-modal="true" aria-label="Reject verification request" className="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-8 max-w-lg w-full shadow-2xl border border-slate-100 space-y-5">
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && actionLoading === null) {
+              setRejectModal(null);
+            }
+          }}
+        >
+          <div
+            ref={rejectModalRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Reject verification request"
+            className="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-8 max-w-lg w-full shadow-2xl border border-slate-100 space-y-5"
+          >
             <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center font-bold">
               <AlertTriangle className="w-6 h-6" />
             </div>

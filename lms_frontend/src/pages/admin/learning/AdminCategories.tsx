@@ -17,6 +17,7 @@ import { api } from '../../../services/api';
 import { CourseCategory } from '../../../types';
 import { AdminSectionHeader } from '../../../components/admin';
 import { useEscapeKey } from '../../../hooks/useEscapeKey';
+import { useFocusTrap } from '../../../hooks/useFocusTrap';
 
 const PRESET_ICONS = ['💻', '🎨', '📱', '🛡️', '📊', '🚀', '🤖', '🌐', '📚', '⚡', '🔬', '📁'];
 
@@ -77,6 +78,10 @@ export const AdminCategories: React.FC = () => {
     setEditingCategory(null);
     setDeletingCategory(null);
   });
+
+  const addModalRef = useFocusTrap<HTMLDivElement>(showAddModal);
+  const editModalRef = useFocusTrap<HTMLDivElement>(Boolean(editingCategory));
+  const deleteModalRef = useFocusTrap<HTMLDivElement>(Boolean(deletingCategory));
 
   // Dynamic Metrics
   const totalCategories = categories.length;
@@ -506,8 +511,22 @@ export const AdminCategories: React.FC = () => {
 
       {/* Add Category Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div role="dialog" aria-modal="true" aria-label="Add learning category" className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-slate-100 lms-scale-in">
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !submitting) {
+              setShowAddModal(false);
+            }
+          }}
+        >
+          <div
+            ref={addModalRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Add learning category"
+            className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-slate-100 lms-scale-in"
+          >
             <div className="flex items-start justify-between mb-4">
               <div>
                 <h3 className="text-lg font-bold text-slate-900">Add Learning Category</h3>
@@ -516,6 +535,9 @@ export const AdminCategories: React.FC = () => {
                 </p>
               </div>
               <button
+                type="button"
+                disabled={submitting}
+                aria-label="Close modal"
                 onClick={() => setShowAddModal(false)}
                 className="p-1 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer"
               >
@@ -635,8 +657,22 @@ export const AdminCategories: React.FC = () => {
 
       {/* Edit Category Modal */}
       {editingCategory && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div role="dialog" aria-modal="true" aria-label="Edit category" className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-slate-100 lms-scale-in">
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !submitting) {
+              setEditingCategory(null);
+            }
+          }}
+        >
+          <div
+            ref={editModalRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Edit category"
+            className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-slate-100 lms-scale-in"
+          >
             <div className="flex items-start justify-between mb-4">
               <div>
                 <h3 className="text-lg font-bold text-slate-900">Edit Category</h3>
@@ -645,6 +681,9 @@ export const AdminCategories: React.FC = () => {
                 </p>
               </div>
               <button
+                type="button"
+                disabled={submitting}
+                aria-label="Close modal"
                 onClick={() => setEditingCategory(null)}
                 className="p-1 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer"
               >
@@ -755,8 +794,22 @@ export const AdminCategories: React.FC = () => {
 
       {/* Delete Confirmation Modal */}
       {deletingCategory && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div role="dialog" aria-modal="true" aria-label="Delete category" className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-slate-100 lms-scale-in">
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !submitting) {
+              setDeletingCategory(null);
+            }
+          }}
+        >
+          <div
+            ref={deleteModalRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Delete category"
+            className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-slate-100 lms-scale-in"
+          >
             <div className="flex items-center gap-3 mb-4">
               <div className="p-3 rounded-2xl bg-rose-50 text-rose-600 border border-rose-100">
                 <Trash2 className="w-5 h-5" />

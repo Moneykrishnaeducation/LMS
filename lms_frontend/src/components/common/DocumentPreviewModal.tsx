@@ -18,6 +18,8 @@ import {
   Clock,
   Sparkles
 } from 'lucide-react';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
 
 export interface DocumentPreviewModalProps {
   isOpen: boolean;
@@ -79,18 +81,10 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
 
   const absoluteUrl = getAbsoluteUrl(normalizedFileUrl);
 
-  // Close on Escape key
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    if (isOpen) {
-      window.addEventListener('keydown', handleKeyDown);
-    }
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  // Close on Escape key & trap focus within modal
+  const isModalActive = isOpen && Boolean(fileUrl);
+  useEscapeKey(isModalActive, onClose);
+  const modalRef = useFocusTrap<HTMLDivElement>(isModalActive);
 
   // Reset state when fileUrl or isOpen changes
   useEffect(() => {
@@ -180,8 +174,20 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
   const meta = getTypeMeta();
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-2 sm:p-4 animate-in fade-in">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-2 sm:p-4 animate-in fade-in"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          onClose();
+        }
+      }}
+    >
       <div
+        ref={modalRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title || derivedName}
         className={`bg-white rounded-3xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden transition-all duration-200 ${
           isFullscreen
             ? 'w-full h-full max-w-none rounded-none'
@@ -256,8 +262,10 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
 
             {/* Close Button */}
             <button
+              type="button"
               onClick={onClose}
               title="Close Viewer (Esc)"
+              aria-label="Close document preview"
               className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
             >
               <X className="w-5 h-5" />
