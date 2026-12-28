@@ -186,6 +186,34 @@ class RoleBasedEndpointAccessTests(TestCase):
         UserRole.objects.get_or_create(user=self.student_a, role=student_role, defaults={'assigned_by': self.admin})
         UserRole.objects.get_or_create(user=self.student_b, role=student_role, defaults={'assigned_by': self.admin})
 
+    def test_student_dashboard_and_progress_require_student_role(self):
+        self.assertEqual(
+            self.client.get('/student/dashboard/').status_code,
+            status.HTTP_401_UNAUTHORIZED,
+        )
+
+        self.client.force_authenticate(user=self.staff)
+        self.assertEqual(
+            self.client.get('/student/dashboard/').status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+        self.assertEqual(
+            self.client.get('/student/progress/').status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+
+        self.client.force_authenticate(user=self.student_a)
+        self.assertEqual(
+            self.client.get('/student/dashboard/').status_code,
+            status.HTTP_200_OK,
+        )
+
+        self.client.force_authenticate(user=self.admin)
+        self.assertEqual(
+            self.client.get('/student/dashboard/').status_code,
+            status.HTTP_200_OK,
+        )
+
     def test_roles_permissions_management_requires_admin_and_my_permissions_works(self):
         # Unauthenticated blocked
         self.assertEqual(self.client.get('/roles-permissions/roles/').status_code, status.HTTP_401_UNAUTHORIZED)
