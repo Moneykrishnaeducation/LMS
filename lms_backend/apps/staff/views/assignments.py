@@ -11,7 +11,7 @@ from django.utils import timezone
 from ..models import Assignment, AssignmentSubmission
 from ..serializers.assignments import AssignmentSerializer, AssignmentSubmissionSerializer
 from apps.roles_permissions.roles_permissions__mixins import RoleQuerySetMixin
-from apps.roles_permissions.roles_permissions__permissions import IsStaffOrAdminOrReadOnly, IsStaffOrAdmin, is_admin_user, is_staff_or_admin_user, is_account_manager_user, is_instructor_or_admin_user
+from apps.roles_permissions.roles_permissions__permissions import IsStaffOrAdminOrAuthenticatedReadOnly, IsStaffOrAdmin, is_admin_user, is_staff_or_admin_user, is_account_manager_user, is_instructor_or_admin_user
 from apps.students.models import Enrollment
 from apps.staff.models import StaffCourseAssignment
 from rest_framework.exceptions import PermissionDenied
@@ -48,7 +48,7 @@ class AssignmentPagination(PageNumberPagination):
 class AssignmentViewSet(viewsets.ModelViewSet):
     queryset = Assignment.objects.all().order_by('-created_at', '-id')
     serializer_class = AssignmentSerializer
-    permission_classes = [IsStaffOrAdminOrReadOnly]
+    permission_classes = [IsStaffOrAdminOrAuthenticatedReadOnly]
     parser_classes = [MultiPartParser, FormParser, JSONParser]
     pagination_class = AssignmentPagination
 
@@ -130,19 +130,6 @@ class AssignmentViewSet(viewsets.ModelViewSet):
         self.perform_update(serializer)
         return Response(serializer.data)
 
-    def perform_update(self, serializer):
-        instructor_id = self.request.data.get('instructor_id') or self.request.data.get('instructor')
-        if instructor_id:
-            from django.contrib.auth import get_user_model
-            User = get_user_model()
-            try:
-                instructor = User.objects.get(id=instructor_id)
-                serializer.save(instructor=instructor)
-                return
-            except User.DoesNotExist:
-                pass
-        serializer.save()
-
     def get_queryset(self):
         user = self.request.user
         qs = Assignment.objects.all().select_related('course', 'instructor').prefetch_related('submissions')
@@ -171,8 +158,9 @@ class AssignmentViewSet(viewsets.ModelViewSet):
 
         # Active tab filtering (?tab=all | ?tab=pending | ?tab=submitted | ?tab=graded)
         tab = self.request.query_params.get('tab', 'all').lower()
+        is_staff_view = is_staff_or_admin_user(user)
 
-        if user and user.is_authenticated and not (is_account_manager or is_instructor):
+        if user and user.is_authenticated and not is_staff_view:
             if tab == 'pending':
                 # No submission yet OR resubmission requested by evaluator
                 submitted_or_graded_ids = AssignmentSubmission.objects.filter(
@@ -194,7 +182,7 @@ class AssignmentViewSet(viewsets.ModelViewSet):
                     Q(status='graded') | (Q(marks_obtained__isnull=False) & ~Q(status='resubmit'))
                 ).values_list('assignment_id', flat=True)
                 qs = qs.filter(id__in=graded_ids)
-        elif not (is_account_manager or is_instructor) and tab in ['submitted', 'graded']:
+        elif not is_staff_view and tab in ['submitted', 'graded']:
             return Assignment.objects.none()
 
         # Course filtering (?course=1 or ?course_id=1)
