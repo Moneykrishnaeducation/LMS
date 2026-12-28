@@ -1,10 +1,13 @@
 from rest_framework.permissions import BasePermission
 
-from apps.roles_permissions.roles_permissions__permissions import get_user_permission_codes
+from apps.roles_permissions.roles_permissions__permissions import (
+    get_user_permission_codes,
+    is_admin_user,
+)
 
 
 class AdminOperationsPermission(BasePermission):
-    """Require an explicit DB permission; only Django superusers bypass the matrix."""
+    """Allow Admin-role users and enforce granular grants for non-admin users."""
 
     message = "You do not have the required Admin Operations permission."
 
@@ -12,7 +15,12 @@ class AdminOperationsPermission(BasePermission):
         user = getattr(request, "user", None)
         if not (user and user.is_authenticated and user.is_active):
             return False
-        if getattr(user, "is_superuser", False):
+
+        # Keep Admin role semantics consistent with the shared RBAC helpers.
+        # Superusers are included by is_admin_user; ordinary Admin-role users
+        # must not be blocked merely because their granular grants were not
+        # individually seeded/assigned.
+        if is_admin_user(user):
             return True
 
         permission_map = getattr(view, "permission_map", {}) or {}
