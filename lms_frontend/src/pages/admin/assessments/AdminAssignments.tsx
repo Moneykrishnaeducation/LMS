@@ -700,216 +700,384 @@ export const AdminAssignments: React.FC = () => {
         )}
       </div>
 
-      {/* Main Assignments Table */}
+      {/* Main Assignments Table / Mobile Cards */}
       <div className="bg-white rounded-3xl border border-slate-200 shadow-2xs overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-100">
-              <tr>
-                <th className="px-6 py-4">Assignment & Topic</th>
-                <th className="px-6 py-4">Parent Course</th>
-                <th className="px-6 py-4">Assigned Staff Coordinator</th>
-                <th className="px-6 py-4">Due Deadline</th>
-                <th className="px-6 py-4">Rubric / Marks</th>
-                <th className="px-6 py-4">Submissions Progress</th>
-                <th className="px-6 py-4">Status</th>
-                <th className="px-6 py-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-              {loading ? (
-                <tr>
-                  <td colSpan={8} className="px-6 py-12 text-center text-slate-400">
-                    <div className="flex flex-col items-center justify-center gap-2">
-                      <RefreshCw className="w-6 h-6 animate-spin text-teal-600" />
-                      <p className="text-xs font-semibold">Loading assignments and staff delegations...</p>
-                    </div>
-                  </td>
-                </tr>
-              ) : assignments.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="px-6 py-12 text-center text-slate-400">
-                    <div className="flex flex-col items-center justify-center gap-2">
-                      <AlertCircle className="w-8 h-8 text-slate-300" />
-                      <p className="font-bold text-slate-700 text-sm">No assignments found matching criteria</p>
-                      <p className="text-xs text-slate-400">Try adjusting your filters or click "Create & Assign to Staff" to delegate a new assignment.</p>
-                      <button
-                        onClick={openCreateModal}
-                        className="mt-3 px-4 py-2 bg-teal-700 text-white rounded-xl text-xs font-bold hover:bg-teal-800 transition-colors"
-                      >
-                        Create Assignment
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ) : (
-                assignments.map((item) => {
-                  const totalSubmissions = item.submissions_count || 0;
-                  const graded = item.graded_count || 0;
-                  const pending = item.pending_count || 0;
-                  const percentGraded = totalSubmissions > 0 ? Math.round((graded / totalSubmissions) * 100) : 0;
+        {loading ? (
+          <div className="px-6 py-12 text-center text-slate-400" role="status">
+            <div className="flex flex-col items-center justify-center gap-2">
+              <RefreshCw className="w-6 h-6 animate-spin text-teal-600" aria-hidden="true" />
+              <p className="text-xs font-semibold">Loading assignments and staff delegations...</p>
+            </div>
+          </div>
+        ) : assignments.length === 0 ? (
+          <div className="px-6 py-12 text-center text-slate-400">
+            <div className="flex flex-col items-center justify-center gap-2">
+              <AlertCircle className="w-8 h-8 text-slate-300" aria-hidden="true" />
+              <p className="font-bold text-slate-700 text-sm">No assignments found matching criteria</p>
+              <p className="text-xs text-slate-400">Try adjusting your filters or click "Create assignment" to delegate a new assignment.</p>
+              <button
+                type="button"
+                onClick={openCreateModal}
+                className="mt-3 px-4 py-2 bg-teal-700 text-white rounded-xl text-xs font-bold hover:bg-teal-800 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2"
+              >
+                Create Assignment
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div>
+            {/* Mobile & Tablet Cards */}
+            <div className="space-y-3 p-3 lg:hidden">
+              {assignments.map((item) => {
+                const totalSubmissions = item.submissions_count || 0;
+                const graded = item.graded_count || 0;
+                const pending = item.pending_count || 0;
+                const percentGraded = totalSubmissions > 0 ? Math.round((graded / totalSubmissions) * 100) : 0;
 
-                  // Deadline check
-                  let isOverdue = false;
-                  let formattedDate = 'Flexible';
-                  if (item.due_date) {
-                    const dueDateObj = new Date(item.due_date);
-                    if (!isNaN(dueDateObj.getTime())) {
-                      formattedDate = dueDateObj.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
-                      isOverdue = dueDateObj.getTime() < Date.now();
-                    }
+                let isOverdue = false;
+                let formattedDate = 'Flexible';
+                if (item.due_date) {
+                  const dueDateObj = new Date(item.due_date);
+                  if (!isNaN(dueDateObj.getTime())) {
+                    formattedDate = dueDateObj.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+                    isOverdue = dueDateObj.getTime() < Date.now();
                   }
+                }
 
-                  // Staff name & initials
-                  const staffName = item.instructor_name || 'Unassigned Staff';
-                  const initials = staffName
-                    .split(' ')
-                    .map(n => n[0])
-                    .join('')
-                    .toUpperCase()
-                    .slice(0, 2) || 'ST';
+                const staffName = item.instructor_name || 'Unassigned Staff';
+                const initials = staffName
+                  .split(' ')
+                  .map(n => n[0])
+                  .join('')
+                  .toUpperCase()
+                  .slice(0, 2) || 'ST';
 
-                  return (
-                    <tr key={item.id} className="hover:bg-slate-50/70 transition-colors">
-                      {/* Title & Description */}
-                      <td className="px-6 py-4 max-w-xs">
-                        <div className="space-y-1">
-                          <p className="font-bold text-slate-900 line-clamp-1">{item.title}</p>
-                          <p className="text-[11px] text-slate-500 font-normal line-clamp-2">
-                            {item.description || 'No detailed instructions provided.'}
-                          </p>
+                return (
+                  <article
+                    key={item.id}
+                    className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs space-y-3"
+                  >
+                    {/* Header: Title + Status */}
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <h3 className="text-sm font-bold text-slate-900 leading-snug">{item.title}</h3>
+                        <p className="text-xs text-slate-500 line-clamp-2">
+                          {item.description || 'No detailed instructions provided.'}
+                        </p>
+                        <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                          <span className="inline-block max-w-full truncate rounded-lg border border-teal-100 bg-teal-50 px-2 py-0.5 text-[10px] font-bold text-teal-800">
+                            {item.course_title || 'General Course'}
+                          </span>
                           {item.attachment_url && (
                             <a
                               href={item.attachment_url}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex items-center gap-1 text-[10px] text-teal-700 hover:text-teal-900 font-semibold"
+                              className="inline-flex items-center gap-1 text-[10px] font-semibold text-teal-700 hover:text-teal-900"
                             >
-                              <span>Starter Spec Link</span>
-                              <ExternalLink className="w-2.5 h-2.5" />
+                              <span>Starter Spec</span>
+                              <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
                             </a>
                           )}
                         </div>
-                      </td>
+                      </div>
+                      <span
+                        className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
+                          item.status === 'published'
+                            ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                            : item.status === 'draft'
+                            ? 'border-amber-200 bg-amber-50 text-amber-700'
+                            : 'border-slate-200 bg-slate-50 text-slate-600'
+                        }`}
+                      >
+                        {(item.status || 'published').toUpperCase()}
+                      </span>
+                    </div>
 
-                      {/* Course */}
-                      <td className="px-6 py-4">
-                        <span className="inline-block px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800 font-bold text-[11px] border border-teal-100 max-w-[160px] truncate">
-                          {item.course_title || 'General Course'}
+                    {/* Assigned Staff */}
+                    <div className="flex items-center gap-2.5 rounded-xl border border-slate-100 bg-slate-50/70 p-2.5">
+                      <div
+                        aria-hidden="true"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-teal-700 text-[10px] font-bold text-white"
+                      >
+                        {initials}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-bold text-slate-800">{staffName}</p>
+                        <p className="truncate text-[10px] text-slate-500">{item.instructor_email || 'Staff Coordinator'}</p>
+                      </div>
+                    </div>
+
+                    {/* Due Date & Rubric */}
+                    <dl className="grid grid-cols-2 gap-3 text-xs">
+                      <div>
+                        <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Due deadline</dt>
+                        <dd className="mt-0.5 flex items-center gap-1 font-semibold text-slate-700">
+                          <Calendar className="h-3 w-3 text-slate-400" aria-hidden="true" />
+                          <span>{formattedDate}</span>
+                        </dd>
+                        {item.due_date && (
+                          <dd className={`mt-0.5 text-[10px] font-bold ${isOverdue ? 'text-rose-600' : 'text-emerald-600'}`}>
+                            {isOverdue ? 'Past Deadline' : 'Active Window'}
+                          </dd>
+                        )}
+                      </div>
+                      <div>
+                        <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Rubric / marks</dt>
+                        <dd className="mt-0.5 font-mono font-bold text-slate-900">
+                          {item.total_points ?? item.total_marks ?? 100} pts
+                        </dd>
+                        <dd className="mt-0.5 text-[10px] text-slate-500">
+                          Pass: {item.passing_marks ?? 40} pts
+                        </dd>
+                      </div>
+                    </dl>
+
+                    {/* Submissions Progress */}
+                    <div className="space-y-1.5 border-t border-slate-100 pt-3">
+                      <div className="flex items-center justify-between text-[11px] font-bold">
+                        <span className="text-slate-700">{totalSubmissions} turned in</span>
+                        <span className="text-emerald-700">{graded} graded ({percentGraded}%)</span>
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                        <div
+                          style={{ width: `${percentGraded}%` }}
+                          className="h-full rounded-full bg-emerald-500 transition-all"
+                        />
+                      </div>
+                      {pending > 0 && (
+                        <span className="inline-block rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700">
+                          {pending} pending staff grading
                         </span>
-                      </td>
+                      )}
+                    </div>
 
-                      {/* Assigned Staff Coordinator */}
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-2.5">
-                          <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-teal-600 to-purple-600 text-white font-bold text-[10px] flex items-center justify-center shrink-0">
-                            {initials}
-                          </div>
-                          <div className="min-w-0">
-                            <p className="font-bold text-slate-800 text-xs truncate">{staffName}</p>
-                            <p className="text-[10px] text-slate-400 truncate">{item.instructor_email || 'Staff Coordinator'}</p>
-                          </div>
-                        </div>
-                      </td>
+                    {/* Actions */}
+                    <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+                      <button
+                        type="button"
+                        onClick={() => openInspectModal(item)}
+                        aria-label={`Inspect submissions for ${item.title}`}
+                        className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-teal-50 px-3 text-xs font-bold text-teal-800 transition-colors hover:bg-teal-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
+                      >
+                        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Inspect ({totalSubmissions})</span>
+                      </button>
 
-                      {/* Due Date */}
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="flex flex-col gap-0.5">
-                          <span className="flex items-center gap-1.5 text-slate-700 font-medium">
-                            <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                            {formattedDate}
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(item)}
+                        aria-label={`Edit assignment ${item.title}`}
+                        className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
+                      >
+                        <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Edit</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setDeletingAssignment(item)}
+                        aria-label={`Delete assignment ${item.title}`}
+                        className="ml-auto inline-flex h-9 w-9 items-center justify-center rounded-xl border border-rose-200 bg-white text-rose-600 transition-colors hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden overflow-x-auto lg:block">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-100">
+                  <tr>
+                    <th className="px-6 py-4">Assignment & Topic</th>
+                    <th className="px-6 py-4">Parent Course</th>
+                    <th className="px-6 py-4">Assigned Staff Coordinator</th>
+                    <th className="px-6 py-4">Due Deadline</th>
+                    <th className="px-6 py-4">Rubric / Marks</th>
+                    <th className="px-6 py-4">Submissions Progress</th>
+                    <th className="px-6 py-4">Status</th>
+                    <th className="px-6 py-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
+                  {assignments.map((item) => {
+                    const totalSubmissions = item.submissions_count || 0;
+                    const graded = item.graded_count || 0;
+                    const pending = item.pending_count || 0;
+                    const percentGraded = totalSubmissions > 0 ? Math.round((graded / totalSubmissions) * 100) : 0;
+
+                    // Deadline check
+                    let isOverdue = false;
+                    let formattedDate = 'Flexible';
+                    if (item.due_date) {
+                      const dueDateObj = new Date(item.due_date);
+                      if (!isNaN(dueDateObj.getTime())) {
+                        formattedDate = dueDateObj.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+                        isOverdue = dueDateObj.getTime() < Date.now();
+                      }
+                    }
+
+                    // Staff name & initials
+                    const staffName = item.instructor_name || 'Unassigned Staff';
+                    const initials = staffName
+                      .split(' ')
+                      .map(n => n[0])
+                      .join('')
+                      .toUpperCase()
+                      .slice(0, 2) || 'ST';
+
+                    return (
+                      <tr key={item.id} className="hover:bg-slate-50/70 transition-colors">
+                        {/* Title & Description */}
+                        <td className="px-6 py-4 max-w-xs">
+                          <div className="space-y-1">
+                            <p className="font-bold text-slate-900 line-clamp-1">{item.title}</p>
+                            <p className="text-[11px] text-slate-500 font-normal line-clamp-2">
+                              {item.description || 'No detailed instructions provided.'}
+                            </p>
+                            {item.attachment_url && (
+                              <a
+                                href={item.attachment_url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 text-[10px] text-teal-700 hover:text-teal-900 font-semibold"
+                              >
+                                <span>Starter Spec Link</span>
+                                <ExternalLink className="w-2.5 h-2.5" />
+                              </a>
+                            )}
+                          </div>
+                        </td>
+
+                        {/* Course */}
+                        <td className="px-6 py-4">
+                          <span className="inline-block px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800 font-bold text-[11px] border border-teal-100 max-w-[160px] truncate">
+                            {item.course_title || 'General Course'}
                           </span>
-                          {item.due_date && (
-                            <span className={`text-[10px] font-bold ${isOverdue ? 'text-rose-600' : 'text-emerald-600'}`}>
-                              {isOverdue ? 'Past Deadline' : 'Active Window'}
-                            </span>
-                          )}
-                        </div>
-                      </td>
+                        </td>
 
-                      {/* Rubric / Marks */}
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="font-mono text-xs">
-                          <span className="font-bold text-slate-900">{item.total_points ?? item.total_marks ?? 100} pts</span>
-                          <span className="text-[10px] text-slate-400 block font-sans">
-                            Pass: {item.passing_marks ?? 40} pts
+                        {/* Assigned Staff Coordinator */}
+                        <td className="px-6 py-4">
+                          <div className="flex items-center gap-2.5">
+                            <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-teal-600 to-purple-600 text-white font-bold text-[10px] flex items-center justify-center shrink-0">
+                              {initials}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="font-bold text-slate-800 text-xs truncate">{staffName}</p>
+                              <p className="text-[10px] text-slate-400 truncate">{item.instructor_email || 'Staff Coordinator'}</p>
+                            </div>
+                          </div>
+                        </td>
+
+                        {/* Due Date */}
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="flex flex-col gap-0.5">
+                            <span className="flex items-center gap-1.5 text-slate-700 font-medium">
+                              <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                              {formattedDate}
+                            </span>
+                            {item.due_date && (
+                              <span className={`text-[10px] font-bold ${isOverdue ? 'text-rose-600' : 'text-emerald-600'}`}>
+                                {isOverdue ? 'Past Deadline' : 'Active Window'}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+
+                        {/* Rubric / Marks */}
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="font-mono text-xs">
+                            <span className="font-bold text-slate-900">{item.total_points ?? item.total_marks ?? 100} pts</span>
+                            <span className="text-[10px] text-slate-400 block font-sans">
+                              Pass: {item.passing_marks ?? 40} pts
+                            </span>
+                          </div>
+                        </td>
+
+                        {/* Submissions Progress */}
+                        <td className="px-6 py-4 min-w-[170px]">
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between text-[10px] font-bold">
+                              <span className="text-slate-700">{totalSubmissions} turned in</span>
+                              <span className="text-emerald-700">{graded} graded</span>
+                            </div>
+                            {/* Progress bar */}
+                            <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden flex">
+                              <div
+                                style={{ width: `${percentGraded}%` }}
+                                className="h-full bg-emerald-500 rounded-full transition-all"
+                              />
+                            </div>
+                            {pending > 0 && (
+                              <span className="inline-block px-1.5 py-0.2 rounded bg-amber-50 text-amber-700 text-[9px] font-bold border border-amber-200">
+                                {pending} pending staff grading
+                              </span>
+                            )}
+                          </div>
+                        </td>
+
+                        {/* Status */}
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <span
+                            className={`px-2.5 py-1 rounded-full font-bold text-[10px] border ${
+                              item.status === 'published'
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                : item.status === 'draft'
+                                ? 'bg-amber-50 text-amber-700 border-amber-200'
+                                : 'bg-slate-50 text-slate-600 border-slate-200'
+                            }`}
+                          >
+                            {(item.status || 'published').toUpperCase()}
                           </span>
-                        </div>
-                      </td>
+                        </td>
 
-                      {/* Submissions Progress */}
-                      <td className="px-6 py-4 min-w-[170px]">
-                        <div className="space-y-1.5">
-                          <div className="flex items-center justify-between text-[10px] font-bold">
-                            <span className="text-slate-700">{totalSubmissions} turned in</span>
-                            <span className="text-emerald-700">{graded} graded</span>
+                        {/* Actions */}
+                        <td className="px-6 py-4 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => openInspectModal(item)}
+                              title="Inspect Student Deliverables & Gradebook"
+                              aria-label={`Inspect submissions for ${item.title}`}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-teal-50 hover:text-teal-800 text-slate-700 transition-colors cursor-pointer"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                              <span>Inspect ({totalSubmissions})</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(item)}
+                              title="Edit Assignment & Reassign Staff"
+                              aria-label={`Edit assignment ${item.title}`}
+                              className="p-1.5 rounded-lg text-slate-500 hover:text-teal-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                            >
+                              <Edit3 className="w-3.5 h-3.5" />
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => setDeletingAssignment(item)}
+                              title="Delete Assignment"
+                              aria-label={`Delete assignment ${item.title}`}
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
                           </div>
-                          {/* Progress bar */}
-                          <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden flex">
-                            <div
-                              style={{ width: `${percentGraded}%` }}
-                              className="h-full bg-emerald-500 rounded-full transition-all"
-                            />
-                          </div>
-                          {pending > 0 && (
-                            <span className="inline-block px-1.5 py-0.2 rounded bg-amber-50 text-amber-700 text-[9px] font-bold border border-amber-200">
-                              {pending} pending staff grading
-                            </span>
-                          )}
-                        </div>
-                      </td>
-
-                      {/* Status */}
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span
-                          className={`px-2.5 py-1 rounded-full font-bold text-[10px] border ${
-                            item.status === 'published'
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                              : item.status === 'draft'
-                              ? 'bg-amber-50 text-amber-700 border-amber-200'
-                              : 'bg-slate-50 text-slate-600 border-slate-200'
-                          }`}
-                        >
-                          {(item.status || 'published').toUpperCase()}
-                        </span>
-                      </td>
-
-                      {/* Actions */}
-                      <td className="px-6 py-4 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1.5">
-                          <button
-                            onClick={() => openInspectModal(item)}
-                            title="Inspect Student Deliverables & Gradebook"
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-teal-50 hover:text-teal-800 text-slate-700 transition-colors cursor-pointer"
-                          >
-                            <Eye className="w-3.5 h-3.5" />
-                            <span>Inspect ({totalSubmissions})</span>
-                          </button>
-
-                          <button
-                            onClick={() => openEditModal(item)}
-                            title="Edit Assignment & Reassign Staff"
-                            className="p-1.5 rounded-lg text-slate-500 hover:text-teal-700 hover:bg-slate-100 transition-colors cursor-pointer"
-                          >
-                            <Edit3 className="w-3.5 h-3.5" />
-                          </button>
-
-                          <button
-                            onClick={() => setDeletingAssignment(item)}
-                            title="Delete Assignment"
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
 
         {/* Pagination Footer */}
         {!loading && totalFilteredCount > 0 && (

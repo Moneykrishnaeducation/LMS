@@ -1363,323 +1363,565 @@ export const AdminLiveClasses: React.FC = () => {
         </div>
       </div>
 
-      {/* Main Table */}
+      {/* Main Table / Mobile Cards */}
       <div className="bg-white rounded-3xl border border-slate-200 shadow-2xs overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider border-b border-slate-100">
-              <tr>
-                <th className="px-6 py-4">Session & Parent Course</th>
-                <th className="px-6 py-4">Host Instructor</th>
-                <th className="px-6 py-4">Broadcast Timing</th>
-                <th className="px-6 py-4">Provider & Bridge</th>
-                <th className="px-6 py-4">Attendees</th>
-                <th className="px-6 py-4">Status</th>
-                <th className="px-6 py-4 text-right">Actions</th>
-              </tr>
-            </thead>
+        {loading ? (
+          <div className="px-6 py-16 text-center text-slate-400" role="status">
+            <div className="flex flex-col items-center justify-center gap-2">
+              <RefreshCw className="w-6 h-6 animate-spin text-teal-700" aria-hidden="true" />
+              <span className="font-semibold text-xs text-slate-600">Retrieving live classes from database...</span>
+            </div>
+          </div>
+        ) : classes.length === 0 ? (
+          <div className="px-6 py-16 text-center text-slate-400">
+            <div className="flex flex-col items-center justify-center gap-2">
+              <div className="w-12 h-12 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-400 text-lg">
+                <Video className="w-6 h-6" aria-hidden="true" />
+              </div>
+              <p className="text-sm font-bold text-slate-700">No live classes match your query</p>
+              <p className="text-xs text-slate-400 max-w-sm">
+                {search || statusFilter !== 'all' || providerFilter !== 'all' || courseFilter !== 'all'
+                  ? 'Try resetting your search query or filter options to view other sessions.'
+                  : 'No live class sessions are scheduled yet. Click "Schedule session" to create one.'}
+              </p>
+              {(search || statusFilter !== 'all' || providerFilter !== 'all' || courseFilter !== 'all') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch('');
+                    setStatusFilter('all');
+                    setProviderFilter('all');
+                    setCourseFilter('all');
+                    setCurrentPage(1);
+                  }}
+                  className="mt-2 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
+                >
+                  Clear Filters
+                </button>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div>
+            {/* Mobile & Tablet Cards */}
+            <div className="space-y-3 p-3 lg:hidden">
+              {classes.map((item) => {
+                const isLive = item.status === 'live';
+                const isScheduled = item.status === 'scheduled';
+                const isCompleted = item.status === 'completed';
 
-            <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-              {loading ? (
-                <tr>
-                  <td colSpan={7} className="px-6 py-16 text-center text-slate-400">
-                    <div className="flex flex-col items-center justify-center gap-2">
-                      <RefreshCw className="w-6 h-6 animate-spin text-emerald-600" />
-                      <span className="font-semibold text-xs text-slate-600">Retrieving live classes from database...</span>
-                    </div>
-                  </td>
-                </tr>
-              ) : classes.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="px-6 py-16 text-center text-slate-400">
-                    <div className="flex flex-col items-center justify-center gap-2">
-                      <div className="w-12 h-12 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-400 text-lg">
-                        <Video className="w-6 h-6" />
-                      </div>
-                      <p className="text-sm font-bold text-slate-700">No live classes match your query</p>
-                      <p className="text-xs text-slate-400 max-w-sm">
-                        {search || statusFilter !== 'all' || providerFilter !== 'all' || courseFilter !== 'all'
-                          ? 'Try resetting your search query or filter options to view other sessions.'
-                          : 'No live class sessions are scheduled yet. Click "Schedule Live Stream" to create one.'}
-                      </p>
-                      {(search || statusFilter !== 'all' || providerFilter !== 'all' || courseFilter !== 'all') && (
-                        <button
-                          onClick={() => {
-                            setSearch('');
-                            setStatusFilter('all');
-                            setProviderFilter('all');
-                            setCourseFilter('all');
-                            setCurrentPage(1);
-                          }}
-                          className="mt-2 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 transition-colors cursor-pointer"
-                        >
-                          Clear Filters
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ) : (
-                classes.map((item) => {
-                  const isLive = item.status === 'live';
-                  const isScheduled = item.status === 'scheduled';
-                  const isCompleted = item.status === 'completed';
+                const hostInitials = (item.instructor_name || 'IN')
+                  .split(' ')
+                  .filter(Boolean)
+                  .slice(0, 2)
+                  .map(part => part[0].toUpperCase())
+                  .join('');
 
-                  // Host Initials
-                  const hostInitials = (item.instructor_name || 'IN')
-                    .split(' ')
-                    .filter(Boolean)
-                    .slice(0, 2)
-                    .map(part => part[0].toUpperCase())
-                    .join('');
-
-                  return (
-                    <tr 
-                      key={item.id} 
-                      className={`transition-colors ${
-                        isLive ? 'bg-rose-50/20 hover:bg-rose-50/40' : 'hover:bg-slate-50/80'
-                      }`}
-                    >
-                      {/* Column 1: Session & Course */}
-                      <td className="px-6 py-4 max-w-xs">
-                        <div className="flex items-start gap-3">
-                          <div className={`p-2 rounded-xl shrink-0 mt-0.5 ${
-                            isLive 
-                              ? 'bg-rose-100 text-rose-700' 
-                              : 'bg-emerald-50 text-emerald-700'
-                          }`}>
-                            <Video className="w-4 h-4" />
-                          </div>
-                          <div>
-                            <button
-                              onClick={() => handleOpenDetails(item)}
-                              className="font-extrabold text-slate-900 text-sm leading-snug line-clamp-1 hover:text-emerald-700 transition-colors text-left cursor-pointer"
-                              title="Click to view details"
-                            >
-                              {item.title}
-                            </button>
-                            <div className="flex items-center gap-1.5 mt-1 text-[11px] text-slate-500">
-                              <BookOpen className="w-3 h-3 text-slate-400 shrink-0" />
-                              <span className="truncate font-semibold text-emerald-800" title={item.course_title}>
-                                {item.course_title}
-                              </span>
-                            </div>
-                            {item.description && (
-                              <p className="text-[11px] text-slate-400 line-clamp-1 mt-0.5" title={item.description}>
-                                {item.description}
-                              </p>
-                            )}
-                          </div>
+                return (
+                  <article
+                    key={item.id}
+                    className={`rounded-2xl border p-4 shadow-2xs space-y-3 ${
+                      isLive ? 'border-rose-200 bg-rose-50/20' : 'border-slate-200 bg-white'
+                    }`}
+                  >
+                    {/* Header: Session + Status */}
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex min-w-0 items-start gap-2.5">
+                        <div className={`mt-0.5 shrink-0 rounded-xl p-2 ${isLive ? 'bg-rose-100 text-rose-700' : 'bg-teal-50 text-teal-700'}`}>
+                          <Video className="h-4 w-4" aria-hidden="true" />
                         </div>
-                      </td>
-
-                      {/* Column 2: Host Instructor */}
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-emerald-600 to-teal-500 text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-2xs">
-                            {hostInitials || 'IN'}
-                          </div>
-                          <div>
-                            <p className="font-bold text-slate-900 leading-tight">
-                              {item.instructor_name || 'Unassigned'}
-                            </p>
-                            {item.instructor_email && (
-                              <p className="text-[11px] text-slate-400 font-mono mt-0.5">
-                                {item.instructor_email}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                      </td>
-
-                      {/* Column 3: Timing & Relative Status */}
-                      <td className="px-6 py-4">
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-1.5 font-bold text-slate-900">
-                            <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                            <span>{new Date(item.scheduled_start).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</span>
-                          </div>
-                          <div className="flex items-center gap-1.5 text-[11px] text-slate-500 font-semibold">
-                            <Clock className="w-3.5 h-3.5 text-slate-400" />
-                            <span>
-                              {formatTimeAmPm(item.scheduled_start)}
-                              {' - '}
-                              {formatTimeAmPm(item.scheduled_end)}
-                            </span>
-                            <span className="text-slate-300">·</span>
-                            <span className="text-slate-600">{formatDurationSimple(item.scheduled_start, item.scheduled_end)}</span>
-                          </div>
-                          <div className="pt-0.5">
-                            {getRelativeTimeBadge(item.scheduled_start, item.scheduled_end, item.status)}
-                          </div>
-                        </div>
-                      </td>
-
-                      {/* Column 4: Provider & Bridge Link */}
-                      <td className="px-6 py-4">
-                        <div className="space-y-1.5">
-                          <div>
-                            {getProviderBadge(item.meeting_provider)}
-                          </div>
-                          {item.zoom_meeting_id && (
-                            <div className="flex items-center gap-1.5 text-[10px] font-mono text-slate-600">
-                              <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">
-                                ID: {item.zoom_meeting_id}
-                              </span>
-                              {item.meeting_password && (
-                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
-                                  <KeyRound className="w-2.5 h-2.5" />
-                                  {item.meeting_password}
-                                </span>
-                              )}
-                            </div>
-                          )}
-                          {item.meeting_url ? (
-                            <button
-                              onClick={() => handleCopyLink(item.meeting_url, item.id)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-mono transition-colors cursor-pointer shadow-2xs"
-                              title="Click to copy meeting link"
-                            >
-                              {copiedId === item.id ? (
-                                <>
-                                  <Check className="w-3 h-3 text-emerald-600" />
-                                  <span className="text-emerald-700 font-bold">Copied!</span>
-                                </>
-                              ) : (
-                                <>
-                                  <Copy className="w-3 h-3 text-slate-500" />
-                                  <span className="truncate max-w-[130px]">{item.meeting_url.replace(/^https?:\/\//, '')}</span>
-                                </>
-                              )}
-                            </button>
-                          ) : (
-                            <span className="text-[11px] text-slate-400 italic">No link set</span>
-                          )}
-                        </div>
-                      </td>
-
-                      {/* Column 5: Attendees */}
-                      <td className="px-6 py-4">
-                        <div className="flex flex-col items-start gap-1">
+                        <div className="min-w-0">
                           <button
+                            type="button"
                             onClick={() => handleOpenDetails(item)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-extrabold transition-colors cursor-pointer shadow-2xs"
-                            title="View live attended users & registered roster"
+                            className="text-left text-sm font-extrabold leading-snug text-slate-900 hover:text-teal-700 focus-visible:outline-none focus-visible:underline"
                           >
-                            <Users className="w-3.5 h-3.5 text-emerald-600" />
-                            <span>{item.attended_count || 0}</span>
-                            <span className="text-[10px] font-bold text-emerald-700">attended</span>
+                            {item.title}
                           </button>
-                          <span className="text-[10px] font-semibold text-slate-400 pl-1">
-                            {item.participants_count || 0} registered
-                          </span>
+                          <div className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-500">
+                            <BookOpen className="h-3 w-3 shrink-0 text-slate-400" aria-hidden="true" />
+                            <span className="truncate font-semibold text-teal-800">{item.course_title}</span>
+                          </div>
+                          {item.description && (
+                            <p className="mt-0.5 line-clamp-2 text-[11px] text-slate-400">{item.description}</p>
+                          )}
                         </div>
-                      </td>
+                      </div>
 
-                      {/* Column 6: Status */}
-                      <td className="px-6 py-4">
+                      <div className="shrink-0">
                         {isLive && (
-                          <span className="px-3 py-1 rounded-full bg-rose-50 text-rose-700 font-black text-[10px] border border-rose-200 inline-flex items-center gap-1.5 shadow-2xs">
-                            <span className="w-2 h-2 rounded-full bg-rose-600" aria-hidden="true"></span>
-                            LIVE NOW
+                          <span className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-[10px] font-black text-rose-700">
+                            <span className="h-1.5 w-1.5 rounded-full bg-rose-600" aria-hidden="true" />
+                            LIVE
                           </span>
                         )}
                         {isScheduled && (
-                          <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 font-bold text-[10px] border border-emerald-200 inline-flex items-center gap-1 shadow-2xs">
-                            <Calendar className="w-3 h-3 text-emerald-600" />
+                          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800">
+                            <Calendar className="h-3 w-3 text-emerald-600" aria-hidden="true" />
                             Scheduled
                           </span>
                         )}
                         {isCompleted && (
-                          <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-700 font-bold text-[10px] border border-slate-200 inline-flex items-center gap-1">
-                            <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                          <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-700">
+                            <CheckCircle2 className="h-3 w-3 text-emerald-600" aria-hidden="true" />
                             Completed
                           </span>
                         )}
                         {item.status === 'cancelled' && (
-                          <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-600 font-bold text-[10px] border border-slate-200 inline-flex items-center gap-1">
-                            <XCircle className="w-3 h-3 text-slate-400" />
+                          <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-600">
+                            <XCircle className="h-3 w-3 text-slate-400" aria-hidden="true" />
                             Cancelled
                           </span>
                         )}
-                      </td>
+                      </div>
+                    </div>
 
-                      {/* Column 7: Actions */}
-                      <td className="px-6 py-4 text-right">
-                        <div className="inline-flex items-center justify-end gap-1.5 whitespace-nowrap">
-                          {/* Host Start Meeting Button */}
-                          {item.status !== 'completed' && item.status !== 'cancelled' && (
-                            <button
-                              type="button"
-                              onClick={() => handleStartAsHost(item)}
-                              className={`px-3 py-1.5 rounded-xl font-bold text-xs inline-flex items-center gap-1.5 shadow-xs transition-all cursor-pointer ${
-                                isLive 
-                                  ? 'bg-rose-600 hover:bg-rose-700 text-white shadow-rose-200 animate-pulse' 
-                                  : 'bg-[#00966d] hover:bg-[#00805d] text-white shadow-emerald-100'
-                              }`}
-                              title="Start meeting as Host (uses secure start_url)"
-                            >
-                              <Play className="w-3 h-3 fill-current" />
-                              <span>{isLive ? 'Join Host' : 'Start Host'}</span>
-                            </button>
-                          )}
-
-                          {/* Quick Go Live / End Button */}
-                          {isScheduled && (
-                            <button
-                              onClick={() => handleQuickStatus(item, 'live')}
-                              className="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs border border-rose-200 transition-colors cursor-pointer"
-                              title="Start session now (Set status to Live)"
-                            >
-                              Go Live
-                            </button>
-                          )}
-                          {isLive && (
-                            <button
-                              type="button"
-                              onClick={() => handleQuickStatus(item, 'completed')}
-                              className="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs border border-emerald-200 transition-colors cursor-pointer"
-                              title="End live Zoom meeting and close session"
-                            >
-                              End
-                            </button>
-                          )}
-
-                          {/* Inspect Modal Trigger */}
-                          <button
-                            onClick={() => handleOpenDetails(item)}
-                            className="p-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 transition-colors cursor-pointer shadow-2xs"
-                            title="View session popup modal"
-                          >
-                            <Eye className="w-4 h-4" />
-                          </button>
-
-                          {/* Edit Session */}
-                          <button
-                            onClick={() => handleOpenEdit(item)}
-                            className="p-1.5 rounded-xl border border-slate-200 bg-white hover:bg-emerald-50 hover:text-emerald-700 text-slate-600 transition-colors cursor-pointer shadow-2xs"
-                            title="Edit live session details"
-                          >
-                            <Edit3 className="w-4 h-4" />
-                          </button>
-
-                          {/* Delete Session */}
-                          <button
-                            onClick={() => setDeletingClass(item)}
-                            className="p-1.5 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:text-rose-700 text-slate-400 transition-colors cursor-pointer shadow-2xs"
-                            title="Delete live class session"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                    {/* Host & Timing */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl border border-slate-100 bg-slate-50/70 p-2.5 text-xs">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <div
+                          aria-hidden="true"
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-teal-700 text-[11px] font-bold text-white"
+                        >
+                          {hostInitials || 'IN'}
                         </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+                        <div className="min-w-0">
+                          <p className="truncate font-bold text-slate-900">{item.instructor_name || 'Unassigned'}</p>
+                          {item.instructor_email && (
+                            <p className="truncate font-mono text-[10px] text-slate-500">{item.instructor_email}</p>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-1.5 font-bold text-slate-900">
+                          <Calendar className="h-3 w-3 text-slate-400" aria-hidden="true" />
+                          <span>{new Date(item.scheduled_start).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1 text-[11px] font-semibold text-slate-500">
+                          <Clock className="h-3 w-3 text-slate-400" aria-hidden="true" />
+                          <span>
+                            {formatTimeAmPm(item.scheduled_start)} - {formatTimeAmPm(item.scheduled_end)}
+                          </span>
+                          <span className="text-slate-300">·</span>
+                          <span className="text-slate-600">{formatDurationSimple(item.scheduled_start, item.scheduled_end)}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Provider, Link & Attendees */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {getProviderBadge(item.meeting_provider)}
+                        {getRelativeTimeBadge(item.scheduled_start, item.scheduled_end, item.status)}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleOpenDetails(item)}
+                        aria-label={`View attendance roster for ${item.title}`}
+                        className="inline-flex min-h-8 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
+                      >
+                        <Users className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+                        <span>{item.attended_count || 0} attended</span>
+                        <span className="text-emerald-600/80">· {item.participants_count || 0} reg</span>
+                      </button>
+                    </div>
+
+                    {(item.zoom_meeting_id || item.meeting_url) && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        {item.zoom_meeting_id && (
+                          <span className="rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-800">
+                            ID: {item.zoom_meeting_id}
+                          </span>
+                        )}
+                        {item.meeting_password && (
+                          <span className="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-700">
+                            <KeyRound className="h-2.5 w-2.5" aria-hidden="true" />
+                            {item.meeting_password}
+                          </span>
+                        )}
+                        {item.meeting_url && (
+                          <button
+                            type="button"
+                            onClick={() => handleCopyLink(item.meeting_url, item.id)}
+                            aria-label={`Copy meeting link for ${item.title}`}
+                            className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-slate-100 px-2.5 font-mono text-[10px] text-slate-700 hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
+                          >
+                            {copiedId === item.id ? (
+                              <>
+                                <Check className="h-3 w-3 text-emerald-600" aria-hidden="true" />
+                                <span className="font-bold text-emerald-700">Copied!</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3 w-3 text-slate-500" aria-hidden="true" />
+                                <span className="max-w-[160px] truncate">{item.meeting_url.replace(/^https?:\/\//, '')}</span>
+                              </>
+                            )}
+                          </button>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Actions */}
+                    <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+                      {item.status !== 'completed' && item.status !== 'cancelled' && (
+                        <button
+                          type="button"
+                          onClick={() => handleStartAsHost(item)}
+                          className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-bold shadow-xs transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-1 ${
+                            isLive
+                              ? 'bg-rose-600 text-white hover:bg-rose-700'
+                              : 'bg-teal-700 text-white hover:bg-teal-800'
+                          }`}
+                        >
+                          <Play className="h-3 w-3 fill-current" aria-hidden="true" />
+                          <span>{isLive ? 'Join Host' : 'Start Host'}</span>
+                        </button>
+                      )}
+
+                      {isScheduled && (
+                        <button
+                          type="button"
+                          onClick={() => handleQuickStatus(item, 'live')}
+                          className="inline-flex min-h-9 items-center rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-bold text-rose-700 transition-colors hover:bg-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600"
+                        >
+                          Go Live
+                        </button>
+                      )}
+
+                      {isLive && (
+                        <button
+                          type="button"
+                          onClick={() => handleQuickStatus(item, 'completed')}
+                          className="inline-flex min-h-9 items-center rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-xs font-bold text-emerald-700 transition-colors hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                        >
+                          End
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => handleOpenDetails(item)}
+                        aria-label={`View details for ${item.title}`}
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
+                      >
+                        <Eye className="h-4 w-4" aria-hidden="true" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEdit(item)}
+                        aria-label={`Edit ${item.title}`}
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-teal-50 hover:text-teal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
+                      >
+                        <Edit3 className="h-4 w-4" aria-hidden="true" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setDeletingClass(item)}
+                        aria-label={`Delete ${item.title}`}
+                        className="ml-auto inline-flex h-9 w-9 items-center justify-center rounded-xl border border-rose-200 bg-white text-rose-600 hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600"
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden overflow-x-auto lg:block">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider border-b border-slate-100">
+                  <tr>
+                    <th className="px-6 py-4">Session & Parent Course</th>
+                    <th className="px-6 py-4">Host Instructor</th>
+                    <th className="px-6 py-4">Broadcast Timing</th>
+                    <th className="px-6 py-4">Provider & Bridge</th>
+                    <th className="px-6 py-4">Attendees</th>
+                    <th className="px-6 py-4">Status</th>
+                    <th className="px-6 py-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+
+                <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
+                  {classes.map((item) => {
+                    const isLive = item.status === 'live';
+                    const isScheduled = item.status === 'scheduled';
+                    const isCompleted = item.status === 'completed';
+
+                    // Host Initials
+                    const hostInitials = (item.instructor_name || 'IN')
+                      .split(' ')
+                      .filter(Boolean)
+                      .slice(0, 2)
+                      .map(part => part[0].toUpperCase())
+                      .join('');
+
+                    return (
+                      <tr 
+                        key={item.id} 
+                        className={`transition-colors ${
+                          isLive ? 'bg-rose-50/20 hover:bg-rose-50/40' : 'hover:bg-slate-50/80'
+                        }`}
+                      >
+                        {/* Column 1: Session & Course */}
+                        <td className="px-6 py-4 max-w-xs">
+                          <div className="flex items-start gap-3">
+                            <div className={`p-2 rounded-xl shrink-0 mt-0.5 ${
+                              isLive 
+                                ? 'bg-rose-100 text-rose-700' 
+                                : 'bg-emerald-50 text-emerald-700'
+                            }`}>
+                              <Video className="w-4 h-4" />
+                            </div>
+                            <div>
+                              <button
+                                type="button"
+                                onClick={() => handleOpenDetails(item)}
+                                className="font-extrabold text-slate-900 text-sm leading-snug line-clamp-1 hover:text-emerald-700 transition-colors text-left cursor-pointer"
+                                title="Click to view details"
+                              >
+                                {item.title}
+                              </button>
+                              <div className="flex items-center gap-1.5 mt-1 text-[11px] text-slate-500">
+                                <BookOpen className="w-3 h-3 text-slate-400 shrink-0" />
+                                <span className="truncate font-semibold text-emerald-800" title={item.course_title}>
+                                  {item.course_title}
+                                </span>
+                              </div>
+                              {item.description && (
+                                <p className="text-[11px] text-slate-400 line-clamp-1 mt-0.5" title={item.description}>
+                                  {item.description}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+
+                        {/* Column 2: Host Instructor */}
+                        <td className="px-6 py-4">
+                          <div className="flex items-center gap-2.5">
+                            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-emerald-600 to-teal-500 text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-2xs">
+                              {hostInitials || 'IN'}
+                            </div>
+                            <div>
+                              <p className="font-bold text-slate-900 leading-tight">
+                                {item.instructor_name || 'Unassigned'}
+                              </p>
+                              {item.instructor_email && (
+                                <p className="text-[11px] text-slate-400 font-mono mt-0.5">
+                                  {item.instructor_email}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+
+                        {/* Column 3: Timing & Relative Status */}
+                        <td className="px-6 py-4">
+                          <div className="space-y-1">
+                            <div className="flex items-center gap-1.5 font-bold text-slate-900">
+                              <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                              <span>{new Date(item.scheduled_start).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+                            </div>
+                            <div className="flex items-center gap-1.5 text-[11px] text-slate-500 font-semibold">
+                              <Clock className="w-3.5 h-3.5 text-slate-400" />
+                              <span>
+                                {formatTimeAmPm(item.scheduled_start)}
+                                {' - '}
+                                {formatTimeAmPm(item.scheduled_end)}
+                              </span>
+                              <span className="text-slate-300">·</span>
+                              <span className="text-slate-600">{formatDurationSimple(item.scheduled_start, item.scheduled_end)}</span>
+                            </div>
+                            <div className="pt-0.5">
+                              {getRelativeTimeBadge(item.scheduled_start, item.scheduled_end, item.status)}
+                            </div>
+                          </div>
+                        </td>
+
+                        {/* Column 4: Provider & Bridge Link */}
+                        <td className="px-6 py-4">
+                          <div className="space-y-1.5">
+                            <div>
+                              {getProviderBadge(item.meeting_provider)}
+                            </div>
+                            {item.zoom_meeting_id && (
+                              <div className="flex items-center gap-1.5 text-[10px] font-mono text-slate-600">
+                                <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">
+                                  ID: {item.zoom_meeting_id}
+                                </span>
+                                {item.meeting_password && (
+                                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                                    <KeyRound className="w-2.5 h-2.5" />
+                                    {item.meeting_password}
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                            {item.meeting_url ? (
+                              <button
+                                type="button"
+                                onClick={() => handleCopyLink(item.meeting_url, item.id)}
+                                aria-label={`Copy meeting link for ${item.title}`}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-mono transition-colors cursor-pointer shadow-2xs"
+                                title="Click to copy meeting link"
+                              >
+                                {copiedId === item.id ? (
+                                  <>
+                                    <Check className="w-3 h-3 text-emerald-600" />
+                                    <span className="text-emerald-700 font-bold">Copied!</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Copy className="w-3 h-3 text-slate-500" />
+                                    <span className="truncate max-w-[130px]">{item.meeting_url.replace(/^https?:\/\//, '')}</span>
+                                  </>
+                                )}
+                              </button>
+                            ) : (
+                              <span className="text-[11px] text-slate-400 italic">No link set</span>
+                            )}
+                          </div>
+                        </td>
+
+                        {/* Column 5: Attendees */}
+                        <td className="px-6 py-4">
+                          <div className="flex flex-col items-start gap-1">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenDetails(item)}
+                              aria-label={`View attendance roster for ${item.title}`}
+                              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-extrabold transition-colors cursor-pointer shadow-2xs"
+                              title="View live attended users & registered roster"
+                            >
+                              <Users className="w-3.5 h-3.5 text-emerald-600" />
+                              <span>{item.attended_count || 0}</span>
+                              <span className="text-[10px] font-bold text-emerald-700">attended</span>
+                            </button>
+                            <span className="text-[10px] font-semibold text-slate-400 pl-1">
+                              {item.participants_count || 0} registered
+                            </span>
+                          </div>
+                        </td>
+
+                        {/* Column 6: Status */}
+                        <td className="px-6 py-4">
+                          {isLive && (
+                            <span className="px-3 py-1 rounded-full bg-rose-50 text-rose-700 font-black text-[10px] border border-rose-200 inline-flex items-center gap-1.5 shadow-2xs">
+                              <span className="w-2 h-2 rounded-full bg-rose-600" aria-hidden="true"></span>
+                              LIVE NOW
+                            </span>
+                          )}
+                          {isScheduled && (
+                            <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 font-bold text-[10px] border border-emerald-200 inline-flex items-center gap-1 shadow-2xs">
+                              <Calendar className="w-3 h-3 text-emerald-600" />
+                              Scheduled
+                            </span>
+                          )}
+                          {isCompleted && (
+                            <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-700 font-bold text-[10px] border border-slate-200 inline-flex items-center gap-1">
+                              <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                              Completed
+                            </span>
+                          )}
+                          {item.status === 'cancelled' && (
+                            <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-600 font-bold text-[10px] border border-slate-200 inline-flex items-center gap-1">
+                              <XCircle className="w-3 h-3 text-slate-400" />
+                              Cancelled
+                            </span>
+                          )}
+                        </td>
+
+                        {/* Column 7: Actions */}
+                        <td className="px-6 py-4 text-right">
+                          <div className="inline-flex items-center justify-end gap-1.5 whitespace-nowrap">
+                            {/* Host Start Meeting Button */}
+                            {item.status !== 'completed' && item.status !== 'cancelled' && (
+                              <button
+                                type="button"
+                                onClick={() => handleStartAsHost(item)}
+                                className={`px-3 py-1.5 rounded-xl font-bold text-xs inline-flex items-center gap-1.5 shadow-xs transition-all cursor-pointer ${
+                                  isLive 
+                                    ? 'bg-rose-600 hover:bg-rose-700 text-white shadow-rose-200 animate-pulse' 
+                                    : 'bg-[#00966d] hover:bg-[#00805d] text-white shadow-emerald-100'
+                                }`}
+                                title="Start meeting as Host (uses secure start_url)"
+                              >
+                                <Play className="w-3 h-3 fill-current" />
+                                <span>{isLive ? 'Join Host' : 'Start Host'}</span>
+                              </button>
+                            )}
+
+                            {/* Quick Go Live / End Button */}
+                            {isScheduled && (
+                              <button
+                                type="button"
+                                onClick={() => handleQuickStatus(item, 'live')}
+                                className="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs border border-rose-200 transition-colors cursor-pointer"
+                                title="Start session now (Set status to Live)"
+                              >
+                                Go Live
+                              </button>
+                            )}
+                            {isLive && (
+                              <button
+                                type="button"
+                                onClick={() => handleQuickStatus(item, 'completed')}
+                                className="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs border border-emerald-200 transition-colors cursor-pointer"
+                                title="End live Zoom meeting and close session"
+                              >
+                                End
+                              </button>
+                            )}
+
+                            {/* Inspect Modal Trigger */}
+                            <button
+                              type="button"
+                              onClick={() => handleOpenDetails(item)}
+                              aria-label={`View details for ${item.title}`}
+                              className="p-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 transition-colors cursor-pointer shadow-2xs"
+                              title="View session popup modal"
+                            >
+                              <Eye className="w-4 h-4" />
+                            </button>
+
+                            {/* Edit Session */}
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEdit(item)}
+                              aria-label={`Edit ${item.title}`}
+                              className="p-1.5 rounded-xl border border-slate-200 bg-white hover:bg-emerald-50 hover:text-emerald-700 text-slate-600 transition-colors cursor-pointer shadow-2xs"
+                              title="Edit live session details"
+                            >
+                              <Edit3 className="w-4 h-4" />
+                            </button>
+
+                            {/* Delete Session */}
+                            <button
+                              type="button"
+                              onClick={() => setDeletingClass(item)}
+                              aria-label={`Delete ${item.title}`}
+                              className="p-1.5 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:text-rose-700 text-slate-400 transition-colors cursor-pointer shadow-2xs"
+                              title="Delete live class session"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
 
         {/* Pagination Bar */}
         {!loading && totalFilteredCount > 0 && (

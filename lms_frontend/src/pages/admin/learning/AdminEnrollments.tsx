@@ -560,127 +560,144 @@ export const AdminEnrollments: React.FC = () => {
         </div>
       </div>
 
-      {/* Enhanced Table */}
+      {/* Enhanced Table / Mobile Cards */}
       <div className="bg-white rounded-3xl border border-slate-200 shadow-2xs overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50/80 text-slate-500 font-bold uppercase tracking-wider border-b border-slate-100 select-none">
-              <tr>
-                <th className="px-6 py-4">Student / Client Details</th>
-                <th className="px-6 py-4">Enrolled Course Track</th>
-                <th className="px-6 py-4">Admission Timeline</th>
-                <th className="px-6 py-4">Curriculum Progress</th>
-                <th className="px-6 py-4">Seat Status</th>
-                <th className="px-6 py-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-              {loading ? (
-                <tr>
-                  <td colSpan={6} className="px-6 py-16 text-center text-slate-400">
-                    <div className="flex flex-col items-center justify-center gap-3">
-                      <RefreshCw className="w-6 h-6 animate-spin text-teal-700" />
-                      <span className="text-xs font-semibold">Synchronizing enrollments ledger from database...</span>
-                    </div>
-                  </td>
-                </tr>
-              ) : enrollments.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="px-6 py-16 text-center text-slate-400">
-                    <div className="flex flex-col items-center justify-center gap-2 max-w-sm mx-auto">
-                      <div className="w-12 h-12 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-center text-xl text-slate-400 mb-1">
-                        🎓
-                      </div>
-                      <p className="text-sm font-bold text-slate-700">No matching enrollments</p>
-                      <p className="text-xs text-slate-400">
-                        {search || statusFilter !== 'all' || courseFilter !== 'all'
-                          ? 'Try adjusting your search query or reset your filters.' 
-                          : 'No students are currently enrolled. Click "Manual Student Enrollment" to register seats.'}
-                      </p>
-                      {(search || statusFilter !== 'all' || courseFilter !== 'all') && (
-                        <button
-                          onClick={() => { setSearch(''); setStatusFilter('all'); setCourseFilter('all'); setCurrentPage(1); }}
-                          className="mt-2 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-600 cursor-pointer"
-                        >
-                          Clear Filters
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ) : (
-                enrollments.map((enrollment) => (
-                  <tr 
-                    key={enrollment.id} 
-                    className="hover:bg-slate-50/70 transition-colors group cursor-default"
+        {loading ? (
+          <div className="px-6 py-16 text-center text-slate-400" role="status">
+            <div className="flex flex-col items-center justify-center gap-3">
+              <RefreshCw className="w-6 h-6 animate-spin text-teal-700" aria-hidden="true" />
+              <span className="text-xs font-semibold">Synchronizing enrollments ledger from database...</span>
+            </div>
+          </div>
+        ) : enrollments.length === 0 ? (
+          <div className="px-6 py-16 text-center text-slate-400">
+            <div className="flex flex-col items-center justify-center gap-2 max-w-sm mx-auto">
+              <div className="w-12 h-12 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-center text-xl text-slate-400 mb-1" aria-hidden="true">
+                🎓
+              </div>
+              <p className="text-sm font-bold text-slate-700">No matching enrollments</p>
+              <p className="text-xs text-slate-400">
+                {search || statusFilter !== 'all' || courseFilter !== 'all'
+                  ? 'Try adjusting your search query or reset your filters.'
+                  : 'No students are currently enrolled. Click "Enroll student" to register seats.'}
+              </p>
+              {(search || statusFilter !== 'all' || courseFilter !== 'all') && (
+                <button
+                  type="button"
+                  onClick={() => { setSearch(''); setStatusFilter('all'); setCourseFilter('all'); setCurrentPage(1); }}
+                  className="mt-2 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-600 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
+                >
+                  Clear Filters
+                </button>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div>
+            {/* Mobile & Tablet Cards */}
+            <div className="space-y-3 p-3 lg:hidden">
+              {enrollments.map((enrollment) => {
+                const studentLabel = enrollment.student_name || 'Student Learner';
+                const courseTitle = enrollment.course?.title || 'Enrolled Course';
+                const progress = Math.round(enrollment.progress_percentage || 0);
+                return (
+                  <article
+                    key={enrollment.id}
+                    className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs space-y-3"
                   >
-                    {/* Column 1: Student / Client Name & Email */}
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-3.5">
+                    {/* Header: Student + Status */}
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-3">
                         {enrollment.student_avatar ? (
                           <img
                             src={enrollment.student_avatar}
-                            alt={enrollment.student_name || 'Student'}
-                            className="w-10 h-10 rounded-full object-cover shrink-0 border border-slate-200 shadow-2xs"
+                            alt=""
+                            className="h-10 w-10 shrink-0 rounded-full border border-slate-200 object-cover shadow-2xs"
                           />
                         ) : (
-                          <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-teal-600 to-violet-600 flex items-center justify-center text-white text-xs font-bold shrink-0 shadow-2xs">
-                            {(enrollment.student_name || 'U').charAt(0).toUpperCase()}
+                          <div
+                            aria-hidden="true"
+                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-teal-50 border border-teal-200 text-teal-800 text-xs font-bold"
+                          >
+                            {studentLabel.charAt(0).toUpperCase()}
                           </div>
                         )}
                         <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <p className="font-bold text-slate-900 text-xs leading-snug truncate">
-                              {enrollment.student_name || 'Student Learner'}
-                            </p>
-                            <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 border border-slate-200">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <h3 className="truncate text-sm font-bold text-slate-900">{studentLabel}</h3>
+                            <span className="rounded bg-slate-100 border border-slate-200 px-1.5 py-0.5 font-mono text-[9px] font-bold text-slate-500">
                               USR-{(enrollment.student_id || enrollment.student || 1).toString().padStart(4, '0')}
                             </span>
                           </div>
-                          <div className="flex items-center gap-1.5 text-[11px] text-slate-500 font-normal mt-0.5 truncate">
-                            <Mail className="w-3 h-3 text-slate-400 shrink-0" />
-                            <a 
-                              href={`mailto:${enrollment.student_email}`} 
-                              className="hover:text-teal-700 truncate transition-colors"
-                              title={enrollment.student_email}
+                          {enrollment.student_email ? (
+                            <a
+                              href={`mailto:${enrollment.student_email}`}
+                              className="mt-0.5 flex items-center gap-1 truncate text-xs text-slate-500 hover:text-teal-700"
                             >
-                              {enrollment.student_email || 'No email registered'}
+                              <Mail className="h-3 w-3 shrink-0 text-slate-400" aria-hidden="true" />
+                              <span className="truncate">{enrollment.student_email}</span>
                             </a>
-                          </div>
+                          ) : (
+                            <p className="mt-0.5 text-xs text-slate-400">No email registered</p>
+                          )}
                         </div>
                       </div>
-                    </td>
 
-                    {/* Column 2: Enrolled Course */}
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-3 max-w-xs">
-                        {enrollment.course?.thumbnail ? (
-                          <img
-                            src={enrollment.course.thumbnail}
-                            alt={enrollment.course?.title || 'Course'}
-                            className="w-14 h-9 rounded-xl object-cover shrink-0 border border-slate-200 shadow-2xs"
-                          />
-                        ) : (
-                          <div className="w-14 h-9 rounded-xl bg-slate-900 flex items-center justify-center shrink-0 border border-slate-800 text-teal-400">
-                            <BookOpen className="w-4 h-4" />
-                          </div>
+                      <div className="shrink-0">
+                        {enrollment.status === 'active' && (
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700">
+                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />
+                            Active
+                          </span>
                         )}
-                        <div className="min-w-0">
-                          <p className="font-bold text-slate-900 text-xs leading-snug line-clamp-1" title={enrollment.course?.title}>
-                            {enrollment.course?.title || 'Enrolled Course'}
-                          </p>
-                          <p className="text-[11px] text-slate-400 font-normal truncate mt-0.5">
-                            By {enrollment.course?.instructor_name || 'Enterprise Faculty'}
-                          </p>
-                        </div>
+                        {enrollment.status === 'completed' && (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-[10px] font-bold text-teal-800">
+                            <CheckCircle2 className="h-3 w-3 text-teal-700" aria-hidden="true" />
+                            Completed
+                          </span>
+                        )}
+                        {enrollment.status === 'cancelled' && (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-[10px] font-bold text-rose-700">
+                            <Ban className="h-3 w-3 text-rose-500" aria-hidden="true" />
+                            Revoked
+                          </span>
+                        )}
+                        {enrollment.status === 'expired' && (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold text-amber-700">
+                            <Clock className="h-3 w-3 text-amber-500" aria-hidden="true" />
+                            Expired
+                          </span>
+                        )}
                       </div>
-                    </td>
+                    </div>
 
-                    {/* Column 3: Admission Timeline */}
-                    <td className="px-6 py-4 text-slate-500 text-[11px] whitespace-nowrap">
-                      <div className="space-y-0.5">
-                        <div className="flex items-center gap-1.5 text-slate-700 font-medium">
-                          <Calendar className="w-3 h-3 text-slate-400" />
+                    {/* Course */}
+                    <div className="flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/70 p-2.5">
+                      {enrollment.course?.thumbnail ? (
+                        <img
+                          src={enrollment.course.thumbnail}
+                          alt=""
+                          className="h-10 w-14 shrink-0 rounded-lg border border-slate-200 object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-10 w-14 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-teal-400">
+                          <BookOpen className="h-4 w-4" aria-hidden="true" />
+                        </div>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <p className="line-clamp-1 text-xs font-bold text-slate-900">{courseTitle}</p>
+                        <p className="truncate text-[11px] text-slate-500">
+                          By {enrollment.course?.instructor_name || 'Enterprise Faculty'}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Meta & Progress */}
+                    <dl className="grid grid-cols-2 gap-3 text-xs">
+                      <div>
+                        <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Admitted</dt>
+                        <dd className="mt-0.5 flex items-center gap-1 font-semibold text-slate-700">
+                          <Calendar className="h-3 w-3 text-slate-400" aria-hidden="true" />
                           <span>
                             {new Date(enrollment.enrolled_at || Date.now()).toLocaleDateString(undefined, {
                               year: 'numeric',
@@ -688,149 +705,357 @@ export const AdminEnrollments: React.FC = () => {
                               day: 'numeric'
                             })}
                           </span>
-                        </div>
-                        {enrollment.completed_at ? (
-                          <span className="text-[10px] text-emerald-600 font-bold block">
-                            Finished: {new Date(enrollment.completed_at).toLocaleDateString()}
-                          </span>
-                        ) : (
-                          <span className="text-[10px] text-slate-400 block">
-                            Lifetime Access
-                          </span>
-                        )}
+                        </dd>
+                        <dd className={`mt-0.5 text-[10px] font-bold ${enrollment.completed_at ? 'text-emerald-600' : 'text-slate-400 font-normal'}`}>
+                          {enrollment.completed_at
+                            ? `Finished: ${new Date(enrollment.completed_at).toLocaleDateString()}`
+                            : 'Lifetime Access'}
+                        </dd>
                       </div>
-                    </td>
-
-                    {/* Column 4: Learning Progress */}
-                    <td className="px-6 py-4">
-                      <div className="w-36 space-y-1">
-                        <div className="flex justify-between items-center text-[11px] font-bold">
-                          <span className="text-slate-500 text-[10px] uppercase">Progress</span>
-                          <span className={Math.round(enrollment.progress_percentage || 0) >= 100 ? 'text-emerald-600 font-black' : 'text-slate-900'}>
-                            {Math.round(enrollment.progress_percentage || 0)}%
+                      <div>
+                        <dt className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                          <span>Progress</span>
+                          <span className={progress >= 100 ? 'text-emerald-600 font-black' : 'text-slate-900 font-bold'}>
+                            {progress}%
                           </span>
-                        </div>
-                        <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden p-0.5 border border-slate-200/50">
-                          <div
-                            className={`h-full rounded-full transition-all duration-300 ${
-                              Math.round(enrollment.progress_percentage || 0) >= 100 
-                                ? 'bg-gradient-to-r from-emerald-500 to-teal-500' 
-                                : 'bg-gradient-to-r from-teal-600 to-teal-700'
-                            }`}
-                            style={{ width: `${Math.min(100, enrollment.progress_percentage || 0)}%` }}
-                          />
-                        </div>
+                        </dt>
+                        <dd className="mt-1.5">
+                          <div className="h-2 w-full overflow-hidden rounded-full border border-slate-200/50 bg-slate-100 p-0.5">
+                            <div
+                              className={`h-full rounded-full transition-all duration-300 ${
+                                progress >= 100
+                                  ? 'bg-gradient-to-r from-emerald-500 to-teal-500'
+                                  : 'bg-gradient-to-r from-teal-600 to-teal-700'
+                              }`}
+                              style={{ width: `${Math.min(100, enrollment.progress_percentage || 0)}%` }}
+                            />
+                          </div>
+                        </dd>
                       </div>
-                    </td>
+                    </dl>
 
-                    {/* Column 5: Status Badge */}
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      {enrollment.status === 'active' && (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-2xs">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                          Active
-                        </span>
-                      )}
-                      {enrollment.status === 'completed' && (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-teal-50 text-teal-800 border border-teal-200 shadow-2xs">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-teal-700" />
-                          Completed
-                        </span>
-                      )}
-                      {enrollment.status === 'cancelled' && (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 shadow-2xs">
-                          <Ban className="w-3 h-3 text-rose-500" />
-                          Revoked
-                        </span>
-                      )}
-                      {enrollment.status === 'expired' && (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200 shadow-2xs">
-                          <Clock className="w-3 h-3 text-amber-500" />
-                          Expired
-                        </span>
-                      )}
-                    </td>
+                    {/* Actions */}
+                    <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+                      <button
+                        type="button"
+                        onClick={() => setViewDetailsEnrollment(enrollment)}
+                        aria-label={`View enrollment details for ${studentLabel}`}
+                        className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-teal-50 px-3 text-xs font-bold text-teal-800 transition-colors hover:bg-teal-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
+                      >
+                        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Details</span>
+                      </button>
 
-                    {/* Column 6: Actions */}
-                    <td className="px-6 py-4 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1.5 justify-end">
-                        {/* View Details Button */}
+                      <button
+                        type="button"
+                        onClick={() => setConfirmModal({
+                          type: 'reset',
+                          enrollment,
+                          title: 'Reset Learning Progress',
+                          message: `Are you sure you want to reset learning progress for "${enrollment.student_name || 'this student'}" on "${enrollment.course?.title || 'this course'}" back to 0%? All completed lessons for this course will be cleared.`
+                        })}
+                        aria-label={`Reset progress for ${studentLabel}`}
+                        className="inline-flex min-h-9 items-center gap-1 rounded-xl bg-slate-100 px-3 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+                        <span>Reset</span>
+                      </button>
+
+                      {enrollment.status !== 'cancelled' ? (
                         <button
-                          onClick={() => setViewDetailsEnrollment(enrollment)}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-teal-700 hover:bg-teal-50 transition-colors cursor-pointer"
-                          title="View Complete Enrollment Details"
-                        >
-                          <Eye className="w-4 h-4" />
-                        </button>
-
-                        {/* Reset Progress Action */}
-                        <button
+                          type="button"
                           onClick={() => setConfirmModal({
-                            type: 'reset',
+                            type: 'revoke',
                             enrollment,
-                            title: 'Reset Learning Progress',
-                            message: `Are you sure you want to reset learning progress for "${enrollment.student_name || 'this student'}" on "${enrollment.course?.title || 'this course'}" back to 0%? All completed lessons for this course will be cleared.`
+                            title: 'Revoke Course Access',
+                            message: `Are you sure you want to revoke course access for "${enrollment.student_name || 'this student'}" from "${enrollment.course?.title || 'this course'}"? The student will immediately lose access to curriculum materials.`
                           })}
-                          className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold inline-flex items-center gap-1 transition-colors cursor-pointer text-[11px]"
-                          title="Reset progress to 0%"
+                          aria-label={`Revoke course access for ${studentLabel}`}
+                          className="inline-flex min-h-9 items-center gap-1 rounded-xl bg-rose-50 px-3 text-xs font-bold text-rose-600 transition-colors hover:bg-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600"
                         >
-                          <RotateCcw className="w-3 h-3 text-slate-500" />
-                          <span>Reset</span>
+                          <Ban className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Revoke</span>
                         </button>
-
-                        {/* Revoke Action (if active or completed) */}
-                        {enrollment.status !== 'cancelled' ? (
-                          <button
-                            onClick={() => setConfirmModal({
-                              type: 'revoke',
-                              enrollment,
-                              title: 'Revoke Course Access',
-                              message: `Are you sure you want to revoke course access for "${enrollment.student_name || 'this student'}" from "${enrollment.course?.title || 'this course'}"? The student will immediately lose access to curriculum materials.`
-                            })}
-                            className="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold inline-flex items-center gap-1 transition-colors cursor-pointer text-[11px]"
-                            title="Revoke course access"
-                          >
-                            <Ban className="w-3 h-3" />
-                            <span>Revoke</span>
-                          </button>
-                        ) : (
-                          /* Restore / Reactivate Action (if revoked/cancelled) */
-                          <button
-                            onClick={() => setConfirmModal({
-                              type: 'reactivate',
-                              enrollment,
-                              title: 'Reactivate Course Access',
-                              message: `Are you sure you want to restore course access for "${enrollment.student_name || 'this student'}" to "${enrollment.course?.title || 'this course'}"?`
-                            })}
-                            className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold inline-flex items-center gap-1 transition-colors cursor-pointer text-[11px]"
-                            title="Restore course access"
-                          >
-                            <PlayCircle className="w-3 h-3" />
-                            <span>Restore</span>
-                          </button>
-                        )}
-
-                        {/* Delete Action Button */}
+                      ) : (
                         <button
+                          type="button"
                           onClick={() => setConfirmModal({
-                            type: 'delete',
+                            type: 'reactivate',
                             enrollment,
-                            title: 'Delete Enrollment Record',
-                            message: `Are you sure you want to permanently delete the enrollment record for "${enrollment.student_name || 'this student'}"? This action cannot be undone.`
+                            title: 'Reactivate Course Access',
+                            message: `Are you sure you want to restore course access for "${enrollment.student_name || 'this student'}" to "${enrollment.course?.title || 'this course'}"?`
                           })}
-                          className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-                          title="Delete enrollment record"
+                          aria-label={`Restore course access for ${studentLabel}`}
+                          className="inline-flex min-h-9 items-center gap-1 rounded-xl bg-emerald-50 px-3 text-xs font-bold text-emerald-700 transition-colors hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <PlayCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Restore</span>
                         </button>
-                      </div>
-                    </td>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => setConfirmModal({
+                          type: 'delete',
+                          enrollment,
+                          title: 'Delete Enrollment Record',
+                          message: `Are you sure you want to permanently delete the enrollment record for "${enrollment.student_name || 'this student'}"? This action cannot be undone.`
+                        })}
+                        aria-label={`Delete enrollment record for ${studentLabel}`}
+                        className="ml-auto inline-flex h-9 w-9 items-center justify-center rounded-xl border border-rose-200 bg-white text-rose-600 transition-colors hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden overflow-x-auto lg:block">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50/80 text-slate-500 font-bold uppercase tracking-wider border-b border-slate-100 select-none">
+                  <tr>
+                    <th className="px-6 py-4">Student / Client Details</th>
+                    <th className="px-6 py-4">Enrolled Course Track</th>
+                    <th className="px-6 py-4">Admission Timeline</th>
+                    <th className="px-6 py-4">Curriculum Progress</th>
+                    <th className="px-6 py-4">Seat Status</th>
+                    <th className="px-6 py-4 text-right">Actions</th>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+                </thead>
+                <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
+                  {enrollments.map((enrollment) => (
+                    <tr 
+                      key={enrollment.id} 
+                      className="hover:bg-slate-50/70 transition-colors group cursor-default"
+                    >
+                      {/* Column 1: Student / Client Name & Email */}
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-3.5">
+                          {enrollment.student_avatar ? (
+                            <img
+                              src={enrollment.student_avatar}
+                              alt={enrollment.student_name || 'Student'}
+                              className="w-10 h-10 rounded-full object-cover shrink-0 border border-slate-200 shadow-2xs"
+                            />
+                          ) : (
+                            <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-teal-600 to-violet-600 flex items-center justify-center text-white text-xs font-bold shrink-0 shadow-2xs">
+                              {(enrollment.student_name || 'U').charAt(0).toUpperCase()}
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <p className="font-bold text-slate-900 text-xs leading-snug truncate">
+                                {enrollment.student_name || 'Student Learner'}
+                              </p>
+                              <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 border border-slate-200">
+                                USR-{(enrollment.student_id || enrollment.student || 1).toString().padStart(4, '0')}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-1.5 text-[11px] text-slate-500 font-normal mt-0.5 truncate">
+                              <Mail className="w-3 h-3 text-slate-400 shrink-0" />
+                              <a 
+                                href={`mailto:${enrollment.student_email}`} 
+                                className="hover:text-teal-700 truncate transition-colors"
+                                title={enrollment.student_email}
+                              >
+                                {enrollment.student_email || 'No email registered'}
+                              </a>
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+
+                      {/* Column 2: Enrolled Course */}
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-3 max-w-xs">
+                          {enrollment.course?.thumbnail ? (
+                            <img
+                              src={enrollment.course.thumbnail}
+                              alt={enrollment.course?.title || 'Course'}
+                              className="w-14 h-9 rounded-xl object-cover shrink-0 border border-slate-200 shadow-2xs"
+                            />
+                          ) : (
+                            <div className="w-14 h-9 rounded-xl bg-slate-900 flex items-center justify-center shrink-0 border border-slate-800 text-teal-400">
+                              <BookOpen className="w-4 h-4" />
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <p className="font-bold text-slate-900 text-xs leading-snug line-clamp-1" title={enrollment.course?.title}>
+                              {enrollment.course?.title || 'Enrolled Course'}
+                            </p>
+                            <p className="text-[11px] text-slate-400 font-normal truncate mt-0.5">
+                              By {enrollment.course?.instructor_name || 'Enterprise Faculty'}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+
+                      {/* Column 3: Admission Timeline */}
+                      <td className="px-6 py-4 text-slate-500 text-[11px] whitespace-nowrap">
+                        <div className="space-y-0.5">
+                          <div className="flex items-center gap-1.5 text-slate-700 font-medium">
+                            <Calendar className="w-3 h-3 text-slate-400" />
+                            <span>
+                              {new Date(enrollment.enrolled_at || Date.now()).toLocaleDateString(undefined, {
+                                year: 'numeric',
+                                month: 'short',
+                                day: 'numeric'
+                              })}
+                            </span>
+                          </div>
+                          {enrollment.completed_at ? (
+                            <span className="text-[10px] text-emerald-600 font-bold block">
+                              Finished: {new Date(enrollment.completed_at).toLocaleDateString()}
+                            </span>
+                          ) : (
+                            <span className="text-[10px] text-slate-400 block">
+                              Lifetime Access
+                            </span>
+                          )}
+                        </div>
+                      </td>
+
+                      {/* Column 4: Learning Progress */}
+                      <td className="px-6 py-4">
+                        <div className="w-36 space-y-1">
+                          <div className="flex justify-between items-center text-[11px] font-bold">
+                            <span className="text-slate-500 text-[10px] uppercase">Progress</span>
+                            <span className={Math.round(enrollment.progress_percentage || 0) >= 100 ? 'text-emerald-600 font-black' : 'text-slate-900'}>
+                              {Math.round(enrollment.progress_percentage || 0)}%
+                            </span>
+                          </div>
+                          <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden p-0.5 border border-slate-200/50">
+                            <div
+                              className={`h-full rounded-full transition-all duration-300 ${
+                                Math.round(enrollment.progress_percentage || 0) >= 100 
+                                  ? 'bg-gradient-to-r from-emerald-500 to-teal-500' 
+                                  : 'bg-gradient-to-r from-teal-600 to-teal-700'
+                              }`}
+                              style={{ width: `${Math.min(100, enrollment.progress_percentage || 0)}%` }}
+                            />
+                          </div>
+                        </div>
+                      </td>
+
+                      {/* Column 5: Status Badge */}
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        {enrollment.status === 'active' && (
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-2xs">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                            Active
+                          </span>
+                        )}
+                        {enrollment.status === 'completed' && (
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-teal-50 text-teal-800 border border-teal-200 shadow-2xs">
+                            <CheckCircle2 className="w-3.5 h-3.5 text-teal-700" />
+                            Completed
+                          </span>
+                        )}
+                        {enrollment.status === 'cancelled' && (
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 shadow-2xs">
+                            <Ban className="w-3 h-3 text-rose-500" />
+                            Revoked
+                          </span>
+                        )}
+                        {enrollment.status === 'expired' && (
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200 shadow-2xs">
+                            <Clock className="w-3 h-3 text-amber-500" />
+                            Expired
+                          </span>
+                        )}
+                      </td>
+
+                      {/* Column 6: Actions */}
+                      <td className="px-6 py-4 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5 justify-end">
+                          {/* View Details Button */}
+                          <button
+                            type="button"
+                            onClick={() => setViewDetailsEnrollment(enrollment)}
+                            aria-label={`View enrollment details for ${enrollment.student_name || 'student'}`}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-teal-700 hover:bg-teal-50 transition-colors cursor-pointer"
+                            title="View Complete Enrollment Details"
+                          >
+                            <Eye className="w-4 h-4" />
+                          </button>
+
+                          {/* Reset Progress Action */}
+                          <button
+                            type="button"
+                            onClick={() => setConfirmModal({
+                              type: 'reset',
+                              enrollment,
+                              title: 'Reset Learning Progress',
+                              message: `Are you sure you want to reset learning progress for "${enrollment.student_name || 'this student'}" on "${enrollment.course?.title || 'this course'}" back to 0%? All completed lessons for this course will be cleared.`
+                            })}
+                            className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold inline-flex items-center gap-1 transition-colors cursor-pointer text-[11px]"
+                            title="Reset progress to 0%"
+                          >
+                            <RotateCcw className="w-3 h-3 text-slate-500" />
+                            <span>Reset</span>
+                          </button>
+
+                          {/* Revoke Action (if active or completed) */}
+                          {enrollment.status !== 'cancelled' ? (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmModal({
+                                type: 'revoke',
+                                enrollment,
+                                title: 'Revoke Course Access',
+                                message: `Are you sure you want to revoke course access for "${enrollment.student_name || 'this student'}" from "${enrollment.course?.title || 'this course'}"? The student will immediately lose access to curriculum materials.`
+                              })}
+                              className="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold inline-flex items-center gap-1 transition-colors cursor-pointer text-[11px]"
+                              title="Revoke course access"
+                            >
+                              <Ban className="w-3 h-3" />
+                              <span>Revoke</span>
+                            </button>
+                          ) : (
+                            /* Restore / Reactivate Action (if revoked/cancelled) */
+                            <button
+                              type="button"
+                              onClick={() => setConfirmModal({
+                                type: 'reactivate',
+                                enrollment,
+                                title: 'Reactivate Course Access',
+                                message: `Are you sure you want to restore course access for "${enrollment.student_name || 'this student'}" to "${enrollment.course?.title || 'this course'}"?`
+                              })}
+                              className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold inline-flex items-center gap-1 transition-colors cursor-pointer text-[11px]"
+                              title="Restore course access"
+                            >
+                              <PlayCircle className="w-3 h-3" />
+                              <span>Restore</span>
+                            </button>
+                          )}
+
+                          {/* Delete Action Button */}
+                          <button
+                            type="button"
+                            onClick={() => setConfirmModal({
+                              type: 'delete',
+                              enrollment,
+                              title: 'Delete Enrollment Record',
+                              message: `Are you sure you want to permanently delete the enrollment record for "${enrollment.student_name || 'this student'}"? This action cannot be undone.`
+                            })}
+                            aria-label={`Delete enrollment record for ${enrollment.student_name || 'student'}`}
+                            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                            title="Delete enrollment record"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
 
         {/* Pagination Footer */}
         {!loading && totalFilteredCount > 0 && (
