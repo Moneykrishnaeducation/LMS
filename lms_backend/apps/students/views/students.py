@@ -22,7 +22,7 @@ from apps.accounts.models import UserProfile
 from apps.admin_operations.models import CourseAccessRequest, Referral
 from apps.admin_operations.workflow_models import RewardTier, StarTransaction
 from apps.admin.audit_logs__utils import log_audit_event
-from apps.staff.models import Course
+from apps.staff.models import Course, StaffCourseAssignment
 from apps.students.models import Enrollment
 from apps.students.serializers.enrollments import EnrollmentSerializer
 from apps.staff.models import LiveClass
@@ -31,7 +31,7 @@ from apps.staff.models import Certificate
 from apps.staff.serializers.certificates import CertificateSerializer
 from apps.students.models import LessonProgress
 from apps.roles_permissions.models import Role, UserRole
-from apps.roles_permissions.roles_permissions__permissions import IsStaffOrAdmin, IsAccountManager, IsStudent, get_primary_role, is_staff_or_admin_user, is_account_manager_user, is_instructor_or_admin_user
+from apps.roles_permissions.roles_permissions__permissions import IsStaffOrAdmin, IsAccountManager, IsStudent, get_primary_role, is_staff_or_admin_user, is_account_manager_user, is_instructor_or_admin_user, is_admin_user
 
 User = get_user_model()
 
@@ -91,7 +91,7 @@ class StudentProfileViewSet(viewsets.ModelViewSet):
         user = self.request.user
         if not user.is_authenticated:
             return StudentProfile.objects.none()
-        if is_account_manager_user(user):
+        if is_admin_user(user):
             queryset = StudentProfile.objects.select_related('user').order_by('-created_at', '-id')
             search = self.request.query_params.get('search', '').strip()
             status_filter = self.request.query_params.get('status', '').strip()
@@ -107,7 +107,11 @@ class StudentProfileViewSet(viewsets.ModelViewSet):
             return queryset
         if is_instructor_or_admin_user(user):
             return StudentProfile.objects.filter(
-                user__enrollments__course__instructor=user
+                Q(user__enrollments__course__instructor=user) |
+                Q(
+                    user__enrollments__course__staff_assignments__staff=user,
+                    user__enrollments__course__staff_assignments__status='active',
+                )
             ).select_related('user').distinct()
         return StudentProfile.objects.filter(user=user).select_related('user')
 
@@ -158,6 +162,16 @@ class StudentProfileViewSet(viewsets.ModelViewSet):
             course_obj = Course.objects.filter(id=course_id).first()
             if not course_obj:
                 return Response({'error': 'Selected course could not be found.'}, status=status.HTTP_400_BAD_REQUEST)
+            if not is_admin_user(request.user) and not (
+                course_obj.instructor_id == request.user.id or
+                StaffCourseAssignment.objects.filter(
+                    staff=request.user, course=course_obj, status='active'
+                ).exists()
+            ):
+                return Response(
+                    {'error': 'You can only enrol a newly created student in a course assigned to you.'},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
 
         with transaction.atomic():
             student_user = User.objects.create_user(
@@ -231,16 +245,28 @@ class StudentNoteViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         user = self.request.user
         qs = StudentNote.objects.select_related('student', 'student__user', 'staff')
-        if is_account_manager_user(user):
+        if is_admin_user(user):
             return qs
         if is_instructor_or_admin_user(user):
-            return qs.filter(student__user__enrollments__course__instructor=user).distinct()
+            return qs.filter(
+                Q(student__user__enrollments__course__instructor=user) |
+                Q(
+                    student__user__enrollments__course__staff_assignments__staff=user,
+                    student__user__enrollments__course__staff_assignments__status='active',
+                )
+            ).distinct()
         return qs.none()
 
     def perform_create(self, serializer):
         user = self.request.user
         student_profile = serializer.validated_data.get('student')
-        if not is_account_manager_user(user) and not student_profile.user.enrollments.filter(course__instructor=user).exists():
+        if not is_admin_user(user) and not (
+            student_profile.user.enrollments.filter(course__instructor=user).exists() or
+            student_profile.user.enrollments.filter(
+                course__staff_assignments__staff=user,
+                course__staff_assignments__status='active',
+            ).exists()
+        ):
             from rest_framework.exceptions import PermissionDenied
             raise PermissionDenied('You can only add notes for students enrolled in your courses.')
         serializer.save(staff=user)
