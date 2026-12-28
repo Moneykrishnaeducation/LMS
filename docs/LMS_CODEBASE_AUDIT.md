@@ -1,7 +1,7 @@
 # LMS Codebase Analysis and Audit
 
 **Reviewed:** 2026-12-23
-**Updated:** 2026-12-24
+**Updated:** 2026-12-28
 **Scope:** Repository source, configuration, API wiring, authentication, and existing project documentation. Actual `.env` values and production systems were not inspected. Initial migrations were generated and applied to the database selected by the local environment; no application records were inspected. Tests were not run. The backend example config had non-placeholder Zoom credentials; they were replaced with placeholders. Rotate them if they were active credentials.
 
 ## Executive summary
@@ -128,6 +128,10 @@ Prioritize work in this order:
 8. **Add operational visibility:** health/readiness checks, structured logs, exception reporting, database backups/restore drills, retention policies, and metrics for mail, Zoom webhooks, failed auth, and background work.
 
 ## 5. Authentication improvements
+
+### Standalone `lms_backend` Bearer-token API
+
+The standalone backend configured by `lms_backend/config/settings.py` uses Bearer JWT authentication, separate from the cookie-based flow described below. It exposes `POST /api/token/` for access/refresh tokens and `POST /api/token/refresh/` for refresh rotation; admin endpoints remain restricted to authenticated Admin-role users or superusers. The SimpleJWT blacklist app is installed, so run `python manage.py migrate` before using refresh rotation.
 
 ### Session design: current state and remaining work
 
