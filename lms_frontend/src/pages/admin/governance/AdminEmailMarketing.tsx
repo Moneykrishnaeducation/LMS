@@ -37,7 +37,7 @@ export const AdminEmailMarketing: React.FC = () => {
           audience: c.audience_type || c.audience || 'All Active Learners',
           sent_count: Number(c.sent_count) || (c.recipients ? c.recipients.length : 0),
           open_rate: Number(c.open_rate) || 0,
-          status: c.status || 'sent',
+          status: c.status || 'draft',
           sent_at: c.sent_at || c.created_at || new Date().toISOString()
         }));
         setCampaigns(mapped);
@@ -85,7 +85,7 @@ export const AdminEmailMarketing: React.FC = () => {
             Email Marketing & Newsletters
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Dispatch promotional blasts, live class webinar alerts, curriculum changelogs, and targeted retention sequences.
+            Prepare campaign drafts. Email sending, scheduling, and delivery analytics require a mail-service integration.
           </p>
         </div>
 
@@ -105,7 +105,7 @@ export const AdminEmailMarketing: React.FC = () => {
           <p className="text-2xl font-black text-slate-900 mt-1">
             {campaigns.reduce((acc, c) => acc + (c.sent_count || 0), 0).toLocaleString()}
           </p>
-          <span className="text-[11px] text-slate-400 mt-1 block">Total recipients reached</span>
+          <span className="text-[11px] text-slate-400 mt-1 block">Draft recipient targeting; no mail sent</span>
         </div>
         <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
           <span className="text-xs text-slate-500">Average Open Rate</span>
@@ -114,19 +114,19 @@ export const AdminEmailMarketing: React.FC = () => {
               ? (campaigns.reduce((acc, c) => acc + Number(c.open_rate || 0), 0) / campaigns.length).toFixed(1)
               : '0.0'}%
           </p>
-          <span className="text-[11px] text-slate-400 mt-1 block">Across all campaigns</span>
+          <span className="text-[11px] text-slate-400 mt-1 block">Not available until delivery tracking is integrated</span>
         </div>
         <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
           <span className="text-xs text-slate-500">Active Campaigns</span>
           <p className="text-2xl font-black text-indigo-600 mt-1">
             {campaigns.filter(c => c.status === 'sent').length}
           </p>
-          <span className="text-[11px] text-slate-400 mt-1 block">Successfully delivered</span>
+          <span className="text-[11px] text-slate-400 mt-1 block">Campaigns marked as sent by an integration</span>
         </div>
         <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
           <span className="text-xs text-slate-500">Total Campaigns</span>
           <p className="text-2xl font-black text-slate-900 mt-1">{campaigns.length}</p>
-          <span className="text-[11px] text-slate-400 mt-1 block">All drafts and sent</span>
+          <span className="text-[11px] text-slate-400 mt-1 block">Saved campaign records</span>
         </div>
       </div>
 
