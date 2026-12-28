@@ -6,7 +6,7 @@ from django.db.models import Avg, Q, Count
 from ..models import Course, CourseCategory
 from ..serializers.courses import CourseSerializer, CourseCategorySerializer
 from ..courses__permissions import IsAdminOrReadOnly, is_staff_or_admin_user
-from apps.roles_permissions.roles_permissions__permissions import IsAdminOrReadOnly, IsStaffOrAdminOrReadOnly, is_admin_user
+from apps.roles_permissions.roles_permissions__permissions import IsAdmin, IsAdminOrReadOnly, IsStaffOrAdminOrReadOnly, is_admin_user
 from apps.staff.models import StaffCourseAssignment
 from rest_framework.exceptions import PermissionDenied
 from django.contrib.auth import get_user_model
@@ -226,7 +226,10 @@ class CourseViewSet(viewsets.ModelViewSet):
         user = self.request.user
         if not user or not user.is_authenticated:
             raise PermissionDenied("Authentication is required to create a course.")
-        course = serializer.save(instructor=user, updated_by=user)
+        if not is_admin_user(user):
+            serializer.save(instructor=user, updated_by=user, approval_status='pending')
+        else:
+            serializer.save(instructor=user, updated_by=user)
         log_audit_event(
             action='COURSE_CREATED',
             module='courses',
@@ -249,6 +252,11 @@ class CourseViewSet(viewsets.ModelViewSet):
             except Exception:
                 pass
 
+    def get_permissions(self):
+        if self.action == 'destroy':
+            return [IsAdmin()]
+        return super().get_permissions()
+
     def _validate_staff_course_scope(self, course):
         user = self.request.user
         if is_admin_user(user):
@@ -269,6 +277,13 @@ class CourseViewSet(viewsets.ModelViewSet):
         prev_status = getattr(serializer.instance, 'approval_status', None)
         user = self.request.user
         self._validate_staff_course_scope(serializer.instance)
+        if not is_admin_user(user):
+            requested_instructor = serializer.validated_data.get('instructor')
+            if requested_instructor and requested_instructor.pk != user.pk:
+                raise PermissionDenied("Staff cannot reassign course ownership.")
+            requested_approval = serializer.validated_data.get('approval_status')
+            if requested_approval and requested_approval != serializer.instance.approval_status:
+                raise PermissionDenied("Only administrators can approve or reject courses.")
         course = serializer.save(updated_by=user)
         log_audit_event(
             action='COURSE_UPDATED',
