@@ -18,8 +18,11 @@ class AdminModelViewSet(viewsets.ModelViewSet):
 
 
 def admin_viewset(model, serializer):
+    qs = model.objects.all()
+    if not qs.ordered:
+        qs = qs.order_by("-id")
     return type(f"{model.__name__}AdminViewSet", (AdminModelViewSet,), {
-        "queryset": model.objects.all(),
+        "queryset": qs,
         "serializer_class": serializer,
     })
 

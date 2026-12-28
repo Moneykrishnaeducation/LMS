@@ -28,7 +28,10 @@ class EnrollmentViewSet(StudentBaseViewSet):
     serializer_class = EnrollmentSerializer
     http_method_names = ("get", "head", "options")
     def get_queryset(self):
-        return CourseEnrollment.objects.filter(student=self.request.user, status=CourseEnrollment.Status.ACTIVE)
+        return CourseEnrollment.objects.filter(
+            student=self.request.user,
+            status=CourseEnrollment.Status.ACTIVE,
+        ).order_by("-enrolled_at", "-id")
 
 class LessonViewSet(StudentBaseViewSet):
     serializer_class = StudentLessonSerializer
