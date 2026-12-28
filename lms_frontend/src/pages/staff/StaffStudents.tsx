@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Users,
@@ -21,6 +21,8 @@ import {
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { Course, StaffStudent } from '../../types';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 const INITIAL_STUDENT_FORM = {
   first_name: '',
@@ -59,6 +61,12 @@ export const StaffStudents: React.FC = () => {
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState('');
   const [createSuccess, setCreateSuccess] = useState('');
+
+  const closeCreateModal = useCallback(() => {
+    setShowCreateModal(false);
+  }, []);
+  const createModalRef = useFocusTrap<HTMLDivElement>(showCreateModal);
+  useEscapeKey(showCreateModal, closeCreateModal);
 
   useEffect(() => {
     api.getCourses().then(setCourses).catch(() => setCourses([]));
@@ -499,11 +507,22 @@ export const StaffStudents: React.FC = () => {
 
       {/* Create Student Modal */}
       {showCreateModal && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
-          <div className="relative max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl sm:p-8">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+          onClick={closeCreateModal}
+        >
+          <div
+            ref={createModalRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="create-student-modal-title"
+            className="relative max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl focus:outline-none sm:p-8"
+            onClick={(e) => e.stopPropagation()}
+          >
             <button
               type="button"
-              onClick={() => setShowCreateModal(false)}
+              onClick={closeCreateModal}
               className="absolute right-5 top-5 rounded-full p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
               aria-label="Close modal"
             >
@@ -515,7 +534,7 @@ export const StaffStudents: React.FC = () => {
                 <UserPlus className="h-3.5 w-3.5" />
                 <span>Staff Student Provisioning</span>
               </div>
-              <h2 className="text-xl font-black text-slate-900">Create New Student Account</h2>
+              <h2 id="create-student-modal-title" className="text-xl font-black text-slate-900">Create New Student Account</h2>
               <p className="text-xs text-slate-500">
                 Create student credentials on behalf of the learner. Public self-registration is disabled.
               </p>

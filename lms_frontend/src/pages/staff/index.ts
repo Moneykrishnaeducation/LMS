@@ -13,3 +13,6 @@ export { StaffMessages } from './StaffMessages';
 export { StaffReviews } from './StaffReviews';
 export { StaffReports } from './StaffReports';
 export { StaffProfile } from './StaffProfile';
+
+// Unrouted legacy components (AssignmentGrading, CourseBuilder, CourseManager,
+// InstructorDashboard, LiveClassScheduler) remain on disk pending cleanup/backend routes.

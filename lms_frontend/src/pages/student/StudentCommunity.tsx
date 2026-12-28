@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { 
   MessageSquare, 
   ThumbsUp, 
@@ -11,6 +11,8 @@ import {
 import { api } from '../../services/api';
 import { CommunityPost } from '../../types';
 import { useAuth } from '../../context/AuthContext';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 export const StudentCommunity: React.FC = () => {
   const { user, role } = useAuth();
@@ -25,6 +27,12 @@ export const StudentCommunity: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
+
+  const closeModal = useCallback(() => {
+    setIsModalOpen(false);
+  }, []);
+  const topicModalRef = useFocusTrap<HTMLDivElement>(isModalOpen);
+  useEscapeKey(isModalOpen, closeModal);
 
   useEffect(() => {
     let active = true;
@@ -293,10 +301,21 @@ export const StudentCommunity: React.FC = () => {
 
       {/* New Topic Modal */}
       {isModalOpen && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl sm:rounded-3xl max-w-lg w-full p-5 sm:p-8 space-y-5 shadow-2xl border border-slate-200 max-h-[92vh] overflow-y-auto lms-scale-in">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto"
+          onClick={closeModal}
+        >
+          <div
+            ref={topicModalRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="new-community-topic-title"
+            className="bg-white rounded-2xl sm:rounded-3xl max-w-lg w-full p-5 sm:p-8 space-y-5 shadow-2xl border border-slate-200 max-h-[92vh] overflow-y-auto lms-scale-in focus:outline-none"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div>
-              <h3 className="text-lg font-bold text-slate-900">Start a Community Discussion</h3>
+              <h3 id="new-community-topic-title" className="text-lg font-bold text-slate-900">Start a Community Discussion</h3>
               <p className="text-xs text-slate-500 mt-0.5">Share code snippets, architectural questions, or setup tips.</p>
             </div>
 

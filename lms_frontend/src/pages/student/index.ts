@@ -11,8 +11,9 @@ export { StudentCertificates } from './StudentCertificates';
 export { StudentLiveClasses } from './StudentLiveClasses';
 export { StudentCommunity } from './StudentCommunity';
 export { StudentMessages } from './StudentMessages';
-export { StudentPayments } from './StudentPayments';
-export { StudentSubscriptions } from './StudentSubscriptions';
 export { StudentWishlist } from './StudentWishlist';
 export { StudentProfile } from './StudentProfile';
 export { StudentSettings } from './StudentSettings';
+
+// Unrouted legacy components (CertificatesView, CoursePlayer, QuizView,
+// StudentPayments, StudentSubscriptions) remain on disk pending cleanup/backend routes.
