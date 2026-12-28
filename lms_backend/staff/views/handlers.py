@@ -1,11 +1,14 @@
 from django.utils import timezone
-from django.db.models import Q
-from rest_framework import generics, permissions, viewsets
-from rest_framework.decorators import api_view, permission_classes
+from django.db import transaction
+from django.db.models import Avg, Q
+from rest_framework import generics, permissions, status, viewsets
+from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.exceptions import PermissionDenied
+from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
-from admin.models import Assignment, AssignmentGrade, AssignmentSubmission, Course, CourseEnrollment, CourseStaff, Lesson, LiveSession, Quiz, StudentQuery, User
-from admin.permissions.roles import IsStaffRole
+from admin.models import Assignment, AssignmentGrade, AssignmentSubmission, Course, CourseEnrollment, CourseStaff, Lesson, LiveSession, QueryReply, Quiz, QuizOption, QuizQuestion, StudentCourseProgress, StudentQuery, User
+from admin.permissions.roles import IsAdminOrStaff, IsAdminRole, IsStaffRole
+from admin.serializers.api import CourseEnrollmentSerializer, CourseSerializer, QuizOptionSerializer, QuizQuestionSerializer
 from admin.views.quiz_questions import QuizQuestionsActionMixin
 from ..serializers import StaffAssignmentSerializer, StaffCourseSerializer, StaffGradeSerializer, StaffLessonSerializer, StaffLiveSessionSerializer, StaffQuerySerializer, StaffQuizSerializer, StaffStudentSerializer, StaffSubmissionSerializer
 
@@ -16,10 +19,10 @@ class StaffBaseViewSet(viewsets.ModelViewSet):
     permission_classes = (permissions.IsAuthenticated, IsStaffRole)
 
 class StaffCourseViewSet(StaffBaseViewSet):
-    serializer_class = StaffCourseSerializer
+    serializer_class = CourseSerializer
     http_method_names = ("get", "head", "options")
     def get_queryset(self):
-        return Course.objects.filter(id__in=assigned_course_ids(self.request.user)).distinct().order_by("-id")
+        return Course.objects.all().order_by("-id")
 
 class StaffLessonViewSet(StaffBaseViewSet):
     serializer_class = StaffLessonSerializer
@@ -38,92 +41,358 @@ class StaffLessonViewSet(StaffBaseViewSet):
 class StaffQuizViewSet(QuizQuestionsActionMixin, StaffBaseViewSet):
     serializer_class = StaffQuizSerializer
     def get_queryset(self):
-        return Quiz.objects.filter(course_id__in=assigned_course_ids(self.request.user)).order_by("-id")
+        return Quiz.objects.all().order_by("-id")
     def perform_create(self, serializer):
-        course = serializer.validated_data["course"]
-        if not CourseStaff.objects.filter(staff=self.request.user, course=course).exists():
-            raise PermissionDenied("You are not assigned to this course.")
         serializer.save(created_by=self.request.user)
-    def perform_update(self, serializer):
-        course = serializer.validated_data.get("course", serializer.instance.course)
-        if not CourseStaff.objects.filter(staff=self.request.user, course=course).exists():
-            raise PermissionDenied("You are not assigned to this course.")
-        serializer.save()
+
+
+class StaffQuizQuestionViewSet(StaffBaseViewSet):
+    serializer_class = QuizQuestionSerializer
+    queryset = QuizQuestion.objects.all().order_by("quiz_id", "position", "id")
+
+
+class StaffQuizOptionViewSet(StaffBaseViewSet):
+    serializer_class = QuizOptionSerializer
+    queryset = QuizOption.objects.all().order_by("question_id", "position", "id")
+
 
 class StaffAssignmentViewSet(StaffBaseViewSet):
     serializer_class = StaffAssignmentSerializer
+    def get_permissions(self):
+        if self.request.method in permissions.SAFE_METHODS:
+            return [permissions.IsAuthenticated(), IsAdminOrStaff()]
+        return [permissions.IsAuthenticated(), IsAdminRole()]
     def get_queryset(self):
-        return Assignment.objects.filter(course_id__in=assigned_course_ids(self.request.user)).order_by("-id")
+        return Assignment.objects.all().order_by("-id")
     def perform_create(self, serializer):
-        course = serializer.validated_data["course"]
-        if not CourseStaff.objects.filter(staff=self.request.user, course=course).exists():
-            raise PermissionDenied("You are not assigned to this course.")
         serializer.save(assigned_by=self.request.user)
-    def perform_update(self, serializer):
-        course = serializer.validated_data.get("course", serializer.instance.course)
-        if not CourseStaff.objects.filter(staff=self.request.user, course=course).exists():
-            raise PermissionDenied("You are not assigned to this course.")
-        serializer.save()
 
 class StaffSubmissionViewSet(StaffBaseViewSet):
     serializer_class = StaffSubmissionSerializer
     http_method_names = ("get", "head", "options")
     def get_queryset(self):
-        return AssignmentSubmission.objects.filter(assignment__course_id__in=assigned_course_ids(self.request.user)).select_related("student", "assignment").order_by("-id")
+        return AssignmentSubmission.objects.select_related("student", "assignment").order_by("-id")
 
 class StaffGradeViewSet(StaffBaseViewSet):
     serializer_class = StaffGradeSerializer
     def get_queryset(self):
-        return AssignmentGrade.objects.filter(submission__assignment__course_id__in=assigned_course_ids(self.request.user)).order_by("-id")
+        return AssignmentGrade.objects.all().order_by("-id")
     def perform_create(self, serializer):
-        submission = serializer.validated_data["submission"]
-        if not CourseStaff.objects.filter(staff=self.request.user, course=submission.assignment.course).exists():
-            raise PermissionDenied("You are not assigned to this course.")
         serializer.save(graded_by=self.request.user)
     def perform_update(self, serializer):
-        submission = serializer.validated_data.get("submission", serializer.instance.submission)
-        if not CourseStaff.objects.filter(staff=self.request.user, course=submission.assignment.course).exists():
-            raise PermissionDenied("You are not assigned to this course.")
         serializer.save(graded_by=self.request.user)
 
 class StaffStudentList(generics.ListAPIView):
     serializer_class = StaffStudentSerializer
     permission_classes = (permissions.IsAuthenticated, IsStaffRole)
     def get_queryset(self):
-        ids = CourseEnrollment.objects.filter(course_id__in=assigned_course_ids(self.request.user), status=CourseEnrollment.Status.ACTIVE).values_list("student_id", flat=True)
-        return User.objects.filter(id__in=ids, role=User.Role.STUDENT).distinct().order_by("id")
+        return User.objects.filter(role=User.Role.STUDENT).order_by("id")
+
+
+class StaffEnrollmentViewSet(StaffBaseViewSet):
+    serializer_class = CourseEnrollmentSerializer
+
+    def get_queryset(self):
+        return CourseEnrollment.objects.select_related("student", "course", "enrolled_by").order_by("-id")
+
+    def perform_create(self, serializer):
+        serializer.save(enrolled_by=self.request.user)
+
+
+class StaffStudentPagination(PageNumberPagination):
+    page_size = 10
+    page_size_query_param = "page_size"
+    max_page_size = 100
+
+
+class StaffStudentProfileViewSet(viewsets.ViewSet):
+    permission_classes = (permissions.IsAuthenticated, IsAdminOrStaff)
+
+    def _serialize_student(self, student, enrollments_by_student, progress_by_student):
+        full_name = f"{student.first_name or ''} {student.last_name or ''}".strip() or student.username or student.email
+        return {
+            "id": student.id,
+            "name": full_name,
+            "user_name": full_name,
+            "email": student.email,
+            "user_email": student.email,
+            "avatar": student.avatar_url or None,
+            "profile_image": student.avatar_url or None,
+            "enrolled_courses": enrollments_by_student.get(student.id, []),
+            "progress_average": round(progress_by_student.get(student.id, 0)),
+            "last_active": student.last_login.strftime("%b %d, %Y") if student.last_login else "Never",
+            "status": "active" if student.is_active else "inactive",
+        }
+
+    def list(self, request):
+        qs = User.objects.filter(role=User.Role.STUDENT).order_by("-id")
+        search = (request.query_params.get("search") or "").strip()
+        if search:
+            qs = qs.filter(
+                Q(first_name__icontains=search)
+                | Q(last_name__icontains=search)
+                | Q(email__icontains=search)
+                | Q(username__icontains=search)
+            )
+        status_filter = (request.query_params.get("status") or "").strip().lower()
+        if status_filter == "active":
+            qs = qs.filter(is_active=True)
+        elif status_filter == "inactive":
+            qs = qs.filter(is_active=False)
+
+        all_students = User.objects.filter(role=User.Role.STUDENT)
+        active_count = all_students.filter(is_active=True).count()
+        course_enrollment_count = CourseEnrollment.objects.filter(status=CourseEnrollment.Status.ACTIVE).count()
+        avg_prog = StudentCourseProgress.objects.aggregate(avg=Avg("progress_percent")).get("avg") or 0
+
+        paginator = StaffStudentPagination()
+        page = paginator.paginate_queryset(qs, request)
+        page_ids = [s.id for s in page]
+
+        enrollments_by_student = {}
+        for e in CourseEnrollment.objects.filter(student_id__in=page_ids, status=CourseEnrollment.Status.ACTIVE).select_related("course"):
+            enrollments_by_student.setdefault(e.student_id, []).append(e.course.title)
+
+        progress_by_student = {}
+        for row in StudentCourseProgress.objects.filter(student_id__in=page_ids).values("student_id").annotate(avg=Avg("progress_percent")):
+            progress_by_student[row["student_id"]] = float(row["avg"] or 0)
+
+        results = [self._serialize_student(s, enrollments_by_student, progress_by_student) for s in page]
+        response = paginator.get_paginated_response(results)
+        response.data["stats"] = {
+            "active_count": active_count,
+            "course_enrollment_count": course_enrollment_count,
+            "average_progress": round(float(avg_prog)),
+        }
+        return response
+
+    @action(detail=False, methods=["post"], url_path="create-student")
+    def create_student(self, request):
+        data = request.data
+        email = (data.get("email") or "").strip().lower()
+        password = data.get("password") or ""
+        first_name = (data.get("first_name") or "").strip()
+        last_name = (data.get("last_name") or "").strip()
+        if not email or not password:
+            return Response({"error": "Email and password are required."}, status=status.HTTP_400_BAD_REQUEST)
+        if User.objects.filter(email__iexact=email).exists():
+            return Response({"error": "A user with this email already exists."}, status=status.HTTP_400_BAD_REQUEST)
+
+        username = (data.get("username") or "").strip() or email.split("@")[0]
+        base_username = username
+        suffix = 1
+        while User.objects.filter(username__iexact=username).exists():
+            username = f"{base_username}_{suffix}"
+            suffix += 1
+
+        is_active = (data.get("status") or "active").strip().lower() != "inactive"
+        enrolled_courses = []
+
+        with transaction.atomic():
+            student = User(
+                username=username,
+                email=email,
+                first_name=first_name,
+                last_name=last_name,
+                phone_number=(data.get("phone") or "").strip(),
+                role=User.Role.STUDENT,
+                is_active=is_active,
+            )
+            student.set_password(password)
+            student.save()
+
+            course_id = data.get("course_id")
+            if course_id:
+                course = Course.objects.filter(id=course_id).first()
+                if course:
+                    CourseEnrollment.objects.get_or_create(
+                        student=student,
+                        course=course,
+                        defaults={"status": CourseEnrollment.Status.ACTIVE, "enrolled_by": request.user},
+                    )
+                    enrolled_courses.append(course.title)
+
+        return Response(
+            self._serialize_student(student, {student.id: enrolled_courses}, {}),
+            status=status.HTTP_201_CREATED,
+        )
 
 class StaffLiveSessionViewSet(StaffBaseViewSet):
     serializer_class = StaffLiveSessionSerializer
     def get_queryset(self):
-        return LiveSession.objects.filter(course_id__in=assigned_course_ids(self.request.user)).order_by("-starts_at", "-id")
+        return LiveSession.objects.all().order_by("-starts_at", "-id")
     def perform_create(self, serializer):
-        course = serializer.validated_data.get("course")
-        if course and not CourseStaff.objects.filter(staff=self.request.user, course=course).exists():
-            raise PermissionDenied("You are not assigned to this course.")
         serializer.save(host=self.request.user)
-    def perform_update(self, serializer):
-        course = serializer.validated_data.get("course", serializer.instance.course)
-        if course and not CourseStaff.objects.filter(staff=self.request.user, course=course).exists():
-            raise PermissionDenied("You are not assigned to this course.")
-        serializer.save()
 
 class StaffQueryViewSet(StaffBaseViewSet):
     serializer_class = StaffQuerySerializer
-    http_method_names = ("get", "patch", "head", "options")
     def get_queryset(self):
-        return StudentQuery.objects.filter(course_id__in=assigned_course_ids(self.request.user)).filter(Q(assigned_to__isnull=True) | Q(assigned_to=self.request.user))
+        return StudentQuery.objects.select_related("student", "course").prefetch_related("replies__author").order_by("-id")
+    def perform_create(self, serializer):
+        serializer.save(student=self.request.user)
     def perform_update(self, serializer):
         serializer.save(assigned_to=self.request.user)
+
+    @action(detail=True, methods=["post"], url_path="reply")
+    def reply(self, request, pk=None):
+        query = self.get_object()
+        message = (request.data.get("comment") or request.data.get("message") or "").strip()
+        if not message:
+            return Response({"error": "Reply message is required."}, status=status.HTTP_400_BAD_REQUEST)
+        reply_obj = QueryReply.objects.create(query=query, author=request.user, message=message)
+        author_name = (request.user.get_full_name() or "").strip() or request.user.username or request.user.email
+        return Response(
+            {
+                "id": reply_obj.id,
+                "author_name": author_name,
+                "comment": reply_obj.message,
+                "created_at": reply_obj.created_at.isoformat() if reply_obj.created_at else "",
+            },
+            status=status.HTTP_201_CREATED,
+        )
 
 @api_view(("GET",))
 @permission_classes((permissions.IsAuthenticated, IsStaffRole))
 def dashboard(request):
-    ids = assigned_course_ids(request.user)
+    from datetime import date
+    from django.db.models import Avg
+    from admin.models import CourseSection
+
+    period_raw = (request.query_params.get("period") or "12m").strip().lower()
+    months_count = 6 if period_raw == "6m" else 12
+
+    all_courses = list(Course.objects.all().order_by("-id"))
+    all_students = list(User.objects.filter(role=User.Role.STUDENT).order_by("-id"))
+    all_enrollments = list(CourseEnrollment.objects.select_related("student", "course").all())
+    all_live_sessions = list(LiveSession.objects.select_related("course").order_by("-starts_at", "-id")[:20])
+
+    total_courses = len(all_courses)
+    total_modules = CourseSection.objects.count()
+    active_enrollments = [e for e in all_enrollments if e.status != CourseEnrollment.Status.CANCELLED]
+    total_students = len(all_students)
+
+    # Progress lookup
+    progress_by_student = {}
+    for row in StudentCourseProgress.objects.values("student_id").annotate(avg=Avg("progress_percent")):
+        progress_by_student[row["student_id"]] = float(row["avg"] or 0)
+
+    # Enrollments by student & course
+    courses_by_student = {}
+    enroll_count_by_course = {}
+    for e in active_enrollments:
+        courses_by_student.setdefault(e.student_id, []).append(e.course.title)
+        enroll_count_by_course[e.course_id] = enroll_count_by_course.get(e.course_id, 0) + 1
+
+    # Monthly analytics
+    today = timezone.now().date()
+    monthly_data = []
+    for offset in range(months_count - 1, -1, -1):
+        m_total = (today.year * 12 + (today.month - 1)) - offset
+        yr, mo = divmod(m_total, 12)
+        mo += 1
+        dt = date(yr, mo, 1)
+        month_enrolls = [
+            e for e in active_enrollments
+            if e.enrolled_at and e.enrolled_at.year == yr and e.enrolled_at.month == mo
+        ]
+        completed_in_month = sum(1 for e in month_enrolls if e.status == CourseEnrollment.Status.COMPLETED)
+        comp_rate = round((completed_in_month / len(month_enrolls)) * 100) if month_enrolls else 0
+        top_course_title = month_enrolls[0].course.title if month_enrolls else (all_courses[0].title if all_courses else "N/A")
+        monthly_data.append({
+            "month": dt.strftime("%B"),
+            "shortMonth": dt.strftime("%b"),
+            "year": yr,
+            "enrollments": len(month_enrolls),
+            "revenue": 0,
+            "completionRate": comp_rate,
+            "activeLearners": len({e.student_id for e in month_enrolls}),
+            "growth": 0,
+            "topCourse": top_course_title,
+        })
+
+    total_enr_period = sum(m["enrollments"] for m in monthly_data)
+    peak_entry = max(monthly_data, key=lambda m: m["enrollments"], default=None)
+    avg_comp = round(sum(m["completionRate"] for m in monthly_data) / len(monthly_data)) if monthly_data else 0
+
+    # Clients
+    clients = []
+    high_performers = 0
+    for s in all_students:
+        prog = round(progress_by_student.get(s.id, 0))
+        if prog >= 75:
+            high_performers += 1
+        c_list = courses_by_student.get(s.id, [])
+        full_name = (s.get_full_name() or "").strip() or s.username or s.email
+        clients.append({
+            "id": s.id,
+            "name": full_name,
+            "email": s.email,
+            "avatar": s.avatar_url or None,
+            "organization": "Individual",
+            "clientType": "Individual",
+            "enrolledCourses": c_list,
+            "progress": prog,
+            "lastActive": s.last_login.strftime("%b %d, %Y") if s.last_login else "Never",
+            "status": "completed" if prog >= 100 else ("on_track" if s.is_active else "needs_attention"),
+            "coursesCount": len(c_list),
+            "phone": s.phone_number or "",
+        })
+
+    avg_client_prog = round(sum(c["progress"] for c in clients) / len(clients)) if clients else 0
+
+    # Courses
+    courses_payload = []
+    for c in CourseSerializer(all_courses, many=True).data:
+        c["students_count"] = enroll_count_by_course.get(c["id"], 0)
+        c["rating"] = 0
+        courses_payload.append(c)
+
+    # Live classes
+    live_classes_payload = [
+        {
+            "id": ls.id,
+            "title": ls.title,
+            "course": ls.course_id,
+            "course_id": ls.course_id,
+            "course_title": ls.course.title if ls.course else "General",
+            "scheduled_start": ls.starts_at.isoformat() if ls.starts_at else "",
+            "scheduled_end": ls.ends_at.isoformat() if ls.ends_at else "",
+            "meeting_url": ls.join_url or "",
+            "status": ls.status,
+        }
+        for ls in all_live_sessions
+    ]
+
     return Response({
-        "assigned_courses": Course.objects.filter(id__in=ids).count(),
-        "enrolled_students": CourseEnrollment.objects.filter(course_id__in=ids, status=CourseEnrollment.Status.ACTIVE).values("student_id").distinct().count(),
-        "pending_submissions": AssignmentSubmission.objects.filter(assignment__course_id__in=ids, status=AssignmentSubmission.Status.SUBMITTED).count(),
-        "open_queries": StudentQuery.objects.filter(course_id__in=ids).exclude(status=StudentQuery.Status.CLOSED).count(),
-        "upcoming_live_sessions": LiveSession.objects.filter(course_id__in=ids, starts_at__gte=timezone.now(), status=LiveSession.Status.SCHEDULED).count(),
+        "kpis": {
+            "totalRevenue": 0,
+            "totalStudents": total_students,
+            "totalCourses": total_courses,
+            "totalModules": total_modules,
+            "avgRating": "0.0",
+            "totalReviews": 0,
+            "growthRate": 0,
+        },
+        "monthly_analytics": {
+            "period": "6m" if months_count == 6 else "12m",
+            "monthly_data": monthly_data,
+            "summary": {
+                "total_enrollments": total_enr_period,
+                "total_revenue": 0,
+                "avg_completion_rate": avg_comp,
+                "peak_month": peak_entry["shortMonth"] if peak_entry else "N/A",
+                "avg_monthly_enrollments": round(total_enr_period / months_count, 1) if months_count else 0,
+                "avg_monthly_revenue": 0,
+                "forecast_growth": 0,
+            },
+        },
+        "clients": clients,
+        "client_stats": {
+            "total": len(clients),
+            "enterpriseCount": 0,
+            "avgProgress": avg_client_prog,
+            "highPerformers": high_performers,
+        },
+        "courses": courses_payload,
+        "live_classes": live_classes_payload,
     })

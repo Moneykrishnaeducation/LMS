@@ -332,7 +332,7 @@ export const StaffDashboard: React.FC = () => {
           <div className="space-y-2.5 max-w-2xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-600/20 border border-teal-400/30 text-teal-200 text-xs font-semibold backdrop-blur-md">
               <Sparkles className="w-3.5 h-3.5 text-teal-300 animate-pulse" />
-              <span>Unified Single Endpoint • /api/v1/staff/dashboard/</span>
+              <span>Instructor Workspace</span>
               <span className="w-1.5 h-1.5 rounded-full bg-teal-400" />
             </div>
 
@@ -341,8 +341,7 @@ export const StaffDashboard: React.FC = () => {
             </h1>
 
             <p className="text-xs sm:text-sm text-slate-300 font-normal leading-relaxed">
-              Consolidated staff dashboard powered by a single aggregated API endpoint providing live course metrics, 
-              monthly enrollment charts, and the client learner directory.
+              Overview of your courses, monthly enrollment charts, and learner directory.
             </p>
 
             {/* Micro Status Bar */}
@@ -495,7 +494,7 @@ export const StaffDashboard: React.FC = () => {
               </h3>
             </div>
             <p className="text-xs text-slate-500 mt-1">
-              Data delivered via single endpoint: <code className="bg-slate-100 px-1.5 py-0.5 rounded text-teal-800 font-mono text-[11px]">/api/v1/staff/dashboard/?period={selectedPeriod}</code>
+              Showing course enrollments and completion trends for the selected period.
             </p>
           </div>
 
@@ -583,7 +582,7 @@ export const StaffDashboard: React.FC = () => {
                   </span>
                   <span className="font-black text-teal-400 text-sm">
                     {selectedMetric === 'enrollments' 
-                      ? `${monthlyData[activeHoverIndex].enrollments.toLocaleString()} students`
+                      ? `${monthlyData[activeHoverIndex].enrollments.toLocaleString()} `
                       : `${monthlyData[activeHoverIndex].completionRate}%`}
                   </span>
                 </div>
@@ -641,7 +640,7 @@ export const StaffDashboard: React.FC = () => {
             {/* Individual Monthly Bars from Single API Endpoint */}
             {monthlyData.length === 0 ? (
               <div className="w-full h-full flex items-center justify-center text-slate-400 text-xs">
-                {loading ? 'Loading monthly telemetry from /api/v1/staff/dashboard/...' : 'No monthly course data recorded yet.'}
+                {loading ? 'Loading monthly telemetry...' : 'No monthly course data recorded yet.'}
               </div>
             ) : (
               monthlyData.map((item, idx) => {

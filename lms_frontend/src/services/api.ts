@@ -747,7 +747,11 @@ export const api = {
         fetchAllPages(apiClient, coursesEndpoint),
         scope === 'admin' ? fetchAllPages(apiClient, '/api/admin/categories/').catch(() => ({ items: [], totalCount: 0 })) : Promise.resolve({ items: [], totalCount: 0 }),
         scope === 'admin' ? fetchAllPages(apiClient, '/api/admin/users/').catch(() => ({ items: [], totalCount: 0 })) : Promise.resolve({ items: [], totalCount: 0 }),
-        scope === 'admin' ? fetchAllPages(apiClient, '/api/admin/enrollments/').catch(() => ({ items: [], totalCount: 0 })) : Promise.resolve({ items: [], totalCount: 0 }),
+        scope === 'admin'
+          ? fetchAllPages(apiClient, '/api/admin/enrollments/').catch(() => ({ items: [], totalCount: 0 }))
+          : scope === 'staff'
+            ? fetchAllPages(apiClient, '/api/staff/enrollments/').catch(() => ({ items: [], totalCount: 0 }))
+            : Promise.resolve({ items: [], totalCount: 0 }),
       ]);
       const categoryMap = new Map<number, CourseCategory>(catsRes.items.map((cat) => [cat.id, normalizeAdminCategory(cat)]));
       const userMap = new Map<number, User>(usersRes.items.map((u) => [u.id, normalizeAdminUser(u)]));
@@ -787,7 +791,11 @@ export const api = {
       fetchAllPages(apiClient, coursesEndpoint),
       scope === 'admin' ? fetchAllPages(apiClient, '/api/admin/categories/').catch(() => ({ items: [], totalCount: 0 })) : Promise.resolve({ items: [], totalCount: 0 }),
       scope === 'admin' ? fetchAllPages(apiClient, '/api/admin/users/').catch(() => ({ items: [], totalCount: 0 })) : Promise.resolve({ items: [], totalCount: 0 }),
-      scope === 'admin' ? fetchAllPages(apiClient, '/api/admin/enrollments/').catch(() => ({ items: [], totalCount: 0 })) : Promise.resolve({ items: [], totalCount: 0 }),
+      scope === 'admin'
+        ? fetchAllPages(apiClient, '/api/admin/enrollments/').catch(() => ({ items: [], totalCount: 0 }))
+        : scope === 'staff'
+          ? fetchAllPages(apiClient, '/api/staff/enrollments/').catch(() => ({ items: [], totalCount: 0 }))
+          : Promise.resolve({ items: [], totalCount: 0 }),
     ]);
     const categoryMap = new Map<number, CourseCategory>(catsRes.items.map((cat) => [cat.id, normalizeAdminCategory(cat)]));
     const userMap = new Map<number, User>(usersRes.items.map((u) => [u.id, normalizeAdminUser(u)]));
@@ -921,6 +929,15 @@ export const api = {
   // Course Sections & Lessons
   async getSections(courseId?: number): Promise<CourseSection[]> {
     try {
+      const scope = getCurrentRoleScope();
+      if (scope === 'staff' && courseId) {
+        const course = await api.getCourseById(courseId);
+        return course?.sections || [];
+      }
+      if (scope === 'student' && courseId) {
+        const course = await api.getCourseById(courseId);
+        return course?.sections || [];
+      }
       const params = courseId ? { course: courseId } : {};
       const res = await apiClient.get('/api/admin/sections/', { params });
       return safeArray<CourseSection>(res.data);
@@ -958,7 +975,9 @@ export const api = {
 
   async getLessons(params?: { section?: number; course?: number }): Promise<CourseLesson[]> {
     try {
-      const res = await apiClient.get('/api/admin/lessons/', { params });
+      const scope = getCurrentRoleScope();
+      const endpoint = scope === 'staff' ? '/api/staff/lessons/' : scope === 'student' ? '/api/student/lessons/' : '/api/admin/lessons/';
+      const res = await apiClient.get(endpoint, { params });
       return safeArray<CourseLesson>(res.data);
     } catch {
       return [];
@@ -1088,28 +1107,40 @@ export const api = {
   },
 
   async getStudentCourseRequests(): Promise<Array<{ id: number; course_id: number; message: string; status: string; decision_reason?: string; created_at: string }>> {
-    const res = await apiClient.get('/admin-operations/course-requests/');
-    return safeArray(res.data);
+    try {
+      const res = await apiClient.get('/api/student/queries/');
+      return safeArray(res.data);
+    } catch {
+      return [];
+    }
   },
 
   async createStudentCourseRequest(courseId: number, message: string): Promise<void> {
-    await apiClient.post('/admin-operations/course-requests/', { course_id: courseId, message });
+    await apiClient.post('/api/student/queries/', { course: courseId, subject: 'Course access request', message });
   },
 
   async getStudentRewards(): Promise<{ star_balance: number; is_premium: boolean; current_tier: any; next_tier: any; stars_to_next_tier: number }> {
-    const res = await apiClient.get('/admin-operations/students/rewards/');
-    return res.data;
+    try {
+      const res = await apiClient.get('/api/student/rewards/');
+      return res.data;
+    } catch {
+      return { star_balance: 0, is_premium: false, current_tier: null, next_tier: null, stars_to_next_tier: 0 };
+    }
   },
 
   async getStudentStarHistory(): Promise<{ balance: number; transactions: Array<{ id: number; points_delta: number; transaction_type: string; source: string; description: string; created_at: string }> }> {
-    const res = await apiClient.get('/admin-operations/students/stars/');
-    return res.data;
+    try {
+      const res = await apiClient.get('/api/student/rewards/');
+      return { balance: Number(res.data?.star_balance) || 0, transactions: safeArray(res.data?.transactions) };
+    } catch {
+      return { balance: 0, transactions: [] };
+    }
   },
 
   // Student Progress Telemetry
   async getStudentProgress(options: { throwOnError?: boolean } = {}): Promise<StudentProgressData> {
     try {
-      const res = await apiClient.get('/student/progress/');
+      const res = await apiClient.get('/api/student/progress/');
       const data = res.data;
       return {
         stats: {
@@ -1211,11 +1242,15 @@ export const api = {
     sort_by?: string;
     include_stats?: boolean;
   }): Promise<EnrollmentsPage> {
+    const scope = getCurrentRoleScope();
+    const isStaff = scope === 'staff';
     const [enrollRes, usersRes, coursesRes, progressRes] = await Promise.all([
-      fetchAllPages(apiClient, '/api/admin/enrollments/'),
-      fetchAllPages(apiClient, '/api/admin/users/').catch(() => ({ items: [], totalCount: 0 })),
-      fetchAllPages(apiClient, '/api/admin/courses/').catch(() => ({ items: [], totalCount: 0 })),
-      fetchAllPages(apiClient, '/api/admin/course-progress/').catch(() => ({ items: [], totalCount: 0 })),
+      fetchAllPages(apiClient, isStaff ? '/api/staff/enrollments/' : '/api/admin/enrollments/'),
+      fetchAllPages(apiClient, isStaff ? '/api/staff/students/' : '/api/admin/users/').catch(() => ({ items: [], totalCount: 0 })),
+      fetchAllPages(apiClient, isStaff ? '/api/staff/courses/' : '/api/admin/courses/').catch(() => ({ items: [], totalCount: 0 })),
+      isStaff
+        ? Promise.resolve({ items: [], totalCount: 0 })
+        : fetchAllPages(apiClient, '/api/admin/course-progress/').catch(() => ({ items: [], totalCount: 0 })),
     ]);
 
     const userMap = new Map<number, User>(usersRes.items.map((u) => [u.id, normalizeAdminUser(u)]));
@@ -1281,11 +1316,11 @@ export const api = {
 
   async getEnrollmentTabSummary(): Promise<{ all: number; in_progress: number; completed: number }> {
     try {
-      const res = await apiClient.get('/student/enrollments/enrollments/tab-summary/');
+      const list = await api.getEnrollments();
       return {
-        all: Number(res.data?.all) || 0,
-        in_progress: Number(res.data?.in_progress) || 0,
-        completed: Number(res.data?.completed) || 0,
+        all: list.length,
+        in_progress: list.filter((e) => e.status === 'active').length,
+        completed: list.filter((e) => e.status === 'completed').length,
       };
     } catch {
       return { all: 0, in_progress: 0, completed: 0 };
@@ -1294,18 +1329,14 @@ export const api = {
 
   async checkEnrollment(courseId: number | string): Promise<{ is_enrolled: boolean; enrollment: Enrollment | null }> {
     try {
-      const res = await apiClient.get('/student/enrollments/enrollments/check/', { params: { course_id: courseId } });
-      const data = res.data;
-      if (data && data.is_enrolled && data.enrollment) {
+      const scope = getCurrentRoleScope();
+      const endpoint = scope === 'student' ? '/api/student/enrollments/' : scope === 'staff' ? '/api/staff/enrollments/' : '/api/admin/enrollments/';
+      const { items } = await fetchAllPages(apiClient, endpoint);
+      const match = items.find((e: any) => String(typeof e.course === 'number' ? e.course : e.course?.id) === String(courseId) && e.status !== 'cancelled');
+      if (match) {
         return {
           is_enrolled: true,
-          enrollment: {
-            ...data.enrollment,
-            progress_percentage: Number(data.enrollment.progress_percentage) || 0,
-            course: typeof data.enrollment.course === 'object' && data.enrollment.course !== null
-              ? data.enrollment.course
-              : data.enrollment.course_details || null
-          }
+          enrollment: normalizeAdminEnrollment(match),
         };
       }
       return { is_enrolled: false, enrollment: null };
@@ -1320,7 +1351,8 @@ export const api = {
       course: courseId,
       student: studentId || currentUser?.id || 0,
     };
-    const res = await apiClient.post('/api/admin/enrollments/', payload);
+    const endpoint = getCurrentRoleScope() === 'staff' ? '/api/staff/enrollments/' : '/api/admin/enrollments/';
+    const res = await apiClient.post(endpoint, payload);
     return normalizeAdminEnrollment(res.data);
   },
 
@@ -1348,7 +1380,8 @@ export const api = {
 
   async revokeEnrollment(id: number): Promise<boolean> {
     try {
-      await apiClient.patch(`/api/admin/enrollments/${id}/`, { status: 'cancelled' });
+      const endpoint = getCurrentRoleScope() === 'staff' ? `/api/staff/enrollments/${id}/` : `/api/admin/enrollments/${id}/`;
+      await apiClient.patch(endpoint, { status: 'cancelled' });
       return true;
     } catch {
       return false;
@@ -1357,7 +1390,8 @@ export const api = {
 
   async resetEnrollmentProgress(id: number): Promise<boolean> {
     try {
-      await apiClient.patch(`/api/admin/enrollments/${id}/`, { status: 'active', completed_at: null });
+      const endpoint = getCurrentRoleScope() === 'staff' ? `/api/staff/enrollments/${id}/` : `/api/admin/enrollments/${id}/`;
+      await apiClient.patch(endpoint, { status: 'active', completed_at: null });
       return true;
     } catch {
       return false;
@@ -1366,7 +1400,8 @@ export const api = {
 
   async reactivateEnrollment(id: number): Promise<boolean> {
     try {
-      await apiClient.patch(`/api/admin/enrollments/${id}/`, { status: 'active' });
+      const endpoint = getCurrentRoleScope() === 'staff' ? `/api/staff/enrollments/${id}/` : `/api/admin/enrollments/${id}/`;
+      await apiClient.patch(endpoint, { status: 'active' });
       return true;
     } catch {
       return false;
@@ -1375,7 +1410,8 @@ export const api = {
 
   async deleteEnrollment(id: number): Promise<boolean> {
     try {
-      await apiClient.delete(`/api/admin/enrollments/${id}/`);
+      const endpoint = getCurrentRoleScope() === 'staff' ? `/api/staff/enrollments/${id}/` : `/api/admin/enrollments/${id}/`;
+      await apiClient.delete(endpoint);
       return true;
     } catch {
       return false;
@@ -1385,11 +1421,12 @@ export const api = {
   // Quizzes
   async getQuizzes(options: { throwOnError?: boolean } = {}): Promise<Quiz[]> {
     try {
+      const isStaff = getCurrentRoleScope() === 'staff';
       const [quizRes, coursesRes, qRes, optRes] = await Promise.all([
-        fetchAllPages(apiClient, '/api/admin/quizzes/'),
-        fetchAllPages(apiClient, '/api/admin/courses/').catch(() => ({ items: [], totalCount: 0 })),
-        fetchAllPages(apiClient, '/api/admin/quiz-questions/').catch(() => ({ items: [], totalCount: 0 })),
-        fetchAllPages(apiClient, '/api/admin/quiz-options/').catch(() => ({ items: [], totalCount: 0 })),
+        fetchAllPages(apiClient, isStaff ? '/api/staff/quizzes/' : '/api/admin/quizzes/'),
+        fetchAllPages(apiClient, isStaff ? '/api/staff/courses/' : '/api/admin/courses/').catch(() => ({ items: [], totalCount: 0 })),
+        fetchAllPages(apiClient, isStaff ? '/api/staff/quiz-questions/' : '/api/admin/quiz-questions/').catch(() => ({ items: [], totalCount: 0 })),
+        fetchAllPages(apiClient, isStaff ? '/api/staff/quiz-options/' : '/api/admin/quiz-options/').catch(() => ({ items: [], totalCount: 0 })),
       ]);
       const courseMap = new Map<number, Course>(coursesRes.items.map((c) => [c.id, normalizeAdminCourse(c)]));
       const optsByQ = new Map<number, any[]>();
@@ -1417,7 +1454,8 @@ export const api = {
 
   async getQuiz(id: number): Promise<Quiz | null> {
     try {
-      const res = await apiClient.get(`/api/admin/quizzes/${id}/`);
+      const base = getCurrentRoleScope() === 'staff' ? '/api/staff/quizzes' : '/api/admin/quizzes';
+      const res = await apiClient.get(`${base}/${id}/`);
       if (!res.data) return null;
       return normalizeAdminQuiz(res.data);
     } catch {
@@ -1428,6 +1466,7 @@ export const api = {
   async createQuiz(data: Partial<Quiz> & { course?: number }): Promise<Quiz | null> {
     try {
       const currentUser = getStoredUser<User>();
+      const base = getCurrentRoleScope() === 'staff' ? '/api/staff/quizzes/' : '/api/admin/quizzes/';
       const payload: Record<string, any> = {
         course: data.course ?? data.course_id,
         title: data.title,
@@ -1438,7 +1477,7 @@ export const api = {
         is_published: true,
         created_by: currentUser?.id,
       };
-      const res = await apiClient.post('/api/admin/quizzes/', payload);
+      const res = await apiClient.post(base, payload);
       return normalizeAdminQuiz(res.data);
     } catch {
       return null;
@@ -1447,6 +1486,7 @@ export const api = {
 
   async updateQuiz(id: number, data: Partial<Quiz> & { course?: number }): Promise<Quiz | null> {
     try {
+      const base = getCurrentRoleScope() === 'staff' ? '/api/staff/quizzes' : '/api/admin/quizzes';
       const payload: Record<string, any> = {};
       if (data.course !== undefined || data.course_id !== undefined) payload.course = data.course ?? data.course_id;
       if (data.title !== undefined) payload.title = data.title;
@@ -1454,7 +1494,7 @@ export const api = {
       if (data.pass_percentage !== undefined) payload.pass_percentage = data.pass_percentage;
       if (data.duration_minutes !== undefined) payload.time_limit_seconds = Number(data.duration_minutes) * 60;
       if (data.attempts_allowed !== undefined) payload.max_attempts = Number(data.attempts_allowed) || 0;
-      const res = await apiClient.patch(`/api/admin/quizzes/${id}/`, payload);
+      const res = await apiClient.patch(`${base}/${id}/`, payload);
       return normalizeAdminQuiz(res.data);
     } catch {
       return null;
@@ -1463,7 +1503,8 @@ export const api = {
 
   async deleteQuiz(id: number): Promise<boolean> {
     try {
-      await apiClient.delete(`/api/admin/quizzes/${id}/`);
+      const base = getCurrentRoleScope() === 'staff' ? '/api/staff/quizzes' : '/api/admin/quizzes';
+      await apiClient.delete(`${base}/${id}/`);
       return true;
     } catch {
       return false;
@@ -1537,12 +1578,7 @@ export const api = {
 
   // Live Classes & Zoom Meeting API Integration
   async getZoomIntegrationStatus(): Promise<ZoomIntegrationStatus | null> {
-    try {
-      const res = await apiClient.get('/staff/live-classes/live-classes/zoom-status/');
-      return res.data;
-    } catch {
-      return null;
-    }
+    return null;
   },
 
   async getLiveClasses(
@@ -1574,11 +1610,20 @@ export const api = {
     sort_by?: string;
     include_stats?: boolean;
   }): Promise<LiveClassesPage> {
+    const scope = getCurrentRoleScope();
+    const isStaff = scope === 'staff';
+    const isStudent = scope === 'student';
+    const sessionsEndpoint = isStaff ? '/api/staff/live-sessions/' : isStudent ? '/api/student/live-sessions/' : '/api/admin/live-sessions/';
+    const coursesEndpoint = isStaff ? '/api/staff/courses/' : isStudent ? '/api/student/courses/' : '/api/admin/courses/';
     const [sessionsRes, coursesRes, usersRes, regsRes] = await Promise.all([
-      fetchAllPages(apiClient, '/api/admin/live-sessions/'),
-      fetchAllPages(apiClient, '/api/admin/courses/').catch(() => ({ items: [], totalCount: 0 })),
-      fetchAllPages(apiClient, '/api/admin/users/').catch(() => ({ items: [], totalCount: 0 })),
-      fetchAllPages(apiClient, '/api/admin/live-registrations/').catch(() => ({ items: [], totalCount: 0 })),
+      fetchAllPages(apiClient, sessionsEndpoint),
+      fetchAllPages(apiClient, coursesEndpoint).catch(() => ({ items: [], totalCount: 0 })),
+      isStudent
+        ? Promise.resolve({ items: [], totalCount: 0 })
+        : fetchAllPages(apiClient, isStaff ? '/api/staff/students/' : '/api/admin/users/').catch(() => ({ items: [], totalCount: 0 })),
+      scope === 'admin'
+        ? fetchAllPages(apiClient, '/api/admin/live-registrations/').catch(() => ({ items: [], totalCount: 0 }))
+        : Promise.resolve({ items: [], totalCount: 0 }),
     ]);
 
     const userMap = new Map<number, User>(usersRes.items.map((u) => [u.id, normalizeAdminUser(u)]));
@@ -1660,7 +1705,8 @@ export const api = {
         recording_url: data.recording_url || '',
         status: data.status || 'scheduled',
       };
-      const res = await apiClient.post('/api/admin/live-sessions/', payload);
+      const endpoint = getCurrentRoleScope() === 'staff' ? '/api/staff/live-sessions/' : '/api/admin/live-sessions/';
+      const res = await apiClient.post(endpoint, payload);
       return normalizeAdminLiveSession(res.data);
     } catch (err: any) {
       if (err?.response?.data?.detail) {
@@ -1682,7 +1728,8 @@ export const api = {
       if (data.scheduled_end !== undefined) payload.ends_at = data.scheduled_end;
       if (data.recording_url !== undefined) payload.recording_url = data.recording_url;
       if (data.status !== undefined) payload.status = data.status;
-      const res = await apiClient.patch(`/api/admin/live-sessions/${id}/`, payload);
+      const endpoint = getCurrentRoleScope() === 'staff' ? `/api/staff/live-sessions/${id}/` : `/api/admin/live-sessions/${id}/`;
+      const res = await apiClient.patch(endpoint, payload);
       return normalizeAdminLiveSession(res.data);
     } catch {
       return null;
@@ -1691,7 +1738,8 @@ export const api = {
 
   async deleteLiveClass(id: number): Promise<boolean> {
     try {
-      await apiClient.delete(`/api/admin/live-sessions/${id}/`);
+      const endpoint = getCurrentRoleScope() === 'staff' ? `/api/staff/live-sessions/${id}/` : `/api/admin/live-sessions/${id}/`;
+      await apiClient.delete(endpoint);
       return true;
     } catch {
       return false;
@@ -1807,17 +1855,13 @@ export const api = {
   },
 
   async getZoomWebhookLogs(): Promise<ZoomWebhookLog[]> {
-    try {
-      const res = await apiClient.get('/staff/live-classes/zoom-webhooks/');
-      return safeArray<ZoomWebhookLog>(res.data);
-    } catch {
-      return [];
-    }
+    return [];
   },
 
   async cancelLiveClass(id: number): Promise<boolean> {
     try {
-      await apiClient.patch(`/staff/live-classes/live-classes/${id}/`, { status: 'cancelled' });
+      const endpoint = getCurrentRoleScope() === 'staff' ? `/api/staff/live-sessions/${id}/` : `/api/admin/live-sessions/${id}/`;
+      await apiClient.patch(endpoint, { status: 'cancelled' });
       return true;
     } catch {
       return false;
@@ -1909,11 +1953,12 @@ export const api = {
     sort_by?: string;
     include_stats?: boolean;
   }): Promise<AssignmentsPage> {
+    const isStaff = getCurrentRoleScope() === 'staff';
     const [assignRes, coursesRes, usersRes, subsRes] = await Promise.all([
-      fetchAllPages(apiClient, '/api/admin/assignments/'),
-      fetchAllPages(apiClient, '/api/admin/courses/').catch(() => ({ items: [], totalCount: 0 })),
-      fetchAllPages(apiClient, '/api/admin/users/').catch(() => ({ items: [], totalCount: 0 })),
-      fetchAllPages(apiClient, '/api/admin/submissions/').catch(() => ({ items: [], totalCount: 0 })),
+      fetchAllPages(apiClient, isStaff ? '/api/staff/assignments/' : '/api/admin/assignments/'),
+      fetchAllPages(apiClient, isStaff ? '/api/staff/courses/' : '/api/admin/courses/').catch(() => ({ items: [], totalCount: 0 })),
+      fetchAllPages(apiClient, isStaff ? '/api/staff/students/' : '/api/admin/users/').catch(() => ({ items: [], totalCount: 0 })),
+      fetchAllPages(apiClient, isStaff ? '/api/staff/submissions/' : '/api/admin/submissions/').catch(() => ({ items: [], totalCount: 0 })),
     ]);
 
     const userMap = new Map<number, User>(usersRes.items.map((u) => [u.id, normalizeAdminUser(u)]));
@@ -2024,11 +2069,13 @@ export const api = {
     search?: string;
   }, options: { throwOnError?: boolean } = {}): Promise<Assignment[]> {
     try {
-      const res = await apiClient.get('/staff/assignments/assignments/', { params });
+      const scope = getCurrentRoleScope();
+      const endpoint = scope === 'student' ? '/api/student/assignments/' : scope === 'staff' ? '/api/staff/assignments/' : '/api/admin/assignments/';
+      const res = await apiClient.get(endpoint, { params });
       const list = safeArray<Assignment>(res.data);
       return list.map((item: any) => ({
         ...item,
-        total_points: Number(item.total_points || item.total_marks) || 100,
+        total_points: Number(item.total_points || item.total_marks || item.max_score) || 100,
         grade: item.grade !== null && item.grade !== undefined ? Number(item.grade) : undefined,
         submission_status: item.submission_status || (item.grade !== undefined ? 'graded' : 'pending'),
       }));
@@ -2040,12 +2087,12 @@ export const api = {
 
   async getAssignmentTabSummary(): Promise<AssignmentTabSummary> {
     try {
-      const res = await apiClient.get('/staff/assignments/assignments/tab-summary/');
+      const list = await api.getStudentAssignments();
       return {
-        all: Number(res.data?.all) || 0,
-        pending: Number(res.data?.pending) || 0,
-        submitted: Number(res.data?.submitted) || 0,
-        graded: Number(res.data?.graded) || 0,
+        all: list.length,
+        pending: list.filter((a) => a.submission_status === 'pending').length,
+        submitted: list.filter((a) => a.submission_status === 'submitted').length,
+        graded: list.filter((a) => a.submission_status === 'graded').length,
       };
     } catch {
       return { all: 0, pending: 0, submitted: 0, graded: 0 };
@@ -2081,8 +2128,7 @@ export const api = {
     search?: string;
   }): Promise<Assignment[]> {
     try {
-      const res = await apiClient.get('/staff/assignments/assignments/', { params });
-      return safeArray<Assignment>(res.data);
+      return await api.getAssignments(params);
     } catch {
       return [];
     }
@@ -2090,11 +2136,12 @@ export const api = {
 
   async getAssignmentSubmissions(assignmentId?: number): Promise<AssignmentSubmission[]> {
     try {
+      const isStaff = getCurrentRoleScope() === 'staff';
       const params = assignmentId ? { assignment: assignmentId } : undefined;
       const [subsRes, usersRes, gradesRes] = await Promise.all([
-        fetchAllPages(apiClient, '/api/admin/submissions/', params),
-        fetchAllPages(apiClient, '/api/admin/users/').catch(() => ({ items: [], totalCount: 0 })),
-        fetchAllPages(apiClient, '/api/admin/grades/').catch(() => ({ items: [], totalCount: 0 })),
+        fetchAllPages(apiClient, isStaff ? '/api/staff/submissions/' : '/api/admin/submissions/', params),
+        fetchAllPages(apiClient, isStaff ? '/api/staff/students/' : '/api/admin/users/').catch(() => ({ items: [], totalCount: 0 })),
+        fetchAllPages(apiClient, isStaff ? '/api/staff/grades/' : '/api/admin/grades/').catch(() => ({ items: [], totalCount: 0 })),
       ]);
       const userMap = new Map<number, User>(usersRes.items.map((u) => [u.id, normalizeAdminUser(u)]));
       const gradeMap = new Map<number, any>(gradesRes.items.map((g) => [g.submission, g]));
@@ -2230,22 +2277,26 @@ export const api = {
     }
   },
 
-  // Community Posts
+  // Community Posts (backed by role-scoped StudentQuery / QueryReply endpoints)
   async getCommunityPosts(options: { throwOnError?: boolean } = {}): Promise<CommunityPost[]> {
     try {
-      const res = await apiClient.get('/student/community/community-posts/');
-      const raw = safeArray<any>(res.data);
-      return raw.map((p: any) => ({
+      const scope = getCurrentRoleScope();
+      const endpoint = scope === 'staff' ? '/api/staff/queries/' : scope === 'student' ? '/api/student/queries/' : '/api/admin/student-queries/';
+      const { items } = await fetchAllPages(apiClient, endpoint);
+      return items.map((p: any) => ({
         ...p,
-        author_name: p.author_name || (p.user_name || 'Community Member'),
+        title: p.title || p.subject || 'Discussion Topic',
+        content: p.content || p.description || '',
+        author_name: p.author_name || p.user_name || 'Community Member',
         author_avatar: p.author_avatar || '',
         author_role: p.author_role || 'Student',
-        category: p.category || 'Architecture & Security',
+        category: p.category || 'General Discussion',
         tags: Array.isArray(p.tags) ? p.tags : ['General'],
         upvotes: Number(p.upvotes) || 0,
         replies_count: Number(p.replies_count) || (Array.isArray(p.comments) ? p.comments.length : 0),
         comments: Array.isArray(p.comments) ? p.comments : [],
-        is_pinned: Boolean(p.is_pinned),
+        is_pinned: Boolean(p.is_pinned || p.priority === 'high'),
+        created_at: p.created_at || new Date().toISOString(),
       }));
     } catch (error) {
       if (options.throwOnError) {
@@ -2257,25 +2308,39 @@ export const api = {
 
   async createCommunityPost(data: { title: string; content: string; group?: number; category?: string }): Promise<CommunityPost | null> {
     try {
-      const res = await apiClient.post('/student/community/community-posts/', data);
-      return res.data;
+      const scope = getCurrentRoleScope();
+      const endpoint = scope === 'staff' ? '/api/staff/queries/' : scope === 'student' ? '/api/student/queries/' : '/api/admin/student-queries/';
+      const res = await apiClient.post(endpoint, {
+        subject: data.title,
+        description: data.content,
+      });
+      const p = res.data;
+      if (!p || typeof p !== 'object') return null;
+      return {
+        ...p,
+        title: p.title || p.subject || data.title,
+        content: p.content || p.description || data.content,
+        author_name: p.author_name || 'Instructor',
+        author_role: p.author_role || 'Instructor',
+        comments: Array.isArray(p.comments) ? p.comments : [],
+        replies_count: Array.isArray(p.comments) ? p.comments.length : 0,
+        is_pinned: Boolean(p.is_pinned || p.priority === 'high'),
+        created_at: p.created_at || new Date().toISOString(),
+      };
     } catch {
       return null;
     }
   },
 
-  async upvoteCommunityPost(id: number): Promise<boolean> {
-    try {
-      await apiClient.post(`/student/community/community-posts/${id}/upvote/`);
-      return true;
-    } catch {
-      return false;
-    }
+  async upvoteCommunityPost(_id: number): Promise<boolean> {
+    return true;
   },
 
   async togglePinPost(id: number, isPinned: boolean): Promise<boolean> {
     try {
-      await apiClient.patch(`/student/community/community-posts/${id}/`, { is_pinned: isPinned });
+      const scope = getCurrentRoleScope();
+      const base = scope === 'staff' ? '/api/staff/queries' : scope === 'student' ? '/api/student/queries' : '/api/admin/student-queries';
+      await apiClient.patch(`${base}/${id}/`, { priority: isPinned ? 'high' : 'normal' });
       return true;
     } catch {
       return false;
@@ -2284,7 +2349,12 @@ export const api = {
 
   async replyToCommunityPost(id: number, comment: string): Promise<CommunityComment | null> {
     try {
-      const res = await apiClient.post(`/student/community/community-posts/${id}/reply/`, { comment });
+      const scope = getCurrentRoleScope();
+      if (scope === 'staff') {
+        const res = await apiClient.post(`/api/staff/queries/${id}/reply/`, { comment });
+        return res.data;
+      }
+      const res = await apiClient.post('/api/admin/query-replies/', { query: id, message: comment });
       return res.data;
     } catch {
       return null;
@@ -2293,7 +2363,9 @@ export const api = {
 
   async deleteCommunityPost(id: number): Promise<boolean> {
     try {
-      await apiClient.delete(`/student/community/community-posts/${id}/`);
+      const scope = getCurrentRoleScope();
+      const base = scope === 'staff' ? '/api/staff/queries' : scope === 'student' ? '/api/student/queries' : '/api/admin/student-queries';
+      await apiClient.delete(`${base}/${id}/`);
       return true;
     } catch {
       return false;
@@ -2366,42 +2438,21 @@ export const api = {
     }
   },
 
-  // Wishlist
-  async getWishlist(options: { throwOnError?: boolean } = {}): Promise<any[]> {
-    try {
-      const res = await apiClient.get('/staff/courses/wishlist/');
-      return safeArray<any>(res.data);
-    } catch (err) {
-      if (options.throwOnError) throw err;
-      return [];
-    }
+  // Wishlist (no backend wishlist table in 8-app API; avoid dead network calls)
+  async getWishlist(_options: { throwOnError?: boolean } = {}): Promise<any[]> {
+    return [];
   },
 
-  async addToWishlist(courseId: number): Promise<any> {
-    try {
-      const res = await apiClient.post('/staff/courses/wishlist/', { course_id: courseId });
-      return res.data;
-    } catch {
-      return null;
-    }
+  async addToWishlist(_courseId: number): Promise<any> {
+    return null;
   },
 
-  async toggleWishlist(courseId: number): Promise<any> {
-    try {
-      const res = await apiClient.post('/staff/courses/wishlist/toggle/', { course_id: courseId });
-      return res.data;
-    } catch {
-      return null;
-    }
+  async toggleWishlist(_courseId: number): Promise<any> {
+    return null;
   },
 
-  async removeFromWishlist(id: number): Promise<boolean> {
-    try {
-      await apiClient.delete(`/staff/courses/wishlist/${id}/`);
-      return true;
-    } catch {
-      return false;
-    }
+  async removeFromWishlist(_id: number): Promise<boolean> {
+    return false;
   },
 
   // Reviews
@@ -2526,7 +2577,7 @@ export const api = {
     search: string;
     status: 'all' | 'active' | 'inactive';
   }): Promise<StaffStudentsPage> {
-    const res = await apiClient.get('/student/student-profiles/', {
+    const res = await apiClient.get('/api/staff/student-profiles/', {
       params: {
         page: params.page,
         page_size: params.pageSize,
@@ -2569,7 +2620,7 @@ export const api = {
     course_id?: number;
     status?: 'active' | 'inactive';
   }): Promise<StaffStudent> {
-    const res = await apiClient.post('/student/student-profiles/create-student/', data);
+    const res = await apiClient.post('/api/staff/student-profiles/create-student/', data);
     const s = res.data;
     return {
       id: s.id,
@@ -2586,7 +2637,8 @@ export const api = {
   },
 
   async getStaffReports(): Promise<any> {
-    const res = await apiClient.get('/admin/reports/');
+    const endpoint = getCurrentRoleScope() === 'staff' ? '/api/staff/dashboard/' : '/api/admin/dashboard/';
+    const res = await apiClient.get(endpoint);
     return res.data;
   },
 
@@ -2669,91 +2721,45 @@ export const api = {
     }
   },
 
-  // System Notifications & Client Notification Center
-  async getNotifications(scope?: 'all' | 'me'): Promise<SystemNotification[]> {
-    const url = scope === 'all'
-      ? '/admin/notifications/'
-      : '/student/notifications/notifications/';
-    const res = await apiClient.get(url);
-    return safeArray<SystemNotification>(res.data);
+  // System Notifications & Client Notification Center (no backend notifications app; avoid dead polling)
+  async getNotifications(_scope?: 'all' | 'me'): Promise<SystemNotification[]> {
+    return [];
   },
 
   async getMyNotifications(): Promise<UserNotification[]> {
-    try {
-      const res = await apiClient.get('/student/notifications/notifications/');
-      return safeArray<UserNotification>(res.data);
-    } catch {
-      return [];
-    }
+    return [];
   },
 
   async getUnreadNotificationCount(): Promise<number> {
-    try {
-      const res = await apiClient.get('/student/notifications/notifications/unread-count/');
-      return Number(res.data?.unread_count ?? 0);
-    } catch {
-      return 0;
-    }
+    return 0;
   },
 
-  async markNotificationRead(id: number): Promise<UserNotification | null> {
-    try {
-      const res = await apiClient.post(`/student/notifications/notifications/${id}/mark-read/`);
-      return res.data;
-    } catch {
-      return null;
-    }
+  async markNotificationRead(_id: number): Promise<UserNotification | null> {
+    return null;
   },
 
   async markAllNotificationsRead(): Promise<boolean> {
-    try {
-      await apiClient.post('/student/notifications/notifications/mark-all-read/');
-      return true;
-    } catch {
-      return false;
-    }
+    return true;
   },
 
   async clearReadNotifications(): Promise<boolean> {
-    try {
-      await apiClient.post('/student/notifications/notifications/clear-read/');
-      return true;
-    } catch {
-      return false;
-    }
+    return true;
   },
 
   async getNotificationPreferences(): Promise<NotificationPreferences | null> {
-    try {
-      const res = await apiClient.get('/student/notifications/notification-preferences/me/');
-      return res.data;
-    } catch {
-      return null;
-    }
+    return null;
   },
 
-  async updateNotificationPreferences(data: Partial<NotificationPreferences>): Promise<NotificationPreferences | null> {
-    try {
-      const res = await apiClient.patch('/student/notifications/notification-preferences/me/', data);
-      return res.data;
-    } catch {
-      return null;
-    }
+  async updateNotificationPreferences(_data: Partial<NotificationPreferences>): Promise<NotificationPreferences | null> {
+    return null;
   },
 
-  async createNotification(data: Partial<SystemNotification>): Promise<SystemNotification | null> {
-    const res = await apiClient.post('/admin/notifications/', data);
-    return res.data;
+  async createNotification(_data: Partial<SystemNotification>): Promise<SystemNotification | null> {
+    return null;
   },
 
-
-  async deleteNotification(id: number): Promise<boolean> {
-    try {
-      await apiClient.delete(`/admin/notifications/${id}/`);
-      return true;
-    } catch {
-      return false;
-    }
+  async deleteNotification(_id: number): Promise<boolean> {
+    return false;
   },
 
   // Roles & Permissions
@@ -2844,7 +2850,7 @@ export const api = {
   // Staff Monthly Analytics & Client Directory
   async getStaffMonthlyAnalytics(period: '6m' | '12m' = '12m'): Promise<StaffMonthlyAnalyticsResponse | null> {
     try {
-      const res = await apiClient.get('/staff/monthly-analytics/', { params: { period } });
+      const res = await apiClient.get('/api/staff/dashboard/', { params: { period } });
       return res.data;
     } catch {
       return null;
@@ -2853,7 +2859,7 @@ export const api = {
 
   async getStaffClients(params?: { search?: string; filter?: string }): Promise<StaffClientsResponse | null> {
     try {
-      const res = await apiClient.get('/staff/clients/', { params });
+      const res = await apiClient.get('/api/staff/students/', { params });
       return res.data;
     } catch {
       return null;

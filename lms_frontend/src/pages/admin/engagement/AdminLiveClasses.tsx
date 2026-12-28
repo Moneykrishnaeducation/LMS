@@ -3382,7 +3382,7 @@ export const AdminLiveClasses: React.FC = () => {
                   <p className="text-sm font-black mt-1 text-slate-900">
                     {zoomStatus?.webhook_configured ? 'Secret Token Active' : 'Secret Token Optional'}
                   </p>
-                  <p className="text-[11px] font-mono text-slate-500 mt-1 truncate">POST /api/webhooks/zoom/</p>
+                  <p className="text-[11px] text-slate-500 mt-1 truncate">Zoom webhook listener</p>
                 </div>
               </div>
 

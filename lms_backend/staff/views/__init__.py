@@ -1,12 +1,16 @@
 from .handlers import (
     StaffAssignmentViewSet,
     StaffCourseViewSet,
+    StaffEnrollmentViewSet,
     StaffGradeViewSet,
     StaffLessonViewSet,
     StaffLiveSessionViewSet,
     StaffQueryViewSet,
+    StaffQuizOptionViewSet,
+    StaffQuizQuestionViewSet,
     StaffQuizViewSet,
     StaffStudentList,
+    StaffStudentProfileViewSet,
     StaffSubmissionViewSet,
     dashboard,
 )

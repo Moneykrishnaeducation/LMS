@@ -18,6 +18,12 @@ import { api } from '../../services/api';
 import { CourseLesson } from '../../types';
 import { formatClockDuration, isDirectVideoUrl, probeVideoDuration } from '../../utils/duration';
 
+function getYouTubeEmbedUrl(url?: string): string | null {
+  if (!url) return null;
+  const match = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+  return match ? `https://www.youtube.com/embed/${match[1]}?rel=0` : null;
+}
+
 interface LessonMediaUploaderProps {
   lesson: CourseLesson;
   onUpdate: (updates: Partial<CourseLesson>) => void;
@@ -212,7 +218,17 @@ export const LessonMediaUploader: React.FC<LessonMediaUploaderProps> = ({
 
               {showVideoPlayer && lesson.video_url && (
                 <div className="max-w-lg aspect-video rounded-xl overflow-hidden bg-black border border-slate-200">
-                  <video src={lesson.video_url} controls className="w-full h-full object-contain" />
+                  {getYouTubeEmbedUrl(lesson.video_url) ? (
+                    <iframe
+                      src={getYouTubeEmbedUrl(lesson.video_url)!}
+                      title={lesson.title || 'Lecture Video'}
+                      className="w-full h-full border-0"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                    />
+                  ) : (
+                    <video src={lesson.video_url} controls className="w-full h-full object-contain" />
+                  )}
                 </div>
               )}
 
