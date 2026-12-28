@@ -1,6 +1,9 @@
 """All Admin API routes, mounted at /admin/."""
 
 from django.urls import include, path
+from django.contrib.auth import get_user_model
+from django.db import transaction
+from django.db.models import Count, Max, Q
 from rest_framework.routers import DefaultRouter
 
 from .views.admin_panel import AdminProfileViewSet
@@ -46,9 +49,12 @@ class AdminNotificationDeleteView(APIView):
     permission_classes = [IsAdmin]
 
     def delete(self, request, pk):
-        deleted, _ = Notification.objects.filter(pk=pk, user__isnull=True).delete()
+        deleted, _ = Notification.objects.filter(
+            reference_type__startswith="admin_broadcast:",
+            reference_id=pk,
+        ).delete()
         if not deleted:
-            return Response({"detail": "Notification not found."}, status=status.HTTP_404_NOT_FOUND)
+            return Response({"detail": "Notification broadcast not found."}, status=status.HTTP_404_NOT_FOUND)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -56,34 +62,89 @@ class AdminNotificationListCreateView(APIView):
     permission_classes = [IsAdmin]
 
     def get(self, request):
-        queryset = Notification.objects.all().order_by("-created_at")
+        queryset = (
+            Notification.objects
+            .filter(reference_type__startswith="admin_broadcast:")
+            .values("reference_id", "title", "message", "notification_type", "reference_type")
+            .annotate(created_at=Max("created_at"), recipient_count=Count("id"))
+            .order_by("-created_at")
+        )
         return Response([{
-            "id": item.pk,
-            "title": item.title,
-            "message": item.message,
-            "notification_type": item.notification_type,
-            "reference_type": item.reference_type,
-            "reference_id": item.reference_id,
-            "created_at": item.created_at,
+            "id": item["reference_id"],
+            "title": item["title"],
+            "message": item["message"],
+            "notification_type": item["notification_type"],
+            "reference_type": item["reference_type"],
+            "audience": item["reference_type"].split(":", 1)[-1],
+            "recipient_count": item["recipient_count"],
+            "created_at": item["created_at"],
         } for item in queryset])
 
     def post(self, request):
-        required = ("title", "message")
-        missing = [field for field in required if not str(request.data.get(field, "")).strip()]
-        if missing:
-            return Response({"detail": "Title and message are required.", "fields": missing},
-                            status=status.HTTP_400_BAD_REQUEST)
-        item = Notification.objects.create(
-            user=None,
-            title=str(request.data["title"]).strip(),
-            message=str(request.data["message"]).strip(),
-            notification_type=request.data.get("notification_type", "system"),
-            reference_type=str(request.data.get("reference_type", "all_users")),
-        )
+        title = str(request.data.get("title", "")).strip()
+        message = str(request.data.get("message", "")).strip()
+        audience = str(request.data.get("reference_type", "All Users")).strip()
+        if not title or not message:
+            return Response({"detail": "Title and message are required."}, status=status.HTTP_400_BAD_REQUEST)
+
+        User = get_user_model()
+        active = User.objects.filter(is_active=True)
+        audience_key = audience.lower().replace(" ", "_")
+        if audience.lower() == "students":
+            recipients = active.filter(is_staff=False, is_superuser=False).distinct()
+        elif audience.lower() == "instructors":
+            recipients = active.filter(
+                Q(is_staff=True) | Q(user_roles__role__code__in=("staff", "instructor", "manager", "support_staff", "content_manager"))
+            ).distinct()
+        elif audience.lower() == "administrators":
+            recipients = active.filter(
+                Q(is_superuser=True) | Q(user_roles__role__code__in=("admin", "super_admin", "administrator"))
+            ).distinct()
+        elif audience.lower() in ("all users", "all active learners", "all active learners (14,800)"):
+            audience_key = "all_users"
+            recipients = active
+        else:
+            return Response({"detail": "Unsupported notification audience."}, status=status.HTTP_400_BAD_REQUEST)
+
+        recipient_ids = list(recipients.values_list("id", flat=True))
+        if not recipient_ids:
+            return Response({"detail": "No active recipients match this audience."}, status=status.HTTP_400_BAD_REQUEST)
+
+        notification_type = str(request.data.get("notification_type", "info")).strip() or "info"
+        reference_type = f"admin_broadcast:{audience_key}"
+        with transaction.atomic():
+            first = Notification.objects.create(
+                user_id=recipient_ids[0],
+                title=title,
+                message=message,
+                notification_type=notification_type,
+                reference_type=reference_type,
+                reference_id=0,
+            )
+            first.reference_id = first.pk
+            first.save(update_fields=("reference_id",))
+            if len(recipient_ids) > 1:
+                Notification.objects.bulk_create([
+                    Notification(
+                        user_id=user_id,
+                        title=title,
+                        message=message,
+                        notification_type=notification_type,
+                        reference_type=reference_type,
+                        reference_id=first.pk,
+                    )
+                    for user_id in recipient_ids[1:]
+                ], batch_size=1000)
+
         return Response({
-            "id": item.pk, "title": item.title, "message": item.message,
-            "notification_type": item.notification_type,
-            "reference_type": item.reference_type, "created_at": item.created_at,
+            "id": first.pk,
+            "title": title,
+            "message": message,
+            "notification_type": notification_type,
+            "reference_type": reference_type,
+            "audience": audience_key,
+            "recipient_count": len(recipient_ids),
+            "created_at": first.created_at,
         }, status=status.HTTP_201_CREATED)
 
 
