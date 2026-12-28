@@ -9,6 +9,7 @@ from rest_framework.test import APIClient
 
 from apps.staff.models import Course
 from apps.students.models import Enrollment, Notification
+from apps.roles_permissions.models import Role, UserRole
 
 User = get_user_model()
 
@@ -39,6 +40,17 @@ class AdminDashboardAnalyticsTests(TestCase):
             first_name='Admin',
             last_name='User',
         )
+        self.student_role = Role.objects.create(name='Student', code='student')
+        self.staff_role = Role.objects.create(name='Staff', code='staff')
+        self.admin_role = Role.objects.create(name='Admin', code='admin')
+        UserRole.objects.create(user=self.student, role=self.student_role, assigned_by=self.admin)
+        UserRole.objects.create(user=self.instructor, role=self.staff_role, assigned_by=self.admin)
+        self.role_admin = User.objects.create_user(
+            email=f'role_admin_{uid}@local.test',
+            username=f'role_admin_{uid}',
+            password='Password123!',
+        )
+        UserRole.objects.create(user=self.role_admin, role=self.admin_role, assigned_by=self.admin)
         self.course = Course.objects.create(
             instructor=self.instructor,
             title=f'Course {uid}',
@@ -125,12 +137,12 @@ class AdminDashboardAnalyticsTests(TestCase):
         self.client.force_authenticate(user=self.admin)
         created = self.client.post(
             url,
-            {"title": "Maintenance", "message": "Scheduled maintenance", "notification_type": "system"},
+            {"title": "Maintenance", "message": "Scheduled maintenance", "notification_type": "system", "reference_type": "Superuser"},
             format="json",
         )
         self.assertEqual(created.status_code, status.HTTP_201_CREATED)
         notification_id = created.data["id"]
-        self.assertEqual(created.data["recipient_count"], User.objects.filter(is_active=True).count())
+        self.assertEqual(created.data["recipient_count"], User.objects.filter(is_active=True, is_superuser=True).count())
         self.assertEqual(
             Notification.objects.filter(
                 reference_type=created.data["reference_type"],
