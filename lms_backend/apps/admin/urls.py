@@ -3,7 +3,7 @@
 from django.urls import include, path
 from django.contrib.auth import get_user_model
 from django.db import transaction
-from django.db.models import Count, Max, Q
+from django.db.models import Count, Max
 from rest_framework.routers import DefaultRouter
 
 from .views.admin_panel import AdminProfileViewSet
@@ -88,35 +88,35 @@ class AdminNotificationListCreateView(APIView):
     def post(self, request):
         title = str(request.data.get("title", "")).strip()
         message = str(request.data.get("message", "")).strip()
-        audience = str(request.data.get("reference_type", "All Users")).strip()
+        audience = str(request.data.get("reference_type", "Student")).strip().lower()
         if not title or not message:
             return Response({"detail": "Title and message are required."}, status=status.HTTP_400_BAD_REQUEST)
 
         User = get_user_model()
         active = User.objects.filter(is_active=True)
-        audience_key = audience.lower().replace(" ", "_")
-        privileged_role_codes = ("admin", "super_admin", "administrator")
-        staff_role_codes = ("staff", "instructor", "manager", "support_staff", "content_manager")
-        if audience.lower() == "students":
-            recipients = active.filter(
-                is_staff=False,
-                is_superuser=False,
-            ).exclude(
-                user_roles__role__code__in=(*privileged_role_codes, *staff_role_codes)
-            ).distinct()
-        elif audience.lower() == "instructors":
-            recipients = active.filter(
-                Q(is_staff=True) | Q(user_roles__role__code__in=staff_role_codes)
-            ).exclude(user_roles__role__code__in=privileged_role_codes).distinct()
-        elif audience.lower() == "administrators":
-            recipients = active.filter(
-                Q(is_superuser=True) | Q(user_roles__role__code__in=("admin", "super_admin", "administrator"))
-            ).distinct()
-        elif audience.lower() in ("all users", "all active learners", "all active learners (14,800)"):
-            audience_key = "all_users"
-            recipients = active
+        audience_map = {
+            "superuser": "superuser",
+            "admin": "admin",
+            "staff": "staff",
+            "student": "student",
+        }
+        if audience not in audience_map:
+            return Response(
+                {"detail": "Audience must be Superuser, Admin, Staff, or Student."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        audience_key = audience_map[audience]
+        if audience_key == "superuser":
+            # Superusers are identified only by Django's database-backed flag.
+            recipients = active.filter(is_superuser=True)
         else:
-            return Response({"detail": "Unsupported notification audience."}, status=status.HTTP_400_BAD_REQUEST)
+            # Business roles are resolved only through the assigned Role records.
+            recipients = active.filter(
+                user_roles__role__code__iexact=audience_key,
+                user_roles__role__is_active=True,
+                is_superuser=False,
+            ).distinct()
 
         recipient_ids = list(recipients.values_list("id", flat=True))
         if not recipient_ids:
