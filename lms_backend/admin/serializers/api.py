@@ -142,6 +142,19 @@ class CourseSerializer(serializers.ModelSerializer):
         data = super().to_representation(instance)
         data["thumbnail"] = data.get("thumbnail_url") or None
         data["subtitle"] = data.get("short_description") or ""
+        creator = getattr(instance, "created_by", None)
+        if creator:
+            creator_name = (creator.get_full_name() or "").strip() or creator.username or creator.email
+            creator_email = creator.email or ""
+        else:
+            creator_name = "Administrator"
+            creator_email = ""
+        data["created_by_name"] = creator_name
+        data["created_by_email"] = creator_email
+        data["updated_by_name"] = creator_name
+        data["updated_by_email"] = creator_email
+        data["instructor_name"] = creator_name
+        data["instructor_email"] = creator_email
         sections_out = []
         for sec in instance.sections.prefetch_related("lessons").all().order_by("position", "id"):
             sec_dict = CourseSectionSerializer(sec).data

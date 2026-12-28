@@ -146,6 +146,8 @@ export interface Course {
   instructor_email?: string;
   instructor_avatar?: string;
   instructor_title?: string;
+  created_by_name?: string;
+  created_by_email?: string;
   updated_by_name?: string;
   updated_by_email?: string;
   updated_by_avatar?: string;

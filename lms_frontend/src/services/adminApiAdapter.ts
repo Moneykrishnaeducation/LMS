@@ -172,8 +172,10 @@ export function normalizeAdminCourse(
     instructor_name: creatorName,
     instructor_email: c.instructor_email || creator?.email || undefined,
     instructor_avatar: c.instructor_avatar || creator?.profile_image || undefined,
-    updated_by_name: c.updated_by_name || creatorName,
-    updated_by_email: c.updated_by_email || creator?.email || undefined,
+    created_by_name: c.created_by_name || creatorName,
+    created_by_email: c.created_by_email || creator?.email || undefined,
+    updated_by_name: c.updated_by_name || c.created_by_name || creatorName,
+    updated_by_email: c.updated_by_email || c.created_by_email || creator?.email || undefined,
   } as Course;
 }
 
