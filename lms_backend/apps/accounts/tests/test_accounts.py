@@ -24,7 +24,7 @@ class CurrentUserProfileUpdateTests(APITestCase):
             is_staff=True,
         )
         self.client.force_authenticate(user=self.user)
-        self.url = reverse('v1:user-me')
+        self.url = reverse('user-me')
 
     def test_patch_updates_account_and_public_profile_fields(self):
         response = self.client.patch(
