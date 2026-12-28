@@ -34,7 +34,8 @@ export const AdminCMS: React.FC = () => {
           id: p.id,
           title: p.title,
           slug: p.slug,
-          is_published: p.status === 'published' || p.is_published,
+          is_published: p.is_published ?? (p.status === 'published'),
+          content: p.content ?? p.page_content ?? {},
           last_updated: p.updated_at ? new Date(p.updated_at).toLocaleDateString() : new Date().toLocaleDateString(),
           views: p.views || 0
         }));
@@ -56,8 +57,8 @@ export const AdminCMS: React.FC = () => {
   };
 
   const handleDelete = async (id: number) => {
-    setPages(prev => prev.filter(p => p.id !== id));
-    await api.deleteCMSPage(id);
+    const deleted = await api.deleteCMSPage(id);
+    if (deleted) setPages(prev => prev.filter(p => p.id !== id));
   };
 
   const handleOpenEdit = (page?: CMSPage) => {
@@ -67,7 +68,7 @@ export const AdminCMS: React.FC = () => {
         title: page.title,
         slug: page.slug,
         is_published: page.is_published,
-        content: (page as any).content || (page as any).page_content?.body || '# ' + page.title
+        content: (typeof page.content === 'string' ? page.content : (page as any).content?.body) || '# ' + page.title
       });
     } else {
       setActivePage(null);
@@ -85,23 +86,17 @@ export const AdminCMS: React.FC = () => {
     e.preventDefault();
     if (!pageForm.title) return;
 
-    if (activePage) {
-      await api.updateCMSPage(activePage.id, {
-        title: pageForm.title,
-        slug: pageForm.slug,
-        status: pageForm.is_published ? 'published' : 'draft',
-        page_content: { body: pageForm.content }
-      } as any);
-      loadPages();
-    } else {
-      await api.createCMSPage({
-        title: pageForm.title,
-        slug: pageForm.slug || pageForm.title.toLowerCase().replace(/\s+/g, '-'),
-        status: pageForm.is_published ? 'published' : 'draft',
-        page_content: { body: pageForm.content }
-      } as any);
-      loadPages();
-    }
+    const payload = {
+      title: pageForm.title,
+      slug: pageForm.slug || pageForm.title.toLowerCase().replace(/\s+/g, '-'),
+      content: { body: pageForm.content },
+      is_published: pageForm.is_published,
+    } as any;
+    const saved = activePage
+      ? await api.updateCMSPage(activePage.id, payload)
+      : await api.createCMSPage(payload);
+    if (!saved) return;
+    await loadPages();
     setShowEditModal(false);
   };
 
