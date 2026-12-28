@@ -1,5 +1,5 @@
 ﻿import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { 
   BookOpen, 
   Search, 
@@ -24,12 +24,16 @@ import { useAuth } from '../../../context/AuthContext';
 
 export const AdminCourses: React.FC = () => {
   const { user: currentUser } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
-  const [approvalFilter, setApprovalFilter] = useState('all');
+  const [approvalFilter, setApprovalFilter] = useState(() => {
+    const approval = searchParams.get('approval');
+    return approval && ['approved', 'pending', 'rejected'].includes(approval) ? approval : 'all';
+  });
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [totalCount, setTotalCount] = useState(0);
@@ -193,7 +197,12 @@ export const AdminCourses: React.FC = () => {
             <select
               value={approvalFilter}
               onChange={(e) => {
-                setApprovalFilter(e.target.value);
+                const nextApproval = e.target.value;
+                setApprovalFilter(nextApproval);
+                const nextParams = new URLSearchParams(searchParams);
+                if (nextApproval === 'all') nextParams.delete('approval');
+                else nextParams.set('approval', nextApproval);
+                setSearchParams(nextParams, { replace: true });
                 setCurrentPage(1);
               }}
               className="w-full sm:w-auto text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 sm:px-3 py-2 sm:py-1.5 font-semibold text-slate-700 outline-none"

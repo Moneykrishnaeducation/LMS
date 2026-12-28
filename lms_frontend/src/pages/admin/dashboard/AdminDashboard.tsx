@@ -13,7 +13,6 @@ import {
   Award,
   MessageSquare,
   Calendar,
-  ChevronDown,
   ArrowRight,
   Loader2
 } from 'lucide-react';
@@ -70,7 +69,6 @@ export const AdminDashboard: React.FC = () => {
   const [loadFailed, setLoadFailed] = useState(false);
   const [refreshCount, setRefreshCount] = useState(0);
   const [timeRange, setTimeRange] = useState('Last 30 Days');
-  const [isTimeDropdownOpen, setIsTimeDropdownOpen] = useState(false);
   const [activeRevenueTab, setActiveRevenueTab] = useState<'Week' | 'Month' | 'Year'>('Month');
   const [hoveredPoint, setHoveredPoint] = useState<CalculatedPoint | null>(null);
   const [avatarErrors, setAvatarErrors] = useState<Record<number, boolean>>({});
@@ -188,7 +186,7 @@ export const AdminDashboard: React.FC = () => {
   const quickActions = [
     { label: 'Create course', icon: BookOpen, to: '/admin/courses?tab=create' },
     { label: 'Add user', icon: UserPlus, to: '/admin/users?tab=users' },
-    { label: 'Course approvals', icon: Check, to: '/admin/courses?tab=courses' },
+    { label: 'Course approvals', icon: Check, to: '/admin/courses?tab=courses&approval=pending' },
     { label: 'Live classes', icon: Video, to: '/admin/engagement?tab=live-classes' },
     { label: 'Certificates', icon: Award, to: '/admin/assessments?tab=certificates' },
     { label: 'Community', icon: MessageSquare, to: '/admin/engagement?tab=community' },
@@ -249,41 +247,20 @@ export const AdminDashboard: React.FC = () => {
         </div>
 
         {/* Date Filter Dropdown */}
-        <div className="relative shrink-0 self-start sm:self-auto">
-          <button
-            type="button"
-            onClick={() => setIsTimeDropdownOpen(!isTimeDropdownOpen)}
-            aria-expanded={isTimeDropdownOpen}
-            aria-haspopup="menu"
-            className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+        <label className="inline-flex min-h-10 shrink-0 items-center gap-2 self-start rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 focus-within:ring-2 focus-within:ring-teal-600 sm:self-auto">
+          <Calendar aria-hidden="true" className="h-4 w-4 text-slate-500" />
+          <span className="sr-only">Dashboard date range</span>
+          <select
+            aria-label="Dashboard date range"
+            value={timeRange}
+            onChange={(event) => setTimeRange(event.target.value)}
+            className="min-h-10 cursor-pointer bg-transparent pr-1 text-sm font-semibold text-slate-700 outline-none"
           >
-            <Calendar aria-hidden="true" className="h-4 w-4 text-slate-500" />
-            <span>{timeRange}</span>
-            <ChevronDown aria-hidden="true" className="h-4 w-4 text-slate-400" />
-          </button>
-
-          {isTimeDropdownOpen && (
-            <div role="menu" aria-label="Dashboard date range" className="absolute right-0 z-30 mt-2 w-44 rounded-xl border border-slate-200 bg-white p-1.5 text-sm font-medium text-slate-700 shadow-lg">
-              {['Today', 'Last 7 Days', 'Last 30 Days', 'This Year'].map((range) => (
-                <button
-                  key={range}
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={timeRange === range}
-                  onClick={() => {
-                    setTimeRange(range);
-                    setIsTimeDropdownOpen(false);
-                  }}
-                  className={`w-full rounded-lg px-3 py-2 text-left transition hover:bg-slate-50 ${
-                    timeRange === range ? 'bg-teal-50 font-semibold text-teal-800' : 'text-slate-600'
-                  }`}
-                >
-                  {range}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+            {['Today', 'Last 7 Days', 'Last 30 Days', 'This Year'].map((range) => (
+              <option key={range} value={range}>{range}</option>
+            ))}
+          </select>
+        </label>
       </header>
 
       {loadFailed && (
@@ -368,7 +345,7 @@ export const AdminDashboard: React.FC = () => {
 
             <div className="flex items-center gap-3">
               {/* Series Legend */}
-              <div className="hidden sm:flex items-center gap-3 text-[11px] font-semibold text-slate-600">
+              <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-slate-600">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-full bg-[#10b981]" />
                   Clients
@@ -435,7 +412,7 @@ export const AdminDashboard: React.FC = () => {
 
             {/* Chart SVG */}
             <svg
-              role="img"
+              role="group"
               aria-label={`Client and enrollment activity by ${activeRevenueTab.toLowerCase()}`}
               viewBox="0 0 650 220"
               className="w-full h-56 sm:h-64 overflow-visible"
@@ -513,8 +490,21 @@ export const AdminDashboard: React.FC = () => {
                 return (
                   <g
                     key={idx}
-                    className="cursor-pointer group"
+                    role="button"
+                    tabIndex={0}
+                    aria-pressed={isSelected}
+                    aria-label={`${pt.date}: ${pt.clients} ${pt.clients === 1 ? 'client' : 'clients'}, ${pt.enrollments} ${pt.enrollments === 1 ? 'enrollment' : 'enrollments'}`}
+                    className="cursor-pointer group focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
                     onMouseEnter={() => setHoveredPoint(pt)}
+                    onFocus={() => setHoveredPoint(pt)}
+                    onBlur={() => setHoveredPoint(null)}
+                    onClick={() => setHoveredPoint(pt)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        setHoveredPoint(pt);
+                      }
+                    }}
                   >
                     <rect
                       x={pt.x - stepW / 2}
@@ -557,10 +547,11 @@ export const AdminDashboard: React.FC = () => {
             )}
 
             {/* X-Axis Labels */}
-            <div className="flex justify-between pl-8 pr-1 mt-2 text-xs font-medium text-slate-500">
-              {activeDataset?.labels.map((lbl, idx) => (
-                <span key={idx}>{lbl}</span>
-              ))}
+            <div aria-label="Chart time labels" className="mt-2 flex justify-between pl-8 pr-1 text-[10px] font-medium text-slate-500 sm:text-xs">
+              {activeDataset?.labels.map((lbl, idx) => {
+                const mobileTick = idx === 0 || idx === Math.floor((activeDataset.labels.length - 1) / 2) || idx === activeDataset.labels.length - 1;
+                return <span key={`${lbl}-${idx}`} className={`${mobileTick ? '' : 'hidden sm:inline'} whitespace-nowrap`}>{lbl}</span>;
+              })}
             </div>
           </div>
         </section>

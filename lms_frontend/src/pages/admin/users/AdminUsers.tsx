@@ -27,20 +27,19 @@ import {
 import { api } from '../../../services/api';
 import { useAuth } from '../../../context/AuthContext';
 import { User, RoleType, StudentVerification, UsersPageStats } from '../../../types';
-import { AdminVerifications } from './AdminVerifications';
 
 export const AdminUsers: React.FC = () => {
   const { user: currentUser } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
-  const tabParam = searchParams.get('tab');
-  const initialTab: 'users' | 'verifications' = 
-    tabParam === 'verifications' ? 'verifications' : 'users';
-
-  const [activeTab, setActiveTab] = useState<'users' | 'verifications'>(initialTab);
   const [pendingVerificationsCount, setPendingVerificationsCount] = useState<number>(0);
+  const [verificationRequestsLoading, setVerificationRequestsLoading] = useState(true);
+  const [verificationRequestsError, setVerificationRequestsError] = useState(false);
+  const [verificationReloadKey, setVerificationReloadKey] = useState(0);
   const [verificationRequests, setVerificationRequests] = useState<StudentVerification[]>([]);
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [statsAvailable, setStatsAvailable] = useState(false);
 
   // Users Directory Filters & Backend Pagination
   const [search, setSearch] = useState('');
@@ -95,6 +94,68 @@ export const AdminUsers: React.FC = () => {
     message: string;
   } | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const activeUserDialogRef = useRef<HTMLDivElement | null>(null);
+  const returnFocusRef = useRef<HTMLElement | null>(null);
+  const closeDialogRef = useRef<() => void>(() => undefined);
+  const userDialogOpen = showAddModal || Boolean(editingUser) || Boolean(deletingUser);
+
+  closeDialogRef.current = () => {
+    if (showAddModal && !createLoading) {
+      setShowAddModal(false);
+    } else if (editingUser && !editLoading) {
+      setEditingUser(null);
+      setEditForm(null);
+    } else if (deletingUser && !deleteLoading) {
+      setDeletingUser(null);
+    }
+  };
+
+  useEffect(() => {
+    if (!userDialogOpen) return;
+
+    const dialog = activeUserDialogRef.current;
+    returnFocusRef.current = document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null;
+    const getFocusableElements = () => dialog?.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    ) ?? [];
+    const focusable = getFocusableElements();
+    (focusable[0] || dialog)?.focus();
+
+    const handleDialogKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeDialogRef.current();
+        return;
+      }
+      if (event.key !== 'Tab' || !dialog) return;
+
+      const elements = getFocusableElements();
+      const first = elements[0];
+      const last = elements[elements.length - 1];
+      if (!first || !last) {
+        event.preventDefault();
+        dialog.focus();
+      } else if (!dialog.contains(document.activeElement)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      } else if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener('keydown', handleDialogKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleDialogKeyDown);
+      if (returnFocusRef.current?.isConnected) returnFocusRef.current.focus();
+      returnFocusRef.current = null;
+    };
+  }, [userDialogOpen]);
 
   const showToast = (type: 'success' | 'warning' | 'error', title: string, message: string) => {
     if (toastTimerRef.current) {
@@ -115,17 +176,7 @@ export const AdminUsers: React.FC = () => {
     };
   }, []);
 
-  // Sync tab with URL search parameter
-  useEffect(() => {
-    if (tabParam === 'verifications') {
-      setActiveTab('verifications');
-    } else {
-      setActiveTab('users');
-    }
-  }, [tabParam]);
-
   const handleTabChange = (tab: 'users' | 'verifications') => {
-    setActiveTab(tab);
     setSearchParams(prev => {
       const next = new URLSearchParams(prev);
       if (tab === 'users') {
@@ -168,23 +219,16 @@ export const AdminUsers: React.FC = () => {
         is_verified: editForm.is_verified
       });
 
-      const updatedUser: User = updated || {
-        ...editingUser!,
-        first_name: editForm.first_name,
-        last_name: editForm.last_name,
-        email: editForm.email,
-        username: editForm.username,
-        phone: editForm.phone,
-        role: editForm.role,
-        is_active: editForm.is_active,
-        is_verified: editForm.is_verified
-      };
+      if (!updated) {
+        showToast('error', 'Update Failed', 'Unable to save these changes. Please try again.');
+        return;
+      }
 
-      setUsers(prev => (prev || []).map(u => (u && u.id === editForm.id ? updatedUser : u)).filter(Boolean));
+      setUsers(prev => (prev || []).map(u => (u && u.id === editForm.id ? updated : u)).filter(Boolean));
       setEditingUser(null);
       setEditForm(null);
       setReloadKey((k) => k + 1);
-      showToast('success', 'User Updated', `Account details updated for ${updatedUser.email}.`);
+      showToast('success', 'User Updated', `Account details updated for ${updated.email}.`);
     } catch (err) {
       console.error('Error updating user:', err);
       setEditingUser(null);
@@ -204,6 +248,8 @@ export const AdminUsers: React.FC = () => {
 
   useEffect(() => {
     let active = true;
+    setVerificationRequestsLoading(true);
+    setVerificationRequestsError(false);
     api.getAdminVerificationRequests()
       .then((vReqs) => {
         if (!active) return;
@@ -214,17 +260,21 @@ export const AdminUsers: React.FC = () => {
       .catch(() => {
         if (!active) return;
         setVerificationRequests([]);
-        setPendingVerificationsCount(0);
+        setVerificationRequestsError(true);
+      })
+      .finally(() => {
+        if (active) setVerificationRequestsLoading(false);
       });
     return () => {
       active = false;
     };
-  }, []);
+  }, [verificationReloadKey]);
 
   useEffect(() => {
     let active = true;
     const loadUsers = async () => {
       setLoading(true);
+      setLoadError(false);
       try {
         const data = await api.getUsersPaginated({
           page: currentPage,
@@ -244,11 +294,16 @@ export const AdminUsers: React.FC = () => {
         setFilteredTotalCount(data.count);
         if (data.stats) {
           setDirectoryStats(data.stats);
+          setStatsAvailable(true);
+        } else {
+          setStatsAvailable(false);
         }
       } catch {
         if (!active) return;
         setUsers([]);
         setFilteredTotalCount(0);
+        setLoadError(true);
+        setStatsAvailable(false);
       } finally {
         if (active) setLoading(false);
       }
@@ -271,11 +326,10 @@ export const AdminUsers: React.FC = () => {
           `${updated.email} is now ${updated.is_active ? 'active' : 'suspended'}.`
         );
       } else {
-        setUsers(prev => (prev || []).map(u => (u && u.id === userId ? { ...u, is_active: !u.is_active } : u)).filter(Boolean));
-        setReloadKey((k) => k + 1);
+        showToast('error', 'Status Not Changed', 'Unable to update this account. Please try again.');
       }
     } catch {
-      setUsers(prev => (prev || []).map(u => (u && u.id === userId ? { ...u, is_active: !u.is_active } : u)).filter(Boolean));
+      showToast('error', 'Status Not Changed', 'Unable to update this account. Please try again.');
     }
   };
 
@@ -398,46 +452,78 @@ export const AdminUsers: React.FC = () => {
   const totalCount = directoryStats.total_count;
   const activeCount = directoryStats.active_count;
   const verifiedCount = directoryStats.verified_count;
+  const formatDirectoryMetric = (value: number) => {
+    if (loading) return '…';
+    if (!statsAvailable) return '—';
+    return value.toLocaleString();
+  };
+
+  const renderVerificationStatus = (user: User) => {
+    if (verificationRequestsLoading) {
+      return <span className="text-[10px] text-slate-500">Checking…</span>;
+    }
+    if (verificationRequestsError) {
+      return (
+        <button
+          type="button"
+          onClick={() => handleTabChange('verifications')}
+          className="inline-flex min-h-8 items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-medium text-slate-600 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+          title="Open KYC requests to check verification status"
+        >
+          Status unavailable
+        </button>
+      );
+    }
+    const hasPending = verificationRequests.some(
+      (request) => request && (request.user === user.id || (user.email && request.user_email === user.email)) && request.status === 'pending'
+    );
+    if (hasPending) {
+      return (
+        <button
+          type="button"
+          onClick={() => handleTabChange('verifications')}
+          className="inline-flex min-h-8 items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-[10px] font-semibold text-amber-800 transition-colors hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600"
+          title="Review submitted documents"
+        >
+          <Clock aria-hidden="true" className="h-2.5 w-2.5 text-amber-600" />
+          Pending
+        </button>
+      );
+    }
+    if (user.is_verified) {
+      return (
+        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-800">
+          <UserCheck aria-hidden="true" className="h-2.5 w-2.5 text-emerald-600" />
+          Verified
+        </span>
+      );
+    }
+    return <span className="text-[10px] text-slate-500">Unverified</span>;
+  };
 
   return (
-    <div className="relative space-y-4 bg-slate-50/70 pb-8 font-sans text-slate-800">
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-56 overflow-hidden">
-        <svg aria-hidden="true" className="h-full w-full" viewBox="0 0 1200 240" preserveAspectRatio="none">
-          <path d="M650 0 H1200 V110 C1010 42 890 172 650 94 Z" fill="#d1fae5" fillOpacity=".55" />
-          <path d="M790 0 H1200 V44 C1020 15 972 115 790 75 Z" fill="#a7f3d0" fillOpacity=".42" />
-          <path d="M720 0 C850 80 950 110 1120 0" fill="none" stroke="#6ee7b7" strokeOpacity=".25" strokeWidth="2" />
-          <path d="M850 0 C950 70 1060 82 1200 18" fill="none" stroke="#34d399" strokeOpacity=".2" strokeWidth="2" />
-        </svg>
-      </div>
-
-      {/* 1. Top Header with Emerald Accents */}
-      <div className="relative flex min-h-[82px] flex-col justify-between gap-3 px-1 pb-1 sm:flex-row sm:items-center">
+    <div className="space-y-6 pb-8 font-sans text-slate-800">
+      <header className="flex flex-col gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <div className="mb-1.5 inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/90 px-3 py-1 text-[11px] font-bold text-emerald-800 shadow-sm">
-            <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-            <span>Identity &amp; Access Directory</span>
-          </div>
-          <h1 className="text-2xl font-black tracking-tight text-slate-900 sm:text-[28px]">
-            User Management &amp; Compliance
-          </h1>
-          <p className="mt-1 text-[11px] text-slate-600 sm:text-xs">
-            Global repository of platform learners, faculty instructors, academic staff, and student identity verifications.
+          <p className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-teal-700">People and access</p>
+          <h2 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-[28px]">Users</h2>
+          <p className="mt-1.5 max-w-2xl text-sm leading-6 text-slate-600">
+            Manage account details, roles, access status, and identity verification.
           </p>
         </div>
 
-        {activeTab === 'users' && (
-          <button
-            onClick={() => {
-              setCreateUserError('');
-              setShowAddModal(true);
-            }}
-            className="inline-flex shrink-0 items-center gap-2 self-start rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-800 px-4 py-2.5 text-xs font-bold text-white shadow-md shadow-emerald-800/20 transition hover:from-emerald-700 hover:to-emerald-900 focus:outline-none focus:ring-4 focus:ring-emerald-600/20 cursor-pointer sm:self-auto"
-          >
-            <Plus className="h-4 w-4 stroke-[2.5]" />
-            <span>Provision New User</span>
-          </button>
-        )}
-      </div>
+        <button
+          type="button"
+          onClick={() => {
+            setCreateUserError('');
+            setShowAddModal(true);
+          }}
+          className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 self-start rounded-xl bg-teal-700 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 sm:self-auto"
+        >
+          <Plus aria-hidden="true" className="h-4 w-4" />
+          <span>Add user</span>
+        </button>
+      </header>
 
       {/* Floating Toast Notification */}
       {toast && (
@@ -478,124 +564,82 @@ export const AdminUsers: React.FC = () => {
         </div>
       )}
 
-      {/* 2. Top Quick KPI Summary Cards */}
-      <div className="relative grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-4">
-        <div className="relative flex min-h-[88px] items-center gap-3 overflow-hidden rounded-2xl border border-slate-200 border-l-[3px] border-l-emerald-500 bg-white px-3 py-3 shadow-[0_3px_10px_rgba(15,23,42,0.07)]">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-800"><Users className="h-5 w-5" /></div>
-          <div className="min-w-0 flex-1">
-            <span className="block text-[11px] font-semibold text-slate-600">Total Directory</span>
-            <p className="mt-0.5 text-xl font-black leading-6 text-slate-900">{totalCount.toLocaleString()}</p>
-            <span className="mt-0.5 block text-[9px] font-semibold text-emerald-700"><span className="text-emerald-600">↑</span> Registered accounts</span>
-          </div>
-          <div aria-hidden="true" className="flex h-10 shrink-0 items-end gap-1 opacity-70"><span className="h-2 w-2 rounded-sm bg-emerald-100" /><span className="h-4 w-2 rounded-sm bg-emerald-200" /><span className="h-6 w-2 rounded-sm bg-emerald-300" /><span className="h-8 w-2 rounded-sm bg-emerald-400/60" /></div>
+      {/* Directory summary */}
+      <div aria-busy={loading} className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="flex min-h-28 items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700"><Users aria-hidden="true" className="h-5 w-5" /></span>
+          <div><p className="text-sm font-medium text-slate-600">Total users</p><p className="mt-1 text-2xl font-bold tracking-tight text-slate-950">{formatDirectoryMetric(totalCount)}</p><p className="mt-1 text-xs text-slate-500">{statsAvailable ? 'All account roles' : loading ? 'Loading directory metrics' : 'Metrics unavailable'}</p></div>
         </div>
-
-        <div className="relative flex min-h-[88px] items-center gap-3 overflow-hidden rounded-2xl border border-slate-200 border-l-[3px] border-l-emerald-500 bg-white px-3 py-3 shadow-[0_3px_10px_rgba(15,23,42,0.07)]">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-800"><UserCheck className="h-5 w-5" /></div>
-          <div className="min-w-0 flex-1">
-            <span className="block text-[11px] font-semibold text-slate-600">Active Accounts</span>
-            <p className="mt-0.5 text-xl font-black leading-6 text-slate-900">{activeCount.toLocaleString()}</p>
-            <span className="mt-0.5 block text-[9px] font-semibold text-emerald-700"><span className="text-emerald-600">↑</span> Operational status</span>
-          </div>
-          <div aria-hidden="true" className="flex h-10 shrink-0 items-end gap-1 opacity-70"><span className="h-2 w-2 rounded-sm bg-emerald-100" /><span className="h-4 w-2 rounded-sm bg-emerald-200" /><span className="h-6 w-2 rounded-sm bg-emerald-300" /><span className="h-8 w-2 rounded-sm bg-emerald-400/60" /></div>
+        <div className="flex min-h-28 items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><UserCheck aria-hidden="true" className="h-5 w-5" /></span>
+          <div><p className="text-sm font-medium text-slate-600">Active accounts</p><p className="mt-1 text-2xl font-bold tracking-tight text-slate-950">{formatDirectoryMetric(activeCount)}</p><p className="mt-1 text-xs text-slate-500">{statsAvailable ? 'Access currently enabled' : loading ? 'Updating account stats' : 'Metrics unavailable'}</p></div>
         </div>
-
-        <div className="relative flex min-h-[88px] items-center gap-3 overflow-hidden rounded-2xl border border-slate-200 border-l-[3px] border-l-emerald-500 bg-white px-3 py-3 shadow-[0_3px_10px_rgba(15,23,42,0.07)]">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-800"><ShieldCheck className="h-5 w-5" /></div>
-          <div className="min-w-0 flex-1">
-            <span className="block text-[11px] font-semibold text-slate-600">Verified Accounts</span>
-            <p className="mt-0.5 text-xl font-black leading-6 text-slate-900">{verifiedCount.toLocaleString()}</p>
-            <span className="mt-0.5 block text-[9px] font-semibold text-emerald-700"><span className="text-emerald-600">↑</span> Identity confirmed</span>
-          </div>
-          <div aria-hidden="true" className="flex h-10 shrink-0 items-end gap-1 opacity-70"><span className="h-2 w-2 rounded-sm bg-emerald-100" /><span className="h-4 w-2 rounded-sm bg-emerald-200" /><span className="h-6 w-2 rounded-sm bg-emerald-300" /><span className="h-8 w-2 rounded-sm bg-emerald-400/60" /></div>
+        <div className="flex min-h-28 items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700"><ShieldCheck aria-hidden="true" className="h-5 w-5" /></span>
+          <div><p className="text-sm font-medium text-slate-600">Verified accounts</p><p className="mt-1 text-2xl font-bold tracking-tight text-slate-950">{formatDirectoryMetric(verifiedCount)}</p><p className="mt-1 text-xs text-slate-500">{statsAvailable ? 'Identity verified' : loading ? 'Updating account stats' : 'Metrics unavailable'}</p></div>
         </div>
-
         <button
           type="button"
-          onClick={() => handleTabChange('verifications')}
-          className="relative flex min-h-[88px] items-center gap-3 overflow-hidden rounded-2xl border border-slate-200 border-l-[3px] border-l-amber-400 bg-white px-3 py-3 text-left shadow-[0_3px_10px_rgba(15,23,42,0.07)] transition hover:border-amber-300 focus:outline-none focus:ring-2 focus:ring-amber-500/30 cursor-pointer"
+          onClick={() => {
+            if (verificationRequestsError) setVerificationReloadKey((key) => key + 1);
+            else handleTabChange('verifications');
+          }}
+          className="group flex min-h-28 items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-amber-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
         >
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700"><ShieldCheck className="h-5 w-5" /></div>
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700"><ShieldCheck aria-hidden="true" className="h-5 w-5" /></span>
           <div className="min-w-0 flex-1">
-            <span className="block text-[11px] font-semibold text-slate-600">KYC Verification</span>
-            <p className="mt-0.5 text-xl font-black leading-6 text-slate-900">{pendingVerificationsCount}</p>
-            <span className="mt-0.5 block text-[9px] font-semibold text-amber-700"><span className="text-amber-500">●</span> {pendingVerificationsCount > 0 ? 'Pending compliance review' : 'All requests vetted'}</span>
+            <p className="text-sm font-medium text-slate-600">Pending verification</p>
+            <p className="mt-1 text-2xl font-bold tracking-tight text-slate-950">
+              {verificationRequestsLoading ? '…' : verificationRequestsError ? '—' : pendingVerificationsCount}
+            </p>
+            <p className="mt-1 text-xs font-medium text-amber-800">
+              {verificationRequestsError ? 'Try again to load' : verificationRequestsLoading ? 'Loading requests' : pendingVerificationsCount > 0 ? 'Review requests' : 'No pending requests'}
+            </p>
           </div>
-          <div aria-hidden="true" className="flex h-10 shrink-0 items-end gap-1 opacity-70"><span className="h-2 w-2 rounded-sm bg-amber-100" /><span className="h-4 w-2 rounded-sm bg-amber-200" /><span className="h-6 w-2 rounded-sm bg-amber-300" /><span className="h-8 w-2 rounded-sm bg-amber-400/60" /></div>
+          <ChevronRight aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-amber-700" />
         </button>
       </div>
 
-      {/* 3. Directory and verification tabs */}
-      <div className="relative flex flex-wrap items-center gap-2 border-b border-emerald-200 pb-2">
-        <button
-          onClick={() => handleTabChange('users')}
-          className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-[11px] font-bold transition-all focus:outline-none focus:ring-2 focus:ring-emerald-500/30 cursor-pointer ${
-            activeTab === 'users'
-              ? 'bg-gradient-to-r from-emerald-700 to-emerald-600 text-white shadow-sm'
-              : 'border border-slate-200 bg-white text-slate-600 hover:border-emerald-300 hover:text-emerald-800'
-          }`}
-        >
-          <Users className="h-3.5 w-3.5" />
-          <span>All Users Directory</span>
-          <span className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold ${activeTab === 'users' ? 'bg-white/20 text-white' : 'bg-emerald-50 text-emerald-800'}`}>
-            {totalCount}
-          </span>
-        </button>
+      {/* User directory */}
+      <div className="space-y-3">
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h2 className="text-lg font-bold tracking-tight text-slate-950">User directory</h2>
+              <p className="mt-1 text-sm text-slate-500">Search accounts or narrow the list by role and status.</p>
+            </div>
+            <p className="text-sm font-medium text-slate-500" aria-live="polite">
+              {loading ? 'Updating results…' : `${filteredTotalCount.toLocaleString()} ${filteredTotalCount === 1 ? 'user' : 'users'}`}
+            </p>
+          </div>
 
-        <button
-          onClick={() => handleTabChange('verifications')}
-          className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-[11px] font-bold transition-all focus:outline-none focus:ring-2 focus:ring-emerald-500/30 cursor-pointer ${
-            activeTab === 'verifications'
-              ? 'bg-gradient-to-r from-emerald-700 to-emerald-600 text-white shadow-sm'
-              : 'border border-slate-200 bg-white text-slate-600 hover:border-emerald-300 hover:text-emerald-800'
-          }`}
-        >
-          <ShieldCheck className="h-3.5 w-3.5" />
-          <span>KYC &amp; Verification Requests</span>
-          {pendingVerificationsCount > 0 ? (
-            <span className="rounded-full bg-amber-500 px-1.5 py-0.5 text-[9px] font-extrabold text-white">
-              {pendingVerificationsCount} Pending
-            </span>
-          ) : (
-            <span className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold ${activeTab === 'verifications' ? 'bg-white/20 text-white' : 'bg-emerald-50 text-emerald-800'}`}>
-              {verificationRequests.length}
-            </span>
-          )}
-        </button>
-      </div>
-
-      {/* 4. TAB CONTENTS */}
-      {activeTab === 'verifications' ? (
-        <AdminVerifications />
-      ) : (
-        /* ======================== TAB: ALL USERS DIRECTORY (WITH IMAGE.PNG DATA) ======================== */
-        <div>
           {/* Filter and Search Bar */}
-          <div className="flex flex-col gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-[0_2px_8px_rgba(15,23,42,0.06)] sm:flex-row sm:items-center">
+          <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:flex-row sm:items-center sm:p-4">
             <div className="relative min-w-0 flex-1">
               <input
-                type="text"
-                placeholder="Search by ID, name, email, phone, or username..."
+                type="search"
+                aria-label="Search users"
+                placeholder="Search name, email, username, or phone"
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="h-9 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-4 text-[11px] text-slate-700 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15"
+                className="min-h-11 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-4 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-teal-600 focus:ring-2 focus:ring-teal-600/15"
               />
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-800 stroke-[2.2]" />
+              <Search aria-hidden="true" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             </div>
 
             <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
-              <div className="flex h-9 items-center gap-2 rounded-xl border border-slate-200 px-2.5">
-                <span className="text-[10px] font-medium text-slate-600">Role:</span>
+              <label className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-3 text-xs font-medium text-slate-600 focus-within:border-teal-600 focus-within:ring-2 focus-within:ring-teal-600/15">
+                <span>Role</span>
                 <select
+                  aria-label="Filter by role"
                   value={roleFilter}
                   onChange={(e) => {
                     setRoleFilter(e.target.value);
                     setCurrentPage(1);
                   }}
-                  className="max-w-32 bg-transparent text-[10px] font-semibold text-slate-800 outline-none cursor-pointer"
+                  className="max-w-36 bg-transparent text-sm font-semibold text-slate-800 outline-none cursor-pointer"
                 >
                   <option value="all">All Roles</option>
                   <option value="student">Students</option>
@@ -603,23 +647,24 @@ export const AdminUsers: React.FC = () => {
                   <option value="staff">Staff</option>
                   <option value="admin">Administrators</option>
                 </select>
-              </div>
+              </label>
 
-              <div className="flex h-9 items-center gap-2 rounded-xl border border-slate-200 px-2.5">
-                <span className="text-[10px] font-medium text-slate-600">Status:</span>
+              <label className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-3 text-xs font-medium text-slate-600 focus-within:border-teal-600 focus-within:ring-2 focus-within:ring-teal-600/15">
+                <span>Status</span>
                 <select
+                  aria-label="Filter by status"
                   value={statusFilter}
                   onChange={(e) => {
                     setStatusFilter(e.target.value);
                     setCurrentPage(1);
                   }}
-                  className="max-w-32 bg-transparent text-[10px] font-semibold text-slate-800 outline-none cursor-pointer"
+                  className="max-w-36 bg-transparent text-sm font-semibold text-slate-800 outline-none cursor-pointer"
                 >
                   <option value="all">All Statuses</option>
                   <option value="active">Active Only</option>
                   <option value="inactive">Suspended</option>
                 </select>
-              </div>
+              </label>
 
               {(search || roleFilter !== 'all' || statusFilter !== 'all') && (
                 <button
@@ -630,7 +675,7 @@ export const AdminUsers: React.FC = () => {
                     setStatusFilter('all');
                     setCurrentPage(1);
                   }}
-                  className="inline-flex h-9 items-center gap-1 rounded-xl border border-emerald-200 px-2.5 text-[10px] font-semibold text-emerald-700 transition-colors hover:bg-emerald-50 cursor-pointer"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 cursor-pointer"
                   title="Reset Filters"
                 >
                   <RotateCcw className="w-3 h-3" />
@@ -641,32 +686,115 @@ export const AdminUsers: React.FC = () => {
           </div>
 
           {/* 5. Users Table */}
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_3px_10px_rgba(15,23,42,0.07)]">
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             {loading ? (
-              <div className="p-12 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
-                <Loader2 className="w-4 h-4 text-emerald-600 animate-spin" />
+              <div className="flex items-center justify-center gap-2 p-12 text-sm text-slate-500" role="status">
+                <Loader2 className="h-4 w-4 animate-spin text-teal-700" />
                 <span>Loading user directory...</span>
               </div>
             ) : users.length === 0 ? (
-              <div className="p-12 text-center text-slate-400">
-                <Users className="w-10 h-10 mx-auto mb-2 text-slate-300" />
-                <p className="text-xs font-semibold">No users matching search filters</p>
+              <div className="p-12 text-center text-slate-500">
+                {loadError ? (
+                  <>
+                    <AlertTriangle aria-hidden="true" className="mx-auto mb-3 h-9 w-9 text-rose-500" />
+                    <p className="text-sm font-semibold text-slate-800">Couldn’t load users</p>
+                    <p className="mt-1 text-xs">Check your connection and try again.</p>
+                    <button
+                      type="button"
+                      onClick={() => setReloadKey((key) => key + 1)}
+                      className="mt-4 inline-flex min-h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+                    >
+                      Retry
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <Users aria-hidden="true" className="mx-auto mb-3 h-9 w-9 text-slate-300" />
+                    <p className="text-sm font-semibold text-slate-700">No users found</p>
+                    <p className="mt-1 text-xs">Try another search or clear the role and status filters.</p>
+                  </>
+                )}
               </div>
             ) : (
               <div>
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[880px] text-left text-[10px]">
-                  <thead className="border-b border-emerald-900 bg-emerald-800 text-[9px] font-bold uppercase tracking-wide text-white">
+                <div className="space-y-3 p-3 xl:hidden">
+                  {users.map((user) => {
+                    if (!user) return null;
+                    const displayName = `${user.first_name || ''} ${user.last_name || ''}`.trim() || user.username || 'Unnamed user';
+                    return (
+                      <article key={user.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                        <div className="flex min-w-0 items-start gap-3">
+                          {user.profile_image ? (
+                            <img src={user.profile_image} alt="" className="h-10 w-10 shrink-0 rounded-full border border-slate-200 object-cover" />
+                          ) : (
+                            <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-teal-50 text-sm font-bold text-teal-800">
+                              {(user.first_name || user.username || 'U').charAt(0).toUpperCase()}
+                            </span>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <h3 className="truncate text-sm font-semibold text-slate-900">{displayName}</h3>
+                            <a href={`mailto:${user.email}`} className="mt-0.5 block truncate text-xs text-slate-600 hover:text-teal-800">{user.email || 'No email address'}</a>
+                            <p className="mt-1 text-[11px] text-slate-500">User ID <span className="font-mono">#{user.id}</span>{user.username ? ` · @${user.username}` : ''}</p>
+                          </div>
+                        </div>
+
+                        <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-slate-100 pt-3 text-xs">
+                          <div>
+                            <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Role</dt>
+                            <dd className="mt-1"><span className={`inline-flex rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide ${roleColors[user.role] || 'border-slate-200 bg-slate-50 text-slate-700'}`}>{user.role}</span></dd>
+                          </div>
+                          <div>
+                            <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Account status</dt>
+                            <dd className={`mt-1 inline-flex items-center gap-1 font-semibold ${user.is_active ? 'text-emerald-700' : 'text-rose-700'}`}>
+                              {user.is_active ? <CheckCircle aria-hidden="true" className="h-3.5 w-3.5" /> : <XCircle aria-hidden="true" className="h-3.5 w-3.5" />}
+                              {user.is_active ? 'Active' : 'Suspended'}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Verification</dt>
+                            <dd className="mt-1">{renderVerificationStatus(user)}</dd>
+                          </div>
+                          <div>
+                            <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Phone</dt>
+                            <dd className="mt-1 break-all text-slate-700">{user.phone || '—'}</dd>
+                          </div>
+                          <div className="col-span-2">
+                            <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Registered</dt>
+                            <dd className="mt-1 text-slate-700">{user.created_at ? new Date(user.created_at).toLocaleDateString() : '—'}</dd>
+                          </div>
+                        </dl>
+
+                        <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
+                          <button type="button" onClick={() => handleOpenEditModal(user)} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600">
+                            <Edit2 aria-hidden="true" className="h-3.5 w-3.5" /> Edit
+                          </button>
+                          <button type="button" onClick={() => handleToggleActive(user.id)} className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 ${user.is_active ? 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100' : 'border-emerald-700 bg-emerald-700 text-white hover:bg-emerald-800'}`}>
+                            {user.is_active ? 'Suspend' : 'Reactivate'}
+                          </button>
+                          {currentUser?.id !== user.id && (
+                            <button type="button" onClick={() => setDeletingUser(user)} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600">
+                              <Trash2 aria-hidden="true" className="h-3.5 w-3.5" /> Delete
+                            </button>
+                          )}
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+
+                <div className="hidden overflow-x-auto xl:block">
+                  <table className="w-full min-w-[980px] text-left text-xs">
+                  <thead className="border-b border-slate-200 bg-slate-50 text-[10px] font-bold uppercase tracking-[0.08em] text-slate-600">
                     <tr>
-                      <th className="whitespace-nowrap px-2.5 py-2.5">USER ID </th>
-                      <th className="whitespace-nowrap px-2.5 py-2.5">NAME </th>
-                      <th className="whitespace-nowrap px-2.5 py-2.5">EMAIL </th>
-                      <th className="whitespace-nowrap px-2.5 py-2.5">PHONE </th>
-                      <th className="whitespace-nowrap px-2.5 py-2.5">ASSIGNED ROLE </th>
-                      <th className="whitespace-nowrap px-2.5 py-2.5">ACCOUNT STATUS </th>
-                      <th className="whitespace-nowrap px-2.5 py-2.5">VERIFICATION </th>
-                      <th className="whitespace-nowrap px-2.5 py-2.5">REGISTERED </th>
-                      <th className="whitespace-nowrap px-2.5 py-2.5 text-right">ACTIONS</th>
+                      <th className="whitespace-nowrap px-4 py-3">User ID</th>
+                      <th className="whitespace-nowrap px-4 py-3">Name</th>
+                      <th className="whitespace-nowrap px-4 py-3">Email</th>
+                      <th className="whitespace-nowrap px-4 py-3">Phone</th>
+                      <th className="whitespace-nowrap px-4 py-3">Role</th>
+                      <th className="whitespace-nowrap px-4 py-3">Status</th>
+                      <th className="whitespace-nowrap px-4 py-3">Verification</th>
+                      <th className="whitespace-nowrap px-4 py-3">Registered</th>
+                      <th className="whitespace-nowrap px-4 py-3 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
@@ -674,14 +802,14 @@ export const AdminUsers: React.FC = () => {
                       if (!user) return null;
 
                       return (
-                        <tr key={user.id} className="transition-colors hover:bg-emerald-50/40">
-                          <td className="whitespace-nowrap px-2.5 py-2">
-                            <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1 font-mono text-[9px] font-bold text-emerald-900">
+                        <tr key={user.id} className="transition-colors hover:bg-slate-50">
+                          <td className="whitespace-nowrap px-4 py-3">
+                            <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 font-mono text-[10px] font-semibold text-slate-700">
                               {user.id}
                             </span>
                           </td>
 
-                          <td className="px-2.5 py-2">
+                          <td className="px-4 py-3">
                             <div className="flex min-w-[125px] items-center gap-2">
                               {user.profile_image ? (
                                 <img
@@ -690,18 +818,18 @@ export const AdminUsers: React.FC = () => {
                                   className="h-7 w-7 shrink-0 rounded-full border border-emerald-200 object-cover"
                                 />
                               ) : (
-                                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-emerald-200 bg-emerald-100 text-[10px] font-bold text-emerald-800">
+                                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-teal-100 bg-teal-50 text-xs font-bold text-teal-800">
                                   {(user.first_name || user.username || 'U').charAt(0).toUpperCase()}
                                 </div>
                               )}
                               <div className="min-w-0">
-                                <p className="max-w-[120px] truncate text-[10px] font-semibold leading-tight text-slate-800">
+                                <p className="max-w-[140px] truncate text-xs font-semibold leading-tight text-slate-900">
                                   {user.first_name || user.last_name
                                     ? `${user.first_name || ''} ${user.last_name || ''}`.trim()
                                     : user.username || '—'}
                                 </p>
                                 {user.username && (
-                                  <p className="mt-0.5 max-w-[120px] truncate text-[9px] text-slate-400">
+                                  <p className="mt-0.5 max-w-[140px] truncate text-[10px] text-slate-500">
                                     @{user.username}
                                   </p>
                                 )}
@@ -709,11 +837,11 @@ export const AdminUsers: React.FC = () => {
                             </div>
                           </td>
 
-                          <td className="whitespace-nowrap px-2.5 py-2 text-slate-800">
+                          <td className="whitespace-nowrap px-4 py-3 text-slate-800">
                             {user.email ? (
                               <a
                                 href={`mailto:${user.email}`}
-                                className="block max-w-[165px] truncate font-semibold transition-colors hover:text-emerald-700"
+                                className="block max-w-[190px] truncate text-xs font-medium transition-colors hover:text-teal-800"
                                 title={user.email}
                               >
                                 {user.email}
@@ -723,7 +851,7 @@ export const AdminUsers: React.FC = () => {
                             )}
                           </td>
 
-                          <td className="whitespace-nowrap px-2.5 py-2 text-slate-600">
+                          <td className="whitespace-nowrap px-4 py-3 text-slate-600">
                             {user.phone ? (
                               <span className="font-mono">{user.phone}</span>
                             ) : (
@@ -731,67 +859,42 @@ export const AdminUsers: React.FC = () => {
                             )}
                           </td>
 
-                          <td className="whitespace-nowrap px-2.5 py-2">
-                            <span className={`rounded-full border px-2 py-1 text-[9px] font-bold uppercase tracking-wide ${roleColors[user.role] || 'bg-slate-50 text-slate-700 border-slate-200'}`}>
+                          <td className="whitespace-nowrap px-4 py-3">
+                            <span className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide ${roleColors[user.role] || 'bg-slate-50 text-slate-700 border-slate-200'}`}>
                               {user.role}
                             </span>
                           </td>
 
-                          <td className="whitespace-nowrap px-2.5 py-2">
+                          <td className="whitespace-nowrap px-4 py-3">
                             {user.is_active ? (
-                              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-[9px] font-bold text-emerald-700">
+                              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">
                                 <CheckCircle className="h-2.5 w-2.5 text-emerald-600" />
                                 <span>Active</span>
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2 py-1 text-[9px] font-bold text-rose-700">
+                              <span className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-[10px] font-semibold text-rose-700">
                                 <XCircle className="h-2.5 w-2.5 text-rose-600" />
                                 <span>Suspended</span>
                               </span>
                             )}
                           </td>
 
-                          <td className="whitespace-nowrap px-2.5 py-2">
-                            {(() => {
-                              const hasPending = verificationRequests.some(
-                                (r) => (r && (r.user === user.id || (user.email && r.user_email === user.email))) && r.status === 'pending'
-                              );
-                              if (hasPending) {
-                                return (
-                                  <button
-                                    onClick={() => handleTabChange('verifications')}
-                                    className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-2 py-1 text-[9px] font-bold text-amber-800 transition-colors hover:bg-amber-200 cursor-pointer"
-                                    title="Click to review submitted documents"
-                                  >
-                                    <Clock className="h-2.5 w-2.5 text-amber-600 animate-pulse" />
-                                    <span>Pending</span>
-                                  </button>
-                                );
-                              }
-                              if (user.is_verified) {
-                                return (
-                                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-[9px] font-bold text-emerald-800">
-                                    <UserCheck className="h-2.5 w-2.5 text-emerald-600" />
-                                    <span>Verified</span>
-                                  </span>
-                                );
-                              }
-                              return <span className="text-[9px] italic text-slate-500">Unverified</span>;
-                            })()}
+                          <td className="whitespace-nowrap px-4 py-3">
+                            {renderVerificationStatus(user)}
                           </td>
 
                           {/* REGISTERED */}
-                          <td className="whitespace-nowrap px-2.5 py-2 text-[9px] font-normal text-slate-600">
+                          <td className="whitespace-nowrap px-4 py-3 text-[11px] font-normal text-slate-600">
                             {user.created_at ? new Date(user.created_at).toLocaleDateString() : '—'}
                           </td>
 
                           {/* ACTIONS */}
-                          <td className="whitespace-nowrap px-2.5 py-2 text-right">
+                          <td className="whitespace-nowrap px-4 py-3 text-right">
                             <div className="flex items-center justify-end gap-1">
                               {/* Edit button */}
                               <button
                                 onClick={() => handleOpenEditModal(user)}
-                                className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2 py-1 text-[9px] font-bold text-slate-700 transition hover:bg-slate-100 cursor-pointer"
+                                className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 cursor-pointer"
                                 title="Edit User Account"
                               >
                                 <Edit2 className="h-2.5 w-2.5 text-slate-500" />
@@ -801,7 +904,7 @@ export const AdminUsers: React.FC = () => {
                               {/* Quick Active/Suspend Toggle */}
                               <button
                                 onClick={() => handleToggleActive(user.id)}
-                                className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[9px] font-bold transition-colors cursor-pointer ${
+                                className={`inline-flex min-h-8 items-center gap-1 rounded-lg px-2.5 py-1 text-[10px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 cursor-pointer ${
                                   user.is_active
                                     ? 'bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200'
                                     : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs'
@@ -817,7 +920,7 @@ export const AdminUsers: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => setDeletingUser(user)}
-                                  className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-white px-2 py-1 text-[9px] font-bold text-rose-600 transition hover:bg-rose-600 hover:text-white cursor-pointer"
+                                  className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-rose-700 transition hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 cursor-pointer"
                                   title="Delete User Permanently"
                                 >
                                   <Trash2 className="h-2.5 w-2.5" />
@@ -832,7 +935,7 @@ export const AdminUsers: React.FC = () => {
                   </tbody>
                   </table>
                 </div>
-                <div className="flex flex-col gap-3 border-t border-slate-100 px-3 py-2.5 text-[10px] font-medium text-slate-700 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-3 border-t border-slate-100 px-4 py-3 text-xs font-medium text-slate-600 sm:flex-row sm:items-center sm:justify-between">
                 <span>Showing {rangeStart} to {rangeEnd} of {filteredTotalCount} entries</span>
                 <div className="flex flex-wrap items-center justify-center gap-1">
                   <button
@@ -840,7 +943,7 @@ export const AdminUsers: React.FC = () => {
                     onClick={() => setCurrentPage(Math.max(1, activePage - 1))}
                     disabled={activePage === 1}
                     aria-label="Previous page"
-                    className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition hover:border-emerald-300 hover:text-emerald-700 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                    className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition hover:border-teal-300 hover:text-teal-800 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
                   >
                     <ChevronRight className="h-3.5 w-3.5 rotate-180" />
                   </button>
@@ -855,10 +958,10 @@ export const AdminUsers: React.FC = () => {
                         type="button"
                         onClick={() => setCurrentPage(page)}
                         aria-current={activePage === page ? 'page' : undefined}
-                        className={`flex h-7 min-w-7 items-center justify-center rounded-full px-2 font-semibold transition cursor-pointer ${
+                        className={`flex h-9 min-w-9 items-center justify-center rounded-lg px-2 font-semibold transition cursor-pointer ${
                           activePage === page
-                            ? 'bg-emerald-700 text-white shadow-sm'
-                            : 'border border-slate-200 bg-white text-slate-700 hover:border-emerald-300 hover:text-emerald-700'
+                            ? 'bg-teal-700 text-white shadow-sm'
+                            : 'border border-slate-200 bg-white text-slate-700 hover:border-teal-300 hover:text-teal-800'
                         }`}
                       >
                         {page}
@@ -870,7 +973,7 @@ export const AdminUsers: React.FC = () => {
                     onClick={() => setCurrentPage(Math.min(pageCount, activePage + 1))}
                     disabled={activePage === pageCount}
                     aria-label="Next page"
-                    className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition hover:border-emerald-300 hover:text-emerald-700 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                    className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition hover:border-teal-300 hover:text-teal-800 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
                   >
                     <ChevronRight className="h-3.5 w-3.5" />
                   </button>
@@ -883,7 +986,7 @@ export const AdminUsers: React.FC = () => {
                       setPageSize(Number(e.target.value));
                       setCurrentPage(1);
                     }}
-                    className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[10px] text-slate-700"
+                    className="min-h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-700"
                     aria-label="Rows per page"
                   >
                     <option value={6}>6</option>
@@ -901,9 +1004,11 @@ export const AdminUsers: React.FC = () => {
           {showAddModal && (
             <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4 backdrop-blur-sm animate-in fade-in">
               <div
+                ref={activeUserDialogRef}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="provision-user-title"
+                tabIndex={-1}
                 className="my-auto w-full max-w-5xl overflow-hidden rounded-[30px] border-2 border-white bg-white shadow-2xl shadow-slate-950/30"
               >
                 <div className="relative flex min-h-40 items-center justify-between gap-5 overflow-hidden bg-[radial-gradient(ellipse_at_75%_5%,rgba(16,185,129,0.42),transparent_38%),linear-gradient(115deg,#003d2e_0%,#005c3d_55%,#047857_100%)] px-6 py-6 sm:px-9">
@@ -1131,19 +1236,18 @@ export const AdminUsers: React.FC = () => {
             </div>
           )}
         </div>
-      )}
 
       {/* Global Edit User Account Modal with Emerald Palette */}
       {editingUser && editForm && (
         <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in">
-          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl border border-emerald-100 max-h-[90vh] overflow-y-auto">
+          <div ref={activeUserDialogRef} role="dialog" aria-modal="true" aria-labelledby="edit-user-title" tabIndex={-1} className="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl border border-emerald-100 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-4 border-b border-emerald-100">
               <div>
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-[10px] font-bold mb-1.5 border border-emerald-200/80">
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
                   <span>Modify Account Credentials</span>
                 </div>
-                <h3 className="text-lg font-bold text-slate-900">
+                <h3 id="edit-user-title" className="text-lg font-bold text-slate-900">
                   Edit User #{editForm.id}
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
@@ -1152,6 +1256,7 @@ export const AdminUsers: React.FC = () => {
               </div>
               <button
                 type="button"
+                aria-label="Close edit user dialog"
                 onClick={() => {
                   setEditingUser(null);
                   setEditForm(null);
@@ -1166,8 +1271,9 @@ export const AdminUsers: React.FC = () => {
               {/* Name row */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700 uppercase">First Name</label>
+                  <label htmlFor="edit-first-name" className="text-[11px] font-bold text-slate-700 uppercase">First Name</label>
                   <input
+                    id="edit-first-name"
                     type="text"
                     required
                     value={editForm.first_name}
@@ -1176,8 +1282,9 @@ export const AdminUsers: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700 uppercase">Last Name</label>
+                  <label htmlFor="edit-last-name" className="text-[11px] font-bold text-slate-700 uppercase">Last Name</label>
                   <input
+                    id="edit-last-name"
                     type="text"
                     value={editForm.last_name}
                     onChange={(e) => setEditForm({ ...editForm, last_name: e.target.value })}
@@ -1189,8 +1296,9 @@ export const AdminUsers: React.FC = () => {
               {/* Email & Phone */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700 uppercase">Email Address</label>
+                  <label htmlFor="edit-email" className="text-[11px] font-bold text-slate-700 uppercase">Email Address</label>
                   <input
+                    id="edit-email"
                     type="email"
                     required
                     value={editForm.email}
@@ -1199,8 +1307,9 @@ export const AdminUsers: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700 uppercase">Phone Number</label>
+                  <label htmlFor="edit-phone" className="text-[11px] font-bold text-slate-700 uppercase">Phone Number</label>
                   <input
+                    id="edit-phone"
                     type="text"
                     placeholder="+1 (555) 000-0000"
                     value={editForm.phone}
@@ -1213,8 +1322,9 @@ export const AdminUsers: React.FC = () => {
               {/* Username & Role */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700 uppercase">Username</label>
+                  <label htmlFor="edit-username" className="text-[11px] font-bold text-slate-700 uppercase">Username</label>
                   <input
+                    id="edit-username"
                     type="text"
                     required
                     value={editForm.username}
@@ -1223,8 +1333,9 @@ export const AdminUsers: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700 uppercase">Assigned Role</label>
+                  <label htmlFor="edit-role" className="text-[11px] font-bold text-slate-700 uppercase">Assigned Role</label>
                   <select
+                    id="edit-role"
                     value={editForm.role}
                     onChange={(e) => setEditForm({ ...editForm, role: e.target.value as RoleType })}
                     className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-emerald-500 font-semibold text-slate-700"
@@ -1240,8 +1351,9 @@ export const AdminUsers: React.FC = () => {
               {/* Account Status & Verification */}
               <div className="grid grid-cols-2 gap-3 p-3 bg-emerald-50/50 rounded-2xl border border-emerald-200/70">
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">Account Status</label>
+                  <label htmlFor="edit-account-status" className="text-[11px] font-bold text-slate-700 uppercase block mb-1">Account Status</label>
                   <select
+                    id="edit-account-status"
                     value={editForm.is_active ? 'active' : 'suspended'}
                     onChange={(e) => setEditForm({ ...editForm, is_active: e.target.value === 'active' })}
                     className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl outline-none focus:border-emerald-500 font-semibold text-slate-700"
@@ -1251,8 +1363,9 @@ export const AdminUsers: React.FC = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">Verification Status</label>
+                  <label htmlFor="edit-verification-status" className="text-[11px] font-bold text-slate-700 uppercase block mb-1">Verification Status</label>
                   <select
+                    id="edit-verification-status"
                     value={editForm.is_verified ? 'verified' : 'unverified'}
                     onChange={(e) => setEditForm({ ...editForm, is_verified: e.target.value === 'verified' })}
                     className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl outline-none focus:border-emerald-500 font-semibold text-slate-700"
@@ -1293,9 +1406,11 @@ export const AdminUsers: React.FC = () => {
       {deletingUser && (
         <div className="fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in">
           <div
+            ref={activeUserDialogRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-user-title"
+            tabIndex={-1}
             className="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-rose-100"
           >
             <div className="bg-gradient-to-r from-rose-700 to-rose-600 px-6 py-5 text-white flex items-start justify-between gap-3">
