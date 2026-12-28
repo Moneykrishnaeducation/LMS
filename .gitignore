@@ -226,3 +226,4 @@ __marimo__/
 **/migrations/*.pyc
 lms_backend/media/
 docs/LMS_CODEBASE_AUDIT.md
+lms_backend/static/
