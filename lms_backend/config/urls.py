@@ -251,7 +251,6 @@ class APIRootView(APIView):
                 'accounts': f'{base}accounts/',
                 'roles_permissions': f'{base}roles-permissions/',
                 'organizations': f'{base}organizations/',
-                'admin_operations': f'{base}admin-operations/',
                 'meetings': f'{base}meetings/',
                 'zoom_webhook': f'{base}webhooks/zoom/',
             }
@@ -276,7 +275,6 @@ urlpatterns = [
     path('accounts/', include('apps.accounts.views.accounts_urls')),
     path('roles-permissions/', include('apps.roles_permissions.views.roles_permissions_urls')),
     path('organizations/', include('apps.organizations.views.organizations_urls')),
-    path('admin-operations/', include('apps.admin_operations.urls')),
 
     # Shared integrations and system endpoints.
     path('meetings/', include((meeting_patterns, 'meetings'), namespace='meetings')),
