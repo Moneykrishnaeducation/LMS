@@ -44,6 +44,14 @@ class CourseViewSet(AdminModelViewSet):
         serializer.save(created_by=self.request.user)
 
 
+class CourseEnrollmentViewSet(AdminModelViewSet):
+    queryset = CourseEnrollment.objects.all().order_by("-id")
+    serializer_class = CourseEnrollmentSerializer
+
+    def perform_create(self, serializer):
+        serializer.save(enrolled_by=self.request.user)
+
+
 class CourseStaffViewSet(AdminModelViewSet):
     queryset = CourseStaff.objects.all().order_by("-id")
     serializer_class = CourseStaffSerializer
@@ -125,7 +133,6 @@ class AdminFileUploadView(APIView):
 CourseSectionViewSet = admin_viewset(CourseSection, CourseSectionSerializer)
 VideoAssetViewSet = admin_viewset(VideoAsset, VideoAssetSerializer)
 LessonViewSet = admin_viewset(Lesson, LessonSerializer)
-CourseEnrollmentViewSet = admin_viewset(CourseEnrollment, CourseEnrollmentSerializer)
 StudentCourseProgressViewSet = admin_viewset(StudentCourseProgress, StudentCourseProgressSerializer)
 LessonProgressViewSet = admin_viewset(LessonProgress, LessonProgressSerializer)
 QuizViewSet = admin_viewset(Quiz, QuizSerializer)

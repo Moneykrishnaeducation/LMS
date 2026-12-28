@@ -209,6 +209,12 @@ export interface Enrollment {
   progress_percentage: number;
   status: 'active' | 'completed' | 'expired' | 'cancelled';
   last_lesson_id?: number;
+  created_by_name?: string;
+  created_by_email?: string;
+  updated_by_name?: string;
+  updated_by_email?: string;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface EnrollmentsPageStats {

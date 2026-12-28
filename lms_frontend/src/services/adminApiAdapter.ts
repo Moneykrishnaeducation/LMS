@@ -218,6 +218,12 @@ export function normalizeAdminEnrollment(
     status: e.status || 'active',
     enrolled_at: e.enrolled_at || e.created_at || new Date().toISOString(),
     completed_at: e.completed_at || undefined,
+    created_by_name: e.created_by_name || courseObj?.created_by_name || courseObj?.instructor_name || 'Administrator',
+    created_by_email: e.created_by_email || courseObj?.created_by_email || courseObj?.instructor_email || undefined,
+    updated_by_name: e.updated_by_name || e.created_by_name || courseObj?.updated_by_name || 'Administrator',
+    updated_by_email: e.updated_by_email || e.created_by_email || courseObj?.updated_by_email || undefined,
+    created_at: e.created_at || e.enrolled_at || undefined,
+    updated_at: e.updated_at || e.enrolled_at || undefined,
   } as Enrollment;
 }
 

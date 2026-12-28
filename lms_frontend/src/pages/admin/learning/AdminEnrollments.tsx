@@ -488,6 +488,8 @@ export const AdminEnrollments: React.FC = () => {
                       <th className="px-5 py-3.5">Course</th>
                       <th className="px-5 py-3.5">Category</th>
                       <th className="px-5 py-3.5">Enrolled Students</th>
+                      <th className="px-5 py-3.5">Created By</th>
+                      <th className="px-5 py-3.5">Updated By</th>
                       <th className="px-5 py-3.5 text-right">Actions</th>
                     </tr>
                   </thead>
@@ -536,6 +538,26 @@ export const AdminEnrollments: React.FC = () => {
                                 {courseEnrollments.length} student{courseEnrollments.length === 1 ? '' : 's'}
                               </span>
                             </td>
+                            <td className="px-5 py-3.5">
+                              <p className="font-bold text-slate-900 truncate max-w-[140px]">
+                                {course.created_by_name || course.instructor_name || 'Administrator'}
+                              </p>
+                              {course.created_at && (
+                                <p className="text-[10px] text-slate-400 font-mono">
+                                  {new Date(course.created_at).toLocaleDateString()}
+                                </p>
+                              )}
+                            </td>
+                            <td className="px-5 py-3.5">
+                              <p className="font-bold text-slate-900 truncate max-w-[140px]">
+                                {course.updated_by_name || course.created_by_name || course.instructor_name || 'Administrator'}
+                              </p>
+                              {course.updated_at && (
+                                <p className="text-[10px] text-slate-400 font-mono">
+                                  {new Date(course.updated_at).toLocaleDateString()}
+                                </p>
+                              )}
+                            </td>
                             <td className="px-5 py-3.5 text-right" onClick={(e) => e.stopPropagation()}>
                               <div className="inline-flex items-center gap-2">
                                 <button
@@ -565,7 +587,7 @@ export const AdminEnrollments: React.FC = () => {
 
                           {isExpanded && (
                             <tr>
-                              <td colSpan={4} className="bg-slate-50/90 px-5 py-4 border-t border-slate-200/80">
+                              <td colSpan={6} className="bg-slate-50/90 px-5 py-4 border-t border-slate-200/80">
                                 {courseEnrollments.length === 0 ? (
                                   <div className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-6 text-center text-xs text-slate-500">
                                     No students enrolled in <strong>{course.title}</strong> yet.
@@ -579,6 +601,8 @@ export const AdminEnrollments: React.FC = () => {
                                           <th className="px-4 py-2.5">Enrolled Date</th>
                                           <th className="px-4 py-2.5">Progress</th>
                                           <th className="px-4 py-2.5">Status</th>
+                                          <th className="px-4 py-2.5">Created By</th>
+                                          <th className="px-4 py-2.5">Updated By</th>
                                           <th className="px-4 py-2.5 text-right">Actions</th>
                                         </tr>
                                       </thead>
@@ -605,6 +629,12 @@ export const AdminEnrollments: React.FC = () => {
                                               }`}>
                                                 {enr.status}
                                               </span>
+                                            </td>
+                                            <td className="px-4 py-2.5">
+                                              <p className="font-semibold text-slate-800 truncate max-w-[130px]">{enr.created_by_name || 'Administrator'}</p>
+                                            </td>
+                                            <td className="px-4 py-2.5">
+                                              <p className="font-semibold text-slate-800 truncate max-w-[130px]">{enr.updated_by_name || enr.created_by_name || 'Administrator'}</p>
                                             </td>
                                             <td className="px-4 py-2.5 text-right">
                                               <div className="inline-flex items-center gap-1.5">
@@ -1086,6 +1116,8 @@ export const AdminEnrollments: React.FC = () => {
                     <th className="px-6 py-4">Admission Timeline</th>
                     <th className="px-6 py-4">Curriculum Progress</th>
                     <th className="px-6 py-4">Seat Status</th>
+                    <th className="px-6 py-4">Created By</th>
+                    <th className="px-6 py-4">Updated By</th>
                     <th className="px-6 py-4 text-right">Actions</th>
                   </tr>
                 </thead>
@@ -1232,7 +1264,31 @@ export const AdminEnrollments: React.FC = () => {
                         )}
                       </td>
 
-                      {/* Column 6: Actions */}
+                      {/* Column 6: Created By */}
+                      <td className="px-6 py-4 text-xs">
+                        <p className="font-bold text-slate-900 truncate max-w-[140px]">
+                          {enrollment.created_by_name || 'Administrator'}
+                        </p>
+                        {enrollment.created_at && (
+                          <p className="text-[10px] text-slate-400 font-mono">
+                            {new Date(enrollment.created_at).toLocaleDateString()}
+                          </p>
+                        )}
+                      </td>
+
+                      {/* Column 7: Updated By */}
+                      <td className="px-6 py-4 text-xs">
+                        <p className="font-bold text-slate-900 truncate max-w-[140px]">
+                          {enrollment.updated_by_name || enrollment.created_by_name || 'Administrator'}
+                        </p>
+                        {enrollment.updated_at && (
+                          <p className="text-[10px] text-slate-400 font-mono">
+                            {new Date(enrollment.updated_at).toLocaleDateString()}
+                          </p>
+                        )}
+                      </td>
+
+                      {/* Column 8: Actions */}
                       <td className="px-6 py-4 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5 justify-end">
                           {/* View Details Button */}

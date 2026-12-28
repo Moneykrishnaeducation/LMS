@@ -223,6 +223,21 @@ class CourseEnrollmentSerializer(serializers.ModelSerializer):
         if student.is_superuser or student.is_staff or getattr(student, "role", "") in (User.Role.ADMIN, User.Role.STAFF):
             raise serializers.ValidationError("Only student accounts can be enrolled in courses.")
         return student
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        actor = getattr(instance, "enrolled_by", None) or getattr(getattr(instance, "course", None), "created_by", None)
+        if actor:
+            actor_name = (actor.get_full_name() or "").strip() or actor.username or actor.email
+            actor_email = actor.email or ""
+        else:
+            actor_name = "Administrator"
+            actor_email = ""
+        data["created_by_name"] = actor_name
+        data["created_by_email"] = actor_email
+        data["updated_by_name"] = actor_name
+        data["updated_by_email"] = actor_email
+        return data
 class StudentCourseProgressSerializer(serializer_for(StudentCourseProgress)): pass
 class LessonProgressSerializer(serializer_for(LessonProgress)): pass
 class QuizSerializer(serializer_for(Quiz)): pass
