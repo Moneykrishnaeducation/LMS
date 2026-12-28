@@ -13,7 +13,6 @@ import {
 
 export const AdminSettings: React.FC = () => {
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
   const [activeTab, setActiveTab] = useState<'general' | 'smtp' | 'security'>('general');
 
   const [settings, setSettings] = useState({
