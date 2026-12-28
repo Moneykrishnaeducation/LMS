@@ -694,10 +694,10 @@ export const AdminCourses: React.FC = () => {
                         <Link
                           to={`/admin/course-edit/${course.id}`}
                           className="px-2.5 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 font-bold inline-flex items-center gap-1 transition-colors whitespace-nowrap"
-                          title="Upload Videos & Manage Curriculum"
+                          title="Edit Course & Upload Videos"
                         >
                           <Video className="w-3.5 h-3.5" />
-                          <span>Upload Videos</span>
+                          <span>Edit & Upload Videos</span>
                         </Link>
 
                         <button
