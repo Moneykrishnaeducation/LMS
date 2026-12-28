@@ -58,6 +58,10 @@ class RoleBasedPermissionUnitTests(TestCase):
             last_name='Student',
         )
         self.inst_role = Role.objects.create(name='Instructor', code='INSTRUCTOR', is_active=True)
+        self.staff_role = Role.objects.create(name='Staff', code='STAFF', is_active=True)
+        self.student_role = Role.objects.create(name='Student', code='STUDENT', is_active=True)
+        UserRole.objects.create(user=self.staff, role=self.staff_role, assigned_by=self.admin)
+        UserRole.objects.create(user=self.student, role=self.student_role, assigned_by=self.admin)
         self.admin_role = Role.objects.create(name='Administrator', code='ADMIN', is_active=True)
         self.perm_grade = Permission.objects.create(
             name='Grade Assignments',
@@ -178,37 +182,40 @@ class RoleBasedEndpointAccessTests(TestCase):
             approval_status='approved',
         )
         self.enrollment_a = Enrollment.objects.create(student=self.student_a, course=self.course, status='active')
+        student_role, _ = Role.objects.get_or_create(code='STUDENT', defaults={'name': 'Student', 'is_active': True})
+        UserRole.objects.get_or_create(user=self.student_a, role=student_role, defaults={'assigned_by': self.admin})
+        UserRole.objects.get_or_create(user=self.student_b, role=student_role, defaults={'assigned_by': self.admin})
 
     def test_roles_permissions_management_requires_admin_and_my_permissions_works(self):
         # Unauthenticated blocked
-        self.assertEqual(self.client.get('/api/v1/roles-permissions/roles/').status_code, status.HTTP_401_UNAUTHORIZED)
-        self.assertEqual(self.client.get('/api/v1/roles-permissions/me/').status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(self.client.get('/roles-permissions/roles/').status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(self.client.get('/roles-permissions/me/').status_code, status.HTTP_401_UNAUTHORIZED)
 
         # Student blocked from RBAC management, allowed /me/
         self.client.force_authenticate(user=self.student_a)
         self.client.cookies['zenler_role'] = 'admin'
-        self.assertEqual(self.client.get('/api/v1/roles-permissions/roles/').status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(self.client.get('/roles-permissions/roles/').status_code, status.HTTP_403_FORBIDDEN)
         self.assertEqual(
-            self.client.post('/api/v1/roles-permissions/roles/', {'name': 'Hacker', 'code': 'HACKER'}, format='json').status_code,
+            self.client.post('/roles-permissions/roles/', {'name': 'Hacker', 'code': 'HACKER'}, format='json').status_code,
             status.HTTP_403_FORBIDDEN,
         )
-        me_student = self.client.get('/api/v1/roles-permissions/me/')
+        me_student = self.client.get('/roles-permissions/me/')
         self.assertEqual(me_student.status_code, status.HTTP_200_OK)
         self.assertEqual(me_student.data['role'], 'student')
 
         # Staff has read-only access on roles, denied on writes & user-roles
         self.client.force_authenticate(user=self.staff)
-        self.assertEqual(self.client.get('/api/v1/roles-permissions/roles/').status_code, status.HTTP_200_OK)
+        self.assertEqual(self.client.get('/roles-permissions/roles/').status_code, status.HTTP_200_OK)
         self.assertEqual(
-            self.client.post('/api/v1/roles-permissions/roles/', {'name': 'StaffRole', 'code': 'STAFF_ROLE'}, format='json').status_code,
+            self.client.post('/roles-permissions/roles/', {'name': 'StaffRole', 'code': 'STAFF_ROLE'}, format='json').status_code,
             status.HTTP_403_FORBIDDEN,
         )
-        self.assertEqual(self.client.get('/api/v1/roles-permissions/user-roles/').status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(self.client.get('/roles-permissions/user-roles/').status_code, status.HTTP_403_FORBIDDEN)
 
         # Admin can create role with permissions array and assign to user
         self.client.force_authenticate(user=self.admin)
         create_res = self.client.post(
-            '/api/v1/roles-permissions/roles/',
+            '/roles-permissions/roles/',
             {
                 'name': 'Academic Reviewer',
                 'code': 'ACADEMIC_REVIEWER',
@@ -222,7 +229,7 @@ class RoleBasedEndpointAccessTests(TestCase):
 
         # The old Instructor role cannot be recreated; teaching access is now Staff.
         legacy_role_res = self.client.post(
-            '/api/v1/roles-permissions/roles/',
+            '/roles-permissions/roles/',
             {'name': 'Instructor', 'code': 'INSTRUCTOR'},
             format='json',
         )
@@ -230,50 +237,50 @@ class RoleBasedEndpointAccessTests(TestCase):
 
     def test_accounts_and_staff_endpoints_enforce_roles(self):
         # Unauthenticated requests are rejected before role checks.
-        self.assertEqual(self.client.get('/api/v1/accounts/users/').status_code, status.HTTP_401_UNAUTHORIZED)
-        self.assertEqual(self.client.get('/api/v1/staff/dashboard/').status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(self.client.get('/accounts/users/').status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(self.client.get('/staff/dashboard/').status_code, status.HTTP_401_UNAUTHORIZED)
         self.assertEqual(
-            self.client.post(f'/api/v1/accounts/users/{self.student_a.id}/toggle-active/').status_code,
+            self.client.post(f'/accounts/users/{self.student_a.id}/toggle-active/').status_code,
             status.HTTP_401_UNAUTHORIZED,
         )
 
         # Student cannot toggle active status or access staff/audit/marketing endpoints
         self.client.force_authenticate(user=self.student_a)
         self.assertEqual(
-            self.client.post(f'/api/v1/accounts/users/{self.student_b.id}/toggle-active/').status_code,
+            self.client.post(f'/accounts/users/{self.student_b.id}/toggle-active/').status_code,
             status.HTTP_403_FORBIDDEN,
         )
-        self.assertEqual(self.client.get('/api/v1/staff/dashboard/').status_code, status.HTTP_403_FORBIDDEN)
-        self.assertEqual(self.client.get('/api/v1/staff/clients/').status_code, status.HTTP_403_FORBIDDEN)
-        self.assertEqual(self.client.get('/api/v1/audit-logs/audit-logs/').status_code, status.HTTP_403_FORBIDDEN)
-        self.assertEqual(self.client.get('/api/v1/email-marketing/email-campaigns/').status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(self.client.get('/staff/dashboard/').status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(self.client.get('/staff/clients/').status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(self.client.get('/admin/audit-logs/audit-logs/').status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(self.client.get('/admin/email-marketing/email-campaigns/').status_code, status.HTTP_403_FORBIDDEN)
 
         # Staff can view staff dashboard & audit logs, and toggle student active
         self.client.force_authenticate(user=self.staff)
-        self.assertEqual(self.client.get('/api/v1/staff/dashboard/').status_code, status.HTTP_200_OK)
-        self.assertEqual(self.client.get('/api/v1/audit-logs/audit-logs/').status_code, status.HTTP_200_OK)
+        self.assertEqual(self.client.get('/staff/dashboard/').status_code, status.HTTP_200_OK)
+        self.assertEqual(self.client.get('/admin/audit-logs/audit-logs/').status_code, status.HTTP_200_OK)
         self.assertEqual(
-            self.client.post(f'/api/v1/accounts/users/{self.student_b.id}/toggle-active/').status_code,
+            self.client.post(f'/accounts/users/{self.student_b.id}/toggle-active/').status_code,
             status.HTTP_200_OK,
         )
 
         # Admin access to staff-panel APIs is denied even though other staff endpoints allow admins.
         self.client.force_authenticate(user=self.admin)
-        self.assertEqual(self.client.get('/api/v1/staff/dashboard/').status_code, status.HTTP_403_FORBIDDEN)
-        self.assertEqual(self.client.get('/api/v1/staff/monthly-analytics/').status_code, status.HTTP_403_FORBIDDEN)
-        self.assertEqual(self.client.get('/api/v1/staff/clients/').status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(self.client.get('/staff/dashboard/').status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(self.client.get('/staff/monthly-analytics/').status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(self.client.get('/staff/clients/').status_code, status.HTTP_403_FORBIDDEN)
 
     def test_enrollments_isolation(self):
         # Student cannot revoke enrollments
         self.client.force_authenticate(user=self.student_a)
         self.assertEqual(
-            self.client.post(f'/api/v1/enrollments/enrollments/{self.enrollment_a.id}/revoke/').status_code,
+            self.client.post(f'/student/enrollments/enrollments/{self.enrollment_a.id}/revoke/').status_code,
             status.HTTP_403_FORBIDDEN,
         )
 
         # Staff/Admin can revoke enrollment
         self.client.force_authenticate(user=self.staff)
-        revoke_res = self.client.post(f'/api/v1/enrollments/enrollments/{self.enrollment_a.id}/revoke/')
+        revoke_res = self.client.post(f'/student/enrollments/enrollments/{self.enrollment_a.id}/revoke/')
         self.assertEqual(revoke_res.status_code, status.HTTP_200_OK)
         self.enrollment_a.refresh_from_db()
         self.assertEqual(self.enrollment_a.status, 'cancelled')
