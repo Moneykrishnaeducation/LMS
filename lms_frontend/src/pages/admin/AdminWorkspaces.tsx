@@ -22,7 +22,6 @@ import {
 } from 'lucide-react';
 import { TabbedWorkspace } from '../../components/common/TabbedWorkspace';
 import { useAuth } from '../../context/AuthContext';
-import { api } from '../../services/api';
 import { StaffCourseCreate, StaffLessons } from '../staff';
 import { AdminUsers } from './users/AdminUsers';
 import { AdminVerifications } from './users/AdminVerifications';
