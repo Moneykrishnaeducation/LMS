@@ -172,9 +172,13 @@ class StudentProfileViewSet(viewsets.ModelViewSet):
             )
             UserProfile.objects.get_or_create(user=student_user)
 
-            student_role = Role.objects.filter(code='STUDENT').first()
-            if student_role:
-                UserRole.objects.get_or_create(user=student_user, role=student_role)
+            student_role, _ = Role.objects.get_or_create(
+                code='STUDENT',
+                defaults={'name': 'Student', 'description': 'LMS student access', 'is_active': True},
+            )
+            if not student_role.is_active:
+                raise DjangoValidationError('The Student role is inactive. Contact an administrator.')
+            UserRole.objects.get_or_create(user=student_user, role=student_role)
 
             student_profile = StudentProfile.objects.create(
                 user=student_user,
