@@ -60,7 +60,7 @@ class CourseEnrollmentEmailTests(APITestCase):
         mail.outbox.clear()
         self.client.force_authenticate(user=self.student)
         res = self.client.post(
-            '/api/v1/enrollments/enrollments/',
+            '/student/enrollments/enrollments/',
             {'course': self.course.id},
             format='json',
         )
@@ -90,7 +90,7 @@ class CourseEnrollmentEmailTests(APITestCase):
         mail.outbox.clear()
         self.client.force_authenticate(user=self.admin)
         res = self.client.post(
-            '/api/v1/enrollments/enrollments/',
+            '/student/enrollments/enrollments/',
             {'course': self.course.id, 'student_id': self.student.id},
             format='json',
         )
@@ -101,7 +101,7 @@ class CourseEnrollmentEmailTests(APITestCase):
     def test_student_cannot_self_complete_enrollment(self):
         self.client.force_authenticate(user=self.student)
         response = self.client.post(
-            '/api/v1/enrollments/enrollments/',
+            '/student/enrollments/enrollments/',
             {
                 'course': self.course.id,
                 'status': 'completed',
@@ -130,7 +130,7 @@ class CourseEnrollmentEmailTests(APITestCase):
         )
         self.client.force_authenticate(user=self.student)
         response = self.client.post(
-            '/api/v1/enrollments/enrollments/',
+            '/student/enrollments/enrollments/',
             {'course': paid_course.id, 'order_id': 12345},
             format='json',
         )
@@ -141,7 +141,7 @@ class CourseEnrollmentEmailTests(APITestCase):
         self.client.force_authenticate(user=self.student)
         with patch('apps.students.enrollments__emails.EmailMultiAlternatives.send', side_effect=ConnectionRefusedError('SMTP offline')):
             res = self.client.post(
-                '/api/v1/enrollments/enrollments/',
+                '/student/enrollments/enrollments/',
                 {'course': self.course.id},
                 format='json',
             )
@@ -199,7 +199,7 @@ class EnrollmentPaginationTests(APITestCase):
     def test_enrollments_backend_pagination_filters_sorting_and_stats(self):
         self.client.force_authenticate(user=self.admin)
 
-        page1 = self.client.get('/api/v1/enrollments/enrollments/?page=1&page_size=5&include_stats=1')
+        page1 = self.client.get('/student/enrollments/enrollments/?page=1&page_size=5&include_stats=1')
         self.assertEqual(page1.status_code, status.HTTP_200_OK)
         self.assertEqual(page1.data['count'], 7)
         self.assertEqual(len(page1.data['results']), 5)
@@ -209,13 +209,13 @@ class EnrollmentPaginationTests(APITestCase):
         self.assertEqual(page1.data['stats']['completed_count'], 2)
         self.assertEqual(page1.data['stats']['cancelled_count'], 1)
 
-        page2 = self.client.get('/api/v1/enrollments/enrollments/?page=2&page_size=5&include_stats=1')
+        page2 = self.client.get('/student/enrollments/enrollments/?page=2&page_size=5&include_stats=1')
         self.assertEqual(page2.status_code, status.HTTP_200_OK)
         self.assertEqual(len(page2.data['results']), 2)
         self.assertIsNone(page2.data['next'])
 
         filtered = self.client.get(
-            f'/api/v1/enrollments/enrollments/?course_id={self.course_a.id}&status=active&sort_by=progress-low&page_size=5'
+            f'/student/enrollments/enrollments/?course_id={self.course_a.id}&status=active&sort_by=progress-low&page_size=5'
         )
         self.assertEqual(filtered.status_code, status.HTTP_200_OK)
         self.assertEqual(filtered.data['count'], 3)
