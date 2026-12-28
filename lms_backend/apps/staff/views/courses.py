@@ -104,7 +104,7 @@ class CoursePagination(PageNumberPagination):
 class CourseViewSet(viewsets.ModelViewSet):
     queryset = Course.objects.all().select_related('category', 'instructor', 'updated_by').order_by('-id')
     serializer_class = CourseSerializer
-    permission_classes = [IsAdminOrReadOnly]
+    permission_classes = [IsStaffOrAdminOrReadOnly]
     pagination_class = CoursePagination
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
     search_fields = [
