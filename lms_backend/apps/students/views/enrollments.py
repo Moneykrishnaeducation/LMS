@@ -8,7 +8,7 @@ from django.db.models.functions import Cast
 from ..enrollments__emails import send_course_enrollment_email
 from ..models import Enrollment
 from ..serializers.enrollments import EnrollmentSerializer
-from apps.roles_permissions.roles_permissions__permissions import IsStaffOrAdmin, is_staff_or_admin_user, is_account_manager_user, is_instructor_or_admin_user
+from apps.roles_permissions.roles_permissions__permissions import IsStaffOrAdmin, IsStudent, IsAccountManager, is_staff_or_admin_user, is_account_manager_user, is_instructor_or_admin_user
 
 
 _is_admin_or_staff_user = is_staff_or_admin_user
@@ -48,8 +48,8 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
     pagination_class = EnrollmentPagination
 
     def get_permissions(self):
-        if self.action in ['tab_summary', 'tab_summary_alias', 'check']:
-            return [permissions.AllowAny()]
+        if self.action == 'create':
+            return [(IsStudent | IsAccountManager)()]
         if self.action in ['reset_progress', 'revoke', 'reactivate', 'destroy', 'update', 'partial_update']:
             return [IsStaffOrAdmin()]
         return [permissions.IsAuthenticated()]
@@ -208,11 +208,11 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
         enrollment.save()
         return Response(EnrollmentSerializer(enrollment).data, status=status.HTTP_200_OK)
 
-    @action(detail=False, methods=['get'], url_path='tab-summary', permission_classes=[permissions.AllowAny])
+    @action(detail=False, methods=['get'], url_path='tab-summary', permission_classes=[permissions.IsAuthenticated])
     def tab_summary(self, request):
         """
         Returns real count metrics for all tabs (all, in_progress, completed).
-        GET /api/v1/enrollments/enrollments/tab-summary/
+        GET /student/enrollments/enrollments/tab-summary/
         """
         user = request.user
         if not user or not user.is_authenticated:
@@ -246,7 +246,7 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
     def check(self, request):
         """
         Check if user is enrolled in a given course.
-        GET /api/v1/enrollments/enrollments/check/?course_id=1
+        GET /student/enrollments/enrollments/check/?course_id=1
         """
         user = request.user
         course_id = request.query_params.get('course_id') or request.query_params.get('course')
