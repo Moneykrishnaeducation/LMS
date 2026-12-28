@@ -44,7 +44,12 @@ class CourseViewSet(AdminModelViewSet):
         serializer.save(created_by=self.request.user)
 
 
-CourseStaffViewSet = admin_viewset(CourseStaff, CourseStaffSerializer)
+class CourseStaffViewSet(AdminModelViewSet):
+    queryset = CourseStaff.objects.all().order_by("-id")
+    serializer_class = CourseStaffSerializer
+
+    def perform_create(self, serializer):
+        serializer.save(assigned_by=self.request.user)
 
 
 class IsAdminOrStaffUser(permissions.BasePermission):

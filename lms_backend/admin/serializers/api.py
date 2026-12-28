@@ -152,7 +152,12 @@ class CourseSerializer(serializers.ModelSerializer):
         return data
 
 
-class CourseStaffSerializer(serializer_for(CourseStaff)): pass
+class CourseStaffSerializer(serializers.ModelSerializer):
+    assigned_by = serializers.PrimaryKeyRelatedField(read_only=True)
+
+    class Meta:
+        model = CourseStaff
+        fields = "__all__"
 
 
 class CourseSectionSerializer(serializers.ModelSerializer):

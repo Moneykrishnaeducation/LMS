@@ -43,13 +43,16 @@ class LessonViewSet(StudentBaseViewSet):
 class ProgressViewSet(StudentBaseViewSet):
     serializer_class = ProgressSerializer
     def get_queryset(self):
-        return LessonProgress.objects.filter(student=self.request.user)
+        return LessonProgress.objects.filter(student=self.request.user).order_by("-id")
     def perform_create(self, serializer):
         lesson = serializer.validated_data["lesson"]
         if lesson.id not in self.accessible_lesson_ids():
             raise PermissionDenied("You are not enrolled in this course or the lesson is unavailable.")
         serializer.save(student=self.request.user)
     def perform_update(self, serializer):
+        lesson = serializer.validated_data.get("lesson", serializer.instance.lesson)
+        if lesson.id not in self.accessible_lesson_ids():
+            raise PermissionDenied("You are not enrolled in this course or the lesson is unavailable.")
         serializer.save()
     def accessible_lesson_ids(self):
         enrolled = CourseEnrollment.objects.filter(student=self.request.user, status=CourseEnrollment.Status.ACTIVE).values_list("course_id", flat=True)
@@ -86,7 +89,7 @@ class AssignmentView(generics.ListAPIView):
 class SubmissionViewSet(StudentBaseViewSet):
     serializer_class = SubmissionSerializer
     def get_queryset(self):
-        return AssignmentSubmission.objects.filter(student=self.request.user)
+        return AssignmentSubmission.objects.filter(student=self.request.user).order_by("-id")
     def perform_create(self, serializer):
         assignment = serializer.validated_data["assignment"]
         if not assignment.is_published or not CourseEnrollment.objects.filter(student=self.request.user, course=assignment.course, status=CourseEnrollment.Status.ACTIVE).exists():
@@ -94,6 +97,16 @@ class SubmissionViewSet(StudentBaseViewSet):
         if assignment.due_at and timezone.now() > assignment.due_at and not assignment.allow_late_submission:
             raise ValidationError("The submission deadline has passed.")
         serializer.save(student=self.request.user)
+    def perform_update(self, serializer):
+        instance = serializer.instance
+        assignment = serializer.validated_data.get("assignment", instance.assignment)
+        if assignment.id != instance.assignment_id:
+            raise PermissionDenied("Cannot reassign a submission to another assignment.")
+        if instance.status == AssignmentSubmission.Status.GRADED:
+            raise ValidationError("Graded submissions cannot be modified.")
+        if assignment.due_at and timezone.now() > assignment.due_at and not assignment.allow_late_submission:
+            raise ValidationError("The submission deadline has passed.")
+        serializer.save()
 
 class CertificateViewSet(StudentBaseViewSet):
     serializer_class = CertificateSerializer
