@@ -5,27 +5,27 @@ from django.utils import timezone
 from rest_framework import serializers
 
 from ..models import LiveClass, LiveClassParticipant, ZoomRecording, ZoomWebhookLog
-from apps.roles_permissions.roles_permissions__permissions import is_account_manager_user
+from apps.roles_permissions.roles_permissions__permissions import (\n    get_active_user_roles,\n    is_account_manager_user,\n    is_admin_user,\n    is_staff_or_admin_user,\n)
 
 
 def get_user_role(user) -> str:
+    """Resolve live-class visibility from active, non-expired role assignments."""
     if not user or not getattr(user, 'is_authenticated', False):
         return 'anonymous'
-    if getattr(user, 'is_superuser', False):
+    if is_admin_user(user):
         return 'admin'
-    try:
-        first_role = user.user_roles.select_related('role').first()
-        if first_role:
-            code = first_role.role.code.lower()
-            if 'admin' in code:
-                return 'admin'
-            if 'staff' in code or 'support' in code:
-                return 'staff'
-            if 'instructor' in code or 'manager' in code:
-                return 'instructor'
-    except Exception:
-        pass
-    if getattr(user, 'is_staff', False):
+
+    # Keep the legacy instructor ownership distinction, but only consider
+    # active and non-expired assignments. Central RBAC maps Instructor to Staff
+    # for permission checks; this label is used for meeting-data visibility.
+    active_codes = {
+        (assignment.role.code or '').strip().lower()
+        for assignment in get_active_user_roles(user)
+        if assignment.role_id and assignment.role
+    }
+    if 'instructor' in active_codes:
+        return 'instructor'
+    if is_staff_or_admin_user(user):
         return 'staff'
     return 'student'
 
