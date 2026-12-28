@@ -227,9 +227,9 @@ class CourseViewSet(viewsets.ModelViewSet):
         if not user or not user.is_authenticated:
             raise PermissionDenied("Authentication is required to create a course.")
         if not is_admin_user(user):
-            serializer.save(instructor=user, updated_by=user, approval_status='pending')
+            course = serializer.save(instructor=user, updated_by=user, approval_status='pending')
         else:
-            serializer.save(instructor=user, updated_by=user)
+            course = serializer.save(instructor=user, updated_by=user)
         log_audit_event(
             action='COURSE_CREATED',
             module='courses',
