@@ -14,4 +14,5 @@ from .handlers import (
     RewardView,
     SubmissionViewSet,
     dashboard,
+    submit_quiz,
 )

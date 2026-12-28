@@ -278,12 +278,56 @@ class SignupRequestSerializer(serializer_for(SignupRequest)): pass
 
 
 class StudentCourseSerializer(serializers.ModelSerializer):
+    sections = serializers.SerializerMethodField()
+
     class Meta:
         model = Course
         fields = ("id", "category", "title", "slug", "short_description",
                   "description", "thumbnail_url", "status", "access_type",
-                  "estimated_duration_minutes", "published_at")
+                  "estimated_duration_minutes", "published_at", "sections")
         read_only_fields = fields
+
+    def get_sections(self, obj):
+        sections_out = []
+        for sec in obj.sections.filter(is_published=True).prefetch_related("lessons__video").order_by("position", "id"):
+            lessons_out = []
+            for lesson in sec.lessons.filter(is_published=True).select_related("video").order_by("position", "id"):
+                video_url = ""
+                if lesson.video:
+                    video_url = lesson.video.source_url or lesson.video.storage_key or ""
+                if not video_url:
+                    video_url = lesson.content_url or ""
+                lessons_out.append({
+                    "id": lesson.id,
+                    "section_id": sec.id,
+                    "title": lesson.title,
+                    "description": lesson.description,
+                    "lesson_type": "video",
+                    "duration_seconds": lesson.duration_seconds,
+                    "sort_order": lesson.position,
+                    "position": lesson.position,
+                    "is_preview": lesson.is_preview,
+                    "is_published": lesson.is_published,
+                    "video_url": video_url,
+                    "content_url": lesson.content_url or video_url,
+                })
+            sections_out.append({
+                "id": sec.id,
+                "course_id": obj.id,
+                "title": sec.title,
+                "description": sec.description,
+                "sort_order": sec.position,
+                "position": sec.position,
+                "is_published": sec.is_published,
+                "lessons": lessons_out,
+            })
+        return sections_out
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        data["thumbnail"] = data.get("thumbnail_url") or None
+        data["subtitle"] = data.get("short_description") or ""
+        return data
 
 
 class StudentLessonSerializer(serializers.ModelSerializer):
@@ -295,11 +339,17 @@ class StudentLessonSerializer(serializers.ModelSerializer):
 
 
 class StudentQuizSerializer(serializers.ModelSerializer):
+    questions = serializers.SerializerMethodField()
+
     class Meta:
         model = Quiz
         fields = ("id", "course", "title", "description", "pass_percentage",
-                  "time_limit_seconds", "max_attempts")
+                  "time_limit_seconds", "max_attempts", "questions")
         read_only_fields = fields
+
+    def get_questions(self, obj):
+        qs = obj.questions.prefetch_related("options").order_by("position", "id")
+        return StudentQuizQuestionSerializer(qs, many=True).data
 
 
 class StudentQuizQuestionSerializer(serializers.ModelSerializer):

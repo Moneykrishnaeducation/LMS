@@ -1,10 +1,11 @@
+from django.db import transaction
 from django.db.models import Sum
 from django.utils import timezone
-from rest_framework import generics, permissions, viewsets
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework import generics, permissions, status, viewsets
+from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
-from admin.models import Assignment, AssignmentSubmission, Certificate, Course, CourseEnrollment, Lesson, LessonProgress, LiveSession, Quiz, QuizAttempt, Referral, RewardTransaction, StudentQuery
+from admin.models import Assignment, AssignmentSubmission, Certificate, Course, CourseEnrollment, Lesson, LessonProgress, LiveSession, Quiz, QuizAnswer, QuizAttempt, QuizOption, Referral, RewardTransaction, StudentCourseProgress, StudentQuery
 from admin.permissions.roles import IsStudentRole
 from admin.serializers.api import StudentCourseSerializer, StudentLessonSerializer, StudentQuizSerializer
 from ..serializers import AssignmentSerializer, CertificateSerializer, EnrollmentSerializer, LiveSessionSerializer, ProgressSerializer, QuerySerializer, ReferralSerializer, RewardSerializer, StudentProfileSerializer, SubmissionSerializer, QuizAttemptSerializer
@@ -30,7 +31,7 @@ class EnrollmentViewSet(StudentBaseViewSet):
     def get_queryset(self):
         return CourseEnrollment.objects.filter(
             student=self.request.user,
-            status=CourseEnrollment.Status.ACTIVE,
+            status__in=[CourseEnrollment.Status.ACTIVE, CourseEnrollment.Status.COMPLETED],
         ).order_by("-enrolled_at", "-id")
 
 class LessonViewSet(StudentBaseViewSet):
@@ -57,6 +58,50 @@ class ProgressViewSet(StudentBaseViewSet):
     def accessible_lesson_ids(self):
         enrolled = CourseEnrollment.objects.filter(student=self.request.user, status=CourseEnrollment.Status.ACTIVE).values_list("course_id", flat=True)
         return set(Lesson.objects.filter(section__course_id__in=enrolled, is_published=True, section__is_published=True).values_list("id", flat=True))
+
+    @action(detail=False, methods=["post"], url_path="toggle")
+    def toggle(self, request):
+        lesson_id = request.data.get("lesson_id")
+        if not lesson_id:
+            return Response({"error": "lesson_id is required."}, status=status.HTTP_400_BAD_REQUEST)
+        if int(lesson_id) not in self.accessible_lesson_ids():
+            raise PermissionDenied("You are not enrolled in this course or the lesson is unavailable.")
+        lesson = Lesson.objects.select_related("section__course").get(pk=lesson_id)
+        prog, _ = LessonProgress.objects.get_or_create(
+            student=request.user,
+            lesson=lesson,
+            defaults={"status": LessonProgress.Status.IN_PROGRESS, "started_at": timezone.now()},
+        )
+        if prog.status == LessonProgress.Status.COMPLETED:
+            prog.status = LessonProgress.Status.IN_PROGRESS
+            prog.completed_at = None
+            completed = False
+        else:
+            prog.status = LessonProgress.Status.COMPLETED
+            prog.completed_at = timezone.now()
+            completed = True
+        prog.save()
+
+        course = lesson.section.course
+        total_lessons = Lesson.objects.filter(section__course=course, is_published=True, section__is_published=True).count()
+        completed_lessons = LessonProgress.objects.filter(
+            student=request.user,
+            lesson__section__course=course,
+            status=LessonProgress.Status.COMPLETED,
+        ).count()
+        new_progress = round((completed_lessons / total_lessons) * 100) if total_lessons else 0
+        StudentCourseProgress.objects.update_or_create(
+            student=request.user,
+            course=course,
+            defaults={"progress_percent": new_progress, "last_accessed_at": timezone.now()},
+        )
+        CourseEnrollment.objects.filter(student=request.user, course=course).exclude(
+            status=CourseEnrollment.Status.CANCELLED
+        ).update(
+            status=CourseEnrollment.Status.COMPLETED if new_progress >= 100 else CourseEnrollment.Status.ACTIVE,
+            completed_at=timezone.now() if new_progress >= 100 else None,
+        )
+        return Response({"completed": completed, "newProgress": new_progress})
 
 class QuizView(generics.ListAPIView):
     serializer_class = StudentQuizSerializer
@@ -146,12 +191,182 @@ class QueryViewSet(StudentBaseViewSet):
 @api_view(("GET",))
 @permission_classes((permissions.IsAuthenticated, IsStudentRole))
 def dashboard(request):
-    enrollments = CourseEnrollment.objects.filter(student=request.user, status=CourseEnrollment.Status.ACTIVE)
+    from datetime import timedelta
+
+    user = request.user
+    enrollments = list(
+        CourseEnrollment.objects.filter(
+            student=user,
+            status__in=[CourseEnrollment.Status.ACTIVE, CourseEnrollment.Status.COMPLETED],
+        )
+        .select_related("course")
+        .order_by("-enrolled_at", "-id")
+    )
+
+    serialized_enrollments = []
+    for enr in enrollments:
+        enr_data = EnrollmentSerializer(enr).data
+        enr_data["course_details"] = StudentCourseSerializer(enr.course).data
+        serialized_enrollments.append(enr_data)
+
+    total_enrolled = len(serialized_enrollments)
+    completed_count = sum(1 for e in serialized_enrollments if (e.get("progress_percentage") or 0) >= 100)
+    in_progress_count = max(0, total_enrolled - completed_count)
+    avg_progress = (
+        round(sum(e.get("progress_percentage") or 0 for e in serialized_enrollments) / total_enrolled)
+        if total_enrolled > 0
+        else 0
+    )
+
+    completed_lessons_qs = LessonProgress.objects.filter(student=user, status=LessonProgress.Status.COMPLETED)
+    completed_lessons_count = completed_lessons_qs.count()
+    watched_seconds = LessonProgress.objects.filter(student=user).aggregate(total=Sum("watched_seconds")).get("total") or 0
+    study_hours = round(watched_seconds / 3600, 1)
+
+    today = timezone.now().date()
+    weekly_activity = []
+    weekly_seconds = 0
+    for offset in range(6, -1, -1):
+        day_dt = today - timedelta(days=offset)
+        day_completed = completed_lessons_qs.filter(completed_at__date=day_dt).count()
+        day_watched = (
+            LessonProgress.objects.filter(student=user, updated_at__date=day_dt)
+            .aggregate(total=Sum("watched_seconds"))
+            .get("total")
+            or 0
+        )
+        weekly_seconds += day_watched
+        weekly_activity.append({
+            "day": day_dt.strftime("%a"),
+            "date": day_dt.isoformat(),
+            "hours": round(day_watched / 3600, 2),
+            "lessons_completed": day_completed,
+        })
+
+    enrolled_course_ids = [e.course_id for e in enrollments]
+    upcoming_sessions = list(
+        LiveSession.objects.filter(
+            course_id__in=enrolled_course_ids,
+            starts_at__gte=timezone.now(),
+        )
+        .exclude(status=LiveSession.Status.CANCELLED)
+        .select_related("course")
+        .order_by("starts_at")[:10]
+    )
+    upcoming_live_classes = [
+        {
+            "id": ls.id,
+            "title": ls.title,
+            "course": ls.course_id,
+            "course_title": ls.course.title if ls.course else "Course",
+            "scheduled_start": ls.starts_at.isoformat() if ls.starts_at else "",
+            "scheduled_end": ls.ends_at.isoformat() if ls.ends_at else "",
+            "meeting_url": ls.join_url or "",
+            "status": ls.status,
+            "is_registered": True,
+        }
+        for ls in upcoming_sessions
+    ]
+
+    certs = CertificateSerializer(
+        Certificate.objects.filter(student=user, revoked_at__isnull=True).order_by("-issued_at"),
+        many=True,
+    ).data
+
+    star_balance = RewardTransaction.objects.filter(user=user).aggregate(total=Sum("points")).get("total") or 0
+    referrals_count = Referral.objects.filter(referrer=user).count()
+    pending_queries = StudentQuery.objects.filter(student=user).exclude(status=StudentQuery.Status.CLOSED).count()
+
+    recent_course = next(
+        (e for e in serialized_enrollments if (e.get("progress_percentage") or 0) < 100),
+        serialized_enrollments[0] if serialized_enrollments else None,
+    )
+
     return Response({
-        "active_courses": enrollments.count(),
-        "completed_courses": CourseEnrollment.objects.filter(student=request.user, status=CourseEnrollment.Status.COMPLETED).count(),
-        "completed_lessons": LessonProgress.objects.filter(student=request.user, status=LessonProgress.Status.COMPLETED).count(),
-        "pending_assignments": Assignment.objects.filter(course__enrollments__student=request.user, is_published=True).exclude(submissions__student=request.user).distinct().count(),
-        "certificates": Certificate.objects.filter(student=request.user, revoked_at__isnull=True).count(),
-        "reward_points": RewardTransaction.objects.filter(user=request.user).aggregate(total=Sum("points"))["total"] or 0,
+        "user": StudentProfileSerializer(user).data,
+        "stats": {
+            "total_enrolled": total_enrolled,
+            "in_progress": in_progress_count,
+            "completed": completed_count,
+            "certificates_count": len(certs),
+            "live_classes_count": len(upcoming_live_classes),
+            "average_progress": avg_progress,
+            "completed_lessons_count": completed_lessons_count,
+            "study_hours": study_hours,
+            "streak_days": sum(1 for d in weekly_activity if d["lessons_completed"] > 0 or d["hours"] > 0),
+            "weekly_study_hours": round(weekly_seconds / 3600, 1),
+        },
+        "weekly_activity": weekly_activity,
+        "recent_course": recent_course,
+        "enrollments": serialized_enrollments,
+        "upcoming_live_classes": upcoming_live_classes,
+        "certificates": certs,
+        "pending_course_requests": pending_queries,
+        "referrals_count": referrals_count,
+        "star_balance": star_balance,
+        "unread_notifications": 0,
+        "reward_tier": None,
+        "next_reward_tier": None,
+        "stars_to_next_tier": 0,
+    })
+
+
+@api_view(("POST",))
+@permission_classes((permissions.IsAuthenticated, IsStudentRole))
+def submit_quiz(request, quiz_id):
+    quiz = Quiz.objects.filter(pk=quiz_id, is_published=True).first()
+    if not quiz or not CourseEnrollment.objects.filter(student=request.user, course=quiz.course, status=CourseEnrollment.Status.ACTIVE).exists():
+        raise PermissionDenied("An active course enrollment is required.")
+
+    previous = QuizAttempt.objects.filter(quiz=quiz, student=request.user).count()
+    if quiz.max_attempts and previous >= quiz.max_attempts:
+        return Response({"error": "Maximum quiz attempts reached."}, status=status.HTTP_400_BAD_REQUEST)
+
+    answers_map = request.data.get("answers") or {}
+    questions = list(quiz.questions.prefetch_related("options").all())
+    total_points = sum(float(q.points) for q in questions) or 0.0
+    earned_points = 0.0
+    correct_count = 0
+
+    with transaction.atomic():
+        attempt = QuizAttempt.objects.create(
+            quiz=quiz,
+            student=request.user,
+            attempt_number=previous + 1,
+            status=QuizAttempt.Status.GRADED,
+            submitted_at=timezone.now(),
+        )
+        for q in questions:
+            raw_choice = answers_map.get(str(q.id), answers_map.get(q.id))
+            selected_ids = raw_choice if isinstance(raw_choice, list) else ([raw_choice] if raw_choice is not None else [])
+            selected_opts = list(QuizOption.objects.filter(question=q, id__in=selected_ids))
+            correct_ids = set(q.options.filter(is_correct=True).values_list("id", flat=True))
+            is_correct = bool(correct_ids) and {o.id for o in selected_opts} == correct_ids
+            awarded = float(q.points) if is_correct else 0.0
+            if is_correct:
+                earned_points += awarded
+                correct_count += 1
+            ans = QuizAnswer.objects.create(
+                attempt=attempt,
+                question=q,
+                is_correct=is_correct,
+                awarded_points=awarded,
+            )
+            if selected_opts:
+                ans.selected_options.set(selected_opts)
+
+        percentage = round((earned_points / total_points) * 100, 2) if total_points > 0 else 0.0
+        attempt.score = earned_points
+        attempt.percentage = percentage
+        attempt.save(update_fields=["score", "percentage"])
+
+    return Response({
+        "success": True,
+        "attempt_id": attempt.id,
+        "score": earned_points,
+        "total_points": total_points,
+        "percentage": percentage,
+        "passed": percentage >= float(quiz.pass_percentage),
+        "total_questions": len(questions),
+        "correct_count": correct_count,
     })

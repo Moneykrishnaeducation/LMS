@@ -548,25 +548,18 @@ export const api = {
     }
   },
 
-  // Student Identity & Address Verification (KYC)
+  // Student Identity & Address Verification (KYC - local store fallback; no backend KYC table)
   async getStudentVerificationStatus(): Promise<StudentVerificationStatusResponse> {
-    try {
-      const res = await apiClient.get('/student/verifications/my_status/');
-      return res.data;
-    } catch {
-      const user = getStoredUser<User>();
-      const list = getStoredVerifications();
-      const userReq = user ? list.find((r) => r.user === user.id || r.user_email === user.email) : null;
-
-      const isVerified = Boolean(user?.is_verified || userReq?.status === 'approved');
-      const statusVal = isVerified ? 'verified' : (userReq?.status || 'unverified');
-
-      return {
-        is_verified: isVerified,
-        status: statusVal as any,
-        verification: userReq || null,
-      };
-    }
+    const user = getStoredUser<User>();
+    const list = getStoredVerifications();
+    const userReq = user ? list.find((r) => r.user === user.id || r.user_email === user.email) : null;
+    const isVerified = Boolean(user?.is_verified || userReq?.status === 'approved');
+    const statusVal = isVerified ? 'verified' : (userReq?.status || 'unverified');
+    return {
+      is_verified: isVerified,
+      status: statusVal as any,
+      verification: userReq || null,
+    };
   },
 
   async submitStudentVerification(payload: FormData | Partial<StudentVerification>): Promise<StudentVerification | null> {
@@ -1041,23 +1034,11 @@ export const api = {
         },
         weekly_activity: safeArray<WeeklyActivityDay>(data.weekly_activity),
         recent_course: data.recent_course
-          ? {
-              ...data.recent_course,
-              progress_percentage: Number(data.recent_course.progress_percentage) || 0,
-              course:
-                typeof data.recent_course.course === 'object' && data.recent_course.course !== null
-                  ? data.recent_course.course
-                  : data.recent_course.course_details || null,
-            }
+          ? normalizeAdminEnrollment(data.recent_course)
           : null,
-        enrollments: safeArray<Enrollment>(data.enrollments).map((item: any) => ({
-          ...item,
-          progress_percentage: Number(item.progress_percentage) || 0,
-          course:
-            typeof item.course === 'object' && item.course !== null
-              ? item.course
-              : item.course_details || null,
-        })),
+        enrollments: safeArray<Enrollment>(data.enrollments).map((item: any) =>
+          normalizeAdminEnrollment(item)
+        ),
         upcoming_live_classes: safeArray<LiveClass>(data.upcoming_live_classes),
         certificates: safeArray<Certificate>(data.certificates),
         pending_course_requests: Number(data.pending_course_requests) || 0,
@@ -1244,13 +1225,16 @@ export const api = {
   }): Promise<EnrollmentsPage> {
     const scope = getCurrentRoleScope();
     const isStaff = scope === 'staff';
+    const isStudent = scope === 'student';
     const [enrollRes, usersRes, coursesRes, progressRes] = await Promise.all([
-      fetchAllPages(apiClient, isStaff ? '/api/staff/enrollments/' : '/api/admin/enrollments/'),
-      fetchAllPages(apiClient, isStaff ? '/api/staff/students/' : '/api/admin/users/').catch(() => ({ items: [], totalCount: 0 })),
-      fetchAllPages(apiClient, isStaff ? '/api/staff/courses/' : '/api/admin/courses/').catch(() => ({ items: [], totalCount: 0 })),
-      isStaff
+      fetchAllPages(apiClient, isStudent ? '/api/student/enrollments/' : isStaff ? '/api/staff/enrollments/' : '/api/admin/enrollments/'),
+      isStudent
         ? Promise.resolve({ items: [], totalCount: 0 })
-        : fetchAllPages(apiClient, '/api/admin/course-progress/').catch(() => ({ items: [], totalCount: 0 })),
+        : fetchAllPages(apiClient, isStaff ? '/api/staff/students/' : '/api/admin/users/').catch(() => ({ items: [], totalCount: 0 })),
+      fetchAllPages(apiClient, isStudent ? '/api/student/courses/' : isStaff ? '/api/staff/courses/' : '/api/admin/courses/').catch(() => ({ items: [], totalCount: 0 })),
+      scope === 'admin'
+        ? fetchAllPages(apiClient, '/api/admin/course-progress/').catch(() => ({ items: [], totalCount: 0 }))
+        : Promise.resolve({ items: [], totalCount: 0 }),
     ]);
 
     const userMap = new Map<number, User>(usersRes.items.map((u) => [u.id, normalizeAdminUser(u)]));
@@ -1358,8 +1342,9 @@ export const api = {
 
   async getLessonProgress(): Promise<Array<{ id: number; lesson: number; is_completed: boolean }>> {
     try {
-      const res = await apiClient.get('/api/admin/lesson-progress/');
-      return safeArray(res.data).map((p: any) => ({
+      const endpoint = getCurrentRoleScope() === 'student' ? '/api/student/progress/' : '/api/admin/lesson-progress/';
+      const { items } = await fetchAllPages(apiClient, endpoint);
+      return items.map((p: any) => ({
         id: p.id,
         lesson: p.lesson,
         is_completed: p.status === 'completed' || Boolean(p.is_completed),
@@ -1371,7 +1356,7 @@ export const api = {
 
   async toggleLessonComplete(enrollmentId?: number | null, lessonId?: number): Promise<{ completed: boolean; newProgress: number }> {
     try {
-      const res = await apiClient.post(`/student/learning-progress/progress/toggle/`, { enrollment_id: enrollmentId, lesson_id: lessonId });
+      const res = await apiClient.post(`/api/student/progress/toggle/`, { enrollment_id: enrollmentId, lesson_id: lessonId });
       return res.data;
     } catch {
       return { completed: true, newProgress: 100 };
@@ -1421,7 +1406,16 @@ export const api = {
   // Quizzes
   async getQuizzes(options: { throwOnError?: boolean } = {}): Promise<Quiz[]> {
     try {
-      const isStaff = getCurrentRoleScope() === 'staff';
+      const scope = getCurrentRoleScope();
+      if (scope === 'student') {
+        const [quizRes, coursesRes] = await Promise.all([
+          fetchAllPages(apiClient, '/api/student/quizzes/'),
+          fetchAllPages(apiClient, '/api/student/courses/').catch(() => ({ items: [], totalCount: 0 })),
+        ]);
+        const courseMap = new Map<number, Course>(coursesRes.items.map((c) => [c.id, normalizeAdminCourse(c)]));
+        return quizRes.items.map((q) => normalizeAdminQuiz(q, courseMap));
+      }
+      const isStaff = scope === 'staff';
       const [quizRes, coursesRes, qRes, optRes] = await Promise.all([
         fetchAllPages(apiClient, isStaff ? '/api/staff/quizzes/' : '/api/admin/quizzes/'),
         fetchAllPages(apiClient, isStaff ? '/api/staff/courses/' : '/api/admin/courses/').catch(() => ({ items: [], totalCount: 0 })),
@@ -1555,8 +1549,13 @@ export const api = {
 
   async submitQuiz(quizId: number, answers: Record<number, number>): Promise<any> {
     try {
-      const base = getCurrentRoleScope() === 'staff' ? '/api/staff/quizzes' : '/api/admin/quizzes';
-      const res = await apiClient.post(`${base}/${quizId}/submit/`, { answers });
+      const scope = getCurrentRoleScope();
+      const endpoint = scope === 'student'
+        ? `/api/student/quizzes/${quizId}/submit/`
+        : scope === 'staff'
+          ? `/api/staff/quizzes/${quizId}/submit/`
+          : `/api/admin/quizzes/${quizId}/submit/`;
+      const res = await apiClient.post(endpoint, { answers });
       return res.data;
     } catch (err: any) {
       return { success: false, error: err?.response?.data?.error || 'Failed to submit quiz' };
@@ -1871,6 +1870,15 @@ export const api = {
   // Certificates
   async getCertificates(options: { throwOnError?: boolean } = {}): Promise<Certificate[]> {
     try {
+      const scope = getCurrentRoleScope();
+      if (scope === 'student') {
+        const [certsRes, coursesRes] = await Promise.all([
+          fetchAllPages(apiClient, '/api/student/certificates/'),
+          fetchAllPages(apiClient, '/api/student/courses/').catch(() => ({ items: [], totalCount: 0 })),
+        ]);
+        const courseMap = new Map<number, Course>(coursesRes.items.map((c) => [c.id, normalizeAdminCourse(c)]));
+        return certsRes.items.map((c) => normalizeAdminCertificate(c, undefined, courseMap));
+      }
       const [certsRes, usersRes, coursesRes] = await Promise.all([
         fetchAllPages(apiClient, '/api/admin/certificates/'),
         fetchAllPages(apiClient, '/api/admin/users/').catch(() => ({ items: [], totalCount: 0 })),
@@ -1953,12 +1961,16 @@ export const api = {
     sort_by?: string;
     include_stats?: boolean;
   }): Promise<AssignmentsPage> {
-    const isStaff = getCurrentRoleScope() === 'staff';
+    const scope = getCurrentRoleScope();
+    const isStaff = scope === 'staff';
+    const isStudent = scope === 'student';
     const [assignRes, coursesRes, usersRes, subsRes] = await Promise.all([
-      fetchAllPages(apiClient, isStaff ? '/api/staff/assignments/' : '/api/admin/assignments/'),
-      fetchAllPages(apiClient, isStaff ? '/api/staff/courses/' : '/api/admin/courses/').catch(() => ({ items: [], totalCount: 0 })),
-      fetchAllPages(apiClient, isStaff ? '/api/staff/students/' : '/api/admin/users/').catch(() => ({ items: [], totalCount: 0 })),
-      fetchAllPages(apiClient, isStaff ? '/api/staff/submissions/' : '/api/admin/submissions/').catch(() => ({ items: [], totalCount: 0 })),
+      fetchAllPages(apiClient, isStudent ? '/api/student/assignments/' : isStaff ? '/api/staff/assignments/' : '/api/admin/assignments/'),
+      fetchAllPages(apiClient, isStudent ? '/api/student/courses/' : isStaff ? '/api/staff/courses/' : '/api/admin/courses/').catch(() => ({ items: [], totalCount: 0 })),
+      isStudent
+        ? Promise.resolve({ items: [], totalCount: 0 })
+        : fetchAllPages(apiClient, isStaff ? '/api/staff/students/' : '/api/admin/users/').catch(() => ({ items: [], totalCount: 0 })),
+      fetchAllPages(apiClient, isStudent ? '/api/student/submissions/' : isStaff ? '/api/staff/submissions/' : '/api/admin/submissions/').catch(() => ({ items: [], totalCount: 0 })),
     ]);
 
     const userMap = new Map<number, User>(usersRes.items.map((u) => [u.id, normalizeAdminUser(u)]));
@@ -2104,18 +2116,21 @@ export const api = {
     data: FormData | { repo_url?: string; notes?: string; file?: File | null }
   ): Promise<Assignment | null> {
     try {
-      let payload: FormData | any = data;
-      const isFormData = data instanceof FormData;
-      if (!isFormData) {
-        payload = new FormData();
-        if (data.repo_url) payload.append('repo_url', data.repo_url);
-        if (data.notes) payload.append('notes', data.notes);
-        if (data.file) payload.append('file', data.file);
+      let textAnswer = '';
+      let fileUrl = '';
+      if (data instanceof FormData) {
+        textAnswer = String(data.get('notes') || data.get('repo_url') || '');
+        fileUrl = String(data.get('repo_url') || '');
+      } else {
+        textAnswer = data.notes || data.repo_url || '';
+        fileUrl = data.repo_url || '';
       }
-      const res = await apiClient.post(`/staff/assignments/assignments/${id}/submit/`, payload, {
-        headers: { 'Content-Type': undefined },
+      const res = await apiClient.post('/api/student/submissions/', {
+        assignment: id,
+        text_answer: textAnswer,
+        file_url: fileUrl,
       });
-      return res.data?.assignment || res.data || null;
+      return res.data || null;
     } catch {
       return null;
     }

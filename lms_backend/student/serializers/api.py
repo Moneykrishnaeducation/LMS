@@ -1,7 +1,7 @@
 from django.db import transaction
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
-from admin.models import Assignment, AssignmentSubmission, Certificate, CourseEnrollment, LessonProgress, LiveSession, QuizAnswer, QuizAttempt, Referral, RewardTransaction, StudentQuery, User
+from admin.models import Assignment, AssignmentSubmission, Certificate, CourseEnrollment, Lesson, LessonProgress, LiveSession, QuizAnswer, QuizAttempt, Referral, RewardTransaction, StudentCourseProgress, StudentQuery, User
 from admin.serializers.api import StudentCourseSerializer, StudentLessonSerializer, StudentQuizSerializer, StudentQuizAnswerSerializer
 
 class StudentProfileSerializer(serializers.ModelSerializer):
@@ -11,10 +11,28 @@ class StudentProfileSerializer(serializers.ModelSerializer):
         read_only_fields = ("id", "email")
 
 class EnrollmentSerializer(serializers.ModelSerializer):
+    progress_percentage = serializers.SerializerMethodField()
+
     class Meta:
         model = CourseEnrollment
-        fields = ("id", "course", "status", "enrolled_at", "completed_at")
+        fields = ("id", "course", "status", "enrolled_at", "completed_at", "progress_percentage")
         read_only_fields = fields
+
+    def get_progress_percentage(self, obj):
+        scp = StudentCourseProgress.objects.filter(student=obj.student, course=obj.course).first()
+        if scp and scp.progress_percent is not None:
+            return round(float(scp.progress_percent))
+        total_lessons = Lesson.objects.filter(
+            section__course=obj.course, is_published=True, section__is_published=True
+        ).count()
+        if not total_lessons:
+            return 100 if obj.status == CourseEnrollment.Status.COMPLETED else 0
+        completed_lessons = LessonProgress.objects.filter(
+            student=obj.student,
+            lesson__section__course=obj.course,
+            status=LessonProgress.Status.COMPLETED,
+        ).count()
+        return round((completed_lessons / total_lessons) * 100)
 
 class ProgressSerializer(serializers.ModelSerializer):
     class Meta:
@@ -25,7 +43,7 @@ class ProgressSerializer(serializers.ModelSerializer):
 class AssignmentSerializer(serializers.ModelSerializer):
     class Meta:
         model = Assignment
-        fields = ("id", "course", "lesson", "title", "instructions", "due_at", "max_score", "allow_late_submission")
+        fields = ("id", "course", "lesson", "title", "instructions", "attachment_url", "due_at", "max_score", "allow_late_submission")
         read_only_fields = fields
 
 class SubmissionSerializer(serializers.ModelSerializer):
