@@ -6,9 +6,9 @@ from rest_framework.exceptions import ValidationError
 from django.db.models import Avg, CharField, Q
 from django.db.models.functions import Cast
 from ..enrollments__emails import send_course_enrollment_email
-from ..models import Enrollment
+from ..models import Enrollment\nfrom apps.staff.models import StaffCourseAssignment
 from ..serializers.enrollments import EnrollmentSerializer
-from apps.roles_permissions.roles_permissions__permissions import IsStaffOrAdmin, IsStudent, IsAccountManager, is_staff_or_admin_user, is_account_manager_user, is_instructor_or_admin_user
+from apps.roles_permissions.roles_permissions__permissions import IsStaffOrAdmin, IsStudent, IsAccountManager, is_staff_or_admin_user, is_account_manager_user, is_instructor_or_admin_user, is_admin_user
 
 
 _is_admin_or_staff_user = is_staff_or_admin_user
@@ -59,12 +59,15 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
         if not user or not user.is_authenticated:
             return Enrollment.objects.none()
 
-        if is_account_manager_user(user):
+        if is_admin_user(user):
             qs = Enrollment.objects.all().select_related(
                 'course', 'course__category', 'course__instructor', 'student'
             )
         elif is_instructor_or_admin_user(user):
-            qs = Enrollment.objects.filter(course__instructor=user).select_related(
+            qs = Enrollment.objects.filter(
+                Q(course__instructor=user) |
+                Q(course__staff_assignments__staff=user, course__staff_assignments__status='active')
+            ).distinct().select_related(
                 'course', 'course__category', 'course__instructor', 'student'
             )
         else:
@@ -126,6 +129,13 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
             raise ValidationError({'course_id': 'A course is required.'})
 
         if is_account_manager_user(user):
+            if not is_admin_user(user) and not (
+                course.instructor_id == user.id or
+                StaffCourseAssignment.objects.filter(
+                    staff=user, course=course, status='active'
+                ).exists()
+            ):
+                raise ValidationError({'course_id': 'You can only manage enrollments for courses assigned to you.'})
             student_id = self.request.data.get('student_id') or self.request.data.get('student')
             if student_id:
                 from django.contrib.auth import get_user_model
@@ -133,6 +143,13 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
                 student = UserModel.objects.filter(id=student_id, is_active=True).first()
                 if not student:
                     raise ValidationError({'student_id': 'The selected student does not exist or is inactive.'})
+                if not is_admin_user(user) and not Enrollment.objects.filter(
+                    student=student
+                ).filter(
+                    Q(course__instructor=user) |
+                    Q(course__staff_assignments__staff=user, course__staff_assignments__status='active')
+                ).exists() and student != user:
+                    raise ValidationError({'student_id': 'You can only manage learners connected to your assigned courses.'})
             enrollment = serializer.save(student=student)
         else:
             if course.status != 'published' or course.approval_status != 'approved':
