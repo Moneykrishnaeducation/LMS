@@ -23,6 +23,7 @@ import {
   Layers,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   Sparkles,
   SlidersHorizontal
 } from 'lucide-react';
@@ -65,6 +66,8 @@ export const AdminEnrollments: React.FC = () => {
   
   // Modals & Details
   const [showAllEnrollments, setShowAllEnrollments] = useState(false);
+  const [expandedCourseId, setExpandedCourseId] = useState<number | null>(null);
+  const [allEnrollmentsList, setAllEnrollmentsList] = useState<Enrollment[]>([]);
   const [showManualModal, setShowManualModal] = useState(false);
   const [confirmModal, setConfirmModal] = useState<ConfirmAction | null>(null);
   const [viewDetailsEnrollment, setViewDetailsEnrollment] = useState<Enrollment | null>(null);
@@ -103,6 +106,7 @@ export const AdminEnrollments: React.FC = () => {
         }
       }
       setEnrolledByCourse(map);
+      setAllEnrollmentsList(allEnrollments);
       setCourses(courseData);
       setStudents(studentOnlyData);
       const initialCourseId = courseData[0]?.id || 0;
@@ -476,51 +480,191 @@ export const AdminEnrollments: React.FC = () => {
               No courses found. Create a course first to enroll students.
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {courses.map((course) => {
-                const enrolledCount = (enrolledByCourse[course.id] || []).length;
-                return (
-                  <button
-                    key={course.id}
-                    type="button"
-                    onClick={() => {
-                      setCourseFilter(String(course.id));
-                      setSelectedCourse(course.id);
-                      const taken = new Set(enrolledByCourse[course.id] || []);
-                      const firstAvailable = students.find((u) => !taken.has(u.id));
-                      setSelectedStudent(firstAvailable ? firstAvailable.id : 0);
-                      setCurrentPage(1);
-                    }}
-                    className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-left shadow-2xs transition hover:border-teal-600 hover:shadow-md cursor-pointer"
-                  >
-                    <div className="flex items-center gap-3.5 p-4">
-                      {course.thumbnail ? (
-                        <img
-                          src={course.thumbnail}
-                          alt={course.title}
-                          className="h-14 w-20 shrink-0 rounded-xl border border-slate-200 object-cover"
-                        />
-                      ) : (
-                        <div className="flex h-14 w-20 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-100 text-slate-400">
-                          <BookOpen className="h-5 w-5" />
-                        </div>
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <span className="inline-block rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">
-                          {course.category?.name || 'General'}
-                        </span>
-                        <h3 className="mt-1 line-clamp-1 text-sm font-bold text-slate-900 group-hover:text-teal-700">
-                          {course.title}
-                        </h3>
-                        <p className="mt-0.5 text-xs font-semibold text-teal-700">
-                          {enrolledCount} enrolled student{enrolledCount === 1 ? '' : 's'}
-                        </p>
-                      </div>
-                      <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-teal-700" />
-                    </div>
-                  </button>
-                );
-              })}
+            <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xs">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead className="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-200">
+                    <tr>
+                      <th className="px-5 py-3.5">Course</th>
+                      <th className="px-5 py-3.5">Category</th>
+                      <th className="px-5 py-3.5">Enrolled Students</th>
+                      <th className="px-5 py-3.5 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {courses.map((course) => {
+                      const courseEnrollments = allEnrollmentsList.filter((enr) => {
+                        const cid = typeof enr.course === 'object' ? enr.course?.id : enr.course;
+                        return cid === course.id;
+                      });
+                      const isExpanded = expandedCourseId === course.id;
+                      return (
+                        <React.Fragment key={course.id}>
+                          <tr
+                            onClick={() => setExpandedCourseId(isExpanded ? null : course.id)}
+                            className={`transition-colors cursor-pointer ${
+                              isExpanded ? 'bg-teal-50/40' : 'hover:bg-slate-50/70'
+                            }`}
+                          >
+                            <td className="px-5 py-3.5">
+                              <div className="flex items-center gap-3">
+                                {course.thumbnail ? (
+                                  <img
+                                    src={course.thumbnail}
+                                    alt={course.title}
+                                    className="h-10 w-16 shrink-0 rounded-lg border border-slate-200 object-cover"
+                                  />
+                                ) : (
+                                  <div className="flex h-10 w-16 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-100 text-slate-400">
+                                    <BookOpen className="h-4 w-4" />
+                                  </div>
+                                )}
+                                <div className="min-w-0">
+                                  <p className="font-bold text-slate-900 truncate max-w-xs">{course.title}</p>
+                                  <p className="text-[11px] text-slate-500">By {course.instructor_name || 'Administrator'}</p>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="px-5 py-3.5">
+                              <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-700">
+                                {course.category?.name || 'General'}
+                              </span>
+                            </td>
+                            <td className="px-5 py-3.5">
+                              <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-2.5 py-1 text-[11px] font-bold text-teal-800 border border-teal-200">
+                                <UserCheck className="h-3.5 w-3.5" />
+                                {courseEnrollments.length} student{courseEnrollments.length === 1 ? '' : 's'}
+                              </span>
+                            </td>
+                            <td className="px-5 py-3.5 text-right" onClick={(e) => e.stopPropagation()}>
+                              <div className="inline-flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedCourse(course.id);
+                                    const taken = new Set(enrolledByCourse[course.id] || []);
+                                    const firstAvailable = students.find((u) => !taken.has(u.id));
+                                    setSelectedStudent(firstAvailable ? firstAvailable.id : 0);
+                                    setShowManualModal(true);
+                                  }}
+                                  className="inline-flex items-center gap-1 rounded-lg bg-teal-700 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-teal-800 cursor-pointer"
+                                >
+                                  <Plus className="h-3 w-3" /> Enroll
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setExpandedCourseId(isExpanded ? null : course.id)}
+                                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                                >
+                                  <span>{isExpanded ? 'Hide' : 'Students'}</span>
+                                  {isExpanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+
+                          {isExpanded && (
+                            <tr>
+                              <td colSpan={4} className="bg-slate-50/90 px-5 py-4 border-t border-slate-200/80">
+                                {courseEnrollments.length === 0 ? (
+                                  <div className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-6 text-center text-xs text-slate-500">
+                                    No students enrolled in <strong>{course.title}</strong> yet.
+                                  </div>
+                                ) : (
+                                  <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                                    <table className="w-full text-left border-collapse text-xs">
+                                      <thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-100">
+                                        <tr>
+                                          <th className="px-4 py-2.5">Student / Client</th>
+                                          <th className="px-4 py-2.5">Enrolled Date</th>
+                                          <th className="px-4 py-2.5">Progress</th>
+                                          <th className="px-4 py-2.5">Status</th>
+                                          <th className="px-4 py-2.5 text-right">Actions</th>
+                                        </tr>
+                                      </thead>
+                                      <tbody className="divide-y divide-slate-100">
+                                        {courseEnrollments.map((enr) => (
+                                          <tr key={enr.id} className="hover:bg-slate-50/70">
+                                            <td className="px-4 py-2.5">
+                                              <p className="font-bold text-slate-900">{enr.student_name || 'Student Learner'}</p>
+                                              <p className="text-[11px] text-slate-500">{enr.student_email}</p>
+                                            </td>
+                                            <td className="px-4 py-2.5 text-slate-600">
+                                              {enr.enrolled_at ? new Date(enr.enrolled_at).toLocaleDateString() : '—'}
+                                            </td>
+                                            <td className="px-4 py-2.5">
+                                              <span className="font-bold text-slate-800">{Math.round(enr.progress_percentage || 0)}%</span>
+                                            </td>
+                                            <td className="px-4 py-2.5">
+                                              <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                                enr.status === 'active'
+                                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                                  : enr.status === 'completed'
+                                                    ? 'bg-teal-50 text-teal-800 border border-teal-200'
+                                                    : 'bg-rose-50 text-rose-700 border border-rose-200'
+                                              }`}>
+                                                {enr.status}
+                                              </span>
+                                            </td>
+                                            <td className="px-4 py-2.5 text-right">
+                                              <div className="inline-flex items-center gap-1.5">
+                                                <button
+                                                  type="button"
+                                                  onClick={() => setViewDetailsEnrollment(enr)}
+                                                  className="rounded-lg bg-slate-100 p-1.5 text-slate-600 hover:bg-slate-200 cursor-pointer"
+                                                  title="View Details"
+                                                >
+                                                  <Eye className="h-3.5 w-3.5" />
+                                                </button>
+                                                <button
+                                                  type="button"
+                                                  onClick={() => setConfirmModal({ type: 'reset', enrollment: enr, message: `Reset progress for ${enr.student_name} back to 0%?` })}
+                                                  className="rounded-lg bg-slate-100 px-2 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-200 cursor-pointer"
+                                                >
+                                                  Reset
+                                                </button>
+                                                {enr.status !== 'cancelled' ? (
+                                                  <button
+                                                    type="button"
+                                                    onClick={() => setConfirmModal({ type: 'revoke', enrollment: enr, message: `Revoke course access for ${enr.student_name}?` })}
+                                                    className="rounded-lg bg-rose-50 px-2 py-1 text-[11px] font-bold text-rose-600 hover:bg-rose-100 cursor-pointer"
+                                                  >
+                                                    Revoke
+                                                  </button>
+                                                ) : (
+                                                  <button
+                                                    type="button"
+                                                    onClick={() => setConfirmModal({ type: 'reactivate', enrollment: enr, message: `Restore course access for ${enr.student_name}?` })}
+                                                    className="rounded-lg bg-emerald-50 px-2 py-1 text-[11px] font-bold text-emerald-700 hover:bg-emerald-100 cursor-pointer"
+                                                  >
+                                                    Restore
+                                                  </button>
+                                                )}
+                                                <button
+                                                  type="button"
+                                                  onClick={() => setConfirmModal({ type: 'delete', enrollment: enr, message: `Permanently delete enrollment for ${enr.student_name}?` })}
+                                                  className="rounded-lg bg-slate-100 p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                                                  title="Delete"
+                                                >
+                                                  <Trash2 className="h-3.5 w-3.5" />
+                                                </button>
+                                              </div>
+                                            </td>
+                                          </tr>
+                                        ))}
+                                      </tbody>
+                                    </table>
+                                  </div>
+                                )}
+                              </td>
+                            </tr>
+                          )}
+                        </React.Fragment>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
         </div>
