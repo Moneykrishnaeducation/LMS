@@ -14,6 +14,15 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
+from config.auth_views import (
+    AccountRegisterView,
+    CookieLoginView,
+    CookieLogoutView,
+    CookieRefreshView,
+    CurrentUserMeView,
+    csrf_cookie_view,
+)
+
 FRONTEND_STATIC_DIR = settings.BASE_DIR / "static"
 
 
@@ -45,6 +54,24 @@ def serve_frontend_app(request, path=""):
 
 urlpatterns = [
     path("health/", HealthCheckView.as_view(), name="health-check"),
+    path("auth/csrf/", csrf_cookie_view, name="auth-csrf"),
+    path("auth/login/", CookieLoginView.as_view(), name="auth-login"),
+    path("auth/refresh/", CookieRefreshView.as_view(), name="auth-refresh"),
+    path("auth/logout/", CookieLogoutView.as_view(), name="auth-logout"),
+    path("accounts/auth/register/", AccountRegisterView.as_view(), name="accounts-auth-register"),
+    path("accounts/users/me/", CurrentUserMeView.as_view(), name="accounts-user-me"),
+    path("api/auth/csrf/", csrf_cookie_view, name="api-auth-csrf"),
+    path("api/auth/login/", CookieLoginView.as_view(), name="api-auth-login"),
+    path("api/auth/refresh/", CookieRefreshView.as_view(), name="api-auth-refresh"),
+    path("api/auth/logout/", CookieLogoutView.as_view(), name="api-auth-logout"),
+    path("api/accounts/auth/register/", AccountRegisterView.as_view(), name="api-accounts-auth-register"),
+    path("api/accounts/users/me/", CurrentUserMeView.as_view(), name="api-accounts-user-me"),
+    path("api/v1/auth/csrf/", csrf_cookie_view, name="v1-auth-csrf"),
+    path("api/v1/auth/login/", CookieLoginView.as_view(), name="v1-auth-login"),
+    path("api/v1/auth/refresh/", CookieRefreshView.as_view(), name="v1-auth-refresh"),
+    path("api/v1/auth/logout/", CookieLogoutView.as_view(), name="v1-auth-logout"),
+    path("api/v1/accounts/auth/register/", AccountRegisterView.as_view(), name="v1-accounts-auth-register"),
+    path("api/v1/accounts/users/me/", CurrentUserMeView.as_view(), name="v1-accounts-user-me"),
     path("api/token/", TokenObtainPairView.as_view(), name="token_obtain_pair"),
     path("api/token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
     path("api-auth/", include("rest_framework.urls")),
@@ -59,5 +86,5 @@ if settings.DEBUG:
 
 urlpatterns += [
     path("", serve_frontend_app, {"path": ""}, name="frontend-root"),
-    re_path(r"^(?!api/|api-auth/|django-admin/|health/|media/|static/)(?P<path>.*)$", serve_frontend_app, name="frontend-spa"),
+    re_path(r"^(?!api/|api-auth/|auth/|accounts/|django-admin/|health/|media/|static/)(?P<path>.*)$", serve_frontend_app, name="frontend-spa"),
 ]
