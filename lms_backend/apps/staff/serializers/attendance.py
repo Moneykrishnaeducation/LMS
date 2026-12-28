@@ -2,7 +2,7 @@ from rest_framework import serializers
 
 from apps.staff.models import LiveClassParticipant
 from ..models import AttendanceRecord, AttendanceSession
-from apps.roles_permissions.roles_permissions__permissions import is_account_manager_user
+from apps.roles_permissions.roles_permissions__permissions import is_admin_user
 
 
 class AttendanceSessionSerializer(serializers.ModelSerializer):
@@ -18,7 +18,7 @@ class AttendanceSessionSerializer(serializers.ModelSerializer):
         fields = super().get_fields()
         request = self.context.get('request')
         user = getattr(request, 'user', None) if request else None
-        if self.instance is not None and not is_account_manager_user(user):
+        if self.instance is not None and not is_admin_user(user):
             for field_name in ('instructor',):
                 if field_name in fields:
                     fields[field_name].read_only = True
