@@ -36,7 +36,7 @@ class ForgotPasswordOTPTests(TestCase):
 
     def test_unregistered_email_returns_generic_success(self):
         res = self.client.post(
-            '/api/v1/auth/forgot-password/send-otp/',
+            '/auth/forgot-password/send-otp/',
             {'email': 'unknown_user@local.test'},
             format='json',
         )
@@ -45,7 +45,7 @@ class ForgotPasswordOTPTests(TestCase):
 
     def test_send_verify_and_reset_password_via_email_otp(self):
         res = self.client.post(
-            '/api/v1/auth/forgot-password/send-otp/',
+            '/auth/forgot-password/send-otp/',
             {'email': self.email.upper()},
             format='json',
         )
@@ -75,7 +75,7 @@ class ForgotPasswordOTPTests(TestCase):
 
         # Wrong OTP rejected
         bad_verify = self.client.post(
-            '/api/v1/auth/forgot-password/verify-otp/',
+            '/auth/forgot-password/verify-otp/',
             {'email': self.email, 'otp': '000000' if otp != '000000' else '111111'},
             format='json',
         )
@@ -83,7 +83,7 @@ class ForgotPasswordOTPTests(TestCase):
 
         # Valid OTP succeeds
         ok_verify = self.client.post(
-            '/api/v1/auth/forgot-password/verify-otp/',
+            '/auth/forgot-password/verify-otp/',
             {'email': self.email, 'otp': otp},
             format='json',
         )
@@ -92,7 +92,7 @@ class ForgotPasswordOTPTests(TestCase):
 
         # Reset password using OTP
         reset_res = self.client.post(
-            '/api/v1/auth/forgot-password/reset/',
+            '/auth/forgot-password/reset/',
             {
                 'email': self.email,
                 'otp': otp,
@@ -108,7 +108,7 @@ class ForgotPasswordOTPTests(TestCase):
 
         # Reusing same OTP fails
         reuse_res = self.client.post(
-            '/api/v1/auth/forgot-password/reset/',
+            '/auth/forgot-password/reset/',
             {
                 'email': self.email,
                 'otp': otp,
@@ -120,12 +120,12 @@ class ForgotPasswordOTPTests(TestCase):
         self.assertEqual(reuse_res.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_expired_otp_is_rejected(self):
-        self.client.post('/api/v1/auth/forgot-password/send-otp/', {'email': self.email}, format='json')
+        self.client.post('/auth/forgot-password/send-otp/', {'email': self.email}, format='json')
         otp = re.search(r'\b(\d{6})\b', mail.outbox[0].body).group(1)
         PasswordResetToken.objects.filter(user=self.user).update(expires_at=timezone.now() - timedelta(minutes=1))
 
         res = self.client.post(
-            '/api/v1/auth/forgot-password/verify-otp/',
+            '/auth/forgot-password/verify-otp/',
             {'email': self.email, 'otp': otp},
             format='json',
         )
@@ -133,12 +133,12 @@ class ForgotPasswordOTPTests(TestCase):
 
     def test_reset_allows_password_similar_to_username(self):
         mail.outbox.clear()
-        self.client.post('/api/v1/auth/forgot-password/send-otp/', {'email': self.email}, format='json')
+        self.client.post('/auth/forgot-password/send-otp/', {'email': self.email}, format='json')
         otp = re.search(r'\b(\d{6})\b', mail.outbox[0].body).group(1)
 
         similar_password = f'{self.user.username}@2026'
         res = self.client.post(
-            '/api/v1/auth/forgot-password/reset/',
+            '/auth/forgot-password/reset/',
             {
                 'email': self.email,
                 'otp': otp,
@@ -153,7 +153,7 @@ class ForgotPasswordOTPTests(TestCase):
 
     def test_reset_requires_strong_password(self):
         mail.outbox.clear()
-        self.client.post('/api/v1/auth/forgot-password/send-otp/', {'email': self.email}, format='json')
+        self.client.post('/auth/forgot-password/send-otp/', {'email': self.email}, format='json')
         otp = re.search(r'\b(\d{6})\b', mail.outbox[0].body).group(1)
 
         weak_passwords = [
@@ -164,7 +164,7 @@ class ForgotPasswordOTPTests(TestCase):
         ]
         for weak in weak_passwords:
             res = self.client.post(
-                '/api/v1/auth/forgot-password/reset/',
+                '/auth/forgot-password/reset/',
                 {
                     'email': self.email,
                     'otp': otp,
@@ -176,7 +176,7 @@ class ForgotPasswordOTPTests(TestCase):
             self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST, msg=f'Weak password accepted: {weak}')
 
         strong_res = self.client.post(
-            '/api/v1/auth/forgot-password/reset/',
+            '/auth/forgot-password/reset/',
             {
                 'email': self.email,
                 'otp': otp,
@@ -209,7 +209,7 @@ class ChangePasswordAndTwoFactorTests(TestCase):
         self.client.force_authenticate(user=self.user)
 
         wrong_res = self.client.post(
-            '/api/v1/auth/change-password/',
+            '/auth/change-password/',
             {
                 'current_password': 'WrongPassword!',
                 'new_password': 'BrandNewPassword123!',
@@ -220,7 +220,7 @@ class ChangePasswordAndTwoFactorTests(TestCase):
         self.assertEqual(wrong_res.status_code, status.HTTP_400_BAD_REQUEST)
 
         ok_res = self.client.post(
-            '/api/v1/auth/change-password/',
+            '/auth/change-password/',
             {
                 'current_password': self.password,
                 'new_password': 'BrandNewPassword123!',
@@ -235,7 +235,7 @@ class ChangePasswordAndTwoFactorTests(TestCase):
     def test_email_two_factor_setup_login_and_disable(self):
         self.client.force_authenticate(user=self.user)
 
-        setup_res = self.client.post('/api/v1/auth/2fa/setup/', {'method': 'email'}, format='json')
+        setup_res = self.client.post('/auth/2fa/setup/', {'method': 'email'}, format='json')
         self.assertEqual(setup_res.status_code, status.HTTP_200_OK)
         self.assertEqual(len(mail.outbox), 1)
         setup_code = re.search(r'\b(\d{6})\b', mail.outbox[0].body).group(1)
@@ -245,7 +245,7 @@ class ChangePasswordAndTwoFactorTests(TestCase):
         self.assertNotEqual(setup_challenge.code_hash, setup_code)
 
         enable_res = self.client.post(
-            '/api/v1/auth/2fa/enable/',
+            '/auth/2fa/enable/',
             {'method': 'email', 'code': setup_code},
             format='json',
         )
@@ -258,7 +258,7 @@ class ChangePasswordAndTwoFactorTests(TestCase):
         self.client.force_authenticate(user=None)
         mail.outbox.clear()
         login_res = self.client.post(
-            '/api/v1/auth/login/',
+            '/auth/login/',
             {'email': self.email, 'password': self.password},
             format='json',
         )
@@ -278,7 +278,7 @@ class ChangePasswordAndTwoFactorTests(TestCase):
         # Resending login OTP updates only the stored OTP hash
         mail.outbox.clear()
         resend_res = self.client.post(
-            '/api/v1/auth/2fa/resend-login-otp/',
+            '/auth/2fa/resend-login-otp/',
             {'challenge_token': login_res.data['challenge_token']},
             format='json',
         )
@@ -290,7 +290,7 @@ class ChangePasswordAndTwoFactorTests(TestCase):
         self.assertNotEqual(login_challenge.code_hash, login_code)
 
         verify_res = self.client.post(
-            '/api/v1/auth/2fa/verify-login/',
+            '/auth/2fa/verify-login/',
             {'challenge_token': login_res.data['challenge_token'], 'code': login_code},
             format='json',
         )
@@ -304,12 +304,12 @@ class ChangePasswordAndTwoFactorTests(TestCase):
 
         # Verify single-use backup code works too, then disable with password
         login_res_2 = self.client.post(
-            '/api/v1/auth/login/',
+            '/auth/login/',
             {'email': self.email, 'password': self.password},
             format='json',
         )
         backup_verify = self.client.post(
-            '/api/v1/auth/2fa/verify-login/',
+            '/auth/2fa/verify-login/',
             {'challenge_token': login_res_2.data['challenge_token'], 'code': backup_codes[0]},
             format='json',
         )
@@ -318,7 +318,7 @@ class ChangePasswordAndTwoFactorTests(TestCase):
         self.assertNotIn('access', backup_verify.data)
         self.assertIn('lms_access', self.client.cookies)
         disable_res = self.client.post(
-            '/api/v1/auth/2fa/disable/',
+            '/auth/2fa/disable/',
             {'password': self.password},
             format='json',
         )
@@ -329,14 +329,14 @@ class ChangePasswordAndTwoFactorTests(TestCase):
         from apps.authentication.authentication__totp import get_totp_code
 
         self.client.force_authenticate(user=self.user)
-        setup_res = self.client.post('/api/v1/auth/2fa/setup/', {'method': 'totp'}, format='json')
+        setup_res = self.client.post('/auth/2fa/setup/', {'method': 'totp'}, format='json')
         self.assertEqual(setup_res.status_code, status.HTTP_200_OK)
         secret = setup_res.data['secret']
         self.assertIn('otpauth://totp/', setup_res.data['otpauth_uri'])
 
         totp_code = get_totp_code(secret)
         enable_res = self.client.post(
-            '/api/v1/auth/2fa/enable/',
+            '/auth/2fa/enable/',
             {'method': 'totp', 'code': totp_code},
             format='json',
         )
@@ -345,7 +345,7 @@ class ChangePasswordAndTwoFactorTests(TestCase):
 
         self.client.force_authenticate(user=None)
         login_res = self.client.post(
-            '/api/v1/auth/login/',
+            '/auth/login/',
             {'email': self.email, 'password': self.password},
             format='json',
         )
@@ -353,7 +353,7 @@ class ChangePasswordAndTwoFactorTests(TestCase):
         self.assertEqual(login_res.data.get('method'), 'totp')
 
         verify_res = self.client.post(
-            '/api/v1/auth/2fa/verify-login/',
+            '/auth/2fa/verify-login/',
             {'challenge_token': login_res.data['challenge_token'], 'code': get_totp_code(secret)},
             format='json',
         )
