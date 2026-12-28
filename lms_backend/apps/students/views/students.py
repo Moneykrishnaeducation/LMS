@@ -12,6 +12,7 @@ from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from rest_framework.decorators import action
 from rest_framework.views import APIView
 from rest_framework.response import Response
+from rest_framework.exceptions import ValidationError
 from django.db.models import Avg, Count, Q, Sum
 
 from ..models import StudentProfile, StudentNote, StudentVerification, Notification
@@ -177,7 +178,7 @@ class StudentProfileViewSet(viewsets.ModelViewSet):
                 defaults={'name': 'Student', 'description': 'LMS student access', 'is_active': True},
             )
             if not student_role.is_active:
-                raise DjangoValidationError('The Student role is inactive. Contact an administrator.')
+                raise ValidationError({'role': 'The Student role is inactive. Contact an administrator.'})
             UserRole.objects.get_or_create(user=student_user, role=student_role)
 
             student_profile = StudentProfile.objects.create(
