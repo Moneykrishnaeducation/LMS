@@ -28,8 +28,7 @@ export const AdminRolesPermissions: React.FC = () => {
   // root access is deliberately not a toggle in this screen.
   const allAvailablePermissions = [
     { key: 'admin_operations.dashboard.read', label: 'View Admin Operations dashboard', category: 'System Control' },
-    { key: 'audit_logs.read', label: 'View audit logs', category: 'System Control' },
-    { key: 'admin_settings.manage', label: 'Manage platform settings', category: 'System Control' },
+    { key: 'staff.dashboard.read', label: 'View Staff workspace dashboard', category: 'Operations' },
     { key: 'registration_requests.read', label: 'View registration requests', category: 'User Management' },
     { key: 'registration_requests.update', label: 'Update registration requests', category: 'User Management' },
     { key: 'registration_requests.delete', label: 'Delete registration requests', category: 'User Management' },
@@ -62,7 +61,6 @@ export const AdminRolesPermissions: React.FC = () => {
     { key: 'rewards.tiers.read', label: 'View reward tiers', category: 'Engagement' },
     { key: 'rewards.tiers.manage', label: 'Manage reward tiers', category: 'Engagement' },
     { key: 'quizzes.rewards.manage', label: 'Configure quiz star rewards', category: 'Engagement' },
-    { key: 'email_campaigns.manage', label: 'Manage email campaigns', category: 'Engagement' },
   ];
 
   const loadRoles = () => {
