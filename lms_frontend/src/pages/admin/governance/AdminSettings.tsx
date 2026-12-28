@@ -1,9 +1,7 @@
 ﻿import React, { useState } from 'react';
-import { apiClient } from '../../../services/api';
 import { 
   Sliders, 
   Save, 
-  CheckCircle, 
   Server, 
   Mail, 
   ShieldCheck, 
@@ -14,7 +12,6 @@ import {
 } from 'lucide-react';
 
 export const AdminSettings: React.FC = () => {
-  const [savedSuccess, setSavedSuccess] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [activeTab, setActiveTab] = useState<'general' | 'smtp' | 'security'>('general');
@@ -42,7 +39,6 @@ export const AdminSettings: React.FC = () => {
   // Do not show a false success state or pretend SMTP secrets were persisted.
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    setSavedSuccess(false);
     setSaveError('Settings are not connected to a persistent backend yet. No configuration was saved.');
   };
 
@@ -65,12 +61,6 @@ export const AdminSettings: React.FC = () => {
 
         <div className="flex items-center gap-3">
           {saveError && <span role="alert" className="text-xs font-semibold text-rose-600">{saveError}</span>}
-          {savedSuccess && (
-            <span className="text-xs font-bold text-emerald-600 flex items-center gap-1">
-              <CheckCircle className="w-4 h-4" />
-              Settings Synced!
-            </span>
-          )}
           <button
             onClick={handleSave}
             className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-200 flex items-center gap-2 cursor-pointer"
