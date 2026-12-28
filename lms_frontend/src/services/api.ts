@@ -103,6 +103,14 @@ function expireAuthSession(): void {
   }
 }
 
+function getCurrentRoleScope(): 'admin' | 'staff' | 'student' {
+  const stored = getStoredUser<User>();
+  const raw = String(stored?.role || '').toLowerCase();
+  if (stored?.is_superuser || raw === 'admin') return 'admin';
+  if (raw === 'staff' || raw === 'instructor' || stored?.is_staff) return 'staff';
+  return 'student';
+}
+
 function readCsrfToken(): string | null {
   if (typeof document === 'undefined') return null;
   const match = document.cookie.match(/(?:^|; )csrftoken=([^;]*)/);
@@ -368,7 +376,10 @@ export const api = {
 
   async getUsers(): Promise<User[]> {
     try {
-      const { items } = await fetchAllPages(apiClient, '/api/admin/users/');
+      const scope = getCurrentRoleScope();
+      if (scope === 'student') return [];
+      const endpoint = scope === 'staff' ? '/api/staff/students/' : '/api/admin/users/';
+      const { items } = await fetchAllPages(apiClient, endpoint);
       return items.map(normalizeAdminUser);
     } catch {
       return [];
@@ -665,6 +676,9 @@ export const api = {
   // Course Categories
   async getCategories(params?: { is_active?: boolean }): Promise<CourseCategory[]> {
     try {
+      if (getCurrentRoleScope() !== 'admin') {
+        return [];
+      }
       const [catsRes, coursesRes] = await Promise.all([
         fetchAllPages(apiClient, '/api/admin/categories/', params),
         fetchAllPages(apiClient, '/api/admin/courses/').catch(() => ({ items: [], totalCount: 0 })),
@@ -727,11 +741,13 @@ export const api = {
   // Courses
   async getCourses(params?: { category?: string; level?: string; search?: string; approval_status?: string; instructor?: string | number }): Promise<Course[]> {
     try {
+      const scope = getCurrentRoleScope();
+      const coursesEndpoint = scope === 'admin' ? '/api/admin/courses/' : scope === 'staff' ? '/api/staff/courses/' : '/api/student/courses/';
       const [coursesRes, catsRes, usersRes, enrollmentsRes] = await Promise.all([
-        fetchAllPages(apiClient, '/api/admin/courses/'),
-        fetchAllPages(apiClient, '/api/admin/categories/').catch(() => ({ items: [], totalCount: 0 })),
-        fetchAllPages(apiClient, '/api/admin/users/').catch(() => ({ items: [], totalCount: 0 })),
-        fetchAllPages(apiClient, '/api/admin/enrollments/').catch(() => ({ items: [], totalCount: 0 })),
+        fetchAllPages(apiClient, coursesEndpoint),
+        scope === 'admin' ? fetchAllPages(apiClient, '/api/admin/categories/').catch(() => ({ items: [], totalCount: 0 })) : Promise.resolve({ items: [], totalCount: 0 }),
+        scope === 'admin' ? fetchAllPages(apiClient, '/api/admin/users/').catch(() => ({ items: [], totalCount: 0 })) : Promise.resolve({ items: [], totalCount: 0 }),
+        scope === 'admin' ? fetchAllPages(apiClient, '/api/admin/enrollments/').catch(() => ({ items: [], totalCount: 0 })) : Promise.resolve({ items: [], totalCount: 0 }),
       ]);
       const categoryMap = new Map<number, CourseCategory>(catsRes.items.map((cat) => [cat.id, normalizeAdminCategory(cat)]));
       const userMap = new Map<number, User>(usersRes.items.map((u) => [u.id, normalizeAdminUser(u)]));
@@ -765,11 +781,13 @@ export const api = {
     instructor?: string | number;
     include_stats?: boolean;
   }): Promise<CoursesPage> {
+    const scope = getCurrentRoleScope();
+    const coursesEndpoint = scope === 'admin' ? '/api/admin/courses/' : scope === 'staff' ? '/api/staff/courses/' : '/api/student/courses/';
     const [coursesRes, catsRes, usersRes, enrollmentsRes] = await Promise.all([
-      fetchAllPages(apiClient, '/api/admin/courses/'),
-      fetchAllPages(apiClient, '/api/admin/categories/').catch(() => ({ items: [], totalCount: 0 })),
-      fetchAllPages(apiClient, '/api/admin/users/').catch(() => ({ items: [], totalCount: 0 })),
-      fetchAllPages(apiClient, '/api/admin/enrollments/').catch(() => ({ items: [], totalCount: 0 })),
+      fetchAllPages(apiClient, coursesEndpoint),
+      scope === 'admin' ? fetchAllPages(apiClient, '/api/admin/categories/').catch(() => ({ items: [], totalCount: 0 })) : Promise.resolve({ items: [], totalCount: 0 }),
+      scope === 'admin' ? fetchAllPages(apiClient, '/api/admin/users/').catch(() => ({ items: [], totalCount: 0 })) : Promise.resolve({ items: [], totalCount: 0 }),
+      scope === 'admin' ? fetchAllPages(apiClient, '/api/admin/enrollments/').catch(() => ({ items: [], totalCount: 0 })) : Promise.resolve({ items: [], totalCount: 0 }),
     ]);
     const categoryMap = new Map<number, CourseCategory>(catsRes.items.map((cat) => [cat.id, normalizeAdminCategory(cat)]));
     const userMap = new Map<number, User>(usersRes.items.map((u) => [u.id, normalizeAdminUser(u)]));
@@ -825,7 +843,13 @@ export const api = {
 
   async getCourseById(id: number | string, options: { throwOnError?: boolean } = {}): Promise<Course | null> {
     try {
-      const res = await apiClient.get(`/api/admin/courses/${id}/`);
+      const scope = getCurrentRoleScope();
+      if (scope === 'student') {
+        const list = await this.getCourses();
+        return list.find((c) => String(c.id) === String(id)) || null;
+      }
+      const endpoint = scope === 'staff' ? `/api/staff/courses/${id}/` : `/api/admin/courses/${id}/`;
+      const res = await apiClient.get(endpoint);
       const c = res.data;
       if (!c) return null;
       return normalizeAdminCourse(c);
