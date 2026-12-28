@@ -53,15 +53,14 @@ export const AdminEmailMarketing: React.FC = () => {
     e.preventDefault();
     if (!newCampaign.name || !newCampaign.subject) return;
 
-    await api.createCampaign({
-      name: newCampaign.name,
+    const created = await api.createCampaign({
       campaign_name: newCampaign.name,
       subject: newCampaign.subject,
       email_content: newCampaign.content || 'Content update',
-      audience_type: 'all_students',
-      status: 'sent',
-      sent_at: new Date().toISOString()
+      audience_type: newCampaign.audience,
+      status: 'draft',
     } as any);
+    if (!created) return;
 
     loadCampaigns();
     setShowNewModal(false);
@@ -215,7 +214,7 @@ export const AdminEmailMarketing: React.FC = () => {
           <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl border border-slate-100">
             <h3 className="text-lg font-bold text-slate-900">New Email Campaign</h3>
             <p className="text-xs text-slate-500 mt-1 mb-5">
-              Blast an announcement or curriculum update to students.
+              Save a draft campaign. Sending and scheduling are not connected yet.
             </p>
 
             <form onSubmit={handleCreate} className="space-y-4">
@@ -281,7 +280,7 @@ export const AdminEmailMarketing: React.FC = () => {
                   className="px-5 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-md shadow-indigo-200 flex items-center gap-1.5 cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5" />
-                  <span>Send Campaign Now</span>
+                  <span>Save Draft</span>
                 </button>
               </div>
             </form>
