@@ -31,15 +31,15 @@ class User(AbstractBaseUser, PermissionsMixin):
     groups = models.ManyToManyField(
         "auth.Group",
         blank=True,
-        related_name="lms_user_set",
-        related_query_name="lms_user",
+        related_name="user_set",
+        related_query_name="user",
         db_table="users_groups",
     )
     user_permissions = models.ManyToManyField(
         "auth.Permission",
         blank=True,
-        related_name="lms_user_set",
-        related_query_name="lms_user",
+        related_name="user_set",
+        related_query_name="user",
         db_table="users_user_permissions",
     )
 
