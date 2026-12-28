@@ -2823,5 +2823,80 @@ export const api = {
     } catch {
       return null;
     }
+  },
+
+  // Student Queries & Replies (/api/admin/student-queries/, /api/admin/query-replies/)
+  async getStudentQueries(params?: Record<string, unknown>): Promise<any[]> {
+    const { items } = await fetchAllPages(apiClient, '/api/admin/student-queries/', params);
+    return items;
+  },
+
+  async updateStudentQuery(id: number, data: Record<string, unknown>): Promise<any> {
+    const res = await apiClient.patch(`/api/admin/student-queries/${id}/`, data);
+    return res.data;
+  },
+
+  async getQueryReplies(queryId?: number): Promise<any[]> {
+    const params = queryId ? { query: queryId } : undefined;
+    const { items } = await fetchAllPages(apiClient, '/api/admin/query-replies/', params);
+    return items;
+  },
+
+  async createQueryReply(data: {
+    query: number;
+    author: number;
+    message: string;
+    attachment_url?: string;
+    is_internal_note?: boolean;
+  }): Promise<any> {
+    const res = await apiClient.post('/api/admin/query-replies/', data);
+    return res.data;
+  },
+
+  // Referrals & Rewards (/api/admin/referrals/, referral-codes, referral-rewards, reward-transactions)
+  async getReferrals(params?: Record<string, unknown>): Promise<any[]> {
+    const { items } = await fetchAllPages(apiClient, '/api/admin/referrals/', params);
+    return items;
+  },
+
+  async updateReferral(id: number, data: Record<string, unknown>): Promise<any> {
+    const res = await apiClient.patch(`/api/admin/referrals/${id}/`, data);
+    return res.data;
+  },
+
+  async getReferralCodes(params?: Record<string, unknown>): Promise<any[]> {
+    const { items } = await fetchAllPages(apiClient, '/api/admin/referral-codes/', params);
+    return items;
+  },
+
+  async updateReferralCode(id: number, data: Record<string, unknown>): Promise<any> {
+    const res = await apiClient.patch(`/api/admin/referral-codes/${id}/`, data);
+    return res.data;
+  },
+
+  async getReferralRewards(params?: Record<string, unknown>): Promise<any[]> {
+    const { items } = await fetchAllPages(apiClient, '/api/admin/referral-rewards/', params);
+    return items;
+  },
+
+  async updateReferralReward(id: number, data: Record<string, unknown>): Promise<any> {
+    const res = await apiClient.patch(`/api/admin/referral-rewards/${id}/`, data);
+    return res.data;
+  },
+
+  async getRewardTransactions(params?: Record<string, unknown>): Promise<any[]> {
+    const { items } = await fetchAllPages(apiClient, '/api/admin/reward-transactions/', params);
+    return items;
+  },
+
+  // Email Templates & Logs (/api/admin/email-templates/, /api/admin/email-logs/)
+  async getEmailTemplates(params?: Record<string, unknown>): Promise<any[]> {
+    const { items } = await fetchAllPages(apiClient, '/api/admin/email-templates/', params);
+    return items;
+  },
+
+  async getEmailLogs(params?: Record<string, unknown>): Promise<any[]> {
+    const { items } = await fetchAllPages(apiClient, '/api/admin/email-logs/', params);
+    return items;
   }
 };

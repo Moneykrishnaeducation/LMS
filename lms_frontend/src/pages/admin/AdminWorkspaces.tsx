@@ -19,6 +19,9 @@ import {
   Mail,
   Bell,
   UserPlus,
+  LifeBuoy,
+  Gift,
+  MailCheck,
 } from 'lucide-react';
 import { TabbedWorkspace } from '../../components/common/TabbedWorkspace';
 import { useAuth } from '../../context/AuthContext';
@@ -35,10 +38,13 @@ import { AdminCertificates } from './assessments/AdminCertificates';
 import { AdminLiveClasses } from './engagement/AdminLiveClasses';
 import { AdminCommunity } from './engagement/AdminCommunity';
 import { AdminReviews } from './engagement/AdminReviews';
+import { AdminStudentQueries } from './engagement/AdminStudentQueries';
 import { AdminReportsAnalytics } from './dashboard/AdminReportsAnalytics';
 import { AdminAuditLogs } from './governance/AdminAuditLogs';
 import { AdminCMS } from './governance/AdminCMS';
 import { AdminEmailMarketing } from './governance/AdminEmailMarketing';
+import { AdminEmailLogs } from './governance/AdminEmailLogs';
+import { AdminReferrals } from './governance/AdminReferrals';
 import { AdminNotifications } from './governance/AdminNotifications';
 import { AdminSettings } from './governance/AdminSettings';
 
@@ -96,6 +102,7 @@ export const AdminEngagementWorkspace: React.FC = () => (
       { id: 'live-classes', label: 'Live Classes', icon: Video, render: () => <AdminLiveClasses /> },
       { id: 'community', label: 'Community', icon: MessageSquare, render: () => <AdminCommunity /> },
       { id: 'reviews', label: 'Reviews', icon: Star, render: () => <AdminReviews /> },
+      { id: 'student-queries', label: 'Student Queries', icon: LifeBuoy, render: () => <AdminStudentQueries /> },
     ]}
   />
 );
@@ -103,12 +110,14 @@ export const AdminEngagementWorkspace: React.FC = () => (
 export const AdminGovernanceWorkspace: React.FC = () => (
   <TabbedWorkspace
     title="Reports & Governance"
-    subtitle="Inspect analytics, security audit logs, website content, email drafts, notifications, and platform settings."
+    subtitle="Inspect analytics, security audit logs, website content, email drafts, referrals, email logs, notifications, and platform settings."
     tabs={[
       { id: 'reports', label: 'Reports & Analytics', icon: TrendingUp, render: () => <AdminReportsAnalytics /> },
       { id: 'audit-logs', label: 'Audit Logs', icon: FileSearch, render: () => <AdminAuditLogs /> },
       { id: 'cms', label: 'Website CMS', icon: FileText, render: () => <AdminCMS /> },
       { id: 'email-marketing', label: 'Email Marketing', icon: Mail, render: () => <AdminEmailMarketing /> },
+      { id: 'email-logs', label: 'Email Logs', icon: MailCheck, render: () => <AdminEmailLogs /> },
+      { id: 'referrals', label: 'Referrals & Rewards', icon: Gift, render: () => <AdminReferrals /> },
       { id: 'notifications', label: 'Notifications', icon: Bell, render: () => <AdminNotifications /> },
       { id: 'settings', label: 'Settings', icon: Settings, render: () => <AdminSettings /> },
     ]}
