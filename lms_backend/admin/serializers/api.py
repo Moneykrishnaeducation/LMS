@@ -31,11 +31,72 @@ def serializer_for(model):
 
 
 class CourseCategorySerializer(serializer_for(CourseCategory)): pass
-class CourseSerializer(serializer_for(Course)): pass
+
+
+class CourseSerializer(serializers.ModelSerializer):
+    thumbnail = serializers.CharField(required=False, allow_blank=True, write_only=True)
+    created_by = serializers.PrimaryKeyRelatedField(read_only=True)
+
+    class Meta:
+        model = Course
+        fields = "__all__"
+
+    def validate(self, attrs):
+        thumb = attrs.pop("thumbnail", None)
+        if thumb is not None and not attrs.get("thumbnail_url"):
+            attrs["thumbnail_url"] = thumb
+        return attrs
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        data["thumbnail"] = data.get("thumbnail_url") or None
+        return data
+
+
 class CourseStaffSerializer(serializer_for(CourseStaff)): pass
-class CourseSectionSerializer(serializer_for(CourseSection)): pass
+
+
+class CourseSectionSerializer(serializers.ModelSerializer):
+    sort_order = serializers.IntegerField(source="position", required=False)
+
+    class Meta:
+        model = CourseSection
+        fields = "__all__"
+
+
 class VideoAssetSerializer(serializer_for(VideoAsset)): pass
-class LessonSerializer(serializer_for(Lesson)): pass
+
+
+class LessonSerializer(serializers.ModelSerializer):
+    video_url = serializers.CharField(required=False, allow_blank=True, allow_null=True, write_only=True)
+    attachment_url = serializers.CharField(required=False, allow_blank=True, allow_null=True, write_only=True)
+    sort_order = serializers.IntegerField(source="position", required=False)
+    lesson_type = serializers.CharField(required=False, write_only=True)
+
+    class Meta:
+        model = Lesson
+        fields = "__all__"
+
+    def validate(self, attrs):
+        attrs.pop("lesson_type", None)
+        video_url = attrs.pop("video_url", None)
+        attachment_url = attrs.pop("attachment_url", None)
+        if not attrs.get("content_url"):
+            if video_url:
+                attrs["content_url"] = video_url
+            elif attachment_url:
+                attrs["content_url"] = attachment_url
+        return attrs
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        url = data.get("content_url") or ""
+        is_doc = url.lower().endswith((".pdf", ".ppt", ".pptx", ".doc", ".docx"))
+        data["video_url"] = url if url and not is_doc else None
+        data["attachment_url"] = url if is_doc else None
+        data["sort_order"] = data.get("position", 0)
+        data["lesson_type"] = "pdf" if url.lower().endswith(".pdf") else ("ppt" if url.lower().endswith((".ppt", ".pptx")) else "video")
+        return data
 class CourseEnrollmentSerializer(serializer_for(CourseEnrollment)): pass
 class StudentCourseProgressSerializer(serializer_for(StudentCourseProgress)): pass
 class LessonProgressSerializer(serializer_for(LessonProgress)): pass

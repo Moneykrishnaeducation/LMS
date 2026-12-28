@@ -14,6 +14,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
+from admin.views.api import AdminFileUploadView
 from config.auth_views import (
     AccountRegisterView,
     CookieLoginView,
@@ -79,10 +80,10 @@ urlpatterns = [
     path("api/admin/", include("admin.urls")),
     path("api/staff/", include("staff.urls")),
     path("api/student/", include("student.urls")),
+    path("staff/lessons/upload/", AdminFileUploadView.as_view(), name="legacy-lesson-upload"),
 ]
 
-if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 
 urlpatterns += [
     path("", serve_frontend_app, {"path": ""}, name="frontend-root"),

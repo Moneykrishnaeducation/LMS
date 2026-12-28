@@ -885,7 +885,7 @@ export const api = {
     if (folder) {
       formData.append('folder', folder);
     }
-    const res = await apiClient.post('/staff/lessons/upload/', formData, {
+    const res = await apiClient.post('/api/admin/upload/', formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },
@@ -898,7 +898,7 @@ export const api = {
   async getSections(courseId?: number): Promise<CourseSection[]> {
     try {
       const params = courseId ? { course: courseId } : {};
-      const res = await apiClient.get('/staff/lessons/sections/', { params });
+      const res = await apiClient.get('/api/admin/sections/', { params });
       return safeArray<CourseSection>(res.data);
     } catch {
       return [];
@@ -907,7 +907,7 @@ export const api = {
 
   async createSection(data: Partial<CourseSection>): Promise<CourseSection | null> {
     try {
-      const res = await apiClient.post('/staff/lessons/sections/', data);
+      const res = await apiClient.post('/api/admin/sections/', data);
       return res.data;
     } catch {
       return null;
@@ -916,7 +916,7 @@ export const api = {
 
   async updateSection(id: number, data: Partial<CourseSection>): Promise<CourseSection | null> {
     try {
-      const res = await apiClient.patch(`/staff/lessons/sections/${id}/`, data);
+      const res = await apiClient.patch(`/api/admin/sections/${id}/`, data);
       return res.data;
     } catch {
       return null;
@@ -925,7 +925,7 @@ export const api = {
 
   async deleteSection(id: number): Promise<boolean> {
     try {
-      await apiClient.delete(`/staff/lessons/sections/${id}/`);
+      await apiClient.delete(`/api/admin/sections/${id}/`);
       return true;
     } catch {
       return false;
@@ -934,7 +934,7 @@ export const api = {
 
   async getLessons(params?: { section?: number; course?: number }): Promise<CourseLesson[]> {
     try {
-      const res = await apiClient.get('/staff/lessons/lessons/', { params });
+      const res = await apiClient.get('/api/admin/lessons/', { params });
       return safeArray<CourseLesson>(res.data);
     } catch {
       return [];
@@ -943,7 +943,7 @@ export const api = {
 
   async getLessonById(id: number | string): Promise<CourseLesson | null> {
     try {
-      const res = await apiClient.get(`/staff/lessons/lessons/${id}/`);
+      const res = await apiClient.get(`/api/admin/lessons/${id}/`);
       return res.data || null;
     } catch {
       return null;
@@ -952,7 +952,7 @@ export const api = {
 
   async createLesson(data: Partial<CourseLesson>): Promise<CourseLesson | null> {
     try {
-      const res = await apiClient.post('/staff/lessons/lessons/', data);
+      const res = await apiClient.post('/api/admin/lessons/', data);
       return res.data;
     } catch {
       return null;
@@ -961,7 +961,7 @@ export const api = {
 
   async updateLesson(id: number, data: Partial<CourseLesson>): Promise<CourseLesson | null> {
     try {
-      const res = await apiClient.patch(`/staff/lessons/lessons/${id}/`, data);
+      const res = await apiClient.patch(`/api/admin/lessons/${id}/`, data);
       return res.data;
     } catch {
       return null;
@@ -970,7 +970,7 @@ export const api = {
 
   async deleteLesson(id: number): Promise<boolean> {
     try {
-      await apiClient.delete(`/staff/lessons/lessons/${id}/`);
+      await apiClient.delete(`/api/admin/lessons/${id}/`);
       return true;
     } catch {
       return false;

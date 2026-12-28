@@ -1,10 +1,16 @@
+import os
+import uuid
 from datetime import timedelta
+from django.conf import settings
+from django.core.files.storage import default_storage
 from django.db.models import Count, Q, Sum
 from django.utils import timezone
-from rest_framework import viewsets
+from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import api_view, permission_classes
+from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.views import APIView
 from admin.models import *
 from admin.permissions.roles import IsAdminRole
 from admin.serializers.api import *
@@ -28,8 +34,89 @@ def admin_viewset(model, serializer):
 
 
 CourseCategoryViewSet = admin_viewset(CourseCategory, CourseCategorySerializer)
-CourseViewSet = admin_viewset(Course, CourseSerializer)
+
+
+class CourseViewSet(AdminModelViewSet):
+    queryset = Course.objects.all().order_by("-id")
+    serializer_class = CourseSerializer
+
+    def perform_create(self, serializer):
+        serializer.save(created_by=self.request.user)
+
+
 CourseStaffViewSet = admin_viewset(CourseStaff, CourseStaffSerializer)
+
+
+class IsAdminOrStaffUser(permissions.BasePermission):
+    def has_permission(self, request, view):
+        user = getattr(request, "user", None)
+        if not (user and user.is_authenticated and user.is_active):
+            return False
+        return bool(
+            user.is_superuser
+            or user.is_staff
+            or getattr(user, "role", "") in (User.Role.ADMIN, User.Role.STAFF)
+        )
+
+
+class AdminFileUploadView(APIView):
+    permission_classes = [IsAdminOrStaffUser]
+    parser_classes = [MultiPartParser, FormParser]
+
+    ALLOWED_EXTENSIONS = {
+        "videos": {".mp4", ".webm", ".ogg", ".mov", ".mkv", ".avi", ".m4v"},
+        "pdfs": {".pdf"},
+        "presentations": {".ppt", ".pptx", ".pps", ".odp", ".key"},
+        "images": {".jpg", ".jpeg", ".png", ".webp", ".gif"},
+        "archives": {".zip", ".rar", ".tar", ".gz", ".7z"},
+        "documents": {".doc", ".docx", ".xls", ".xlsx", ".csv", ".txt", ".md", ".rtf"},
+    }
+    MAX_MEDIA_BYTES = 100 * 1024 * 1024
+    MAX_DOC_BYTES = 25 * 1024 * 1024
+
+    def post(self, request, *args, **kwargs):
+        file_obj = request.FILES.get("file")
+        if not file_obj:
+            return Response({"error": 'No file was provided under the "file" field.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        ext = os.path.splitext(file_obj.name)[1].lower()
+        folder = None
+        file_type = "file"
+        if ext in self.ALLOWED_EXTENSIONS["videos"]:
+            folder, file_type = "videos", "video"
+        elif ext in self.ALLOWED_EXTENSIONS["pdfs"]:
+            folder, file_type = "pdfs", "pdf"
+        elif ext in self.ALLOWED_EXTENSIONS["presentations"]:
+            folder, file_type = "presentations", "ppt"
+        elif ext in self.ALLOWED_EXTENSIONS["images"]:
+            folder, file_type = "images", "image"
+        elif ext in self.ALLOWED_EXTENSIONS["archives"]:
+            folder, file_type = "archives", "zip"
+        elif ext in self.ALLOWED_EXTENSIONS["documents"]:
+            folder, file_type = "documents", "file"
+        else:
+            return Response({"error": f'Unsupported file extension "{ext or "none"}".'}, status=status.HTTP_400_BAD_REQUEST)
+
+        max_bytes = self.MAX_MEDIA_BYTES if folder in ("videos", "archives") else self.MAX_DOC_BYTES
+        if file_obj.size and file_obj.size > max_bytes:
+            return Response({"error": f"File size exceeds the {max_bytes // (1024 * 1024)} MB limit."}, status=status.HTTP_400_BAD_REQUEST)
+
+        clean_name = "".join(c for c in os.path.splitext(file_obj.name)[0].replace(" ", "_") if c.isalnum() or c in ("_", "-"))[:40] or "file"
+        unique_name = f"{clean_name}_{uuid.uuid4().hex[:8]}{ext}"
+        relative_path = f"uploads/{folder}/{unique_name}"
+        saved_path = default_storage.save(relative_path, file_obj)
+        media_url = "/" + settings.MEDIA_URL.strip("/") + "/" + saved_path.replace("\\", "/").lstrip("/")
+        full_url = request.build_absolute_uri(media_url)
+
+        return Response({
+            "success": True,
+            "url": full_url,
+            "relative_url": media_url,
+            "full_url": full_url,
+            "filename": file_obj.name,
+            "size": file_obj.size,
+            "file_type": file_type,
+        }, status=status.HTTP_201_CREATED)
 CourseSectionViewSet = admin_viewset(CourseSection, CourseSectionSerializer)
 VideoAssetViewSet = admin_viewset(VideoAsset, VideoAssetSerializer)
 LessonViewSet = admin_viewset(Lesson, LessonSerializer)

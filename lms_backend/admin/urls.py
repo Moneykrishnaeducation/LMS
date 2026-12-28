@@ -11,7 +11,7 @@ from admin.views.api import (
     ReferralCodeViewSet, ReferralRewardViewSet, ReferralViewSet, RequestStatusHistoryViewSet,
     RequestTypeViewSet, RequestViewSet, RewardTransactionViewSet, SignupRequestViewSet,
     StudentCourseProgressViewSet, StudentQueryViewSet, QueryReplyViewSet,
-    UserViewSet, VideoAssetViewSet, dashboard,
+    UserViewSet, VideoAssetViewSet, AdminFileUploadView, dashboard,
 )
 router = DefaultRouter()
 routes = [
@@ -37,4 +37,4 @@ routes = [
 ]
 for prefix, viewset, basename in routes:
     router.register(prefix, viewset, basename=basename)
-urlpatterns = [path("dashboard/", dashboard, name="dashboard"), path("", include(router.urls))]
+urlpatterns = [path("dashboard/", dashboard, name="dashboard"), path("upload/", AdminFileUploadView.as_view(), name="admin-upload"), path("", include(router.urls))]
