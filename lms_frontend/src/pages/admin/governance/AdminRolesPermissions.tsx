@@ -24,22 +24,45 @@ export const AdminRolesPermissions: React.FC = () => {
   const [newRoleName, setNewRoleName] = useState('');
   const [newRoleDesc, setNewRoleDesc] = useState('');
 
+  // Permission codes mirror seed_admin_operations_permissions.py. Privileged
+  // root access is deliberately not a toggle in this screen.
   const allAvailablePermissions = [
-    { key: 'all_access', label: 'Full Root Access (*)', category: 'System Control' },
-    { key: 'manage_settings', label: 'Manage Global App Settings & API Keys', category: 'System Control' },
-    { key: 'view_audit_logs', label: 'Inspect Security Audit Logs', category: 'System Control' },
-    
-    { key: 'create_course', label: 'Author & Publish New Courses', category: 'Curriculum' },
-    { key: 'edit_curriculum', label: 'Modify Lessons, Quizzes & Assets', category: 'Curriculum' },
-    { key: 'approve_courses', label: 'Moderate & Approve Course Submissions', category: 'Curriculum' },
-    { key: 'grade_assignments', label: 'Grade & Review Student Submissions', category: 'Curriculum' },
-    
-    { key: 'view_users', label: 'View Platform User Directory', category: 'User Management' },
-    { key: 'edit_users', label: 'Suspend, Activate & Alter User Roles', category: 'User Management' },
-
-    { key: 'host_live_class', label: 'Host & Broadcast Live Interactive Webinars', category: 'Engagement' },
-    { key: 'moderate_community', label: 'Pin, Delete & Moderate Community Posts', category: 'Engagement' },
-    { key: 'send_campaigns', label: 'Dispatch Global Marketing & In-App Blasts', category: 'Engagement' },
+    { key: 'admin_operations.dashboard.read', label: 'View Admin Operations dashboard', category: 'System Control' },
+    { key: 'audit_logs.read', label: 'View audit logs', category: 'System Control' },
+    { key: 'admin_settings.manage', label: 'Manage platform settings', category: 'System Control' },
+    { key: 'registration_requests.read', label: 'View registration requests', category: 'User Management' },
+    { key: 'registration_requests.update', label: 'Update registration requests', category: 'User Management' },
+    { key: 'registration_requests.delete', label: 'Delete registration requests', category: 'User Management' },
+    { key: 'registration_requests.approve', label: 'Approve or reject registration requests', category: 'User Management' },
+    { key: 'kyc.read', label: 'View KYC submissions and history', category: 'User Management' },
+    { key: 'kyc.review', label: 'Review KYC submissions', category: 'User Management' },
+    { key: 'email_provisioning.read', label: 'View official mailbox requests', category: 'Operations' },
+    { key: 'email_provisioning.create', label: 'Create mailbox requests', category: 'Operations' },
+    { key: 'email_provisioning.update', label: 'Update mailbox requests', category: 'Operations' },
+    { key: 'email_provisioning.delete', label: 'Delete mailbox requests', category: 'Operations' },
+    { key: 'email_provisioning.approve', label: 'Approve mailbox requests', category: 'Operations' },
+    { key: 'email_provisioning.provision', label: 'Mark mailbox as provisioned', category: 'Operations' },
+    { key: 'referrals.read', label: 'View referrals', category: 'Engagement' },
+    { key: 'referrals.create', label: 'Create referrals', category: 'Engagement' },
+    { key: 'referrals.update', label: 'Update referral attribution and status', category: 'Engagement' },
+    { key: 'referrals.delete', label: 'Delete referrals', category: 'Engagement' },
+    { key: 'batches.read', label: 'View course batches and schedules', category: 'Curriculum' },
+    { key: 'batches.create', label: 'Create course batches', category: 'Curriculum' },
+    { key: 'batches.update', label: 'Update batches, schedules and enrolments', category: 'Curriculum' },
+    { key: 'batches.delete', label: 'Delete course batches', category: 'Curriculum' },
+    { key: 'videos.read', label: 'View video assets and categories', category: 'Curriculum' },
+    { key: 'videos.create', label: 'Create video assets and categories', category: 'Curriculum' },
+    { key: 'videos.update', label: 'Update video assets and categories', category: 'Curriculum' },
+    { key: 'videos.delete', label: 'Delete video assets and categories', category: 'Curriculum' },
+    { key: 'course_requests.read', label: 'View student course requests', category: 'Curriculum' },
+    { key: 'course_requests.review', label: 'Review student course requests', category: 'Curriculum' },
+    { key: 'quizzes.read', label: 'View and monitor quizzes', category: 'Curriculum' },
+    { key: 'quizzes.manage', label: 'Create and manage quizzes', category: 'Curriculum' },
+    { key: 'rewards.award', label: 'Award verified stars', category: 'Engagement' },
+    { key: 'rewards.tiers.read', label: 'View reward tiers', category: 'Engagement' },
+    { key: 'rewards.tiers.manage', label: 'Manage reward tiers', category: 'Engagement' },
+    { key: 'quizzes.rewards.manage', label: 'Configure quiz star rewards', category: 'Engagement' },
+    { key: 'email_campaigns.manage', label: 'Manage email campaigns', category: 'Engagement' },
   ];
 
   const loadRoles = () => {
@@ -79,7 +102,11 @@ export const AdminRolesPermissions: React.FC = () => {
 
   const handleSaveRole = async () => {
     if (!selectedRole) return;
-    await api.updateRole(selectedRole.id, selectedRole);
+    const result = await api.updateRole(selectedRole.id, selectedRole);
+    if (!result) {
+      setSavedSuccess(false);
+      return;
+    }
     setSavedSuccess(true);
     setTimeout(() => setSavedSuccess(false), 3000);
   };
@@ -194,7 +221,7 @@ export const AdminRolesPermissions: React.FC = () => {
 
           {/* Categories Grid */}
           <div className="space-y-6">
-            {['System Control', 'Curriculum', 'User Management', 'Billing', 'Engagement'].map(category => {
+            {['System Control', 'Curriculum', 'User Management', 'Operations', 'Engagement'].map(category => {
               const perms = allAvailablePermissions.filter(p => p.category === category);
               return (
                 <div key={category} className="space-y-3">
