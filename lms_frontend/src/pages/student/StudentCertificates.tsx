@@ -256,7 +256,7 @@ export const StudentCertificates: React.FC = () => {
 
       {/* Online Verification Modal */}
       {selectedVerifyCert && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-3 sm:p-4 backdrop-blur-xs animate-in fade-in">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-3 sm:p-4 backdrop-blur-xs lms-fade-in">
           <div className="bg-white rounded-2xl sm:rounded-3xl max-w-md w-full border border-slate-200 shadow-2xl p-5 sm:p-8 space-y-5 sm:space-y-6 relative max-h-[92vh] overflow-y-auto">
             <button
               onClick={() => setSelectedVerifyCert(null)}
@@ -311,7 +311,7 @@ export const StudentCertificates: React.FC = () => {
             </div>
 
             {copiedCode && (
-              <p className="text-center text-xs font-semibold text-emerald-600 animate-in fade-in">
+              <p className="text-center text-xs font-semibold text-emerald-600 lms-fade-in">
                 ✓ Certificate serial copied to clipboard!
               </p>
             )}

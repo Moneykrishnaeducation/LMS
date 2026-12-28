@@ -346,7 +346,7 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
   }
 
   return (
-    <div className="space-y-8 max-w-5xl mx-auto pb-16 animate-in fade-in duration-300">
+    <div className="space-y-8 max-w-5xl mx-auto pb-16 lms-fade-in">
       
       {/* Hidden File Inputs for Media Uploads */}
       <input
@@ -393,7 +393,7 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-200 text-xs font-semibold backdrop-blur-md border border-emerald-400/30">
                 <Sparkles className="w-3.5 h-3.5 text-emerald-300 animate-pulse" />
                 <span>Live Course Architect</span>
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping ml-0.5" />
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 ml-0.5" />
               </div>
             </div>
 

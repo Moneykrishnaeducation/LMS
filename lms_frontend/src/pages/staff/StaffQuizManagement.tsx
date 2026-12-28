@@ -553,7 +553,7 @@ export const StaffQuizManagement: React.FC = () => {
             role="dialog"
             aria-modal="true"
             aria-labelledby="question-viewer-title"
-            className="mx-auto my-2 flex max-h-[calc(100dvh-1rem)] w-full max-w-3xl animate-in fade-in zoom-in-95 flex-col space-y-5 overflow-hidden rounded-[28px] border border-white/60 bg-white p-5 shadow-[0_30px_100px_rgba(0,0,0,0.35)] sm:my-4 sm:max-h-[calc(100dvh-2rem)] sm:space-y-6 sm:p-7"
+            className="mx-auto my-2 flex max-h-[calc(100dvh-1rem)] w-full max-w-3xl lms-scale-in flex-col space-y-5 overflow-hidden rounded-[28px] border border-white/60 bg-white p-5 shadow-[0_30px_100px_rgba(0,0,0,0.35)] sm:my-4 sm:max-h-[calc(100dvh-2rem)] sm:space-y-6 sm:p-7"
           >
             <div className="-mx-5 -mt-5 flex shrink-0 items-start justify-between gap-4 border-b border-emerald-800/30 bg-[#123b2b] px-5 py-5 text-white sm:-mx-7 sm:-mt-7 sm:px-7 sm:py-6">
               <div className="space-y-1">
@@ -639,7 +639,7 @@ export const StaffQuizManagement: React.FC = () => {
             role="dialog"
             aria-modal="true"
             aria-labelledby="question-manager-title"
-            className="mx-auto my-2 flex max-h-[calc(100dvh-1rem)] w-full max-w-5xl animate-in fade-in zoom-in-95 flex-col space-y-5 overflow-hidden rounded-[28px] border border-white/60 bg-white p-5 shadow-[0_30px_100px_rgba(0,0,0,0.35)] sm:my-4 sm:max-h-[calc(100dvh-2rem)] sm:space-y-6 sm:p-7"
+            className="mx-auto my-2 flex max-h-[calc(100dvh-1rem)] w-full max-w-5xl lms-scale-in flex-col space-y-5 overflow-hidden rounded-[28px] border border-white/60 bg-white p-5 shadow-[0_30px_100px_rgba(0,0,0,0.35)] sm:my-4 sm:max-h-[calc(100dvh-2rem)] sm:space-y-6 sm:p-7"
           >
             
             {/* Modal Header */}
@@ -1010,7 +1010,7 @@ Marks: 2`}
             role="dialog"
             aria-modal="true"
             aria-labelledby="create-quiz-title"
-            className="my-auto grid w-full max-w-3xl animate-in fade-in zoom-in-95 grid-cols-1 overflow-hidden rounded-[28px] border border-white/60 bg-white shadow-[0_30px_100px_rgba(0,0,0,0.35)] md:grid-cols-[0.82fr_1.18fr]"
+            className="my-auto grid w-full max-w-3xl lms-scale-in grid-cols-1 overflow-hidden rounded-[28px] border border-white/60 bg-white shadow-[0_30px_100px_rgba(0,0,0,0.35)] md:grid-cols-[0.82fr_1.18fr]"
           >
             <aside className="relative isolate overflow-hidden bg-[#123b2b] p-6 text-white sm:p-8">
               <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_15%_12%,rgba(190,242,100,0.2),transparent_34%),radial-gradient(circle_at_100%_90%,rgba(16,185,129,0.25),transparent_42%)]" />

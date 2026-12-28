@@ -274,7 +274,7 @@ export const StudentProfile: React.FC = () => {
         {/* Profile Identity & Action Bar */}
         <div className="relative px-4 sm:px-10 pb-6 sm:pb-8 pt-0">
           {imageToast && (
-            <div className={`mb-4 mt-2 px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between border transition-all animate-in fade-in ${
+            <div className={`mb-4 mt-2 px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between border transition-all lms-fade-in ${
               imageToast.type === 'success'
                 ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
                 : 'bg-rose-50 border-rose-200 text-rose-800'
@@ -1178,6 +1178,8 @@ export const StudentProfile: React.FC = () => {
       {/* Share Profile Modal */}
       {shareModalOpen && (
         <div
+          role="dialog"
+          aria-modal="true"
           className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
           onClick={() => setShareModalOpen(false)}
         >

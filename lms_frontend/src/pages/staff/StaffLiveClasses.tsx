@@ -612,7 +612,7 @@ export const StaffLiveClasses: React.FC = () => {
                           >
                             <span
                               className={`h-1.5 w-1.5 rounded-full ${
-                                isLive ? 'bg-rose-500 animate-ping' : isUpcoming ? 'bg-emerald-500' : 'bg-slate-300'
+                                isLive ? 'bg-rose-500 animate-pulse' : isUpcoming ? 'bg-emerald-500' : 'bg-slate-300'
                               }`}
                             />
                             {isLive ? 'Live Now' : liveClass.status === 'cancelled' ? 'Cancelled' : isUpcoming ? 'Upcoming' : 'Completed'}
@@ -733,7 +733,7 @@ export const StaffLiveClasses: React.FC = () => {
 
       {/* Participants Modal */}
       {selectedClass && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
           <div className="w-full max-w-xl overflow-hidden rounded-3xl bg-white shadow-2xl">
             <div className="flex items-center justify-between bg-[#102e24] px-6 py-4 text-white">
               <div>
@@ -810,7 +810,7 @@ export const StaffLiveClasses: React.FC = () => {
 
       {/* Submit Meeting Report Modal */}
       {reportClass && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
           <div className="w-full max-w-lg overflow-hidden rounded-3xl bg-white shadow-2xl">
             <div className="flex items-center justify-between bg-[#102e24] px-6 py-4 text-white">
               <div>

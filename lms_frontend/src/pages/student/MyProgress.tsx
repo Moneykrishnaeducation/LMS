@@ -363,7 +363,7 @@ export const MyProgress: React.FC = () => {
                 >
                   {/* Floating Tooltip upon Hover */}
                   {isHovered && (
-                    <div className="hidden sm:block absolute -top-10 left-1/2 -translate-x-1/2 z-30 bg-slate-900 text-white text-[11px] font-semibold py-1 px-2.5 rounded-xl shadow-xl whitespace-nowrap animate-in fade-in zoom-in-95 pointer-events-none">
+                    <div className="hidden sm:block absolute -top-10 left-1/2 -translate-x-1/2 z-30 bg-slate-900 text-white text-[11px] font-semibold py-1 px-2.5 rounded-xl shadow-xl whitespace-nowrap lms-scale-in pointer-events-none">
                       <span>{day.day} {formattedDate}: </span>
                       <strong className="text-emerald-300 font-bold">
                         {hasActivity ? `${day.hours}h (${Math.round(day.hours * 60)}m)` : 'No sessions'}

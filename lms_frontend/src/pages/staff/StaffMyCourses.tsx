@@ -353,7 +353,7 @@ export const StaffMyCourses: React.FC = () => {
   }, 0);
 
   return (
-    <div className="space-y-8 pb-12 animate-in fade-in duration-300">
+    <div className="space-y-8 pb-12 lms-fade-in">
       
       {/* Top Banner / Studio Header */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-emerald-950 to-slate-900 p-6 sm:p-8 text-white shadow-xl border border-emerald-900/40">
@@ -365,7 +365,7 @@ export const StaffMyCourses: React.FC = () => {
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-xs font-semibold backdrop-blur-md">
               <Sparkles className="w-3.5 h-3.5 text-emerald-300 animate-pulse" />
               <span>{isAdmin ? 'Curriculum Management & Publishing Studio' : 'View-Only Course & Curriculum Directory'}</span>
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
             </div>
 
             <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-white">
@@ -1021,8 +1021,8 @@ export const StaffMyCourses: React.FC = () => {
       {/* 👁️ MODAL 1: HIGH-POLISH COURSE QUICK PREVIEW MODAL */}
       {/* ============================================================== */}
       {previewDetailedCourse && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-hidden flex flex-col shadow-2xl border border-slate-200 animate-in zoom-in-95 duration-200">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm lms-fade-in">
+          <div className="bg-white rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-hidden flex flex-col shadow-2xl border border-slate-200 lms-scale-in">
             
             {/* Header Banner */}
             <div className="relative bg-gradient-to-r from-slate-950 via-emerald-950 to-slate-900 text-white p-6 border-b border-emerald-900/40">
@@ -1198,8 +1198,8 @@ export const StaffMyCourses: React.FC = () => {
       {/* 📚 MODAL 2: CURRICULUM & MODULES INSPECTOR MODAL */}
       {/* ============================================================== */}
       {curriculumCourse && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[85vh] overflow-hidden flex flex-col shadow-2xl border border-slate-200 animate-in zoom-in-95 duration-200">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm lms-fade-in">
+          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[85vh] overflow-hidden flex flex-col shadow-2xl border border-slate-200 lms-scale-in">
             
             {/* Header */}
             <div className="p-6 border-b border-slate-200 flex items-center justify-between gap-4">
@@ -1402,8 +1402,8 @@ export const StaffMyCourses: React.FC = () => {
       {/* ✏️ MODAL 3: INLINE QUICK EDIT COURSE MODAL */}
       {/* ============================================================== */}
       {isAdmin && quickEditCourse && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl max-w-xl w-full max-h-[90vh] overflow-hidden flex flex-col shadow-2xl border border-slate-200 animate-in zoom-in-95 duration-200">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm lms-fade-in">
+          <div className="bg-white rounded-3xl max-w-xl w-full max-h-[90vh] overflow-hidden flex flex-col shadow-2xl border border-slate-200 lms-scale-in">
             
             {/* Header */}
             <div className="p-6 border-b border-slate-200 flex items-center justify-between gap-4">
@@ -1575,8 +1575,8 @@ export const StaffMyCourses: React.FC = () => {
       {/* 🗑️ MODAL 4: ENHANCED DANGER CONFIRMATION MODAL */}
       {/* ============================================================== */}
       {isAdmin && deleteModalCourse && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-200 space-y-5 animate-in zoom-in-95 duration-200">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm lms-fade-in">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-200 space-y-5 lms-scale-in">
             
             {/* Danger Icon Badge */}
             <div className="flex items-center gap-4">

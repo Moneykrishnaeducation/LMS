@@ -590,7 +590,7 @@ export const StudentSettings: React.FC = () => {
     <div className="space-y-6 sm:space-y-8 max-w-6xl pb-12 sm:pb-20 min-w-0">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className={`fixed bottom-4 left-4 right-4 sm:left-auto sm:bottom-6 sm:right-6 z-50 px-4 sm:px-5 py-3 sm:py-3.5 rounded-2xl shadow-2xl flex items-center gap-3 border text-xs font-bold transition-all animate-bounce ${
+        <div className={`fixed bottom-4 left-4 right-4 sm:left-auto sm:bottom-6 sm:right-6 z-50 px-4 sm:px-5 py-3 sm:py-3.5 rounded-2xl shadow-2xl flex items-center gap-3 border text-xs font-bold transition-all lms-slide-in ${
           toastMessage.type === 'success' 
             ? 'bg-slate-900 text-white border-emerald-500/50' 
             : 'bg-rose-900 text-white border-rose-700'
@@ -1826,7 +1826,7 @@ export const StudentSettings: React.FC = () => {
 
       {/* Document Inspector Modal */}
       {previewModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
           <div className="bg-white rounded-2xl sm:rounded-3xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh] sm:max-h-[85vh]">
             <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between gap-3 bg-slate-50">
               <div className="min-w-0">
@@ -1872,7 +1872,7 @@ export const StudentSettings: React.FC = () => {
 
       {/* Two-Factor Authentication Setup / Disable Modal */}
       {twoFactorModalMode && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
           <div className="bg-white rounded-2xl sm:rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
             <div className="bg-gradient-to-br from-emerald-900 via-emerald-800 to-emerald-600 px-5 py-4 text-white flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">

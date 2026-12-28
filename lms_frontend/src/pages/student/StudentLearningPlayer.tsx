@@ -1184,7 +1184,7 @@ export const StudentLearningPlayer: React.FC = () => {
 
       {/* Floating Locked Lesson Alert */}
       {lockedToast && (
-        <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:bottom-6 sm:right-6 z-50 bg-slate-900 border border-amber-500/50 text-amber-300 px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-xs font-semibold sm:max-w-md animate-bounce">
+        <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:bottom-6 sm:right-6 z-50 bg-slate-900 border border-amber-500/50 text-amber-300 px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-xs font-semibold sm:max-w-md lms-slide-in">
           <Lock className="w-4 h-4 text-amber-400 shrink-0" />
           <span className="flex-1">{lockedToast}</span>
           <button onClick={() => setLockedToast(null)} className="p-1 hover:text-white cursor-pointer">
@@ -1195,7 +1195,7 @@ export const StudentLearningPlayer: React.FC = () => {
 
       {/* Course Completion Modal */}
       {showCompletionModal && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
           <div className="bg-slate-900 border border-emerald-500/40 rounded-3xl p-6 sm:p-8 max-w-md w-full text-center space-y-4 shadow-2xl">
             <div className="w-16 h-16 rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center mx-auto shadow-lg">
               <Award className="w-8 h-8" />

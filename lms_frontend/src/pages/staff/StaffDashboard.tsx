@@ -316,7 +316,7 @@ export const StaffDashboard: React.FC = () => {
   }, [monthlyData, chartMetrics.maxVal, selectedMetric]);
 
   return (
-    <div className="space-y-8 pb-12 animate-in fade-in duration-300">
+    <div className="space-y-8 pb-12 lms-fade-in">
       
       {/* Top Banner & Instructor Greeting */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-emerald-950 to-slate-900 p-6 sm:p-8 text-white shadow-xl border border-emerald-900/40">
@@ -328,7 +328,7 @@ export const StaffDashboard: React.FC = () => {
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-xs font-semibold backdrop-blur-md">
               <Sparkles className="w-3.5 h-3.5 text-emerald-300 animate-pulse" />
               <span>Unified Single Endpoint • /api/v1/staff/dashboard/</span>
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
             </div>
 
             <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-white">

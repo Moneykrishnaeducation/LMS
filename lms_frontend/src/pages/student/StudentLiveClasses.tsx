@@ -289,7 +289,7 @@ export const StudentLiveClasses: React.FC = () => {
                             : 'bg-indigo-50 text-indigo-700 border border-indigo-200'
                         }`}
                       >
-                        {isLive && <span className="w-1.5 h-1.5 rounded-full bg-rose-600 animate-ping" />}
+                        {isLive && <span className="w-1.5 h-1.5 rounded-full bg-rose-600 animate-pulse" />}
                         {isLive ? 'Live Now' : item.status}
                       </span>
                     </div>
@@ -434,7 +434,7 @@ export const StudentLiveClasses: React.FC = () => {
 
       {/* Recording Player Modal */}
       {watchingClass && (
-        <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
           <div className="bg-white rounded-2xl sm:rounded-3xl max-w-3xl w-full max-h-[92vh] overflow-y-auto shadow-2xl">
             <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-slate-900 text-white flex items-center justify-between gap-3">
               <div className="min-w-0">
