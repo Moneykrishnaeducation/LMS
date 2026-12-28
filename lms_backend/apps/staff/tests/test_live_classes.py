@@ -392,7 +392,7 @@ class ZoomMeetingIntegrationTests(TestCase):
         )
         self.client.force_authenticate(user=self.staff)
         res = self.client.post(
-            f'/api/v1/live-classes/live-classes/{live_class.id}/submit-report/',
+            f'/staff/live-classes/live-classes/{live_class.id}/submit-report/',
             {'staff_report': report_text},
             format='json',
         )
@@ -487,7 +487,7 @@ class ZoomMeetingIntegrationTests(TestCase):
                 ).exists()
             )
 
-            att_res = self.client.get('/api/v1/attendance/attendance-records/')
+            att_res = self.client.get('/staff/attendance/attendance-records/')
             self.assertEqual(att_res.status_code, status.HTTP_200_OK)
             records = att_res.data.get('results', att_res.data)
             matched = [r for r in records if r.get('live_class_id') == live_class.id]
@@ -585,7 +585,7 @@ class ZoomMeetingIntegrationTests(TestCase):
             start = timezone.now() + timedelta(hours=2)
             end = start + timedelta(hours=1)
             res = self.client.post(
-                '/api/v1/live-classes/live-classes/',
+                '/staff/live-classes/live-classes/',
                 {
                     'course_id': self.course.id,
                     'instructor_id': self.staff.id,
@@ -630,7 +630,7 @@ class ZoomMeetingIntegrationTests(TestCase):
         start = timezone.now() + timedelta(hours=2)
         end = start + timedelta(hours=1)
         res = self.client.post(
-            '/api/v1/live-classes/live-classes/',
+            '/staff/live-classes/live-classes/',
             {
                 'course_id': self.course.id,
                 'instructor_id': self.staff.id,
@@ -656,7 +656,7 @@ class ZoomMeetingIntegrationTests(TestCase):
         start = timezone.now() + timedelta(hours=2)
         end = start + timedelta(hours=1)
         res = self.client.post(
-            '/api/v1/live-classes/live-classes/',
+            '/staff/live-classes/live-classes/',
             {
                 'course_id': self.course.id,
                 'instructor_id': self.staff.id,
@@ -696,7 +696,7 @@ class ZoomMeetingIntegrationTests(TestCase):
             )
 
         self.client.force_authenticate(user=self.admin)
-        page1 = self.client.get('/api/v1/live-classes/live-classes/?page=1&page_size=5&include_stats=1')
+        page1 = self.client.get('/staff/live-classes/live-classes/?page=1&page_size=5&include_stats=1')
         self.assertEqual(page1.status_code, status.HTTP_200_OK)
         self.assertEqual(page1.data['count'], 7)
         self.assertEqual(len(page1.data['results']), 5)
@@ -706,13 +706,13 @@ class ZoomMeetingIntegrationTests(TestCase):
         self.assertEqual(page1.data['stats']['completed_count'], 2)
         self.assertEqual(page1.data['stats']['cancelled_count'], 1)
 
-        page2 = self.client.get('/api/v1/live-classes/live-classes/?page=2&page_size=5&include_stats=1')
+        page2 = self.client.get('/staff/live-classes/live-classes/?page=2&page_size=5&include_stats=1')
         self.assertEqual(page2.status_code, status.HTTP_200_OK)
         self.assertEqual(len(page2.data['results']), 2)
         self.assertIsNone(page2.data['next'])
 
         filtered = self.client.get(
-            '/api/v1/live-classes/live-classes/?status=scheduled&provider=zoom&search=Webinar&sort_by=title_asc&page_size=5'
+            '/staff/live-classes/live-classes/?status=scheduled&provider=zoom&search=Webinar&sort_by=title_asc&page_size=5'
         )
         self.assertEqual(filtered.status_code, status.HTTP_200_OK)
         self.assertEqual(filtered.data['count'], 4)
