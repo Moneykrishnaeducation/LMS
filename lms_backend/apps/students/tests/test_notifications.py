@@ -35,13 +35,13 @@ class NotificationSystemTests(TestCase):
 
     def test_preferences_me_get_and_patch(self):
         self.client.force_authenticate(user=self.student_a)
-        res = self.client.get('/api/v1/notifications/notification-preferences/me/')
+        res = self.client.get('/student/notifications/notification-preferences/me/')
         self.assertEqual(res.status_code, 200)
         self.assertTrue(res.data['webinars_enabled'])
         self.assertFalse(res.data['marketing_enabled'])
 
         patch_res = self.client.patch(
-            '/api/v1/notifications/notification-preferences/me/',
+            '/student/notifications/notification-preferences/me/',
             {
                 'webinars_enabled': False,
                 'marketing_enabled': True,
@@ -107,7 +107,7 @@ class NotificationSystemTests(TestCase):
 
         self.client.force_authenticate(user=self.student_a)
 
-        list_res = self.client.get('/api/v1/notifications/notifications/')
+        list_res = self.client.get('/student/notifications/notifications/')
         self.assertEqual(list_res.status_code, 200)
         items = list_res.data.get('results', list_res.data) if isinstance(list_res.data, dict) else list_res.data
         returned_ids = [item['id'] for item in items]
@@ -115,22 +115,22 @@ class NotificationSystemTests(TestCase):
         self.assertIn(n2.id, returned_ids)
         self.assertNotIn(n_other.id, returned_ids)
 
-        count_res = self.client.get('/api/v1/notifications/notifications/unread-count/')
+        count_res = self.client.get('/student/notifications/notifications/unread-count/')
         self.assertEqual(count_res.status_code, 200)
         self.assertEqual(count_res.data['unread_count'], 2)
 
-        mark_res = self.client.post(f'/api/v1/notifications/notifications/{n1.id}/mark-read/')
+        mark_res = self.client.post(f'/student/notifications/notifications/{n1.id}/mark-read/')
         self.assertEqual(mark_res.status_code, 200)
         self.assertTrue(mark_res.data['is_read'])
 
-        count_res_after = self.client.get('/api/v1/notifications/notifications/unread-count/')
+        count_res_after = self.client.get('/student/notifications/notifications/unread-count/')
         self.assertEqual(count_res_after.data['unread_count'], 1)
 
-        mark_all_res = self.client.post('/api/v1/notifications/notifications/mark-all-read/')
+        mark_all_res = self.client.post('/student/notifications/notifications/mark-all-read/')
         self.assertEqual(mark_all_res.status_code, 200)
         self.assertEqual(mark_all_res.data['unread_count'], 0)
 
-        clear_res = self.client.post('/api/v1/notifications/notifications/clear-read/')
+        clear_res = self.client.post('/student/notifications/notifications/clear-read/')
         self.assertEqual(clear_res.status_code, 200)
         self.assertEqual(clear_res.data['deleted_count'], 2)
         self.assertEqual(Notification.objects.filter(user=self.student_a).count(), 0)
@@ -139,7 +139,7 @@ class NotificationSystemTests(TestCase):
     def test_admin_broadcast_create(self):
         self.client.force_authenticate(user=self.admin)
         res = self.client.post(
-            '/api/v1/notifications/notifications/',
+            '/student/notifications/notifications/',
             {
                 'title': 'Platform Update',
                 'message': 'New practice labs are live.',
