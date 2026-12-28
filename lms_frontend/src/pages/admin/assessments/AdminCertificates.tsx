@@ -227,7 +227,73 @@ export const AdminCertificates: React.FC = () => {
 
       {/* Table */}
       <div className="bg-white rounded-3xl border border-slate-200 shadow-2xs overflow-hidden">
-        <div className="overflow-x-auto">
+        {/* Mobile Cards */}
+        <div className="space-y-3 p-3 lg:hidden">
+          {loading ? (
+            <p className="py-8 text-center text-xs text-slate-400">Loading certificate records...</p>
+          ) : filtered.length === 0 ? (
+            <p className="py-8 text-center text-xs text-slate-400">No certificates found matching criteria.</p>
+          ) : (
+            filtered.map((cert) => {
+              const isPending = cert.status === 'pending';
+              const isApproved = cert.status === 'approved' || cert.status === 'issued';
+              const isRejected = cert.status === 'rejected';
+              const isProcessing = processingId === cert.id;
+              return (
+                <article key={cert.id} className="rounded-xl border border-slate-200 bg-white p-4 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-mono text-xs font-bold text-teal-800">{cert.certificate_number}</p>
+                      <h3 className="truncate text-sm font-bold text-slate-900">{cert.student_name}</h3>
+                    </div>
+                    {isPending && <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold text-amber-800">Pending</span>}
+                    {isApproved && <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800">Approved</span>}
+                    {isRejected && <span className="rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-[10px] font-bold text-rose-800">Rejected</span>}
+                  </div>
+                  <p className="truncate text-xs font-medium text-slate-700">{cert.course_title}</p>
+                  <p className="text-[11px] text-slate-500">
+                    {cert.grade_percentage || 100}% &bull; {cert.issue_date ? new Date(cert.issue_date).toLocaleDateString() : '—'}
+                  </p>
+                  <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-2.5">
+                    {!isApproved && (
+                      <button
+                        type="button"
+                        disabled={isProcessing}
+                        onClick={() => handleApprove(cert.id)}
+                        className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                      >
+                        <Check className="h-3.5 w-3.5" aria-hidden="true" /> {isRejected ? 'Re-Approve' : 'Approve'}
+                      </button>
+                    )}
+                    {!isRejected && (
+                      <button
+                        type="button"
+                        disabled={isProcessing}
+                        onClick={() => setRejectTarget(cert)}
+                        className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                      >
+                        <X className="h-3.5 w-3.5" aria-hidden="true" /> {isApproved ? 'Revoke' : 'Reject'}
+                      </button>
+                    )}
+                    {isApproved && (
+                      <a
+                        href={cert.verification_url || `/certificates/verify/${cert.certificate_number}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-teal-50 px-3 text-xs font-semibold text-teal-800 hover:bg-teal-100"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /> Verify
+                      </a>
+                    )}
+                  </div>
+                </article>
+              );
+            })
+          )}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden overflow-x-auto lg:block">
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-100">
               <tr>

@@ -2739,11 +2739,27 @@ export const api = {
     }
   },
 
-  // Email Marketing Campaigns
+  // Email Marketing Campaigns (backed by /api/admin/email-templates/ & /api/admin/email-logs/)
   async getCampaigns(): Promise<EmailCampaign[]> {
     try {
-      const res = await apiClient.get('/admin/email-marketing/email-campaigns/');
-      return safeArray<EmailCampaign>(res.data);
+      const [templatesRes, logsRes] = await Promise.all([
+        fetchAllPages(apiClient, '/api/admin/email-templates/'),
+        fetchAllPages(apiClient, '/api/admin/email-logs/').catch(() => ({ items: [], totalCount: 0 })),
+      ]);
+      const logsByTemplate = new Map<number, number>();
+      for (const log of logsRes.items) {
+        if (log.template) logsByTemplate.set(log.template, (logsByTemplate.get(log.template) || 0) + 1);
+      }
+      return templatesRes.items.map((t: any) => ({
+        id: t.id,
+        name: t.code || t.subject || `Template #${t.id}`,
+        subject: t.subject || '',
+        audience: 'Template',
+        sent_count: logsByTemplate.get(t.id) || 0,
+        open_rate: 0,
+        status: t.is_active ? 'draft' : 'draft',
+        sent_at: t.updated_at || t.created_at || new Date().toISOString(),
+      })) as EmailCampaign[];
     } catch {
       return [];
     }
@@ -2751,7 +2767,29 @@ export const api = {
 
   async createCampaign(data: Partial<EmailCampaign>): Promise<EmailCampaign | null> {
     try {
-      const res = await apiClient.post('/admin/email-marketing/email-campaigns/', data);
+      const rawName = (data as any).campaign_name || data.name || 'campaign';
+      const slug = rawName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || `template-${Date.now()}`;
+      const res = await apiClient.post('/api/admin/email-templates/', {
+        code: slug,
+        subject: data.subject || rawName,
+        body_text: (data as any).email_content || '',
+        body_html: '',
+        is_active: true,
+      });
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
+  async getSignupRequests(): Promise<any[]> {
+    const { items } = await fetchAllPages(apiClient, '/api/admin/signup-requests/');
+    return items;
+  },
+
+  async updateSignupRequest(id: number, data: Record<string, any>): Promise<any | null> {
+    try {
+      const res = await apiClient.patch(`/api/admin/signup-requests/${id}/`, data);
       return res.data;
     } catch {
       return null;

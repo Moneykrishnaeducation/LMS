@@ -18,10 +18,12 @@ import {
   FileText,
   Mail,
   Bell,
+  UserPlus,
 } from 'lucide-react';
 import { TabbedWorkspace } from '../../components/common/TabbedWorkspace';
 import { useAuth } from '../../context/AuthContext';
 import { AdminUsers } from './users/AdminUsers';
+import { AdminSignupRequests } from './users/AdminSignupRequests';
 import { AdminVerifications } from './users/AdminVerifications';
 import { AdminRolesPermissions } from './governance/AdminRolesPermissions';
 import { AdminCourses } from './learning/AdminCourses';
@@ -45,9 +47,10 @@ export const AdminUsersWorkspace: React.FC = () => {
   return (
     <TabbedWorkspace
       title="Users & Access"
-      subtitle="Manage user accounts, KYC verifications, and platform role permissions."
+      subtitle="Manage user accounts, review signup requests, handle verifications, and configure role permissions."
       tabs={[
         { id: 'users', label: 'Users', icon: Users, render: () => <AdminUsers /> },
+        { id: 'signup-requests', label: 'Signup Requests', icon: UserPlus, render: () => <AdminSignupRequests /> },
         { id: 'verifications', label: 'KYC & Verifications', icon: ShieldCheck, render: () => <AdminVerifications /> },
         {
           id: 'roles-permissions',

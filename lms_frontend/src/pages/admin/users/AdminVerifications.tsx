@@ -30,6 +30,7 @@ import { useEscapeKey } from '../../../hooks/useEscapeKey';
 export const AdminVerifications: React.FC = () => {
   const [requests, setRequests] = useState<StudentVerification[]>([]);
   const [loading, setLoading] = useState(true);
+  const [endpointUnavailable, setEndpointUnavailable] = useState(false);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [actionLoading, setActionLoading] = useState<number | null>(null);
@@ -64,11 +65,17 @@ export const AdminVerifications: React.FC = () => {
 
   const loadRequests = async () => {
     setLoading(true);
+    setEndpointUnavailable(false);
     try {
       const data = await api.getAdminVerificationRequests();
       setRequests(data);
-    } catch {
-      showToast('Failed to load verification requests', 'error');
+    } catch (err: any) {
+      if (err?.response?.status === 404) {
+        setRequests([]);
+        setEndpointUnavailable(true);
+      } else {
+        showToast('Failed to load verification requests', 'error');
+      }
     } finally {
       setLoading(false);
     }
@@ -267,6 +274,18 @@ export const AdminVerifications: React.FC = () => {
       </div>
 
       {/* Requests List */}
+      {endpointUnavailable && (
+        <div role="note" className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3.5 text-xs text-amber-900">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+          <p className="leading-relaxed">
+            The KYC verification endpoint is not exposed by the current backend API. Use the{' '}
+            <a href="/admin/users?tab=signup-requests" className="font-bold underline hover:text-amber-950">
+              Signup Requests
+            </a>{' '}
+            tab to review live incoming access requests.
+          </p>
+        </div>
+      )}
       {loading ? (
         <div className="p-10 sm:p-16 text-center bg-white rounded-2xl sm:rounded-3xl border border-slate-200 shadow-2xs">
           <RefreshCw className="w-8 h-8 text-teal-600 animate-spin mx-auto mb-3" />
