@@ -69,16 +69,21 @@ class AdminNotificationListCreateView(APIView):
             .annotate(created_at=Max("created_at"), recipient_count=Count("id"))
             .order_by("-created_at")
         )
-        return Response([{
-            "id": item["reference_id"],
-            "title": item["title"],
-            "message": item["message"],
-            "notification_type": item["notification_type"],
-            "reference_type": item["reference_type"],
-            "audience": item["reference_type"].split(":", 1)[-1],
-            "recipient_count": item["recipient_count"],
-            "created_at": item["created_at"],
-        } for item in queryset])
+        broadcasts = {}
+        for item in queryset:
+            key = item["reference_id"]
+            if key not in broadcasts:
+                broadcasts[key] = {
+                    "id": key,
+                    "title": item["title"],
+                    "message": item["message"],
+                    "notification_type": item["notification_type"],
+                    "reference_type": item["reference_type"],
+                    "audience": item["reference_type"].split(":", 1)[-1],
+                    "recipient_count": item["recipient_count"],
+                    "created_at": item["created_at"],
+                }
+        return Response(list(broadcasts.values()))
 
     def post(self, request):
         title = str(request.data.get("title", "")).strip()
