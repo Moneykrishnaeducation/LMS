@@ -1,4 +1,4 @@
-"""Centralized LMS user identity model."""
+"""Centralized identity for all LMS users."""
 
 from django.contrib.auth.models import AbstractUser
 from django.db import models
@@ -12,10 +12,13 @@ class User(AbstractUser):
 
     email = models.EmailField(unique=True)
     role = models.CharField(max_length=20, choices=Role.choices, blank=True, db_index=True)
+    phone_number = models.CharField(max_length=25, blank=True)
+    avatar_url = models.URLField(max_length=1000, blank=True)
+    is_email_verified = models.BooleanField(default=False)
 
     class Meta:
         db_table = "users"
-        ordering = ("id",)
+        ordering = ("id")
 
     def __str__(self):
         return self.get_full_name() or self.username
