@@ -43,6 +43,8 @@ import {
 import { api } from '../../services/api';
 import { Course, CourseCategory, CourseLevel, CourseStatus } from '../../types';
 import { useAuth } from '../../context/AuthContext';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 type SortOption = 'students' | 'title' | 'rating' | 'newest';
 type ViewMode = 'table' | 'grid';
@@ -102,6 +104,34 @@ export const StaffMyCourses: React.FC = () => {
   const [deleteModalCourse, setDeleteModalCourse] = useState<Course | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const closePreviewModal = useCallback(() => {
+    setPreviewModalCourse(null);
+  }, []);
+  const previewModalRef = useFocusTrap<HTMLDivElement>(Boolean(previewDetailedCourse));
+  useEscapeKey(Boolean(previewDetailedCourse), closePreviewModal);
+
+  const closeCurriculumModal = useCallback(() => {
+    setCurriculumModalCourse(null);
+  }, []);
+  const curriculumModalRef = useFocusTrap<HTMLDivElement>(Boolean(curriculumCourse));
+  useEscapeKey(Boolean(curriculumCourse), closeCurriculumModal);
+
+  const closeQuickEditModal = useCallback(() => {
+    if (!savingQuickEdit) {
+      setQuickEditCourse(null);
+    }
+  }, [savingQuickEdit]);
+  const quickEditModalRef = useFocusTrap<HTMLDivElement>(Boolean(isAdmin && quickEditCourse));
+  useEscapeKey(Boolean(isAdmin && quickEditCourse), closeQuickEditModal);
+
+  const closeDeleteModal = useCallback(() => {
+    if (deletingId === null) {
+      setDeleteModalCourse(null);
+    }
+  }, [deletingId]);
+  const deleteModalRef = useFocusTrap<HTMLDivElement>(Boolean(isAdmin && deleteModalCourse));
+  useEscapeKey(Boolean(isAdmin && deleteModalCourse), closeDeleteModal);
 
   // Load courses & categories
   const loadCourses = useCallback(async (isRefresh = false) => {
@@ -379,16 +409,16 @@ export const StaffMyCourses: React.FC = () => {
     <div className="space-y-8 pb-12 lms-fade-in">
       
       {/* Top Banner / Studio Header */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-emerald-950 to-slate-900 p-6 sm:p-8 text-white shadow-xl border border-emerald-900/40">
-        <div className="absolute -right-24 -top-24 w-96 h-96 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none" />
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-teal-950 to-slate-900 p-6 sm:p-8 text-white shadow-xl border border-teal-900/40">
+        <div className="absolute -right-24 -top-24 w-96 h-96 bg-teal-600/15 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -left-20 -bottom-20 w-80 h-80 bg-teal-500/15 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-2.5 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-xs font-semibold backdrop-blur-md">
-              <Sparkles className="w-3.5 h-3.5 text-emerald-300 animate-pulse" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-600/20 border border-teal-400/30 text-teal-200 text-xs font-semibold backdrop-blur-md">
+              <Sparkles className="w-3.5 h-3.5 text-teal-300 animate-pulse" />
               <span>{isAdmin ? 'Curriculum Management & Publishing Studio' : 'View-Only Course & Curriculum Directory'}</span>
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+              <span className="w-1.5 h-1.5 rounded-full bg-teal-400" />
             </div>
 
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
@@ -407,7 +437,7 @@ export const StaffMyCourses: React.FC = () => {
             {isAdmin ? (
               <Link
                 to="/admin/course-create"
-                className="px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-bold shadow-lg shadow-emerald-900/30 flex items-center gap-2 transition-all cursor-pointer"
+                className="px-5 py-3 rounded-2xl bg-teal-700 hover:bg-teal-600 active:scale-95 text-white text-xs font-bold shadow-lg shadow-teal-900/30 flex items-center gap-2 transition-all cursor-pointer"
               >
                 <PlusCircle className="w-4 h-4" />
                 <span>Create New Course</span>
@@ -423,7 +453,7 @@ export const StaffMyCourses: React.FC = () => {
               to={isAdmin ? '/admin/lessons' : '/staff/lessons'}
               className="px-4 py-3 rounded-2xl bg-white/10 hover:bg-white/15 active:scale-95 text-white text-xs font-bold border border-white/15 backdrop-blur-md flex items-center gap-2 transition-all cursor-pointer"
             >
-              <Layers className="w-4 h-4 text-emerald-300" />
+              <Layers className="w-4 h-4 text-teal-300" />
               <span>{isAdmin ? 'Lesson Builder' : 'View Lessons'}</span>
             </Link>
 
@@ -432,7 +462,7 @@ export const StaffMyCourses: React.FC = () => {
               className="p-3 rounded-2xl bg-white/10 hover:bg-white/15 active:scale-95 text-white border border-white/15 backdrop-blur-md transition-all cursor-pointer"
               title="Refresh Course Roster"
             >
-              <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin text-emerald-400' : ''}`} />
+              <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin text-teal-400' : ''}`} />
             </button>
           </div>
         </div>
@@ -463,7 +493,7 @@ export const StaffMyCourses: React.FC = () => {
         <div className="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-xs hover:shadow-md transition-all group">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Active Curriculum</span>
-            <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:scale-110 transition-transform shadow-xs">
+            <div className="w-10 h-10 rounded-2xl bg-teal-50 text-teal-700 flex items-center justify-center group-hover:scale-110 transition-transform shadow-xs">
               <BookOpen className="w-5 h-5" />
             </div>
           </div>
@@ -575,7 +605,7 @@ export const StaffMyCourses: React.FC = () => {
                   onClick={() => setViewMode('table')}
                   className={`p-2 rounded-xl transition-all cursor-pointer ${
                     viewMode === 'table'
-                      ? 'bg-white text-emerald-700 shadow-xs font-bold'
+                      ? 'bg-white text-teal-800 shadow-xs font-bold'
                       : 'text-slate-500 hover:text-slate-800'
                   }`}
                   title="Table View"
@@ -586,7 +616,7 @@ export const StaffMyCourses: React.FC = () => {
                   onClick={() => setViewMode('grid')}
                   className={`p-2 rounded-xl transition-all cursor-pointer ${
                     viewMode === 'grid'
-                      ? 'bg-white text-emerald-700 shadow-xs font-bold'
+                      ? 'bg-white text-teal-800 shadow-xs font-bold'
                       : 'text-slate-500 hover:text-slate-800'
                   }`}
                   title="Grid Cards View"
@@ -606,7 +636,7 @@ export const StaffMyCourses: React.FC = () => {
                 onClick={() => setStatusFilter('all')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                   statusFilter === 'all'
-                    ? 'bg-emerald-600 text-white shadow-xs'
+                    ? 'bg-teal-700 text-white shadow-xs'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
@@ -617,11 +647,11 @@ export const StaffMyCourses: React.FC = () => {
                 onClick={() => setStatusFilter('published')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                   statusFilter === 'published'
-                    ? 'bg-emerald-600 text-white shadow-xs'
+                    ? 'bg-teal-700 text-white shadow-xs'
                     : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
                 }`}
               >
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                <CheckCircle2 className={`w-3.5 h-3.5 ${statusFilter === 'published' ? 'text-white' : 'text-emerald-600'}`} />
                 <span>Published ({courses.filter(c => c.status === 'published').length})</span>
               </button>
 
@@ -633,7 +663,7 @@ export const StaffMyCourses: React.FC = () => {
                     : 'bg-amber-50 text-amber-800 hover:bg-amber-100'
                 }`}
               >
-                <AlertCircle className="w-3.5 h-3.5 text-amber-600" />
+                <AlertCircle className={`w-3.5 h-3.5 ${statusFilter === 'draft' ? 'text-white' : 'text-amber-600'}`} />
                 <span>Drafts ({courses.filter(c => c.status === 'draft').length})</span>
               </button>
             </div>
@@ -646,7 +676,7 @@ export const StaffMyCourses: React.FC = () => {
                 placeholder="Search courses, tags, or topics..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-10 pr-9 py-2 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all"
+                className="w-full pl-10 pr-9 py-2 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-teal-600/20 focus:border-teal-600 transition-all"
               />
               {search && (
                 <button
@@ -663,7 +693,7 @@ export const StaffMyCourses: React.FC = () => {
         {/* Content View: Table vs Card Grid */}
         {loading ? (
           <div className="py-24 text-center space-y-4">
-            <Loader2 className="w-8 h-8 text-emerald-600 animate-spin mx-auto" />
+            <Loader2 className="w-8 h-8 text-teal-700 animate-spin mx-auto" />
             <p className="text-xs font-bold text-slate-500">Loading course curriculum roster...</p>
           </div>
         ) : filtered.length === 0 ? (
@@ -690,185 +720,304 @@ export const StaffMyCourses: React.FC = () => {
             </div>
           </div>
         ) : viewMode === 'table' ? (
-          /* High-Density Modern Table View */
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-slate-50/75 border-b border-slate-200/80 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                  <th className="px-6 py-4">Course Program</th>
-                  <th 
-                    className="px-6 py-4 cursor-pointer hover:text-emerald-700 transition-colors"
-                    onClick={() => handleSortClick('students')}
-                  >
-                    <div className="flex items-center gap-1.5">
-                      <span>Students</span>
-                      <ArrowUpDown className="w-3 h-3 text-slate-400" />
+          /* High-Density Modern Table View (Desktop) + Card Layout (Mobile) */
+          <>
+            <div className="lg:hidden divide-y divide-slate-100">
+              {paginatedCourses.map((course) => (
+                <div key={course.id} className="p-4 space-y-3 hover:bg-slate-50/70 transition-colors">
+                  <div className="flex items-start gap-3">
+                    <div className="relative w-16 h-16 rounded-2xl overflow-hidden bg-slate-100 shrink-0 border border-slate-200/80 shadow-2xs flex items-center justify-center">
+                      {course.thumbnail ? (
+                        <img
+                          src={course.thumbnail}
+                          alt={course.title}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <BookOpen className="w-5 h-5 text-slate-400" />
+                      )}
+                      {course.preview_video && (
+                        <div className="absolute inset-0 bg-slate-950/20 flex items-center justify-center">
+                          <Play className="w-3.5 h-3.5 text-white fill-white drop-shadow-sm" />
+                        </div>
+                      )}
                     </div>
-                  </th>
-                  <th 
-                    className="px-6 py-4 cursor-pointer hover:text-emerald-700 transition-colors"
-                    onClick={() => handleSortClick('rating')}
-                  >
-                    <div className="flex items-center gap-1.5">
-                      <span>Rating</span>
-                      <ArrowUpDown className="w-3 h-3 text-slate-400" />
-                    </div>
-                  </th>
-                  <th className="px-6 py-4">Status</th>
-                  <th className="px-6 py-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 text-xs">
-                {paginatedCourses.map((course) => {
-                  return (
-                    <tr 
-                      key={course.id}
-                      className="hover:bg-slate-50/70 transition-colors group"
-                    >
-                      {/* Course Title & Cover */}
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-3.5 max-w-md">
-                          <div className="relative w-14 h-14 rounded-2xl overflow-hidden bg-slate-100 shrink-0 border border-slate-200/80 shadow-2xs flex items-center justify-center">
-                            {course.thumbnail ? (
-                              <img
-                                src={course.thumbnail}
-                                alt={course.title}
-                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                              />
-                            ) : (
-                              <BookOpen className="w-5 h-5 text-slate-400" />
-                            )}
-                            {course.preview_video && (
-                              <div className="absolute inset-0 bg-slate-950/20 flex items-center justify-center">
-                                <Play className="w-3.5 h-3.5 text-white fill-white drop-shadow-sm" />
-                              </div>
-                            )}
-                          </div>
 
-                          <div className="min-w-0">
-                            <button
-                              onClick={() => setPreviewModalCourse(course)}
-                              className="font-bold text-slate-900 group-hover:text-emerald-700 transition-colors line-clamp-1 block text-left cursor-pointer"
-                              title={course.title}
-                            >
-                              {course.title}
-                            </button>
-                            <div className="flex items-center gap-2 mt-1 flex-wrap">
-                              <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md">
-                                {course.category?.name || 'Curriculum'}
-                              </span>
-                              <span className="text-[11px] text-slate-400 capitalize">
-                                {course.course_level || 'Beginner'}
-                              </span>
-                              <span className="text-[11px] text-slate-400">•</span>
-                              <span className="text-[11px] text-slate-400">
-                                {course.sections?.length || 0} modules
-                              </span>
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <button
+                        onClick={() => setPreviewModalCourse(course)}
+                        className="font-bold text-slate-900 hover:text-teal-800 transition-colors line-clamp-2 text-left text-sm cursor-pointer"
+                      >
+                        {course.title}
+                      </button>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="text-[11px] font-semibold text-teal-900 bg-teal-50 px-2 py-0.5 rounded-md">
+                          {course.category?.name || 'Curriculum'}
+                        </span>
+                        <span className="text-[11px] text-slate-400 capitalize">
+                          {course.course_level || 'Beginner'}
+                        </span>
+                        <span className="text-[11px] text-slate-400">•</span>
+                        <span className="text-[11px] text-slate-400">
+                          {course.sections?.length || 0} modules
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 text-xs pt-1">
+                    <div className="flex items-center gap-3">
+                      <span className="inline-flex items-center gap-1 font-bold text-slate-900">
+                        <Users className="w-3.5 h-3.5 text-slate-400" />
+                        {(course.students_count || 0).toLocaleString()}
+                      </span>
+                      <span className="inline-flex items-center gap-1 font-bold text-slate-900">
+                        <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                        {Number(course.rating || 0).toFixed(1)}
+                        <span className="text-[11px] text-slate-400 font-normal">({course.reviews_count || 0})</span>
+                      </span>
+                    </div>
+
+                    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                      course.status === 'published'
+                        ? 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20'
+                        : course.status === 'draft'
+                          ? 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/20'
+                          : 'bg-slate-100 text-slate-600'
+                    }`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${course.status === 'published' ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
+                      <span>{course.status || 'published'}</span>
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-end gap-1.5 pt-2 border-t border-slate-100">
+                    <button
+                      onClick={() => setPreviewModalCourse(course)}
+                      className="p-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200/80 shadow-2xs transition-all cursor-pointer"
+                      title="Quick Preview Course"
+                    >
+                      <Eye className="w-4 h-4 text-slate-600" />
+                    </button>
+                    <button
+                      onClick={() => setCurriculumModalCourse(course)}
+                      className="p-2 rounded-xl bg-teal-50/80 hover:bg-teal-100 text-teal-800 border border-teal-200/60 shadow-2xs transition-all cursor-pointer"
+                      title="Inspect Curriculum & Modules"
+                    >
+                      <Layers className="w-4 h-4 text-teal-700" />
+                    </button>
+                    {!isAdmin && (
+                      <Link
+                        to={`/staff/course-edit/${course.id}`}
+                        className="p-2 rounded-xl bg-teal-50/80 hover:bg-teal-100 text-teal-800 border border-teal-200/60 shadow-2xs transition-all"
+                        title="View Course Videos & Curriculum"
+                      >
+                        <Video className="w-4 h-4 text-teal-700" />
+                      </Link>
+                    )}
+                    {isAdmin && (
+                      <>
+                        <button
+                          onClick={() => openQuickEdit(course)}
+                          className="p-2 rounded-xl bg-teal-50/80 hover:bg-teal-100 text-teal-800 border border-teal-200/60 shadow-2xs transition-all cursor-pointer"
+                          title="Quick Edit Course"
+                        >
+                          <Edit2 className="w-4 h-4 text-teal-700" />
+                        </button>
+                        <button
+                          onClick={() => {
+                            setDeleteError(null);
+                            setDeleteModalCourse(course);
+                          }}
+                          disabled={deletingId === course.id}
+                          className="p-2 rounded-xl bg-rose-50/80 hover:bg-rose-100 text-rose-600 border border-rose-200/60 shadow-2xs transition-all cursor-pointer disabled:opacity-50"
+                          title="Delete Course Program"
+                        >
+                          <Trash2 className="w-4 h-4 text-rose-600" />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden lg:block overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-slate-50/75 border-b border-slate-200/80 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                    <th className="px-6 py-4">Course Program</th>
+                    <th 
+                      className="px-6 py-4 cursor-pointer hover:text-teal-800 transition-colors"
+                      onClick={() => handleSortClick('students')}
+                    >
+                      <div className="flex items-center gap-1.5">
+                        <span>Students</span>
+                        <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </div>
+                    </th>
+                    <th 
+                      className="px-6 py-4 cursor-pointer hover:text-teal-800 transition-colors"
+                      onClick={() => handleSortClick('rating')}
+                    >
+                      <div className="flex items-center gap-1.5">
+                        <span>Rating</span>
+                        <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </div>
+                    </th>
+                    <th className="px-6 py-4">Status</th>
+                    <th className="px-6 py-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-xs">
+                  {paginatedCourses.map((course) => {
+                    return (
+                      <tr 
+                        key={course.id}
+                        className="hover:bg-slate-50/70 transition-colors group"
+                      >
+                        {/* Course Title & Cover */}
+                        <td className="px-6 py-4">
+                          <div className="flex items-center gap-3.5 max-w-md">
+                            <div className="relative w-14 h-14 rounded-2xl overflow-hidden bg-slate-100 shrink-0 border border-slate-200/80 shadow-2xs flex items-center justify-center">
+                              {course.thumbnail ? (
+                                <img
+                                  src={course.thumbnail}
+                                  alt={course.title}
+                                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                />
+                              ) : (
+                                <BookOpen className="w-5 h-5 text-slate-400" />
+                              )}
+                              {course.preview_video && (
+                                <div className="absolute inset-0 bg-slate-950/20 flex items-center justify-center">
+                                  <Play className="w-3.5 h-3.5 text-white fill-white drop-shadow-sm" />
+                                </div>
+                              )}
+                            </div>
+
+                            <div className="min-w-0">
+                              <button
+                                onClick={() => setPreviewModalCourse(course)}
+                                className="font-bold text-slate-900 group-hover:text-teal-800 transition-colors line-clamp-1 block text-left cursor-pointer"
+                                title={course.title}
+                              >
+                                {course.title}
+                              </button>
+                              <div className="flex items-center gap-2 mt-1 flex-wrap">
+                                <span className="text-[11px] font-semibold text-teal-900 bg-teal-50 px-2 py-0.5 rounded-md">
+                                  {course.category?.name || 'Curriculum'}
+                                </span>
+                                <span className="text-[11px] text-slate-400 capitalize">
+                                  {course.course_level || 'Beginner'}
+                                </span>
+                                <span className="text-[11px] text-slate-400">•</span>
+                                <span className="text-[11px] text-slate-400">
+                                  {course.sections?.length || 0} modules
+                                </span>
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      </td>
+                        </td>
 
-                      {/* Students Enrolled */}
-                      <td className="px-6 py-4 font-bold text-slate-900 whitespace-nowrap">
-                        <div className="flex items-center gap-1.5">
-                          <Users className="w-3.5 h-3.5 text-slate-400" />
-                          <span>{(course.students_count || 0).toLocaleString()}</span>
-                          <span className="text-[11px] text-slate-400 font-normal">learners</span>
-                        </div>
-                      </td>
+                        {/* Students Enrolled */}
+                        <td className="px-6 py-4 font-bold text-slate-900 whitespace-nowrap">
+                          <div className="flex items-center gap-1.5">
+                            <Users className="w-3.5 h-3.5 text-slate-400" />
+                            <span>{(course.students_count || 0).toLocaleString()}</span>
+                            <span className="text-[11px] text-slate-400 font-normal">learners</span>
+                          </div>
+                        </td>
 
-                      {/* Rating */}
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="flex items-center gap-1 text-slate-900 font-bold">
-                          <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                          <span>{Number(course.rating || 0).toFixed(1)}</span>
-                          <span className="text-[11px] text-slate-400 font-normal">
-                            ({course.reviews_count || 0})
+                        {/* Rating */}
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="flex items-center gap-1 text-slate-900 font-bold">
+                            <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                            <span>{Number(course.rating || 0).toFixed(1)}</span>
+                            <span className="text-[11px] text-slate-400 font-normal">
+                              ({course.reviews_count || 0})
+                            </span>
+                          </div>
+                        </td>
+
+                        {/* Status */}
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                            course.status === 'published'
+                              ? 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20'
+                              : course.status === 'draft'
+                                ? 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/20'
+                                : 'bg-slate-100 text-slate-600'
+                          }`}>
+                            <span className={`w-1.5 h-1.5 rounded-full ${course.status === 'published' ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
+                            <span>{course.status || 'published'}</span>
                           </span>
-                        </div>
-                      </td>
+                        </td>
 
-                      {/* Status */}
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                          course.status === 'published'
-                            ? 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20'
-                            : course.status === 'draft'
-                              ? 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/20'
-                              : 'bg-slate-100 text-slate-600'
-                        }`}>
-                          <span className={`w-1.5 h-1.5 rounded-full ${course.status === 'published' ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
-                          <span>{course.status || 'published'}</span>
-                        </span>
-                      </td>
-
-                      {/* ============================================================== */}
-                      {/* 🎯 ENHANCED ACTIONS DOCK (MATCHING IMAGE & DESIGN SYSTEM) */}
-                      {/* ============================================================== */}
-                      <td className="px-6 py-4 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1.5 p-1 bg-slate-50/90 rounded-2xl border border-slate-200/80 shadow-2xs">
-                          {/* 1. Preview Modal Button */}
-                          <button
-                            onClick={() => setPreviewModalCourse(course)}
-                            className="p-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 hover:text-slate-900 border border-slate-200/60 shadow-2xs transition-all hover:scale-105 active:scale-95 cursor-pointer group/act relative"
-                            title="Quick Preview Course"
-                          >
-                            <Eye className="w-4 h-4 text-slate-600 group-hover/act:text-emerald-700 transition-colors" />
-                          </button>
-
-                          {/* 2. Curriculum Modal Button */}
-                          <button
-                            onClick={() => setCurriculumModalCourse(course)}
-                            className="p-2 rounded-xl bg-teal-50/80 hover:bg-teal-100 text-teal-700 border border-teal-200/60 shadow-2xs transition-all hover:scale-105 active:scale-95 cursor-pointer group/act relative"
-                            title="Inspect Curriculum & Modules"
-                          >
-                            <Layers className="w-4 h-4 text-teal-700 group-hover/act:text-teal-900 transition-colors" />
-                          </button>
-
-                          {!isAdmin && (
-                            <Link
-                              to={`/staff/course-edit/${course.id}`}
-                              className="p-2 rounded-xl bg-emerald-50/80 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/60 shadow-2xs transition-all hover:scale-105 active:scale-95"
-                              title="View Course Videos & Curriculum"
+                        {/* Actions Dock */}
+                        <td className="px-6 py-4 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1.5 p-1 bg-slate-50/90 rounded-2xl border border-slate-200/80 shadow-2xs">
+                            {/* 1. Preview Modal Button */}
+                            <button
+                              onClick={() => setPreviewModalCourse(course)}
+                              className="p-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 hover:text-slate-900 border border-slate-200/60 shadow-2xs transition-all hover:scale-105 active:scale-95 cursor-pointer group/act relative"
+                              title="Quick Preview Course"
                             >
-                              <Video className="w-4 h-4 text-emerald-700" />
-                            </Link>
-                          )}
+                              <Eye className="w-4 h-4 text-slate-600 group-hover/act:text-teal-800 transition-colors" />
+                            </button>
 
-                          {isAdmin && (
-                            <>
-                              {/* 3. Quick Edit Modal Button */}
-                              <button
-                                onClick={() => openQuickEdit(course)}
-                                className="p-2 rounded-xl bg-emerald-50/80 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/60 shadow-2xs transition-all hover:scale-105 active:scale-95 cursor-pointer group/act relative"
-                                title="Quick Edit Course"
-                              >
-                                <Edit2 className="w-4 h-4 text-emerald-700 group-hover/act:text-emerald-900 transition-colors" />
-                              </button>
+                            {/* 2. Curriculum Modal Button */}
+                            <button
+                              onClick={() => setCurriculumModalCourse(course)}
+                              className="p-2 rounded-xl bg-teal-50/80 hover:bg-teal-100 text-teal-700 border border-teal-200/60 shadow-2xs transition-all hover:scale-105 active:scale-95 cursor-pointer group/act relative"
+                              title="Inspect Curriculum & Modules"
+                            >
+                              <Layers className="w-4 h-4 text-teal-700 group-hover/act:text-teal-900 transition-colors" />
+                            </button>
 
-                              {/* 4. Delete Confirmation Modal Button */}
-                              <button
-                                onClick={() => {
-                                  setDeleteError(null);
-                                  setDeleteModalCourse(course);
-                                }}
-                                disabled={deletingId === course.id}
-                                className="p-2 rounded-xl bg-rose-50/80 hover:bg-rose-100 text-rose-600 border border-rose-200/60 shadow-2xs transition-all hover:scale-105 active:scale-95 cursor-pointer disabled:opacity-50 group/act relative"
-                                title="Delete Course Program"
+                            {!isAdmin && (
+                              <Link
+                                to={`/staff/course-edit/${course.id}`}
+                                className="p-2 rounded-xl bg-teal-50/80 hover:bg-teal-100 text-teal-800 border border-teal-200/60 shadow-2xs transition-all hover:scale-105 active:scale-95"
+                                title="View Course Videos & Curriculum"
                               >
-                                <Trash2 className="w-4 h-4 text-rose-600 group-hover/act:text-rose-800 transition-colors" />
-                              </button>
-                            </>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                                <Video className="w-4 h-4 text-teal-800" />
+                              </Link>
+                            )}
+
+                            {isAdmin && (
+                              <>
+                                {/* 3. Quick Edit Modal Button */}
+                                <button
+                                  onClick={() => openQuickEdit(course)}
+                                  className="p-2 rounded-xl bg-teal-50/80 hover:bg-teal-100 text-teal-800 border border-teal-200/60 shadow-2xs transition-all hover:scale-105 active:scale-95 cursor-pointer group/act relative"
+                                  title="Quick Edit Course"
+                                >
+                                  <Edit2 className="w-4 h-4 text-teal-800 group-hover/act:text-teal-900 transition-colors" />
+                                </button>
+
+                                {/* 4. Delete Confirmation Modal Button */}
+                                <button
+                                  onClick={() => {
+                                    setDeleteError(null);
+                                    setDeleteModalCourse(course);
+                                  }}
+                                  disabled={deletingId === course.id}
+                                  className="p-2 rounded-xl bg-rose-50/80 hover:bg-rose-100 text-rose-600 border border-rose-200/60 shadow-2xs transition-all hover:scale-105 active:scale-95 cursor-pointer disabled:opacity-50 group/act relative"
+                                  title="Delete Course Program"
+                                >
+                                  <Trash2 className="w-4 h-4 text-rose-600 group-hover/act:text-rose-800 transition-colors" />
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         ) : (
           /* Rich Card Grid View */
           <div className="p-6 sm:p-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -876,7 +1025,7 @@ export const StaffMyCourses: React.FC = () => {
               return (
                 <div 
                   key={course.id}
-                  className="rounded-3xl border border-slate-200/90 bg-white hover:border-emerald-300 hover:shadow-lg transition-all flex flex-col overflow-hidden group"
+                  className="rounded-3xl border border-slate-200/90 bg-white hover:border-teal-300 hover:shadow-lg transition-all flex flex-col overflow-hidden group"
                 >
                   {/* Media Thumbnail Container */}
                   <div className="relative aspect-video w-full overflow-hidden bg-slate-100 flex items-center justify-center">
@@ -909,7 +1058,7 @@ export const StaffMyCourses: React.FC = () => {
                     {course.preview_video && (
                       <button
                         onClick={() => setPreviewModalCourse(course)}
-                        className="absolute bottom-3 right-3 px-2.5 py-1 rounded-xl bg-slate-950/80 hover:bg-emerald-600 text-white text-[11px] font-bold backdrop-blur-md border border-white/20 flex items-center gap-1.5 transition-colors cursor-pointer"
+                        className="absolute bottom-3 right-3 px-2.5 py-1 rounded-xl bg-slate-950/80 hover:bg-teal-700 text-white text-[11px] font-bold backdrop-blur-md border border-white/20 flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <Play className="w-3 h-3 fill-white" />
                         <span>Preview</span>
@@ -922,7 +1071,7 @@ export const StaffMyCourses: React.FC = () => {
                     <div>
                       <button
                         onClick={() => setPreviewModalCourse(course)}
-                        className="font-black text-slate-900 text-sm hover:text-emerald-700 transition-colors line-clamp-2 text-left cursor-pointer"
+                        className="font-black text-slate-900 text-sm hover:text-teal-800 transition-colors line-clamp-2 text-left cursor-pointer"
                       >
                         {course.title}
                       </button>
@@ -959,7 +1108,7 @@ export const StaffMyCourses: React.FC = () => {
                       {isAdmin ? (
                         <button
                           onClick={() => openQuickEdit(course)}
-                          className="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-bold text-xs text-center shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                          className="flex-1 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 active:scale-95 text-white font-bold text-xs text-center shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
                           <span>Quick Edit</span>
@@ -967,7 +1116,7 @@ export const StaffMyCourses: React.FC = () => {
                       ) : (
                         <Link
                           to={`/staff/course-edit/${course.id}`}
-                          className="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-bold text-xs text-center shadow-xs transition-all flex items-center justify-center gap-1.5"
+                          className="flex-1 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 active:scale-95 text-white font-bold text-xs text-center shadow-xs transition-all flex items-center justify-center gap-1.5"
                         >
                           <Eye className="w-3.5 h-3.5" />
                           <span>View Course</span>
@@ -1043,7 +1192,7 @@ export const StaffMyCourses: React.FC = () => {
                     onClick={() => setPage(num)}
                     className={`w-7 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                       page === num
-                        ? 'bg-emerald-600 text-white shadow-xs'
+                        ? 'bg-teal-700 text-white shadow-xs'
                         : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                     }`}
                   >
@@ -1069,16 +1218,27 @@ export const StaffMyCourses: React.FC = () => {
       {/* 👁️ MODAL 1: HIGH-POLISH COURSE QUICK PREVIEW MODAL */}
       {/* ============================================================== */}
       {previewDetailedCourse && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm lms-fade-in">
-          <div className="bg-white rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-hidden flex flex-col shadow-2xl border border-slate-200 lms-scale-in">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm lms-fade-in"
+          onClick={closePreviewModal}
+        >
+          <div
+            ref={previewModalRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="course-preview-modal-title"
+            className="bg-white rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-hidden flex flex-col shadow-2xl border border-slate-200 lms-scale-in focus:outline-none"
+            onClick={(e) => e.stopPropagation()}
+          >
             
             {/* Header Banner */}
-            <div className="relative bg-gradient-to-r from-slate-950 via-emerald-950 to-slate-900 text-white p-6 border-b border-emerald-900/40">
+            <div className="relative bg-gradient-to-r from-slate-950 via-teal-950 to-slate-900 text-white p-6 border-b border-teal-900/40">
               <div className="flex items-center justify-between gap-4">
                 <div className="space-y-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold border border-emerald-400/30 flex items-center gap-1">
-                      <Sparkles className="w-3 h-3 text-emerald-400" />
+                    <span className="px-2.5 py-0.5 rounded-full bg-teal-600/20 text-teal-300 text-[10px] font-bold border border-teal-400/30 flex items-center gap-1">
+                      <Sparkles className="w-3 h-3 text-teal-400" />
                       <span>Live Course Preview</span>
                     </span>
                     <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
@@ -1092,13 +1252,14 @@ export const StaffMyCourses: React.FC = () => {
                       {previewDetailedCourse.course_level}
                     </span>
                   </div>
-                  <h3 className="text-xl font-black text-white tracking-tight truncate">
+                  <h3 id="course-preview-modal-title" className="text-xl font-black text-white tracking-tight truncate">
                     {previewDetailedCourse.title}
                   </h3>
                 </div>
 
                 <button
-                  onClick={() => setPreviewModalCourse(null)}
+                  onClick={closePreviewModal}
+                  aria-label="Close preview modal"
                   className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white transition-colors cursor-pointer shrink-0"
                 >
                   <X className="w-5 h-5" />
@@ -1138,7 +1299,7 @@ export const StaffMyCourses: React.FC = () => {
                     />
                   )}
                   <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent flex flex-col items-center justify-center p-4 text-center">
-                    <div className="w-12 h-12 rounded-2xl bg-white/10 backdrop-blur-md text-emerald-400 flex items-center justify-center border border-white/20 mb-2">
+                    <div className="w-12 h-12 rounded-2xl bg-white/10 backdrop-blur-md text-teal-400 flex items-center justify-center border border-white/20 mb-2">
                       <Video className="w-6 h-6" />
                     </div>
                     <p className="text-white font-bold text-sm">No Video Trailer Configured</p>
@@ -1183,7 +1344,7 @@ export const StaffMyCourses: React.FC = () => {
               {/* Syllabus Snapshot */}
               {loadingPreviewCourse ? (
                 <div className="p-4 text-center">
-                  <Loader2 className="w-5 h-5 text-emerald-600 animate-spin mx-auto" />
+                  <Loader2 className="w-5 h-5 text-teal-700 animate-spin mx-auto" />
                   <p className="text-xs text-slate-400 mt-2">Loading syllabus outline...</p>
                 </div>
               ) : previewDetailedCourse.sections && previewDetailedCourse.sections.length > 0 && (
@@ -1224,7 +1385,7 @@ export const StaffMyCourses: React.FC = () => {
               <div className="flex items-center gap-2">
                 <Link
                   to={isAdmin ? `/admin/course-edit/${previewDetailedCourse.id}` : `/staff/course-edit/${previewDetailedCourse.id}`}
-                  className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 transition-all"
+                  className="px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 transition-all"
                 >
                   {isAdmin ? (
                     <>
@@ -1255,8 +1416,19 @@ export const StaffMyCourses: React.FC = () => {
       {/* 📚 MODAL 2: CURRICULUM & MODULES INSPECTOR MODAL */}
       {/* ============================================================== */}
       {curriculumCourse && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm lms-fade-in">
-          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[85vh] overflow-hidden flex flex-col shadow-2xl border border-slate-200 lms-scale-in">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm lms-fade-in"
+          onClick={closeCurriculumModal}
+        >
+          <div
+            ref={curriculumModalRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="course-curriculum-modal-title"
+            className="bg-white rounded-3xl max-w-2xl w-full max-h-[85vh] overflow-hidden flex flex-col shadow-2xl border border-slate-200 lms-scale-in focus:outline-none"
+            onClick={(e) => e.stopPropagation()}
+          >
             
             {/* Header */}
             <div className="p-6 border-b border-slate-200 flex items-center justify-between gap-4">
@@ -1265,7 +1437,7 @@ export const StaffMyCourses: React.FC = () => {
                   <Layers className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-black text-slate-900 tracking-tight">
+                  <h3 id="course-curriculum-modal-title" className="text-lg font-black text-slate-900 tracking-tight">
                     Curriculum Architecture
                   </h3>
                   <p className="text-xs text-slate-500 truncate max-w-md">
@@ -1275,7 +1447,8 @@ export const StaffMyCourses: React.FC = () => {
               </div>
 
               <button
-                onClick={() => setCurriculumModalCourse(null)}
+                onClick={closeCurriculumModal}
+                aria-label="Close curriculum modal"
                 className="p-2 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
@@ -1388,9 +1561,9 @@ export const StaffMyCourses: React.FC = () => {
                                     href={lesson.video_url}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="text-[10px] font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2 py-0.5 rounded-md flex items-center gap-1 transition-colors"
+                                    className="text-[10px] font-bold text-teal-800 bg-teal-50 hover:bg-teal-100 px-2 py-0.5 rounded-md flex items-center gap-1 transition-colors"
                                   >
-                                    <Play className="w-2.5 h-2.5 fill-emerald-600" />
+                                    <Play className="w-2.5 h-2.5 fill-teal-700" />
                                     <span>Watch Video</span>
                                   </a>
                                 ) : lesson.attachment_url ? (
@@ -1468,17 +1641,28 @@ export const StaffMyCourses: React.FC = () => {
       {/* ✏️ MODAL 3: INLINE QUICK EDIT COURSE MODAL */}
       {/* ============================================================== */}
       {isAdmin && quickEditCourse && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm lms-fade-in">
-          <div className="bg-white rounded-3xl max-w-xl w-full max-h-[90vh] overflow-hidden flex flex-col shadow-2xl border border-slate-200 lms-scale-in">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm lms-fade-in"
+          onClick={closeQuickEditModal}
+        >
+          <div
+            ref={quickEditModalRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="course-quick-edit-modal-title"
+            className="bg-white rounded-3xl max-w-xl w-full max-h-[90vh] overflow-hidden flex flex-col shadow-2xl border border-slate-200 lms-scale-in focus:outline-none"
+            onClick={(e) => e.stopPropagation()}
+          >
             
             {/* Header */}
             <div className="p-6 border-b border-slate-200 flex items-center justify-between gap-4">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center border border-emerald-200/60 shadow-xs">
+                <div className="w-10 h-10 rounded-2xl bg-teal-50 text-teal-800 flex items-center justify-center border border-teal-200/60 shadow-xs">
                   <Edit2 className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-black text-slate-900 tracking-tight">
+                  <h3 id="course-quick-edit-modal-title" className="text-lg font-black text-slate-900 tracking-tight">
                     Quick Edit Course Program
                   </h3>
                   <p className="text-xs text-slate-500">
@@ -1488,8 +1672,10 @@ export const StaffMyCourses: React.FC = () => {
               </div>
 
               <button
-                onClick={() => setQuickEditCourse(null)}
-                className="p-2 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors cursor-pointer"
+                onClick={closeQuickEditModal}
+                disabled={savingQuickEdit}
+                aria-label="Close quick edit modal"
+                className="p-2 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors cursor-pointer disabled:opacity-50"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1515,7 +1701,7 @@ export const StaffMyCourses: React.FC = () => {
                   required
                   value={quickEditForm.title}
                   onChange={(e) => setQuickEditForm({ ...quickEditForm, title: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 text-xs focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all outline-hidden font-medium"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 text-xs focus:ring-2 focus:ring-teal-600/20 focus:border-teal-600 transition-all outline-hidden font-medium"
                 />
               </div>
 
@@ -1526,7 +1712,7 @@ export const StaffMyCourses: React.FC = () => {
                   type="text"
                   value={quickEditForm.subtitle}
                   onChange={(e) => setQuickEditForm({ ...quickEditForm, subtitle: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 text-xs focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all outline-hidden font-medium"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 text-xs focus:ring-2 focus:ring-teal-600/20 focus:border-teal-600 transition-all outline-hidden font-medium"
                   placeholder="Short engaging hook for learners..."
                 />
               </div>
@@ -1538,7 +1724,7 @@ export const StaffMyCourses: React.FC = () => {
                   <select
                     value={quickEditForm.categoryId || ''}
                     onChange={(e) => setQuickEditForm({ ...quickEditForm, categoryId: e.target.value ? Number(e.target.value) : undefined })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 text-xs focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all outline-hidden font-medium bg-white"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 text-xs focus:ring-2 focus:ring-teal-600/20 focus:border-teal-600 transition-all outline-hidden font-medium bg-white"
                   >
                     <option value="">Select Category...</option>
                     {categories.map(cat => (
@@ -1552,7 +1738,7 @@ export const StaffMyCourses: React.FC = () => {
                   <select
                     value={quickEditForm.level}
                     onChange={(e) => setQuickEditForm({ ...quickEditForm, level: e.target.value as CourseLevel })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 text-xs focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all outline-hidden font-medium bg-white capitalize"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 text-xs focus:ring-2 focus:ring-teal-600/20 focus:border-teal-600 transition-all outline-hidden font-medium bg-white capitalize"
                   >
                     <option value="beginner">Beginner</option>
                     <option value="intermediate">Intermediate</option>
@@ -1571,7 +1757,7 @@ export const StaffMyCourses: React.FC = () => {
                     onClick={() => setQuickEditForm({ ...quickEditForm, status: 'published' })}
                     className={`py-2 px-3 rounded-xl border font-bold text-xs transition-all cursor-pointer ${
                       quickEditForm.status === 'published'
-                        ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
+                        ? 'bg-teal-700 text-white border-teal-700 shadow-xs'
                         : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
                     }`}
                   >
@@ -1606,7 +1792,7 @@ export const StaffMyCourses: React.FC = () => {
               <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
                 <Link
                   to={`/staff/course-edit/${quickEditCourse.id}`}
-                  className="text-xs font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-1"
+                  className="text-xs font-bold text-teal-800 hover:text-teal-900 flex items-center gap-1"
                 >
                   <span>Full Course Editor Studio</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -1625,7 +1811,7 @@ export const StaffMyCourses: React.FC = () => {
                   <button
                     type="submit"
                     disabled={savingQuickEdit}
-                    className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-bold shadow-xs transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                    className="px-5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 active:scale-95 text-white font-bold shadow-xs transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
                   >
                     {savingQuickEdit ? (
                       <>
@@ -1650,8 +1836,19 @@ export const StaffMyCourses: React.FC = () => {
       {/* 🗑️ MODAL 4: ENHANCED DANGER CONFIRMATION MODAL */}
       {/* ============================================================== */}
       {isAdmin && deleteModalCourse && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm lms-fade-in">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-200 space-y-5 lms-scale-in">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm lms-fade-in"
+          onClick={closeDeleteModal}
+        >
+          <div
+            ref={deleteModalRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="course-delete-modal-title"
+            className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-200 space-y-5 lms-scale-in focus:outline-none"
+            onClick={(e) => e.stopPropagation()}
+          >
             
             {/* Danger Icon Badge */}
             <div className="flex items-center gap-4">
@@ -1659,7 +1856,7 @@ export const StaffMyCourses: React.FC = () => {
                 <Trash2 className="w-6 h-6 text-rose-600" />
               </div>
               <div>
-                <h3 className="text-lg font-black text-slate-900 tracking-tight">
+                <h3 id="course-delete-modal-title" className="text-lg font-black text-slate-900 tracking-tight">
                   Delete Course Program?
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">

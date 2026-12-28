@@ -173,19 +173,19 @@ export const StaffLessons: React.FC = () => {
 
   return (
     <div className="max-w-6xl mx-auto space-y-6 pb-12">
-      <section className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-slate-950 via-emerald-950 to-green-900 px-5 py-6 sm:px-8 sm:py-8 text-white shadow-xl shadow-emerald-950/10">
-        <div className="absolute -right-16 -top-24 h-72 w-72 rounded-full bg-emerald-400/15 blur-3xl" />
-        <div className="absolute bottom-[-9rem] left-1/3 h-64 w-64 rounded-full bg-lime-300/10 blur-3xl" />
+      <section className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-slate-950 via-teal-950 to-teal-900 px-5 py-6 sm:px-8 sm:py-8 text-white shadow-xl shadow-teal-950/10">
+        <div className="absolute -right-16 -top-24 h-72 w-72 rounded-full bg-teal-400/15 blur-3xl" />
+        <div className="absolute bottom-[-9rem] left-1/3 h-64 w-64 rounded-full bg-teal-300/10 blur-3xl" />
         <div className="relative flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
           <div className="max-w-2xl">
-            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-white/10 px-3 py-1.5 text-[11px] font-bold text-emerald-100 backdrop-blur">
+            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-teal-400/20 bg-white/10 px-3 py-1.5 text-[11px] font-bold text-teal-100 backdrop-blur">
               <Layers className="h-3.5 w-3.5" />
               {isAdmin ? 'Curriculum Studio' : 'Curriculum Viewer (Read Only)'}
             </div>
             <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
               {isAdmin ? 'Build your learning experience' : 'Course Lessons & Video Library'}
             </h1>
-            <p className="mt-2 max-w-xl text-sm leading-6 text-emerald-50/75">
+            <p className="mt-2 max-w-xl text-sm leading-6 text-teal-50/75">
               {isAdmin
                 ? 'Organize modules, add engaging lessons, and publish video or document resources for your students.'
                 : 'View course modules, watch lecture videos, and inspect downloadable resources. Only Administrators can upload videos or edit lessons.'}
@@ -194,13 +194,13 @@ export const StaffLessons: React.FC = () => {
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
             <label className="block">
-              <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-200/70">
+              <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.16em] text-teal-200/70">
                 Active program
               </span>
               <select
                 value={selectedCourseId ?? ''}
                 onChange={(e) => handleSelectCourse(Number(e.target.value))}
-                className="h-11 min-w-64 max-w-full rounded-xl border border-white/15 bg-white/10 px-3.5 text-sm font-bold text-white outline-none backdrop-blur focus:border-emerald-300"
+                className="h-11 min-w-64 max-w-full rounded-xl border border-white/15 bg-white/10 px-3.5 text-sm font-bold text-white outline-none backdrop-blur focus:border-teal-300"
               >
                 {courses.map(c => (
                   <option className="text-slate-900" key={c.id} value={c.id}>{c.title}</option>
@@ -211,7 +211,7 @@ export const StaffLessons: React.FC = () => {
               <button
                 onClick={handleSaveCurriculum}
                 disabled={saving || loading}
-                className="h-11 shrink-0 rounded-xl bg-emerald-500 px-5 text-sm font-bold text-white shadow-lg shadow-emerald-950/30 transition hover:bg-emerald-400 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 flex items-center justify-center gap-2"
+                className="h-11 shrink-0 rounded-xl bg-teal-600 px-5 text-sm font-bold text-white shadow-lg shadow-teal-950/30 transition hover:bg-teal-500 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Save className="h-4 w-4" />
                 {saving ? 'Saving changes...' : 'Save curriculum'}
@@ -275,9 +275,9 @@ export const StaffLessons: React.FC = () => {
       {loading ? (
         <div className="h-48 animate-pulse rounded-3xl border border-slate-200 bg-slate-100" />
       ) : !currentCourse?.sections || currentCourse.sections.length === 0 ? (
-        <div className="space-y-4 rounded-3xl border border-dashed border-emerald-200 bg-white p-12 text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50">
-            <Layers className="h-7 w-7 text-emerald-600" />
+        <div className="space-y-4 rounded-3xl border border-dashed border-teal-200 bg-white p-12 text-center">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-teal-50">
+            <Layers className="h-7 w-7 text-teal-700" />
           </div>
           <div>
             <h2 className="font-black text-slate-900">
@@ -292,7 +292,7 @@ export const StaffLessons: React.FC = () => {
           {isAdmin && (
             <button
               onClick={handleAddSection}
-              className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-700"
+              className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-teal-800 cursor-pointer"
             >
               <Plus className="h-4 w-4" />
               Create first module
@@ -309,7 +309,7 @@ export const StaffLessons: React.FC = () => {
             {isAdmin ? (
               <button
                 onClick={handleAddSection}
-                className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100"
+                className="flex items-center gap-2 rounded-xl border border-teal-200 bg-teal-50 px-3.5 py-2 text-xs font-bold text-teal-800 transition hover:bg-teal-100 cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Add module
@@ -326,7 +326,7 @@ export const StaffLessons: React.FC = () => {
             <div key={section.id} className="space-y-4 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
               <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-4">
                 <div className="flex min-w-0 flex-1 items-center gap-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-sm font-black text-emerald-800">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-100 text-sm font-black text-teal-900">
                     {sIdx + 1}
                   </span>
                   {isAdmin ? (
@@ -339,7 +339,7 @@ export const StaffLessons: React.FC = () => {
                         const nextSections = (currentCourse.sections || []).map(s => s.id === section.id ? { ...s, title: val } : s);
                         setCurrentCourse({ ...currentCourse, sections: nextSections });
                       }}
-                      className="min-w-0 flex-1 border-b border-transparent bg-transparent px-1 text-sm font-black text-slate-900 outline-none focus:border-emerald-400"
+                      className="min-w-0 flex-1 border-b border-transparent bg-transparent px-1 text-sm font-black text-slate-900 outline-none focus:border-teal-500"
                       placeholder="Module Title..."
                     />
                   ) : (
@@ -356,7 +356,7 @@ export const StaffLessons: React.FC = () => {
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => handleAddLesson(section.id)}
-                      className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-[11px] font-bold text-white transition hover:bg-emerald-700"
+                      className="flex items-center gap-1.5 rounded-lg bg-teal-700 px-3 py-2 text-[11px] font-bold text-white transition hover:bg-teal-800 cursor-pointer"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       Add lesson

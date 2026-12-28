@@ -342,7 +342,7 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
         <div className="pt-2">
           <Link
             to="/staff/my-courses"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Back to Courses</span>
@@ -372,8 +372,8 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
       />
 
       {/* Studio Header Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-emerald-950 to-slate-900 p-6 sm:p-8 text-white shadow-xl border border-emerald-900/40">
-        <div className="absolute -right-24 -top-24 w-96 h-96 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none" />
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-teal-950 to-slate-900 p-6 sm:p-8 text-white shadow-xl border border-teal-900/40">
+        <div className="absolute -right-24 -top-24 w-96 h-96 bg-teal-600/15 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -left-20 -bottom-20 w-80 h-80 bg-teal-500/15 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -397,10 +397,10 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
                   <span>My Courses</span>
                 </Link>
               )}
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-200 text-xs font-semibold backdrop-blur-md border border-emerald-400/30">
-                <Sparkles className="w-3.5 h-3.5 text-emerald-300 animate-pulse" />
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-600/20 text-teal-200 text-xs font-semibold backdrop-blur-md border border-teal-400/30">
+                <Sparkles className="w-3.5 h-3.5 text-teal-300 animate-pulse" />
                 <span>Live Course Architect</span>
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 ml-0.5" />
+                <span className="w-1.5 h-1.5 rounded-full bg-teal-400 ml-0.5" />
               </div>
             </div>
 
@@ -419,7 +419,7 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
             <button
               onClick={handleSaveCourse}
               disabled={saving}
-              className="px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-bold shadow-lg shadow-emerald-900/40 flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50"
+              className="px-6 py-3 rounded-2xl bg-teal-700 hover:bg-teal-600 active:scale-95 text-white text-xs font-bold shadow-lg shadow-teal-900/40 flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50"
             >
               {saving ? (
                 <>
@@ -462,14 +462,14 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
           onClick={() => setActiveTab('details')}
           className={`p-4 rounded-2xl border text-left transition-all cursor-pointer flex items-center justify-between ${
             activeTab === 'details'
-              ? 'bg-white border-emerald-500 shadow-md ring-2 ring-emerald-500/20'
+              ? 'bg-white border-teal-600 shadow-md ring-2 ring-teal-600/20'
               : 'bg-white/80 border-slate-200 hover:bg-white text-slate-600'
           }`}
         >
           <div className="flex items-center gap-3">
             <div className={`w-8 h-8 rounded-xl font-black text-xs flex items-center justify-center transition-colors ${
               activeTab === 'details'
-                ? 'bg-emerald-600 text-white'
+                ? 'bg-teal-700 text-white'
                 : title.trim() ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
             }`}>
               {title.trim() ? <Check className="w-4 h-4" /> : '1'}
@@ -489,14 +489,14 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
           onClick={() => setActiveTab('curriculum')}
           className={`p-4 rounded-2xl border text-left transition-all cursor-pointer flex items-center justify-between ${
             activeTab === 'curriculum'
-              ? 'bg-white border-emerald-500 shadow-md ring-2 ring-emerald-500/20'
+              ? 'bg-white border-teal-600 shadow-md ring-2 ring-teal-600/20'
               : 'bg-white/80 border-slate-200 hover:bg-white text-slate-600'
           }`}
         >
           <div className="flex items-center gap-3">
             <div className={`w-8 h-8 rounded-xl font-black text-xs flex items-center justify-center transition-colors ${
               activeTab === 'curriculum'
-                ? 'bg-emerald-600 text-white'
+                ? 'bg-teal-700 text-white'
                 : totalLessonsCount > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
             }`}>
               {totalLessonsCount > 0 ? <Check className="w-4 h-4" /> : '2'}
@@ -516,14 +516,14 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
           onClick={() => setActiveTab('pricing')}
           className={`p-4 rounded-2xl border text-left transition-all cursor-pointer flex items-center justify-between ${
             activeTab === 'pricing'
-              ? 'bg-white border-emerald-500 shadow-md ring-2 ring-emerald-500/20'
+              ? 'bg-white border-teal-600 shadow-md ring-2 ring-teal-600/20'
               : 'bg-white/80 border-slate-200 hover:bg-white text-slate-600'
           }`}
         >
           <div className="flex items-center gap-3">
             <div className={`w-8 h-8 rounded-xl font-black text-xs flex items-center justify-center transition-colors ${
               activeTab === 'pricing'
-                ? 'bg-emerald-600 text-white'
+                ? 'bg-teal-700 text-white'
                 : thumbnail ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
             }`}>
               {thumbnail ? <Check className="w-4 h-4" /> : '3'}
@@ -547,7 +547,7 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
           <div className="flex items-center justify-between pb-4 border-b border-slate-100">
             <div>
               <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <Layout className="w-4 h-4 text-emerald-600" />
+                <Layout className="w-4 h-4 text-teal-700" />
                 <span>Course Program Fundamentals</span>
               </h3>
               <p className="text-xs text-slate-400 mt-0.5">
@@ -569,7 +569,7 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 maxLength={100}
-                className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none transition-all font-semibold"
+                className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 focus:ring-2 focus:ring-teal-100 outline-none transition-all font-semibold"
               />
             </div>
 
@@ -583,7 +583,7 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
                 placeholder="e.g. The definitive end-to-end masterclass for modern engineers."
                 value={subtitle}
                 onChange={(e) => setSubtitle(e.target.value)}
-                className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none transition-all"
+                className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 focus:ring-2 focus:ring-teal-100 outline-none transition-all"
               />
             </div>
 
@@ -597,7 +597,7 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
                 placeholder="Comprehensive syllabus overview, target student audience, prerequisites, and learning outcomes..."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none transition-all leading-relaxed"
+                className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 focus:ring-2 focus:ring-teal-100 outline-none transition-all leading-relaxed"
               />
             </div>
 
@@ -605,13 +605,13 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                  <Tag className="w-3.5 h-3.5 text-emerald-600" />
+                  <Tag className="w-3.5 h-3.5 text-teal-700" />
                   <span>Category</span>
                 </label>
                 <select
                   value={categoryId || ''}
                   onChange={(e) => setCategoryId(Number(e.target.value) || undefined)}
-                  className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none transition-all font-medium cursor-pointer"
+                  className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 focus:ring-2 focus:ring-teal-100 outline-none transition-all font-medium cursor-pointer"
                 >
                   {categories.map(c => (
                     <option key={c.id} value={c.id}>{c.name}</option>
@@ -621,13 +621,13 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
 
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                  <Award className="w-3.5 h-3.5 text-emerald-600" />
+                  <Award className="w-3.5 h-3.5 text-teal-700" />
                   <span>Difficulty Level</span>
                 </label>
                 <select
                   value={level}
                   onChange={(e) => setLevel(e.target.value as CourseLevel)}
-                  className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none transition-all font-medium cursor-pointer"
+                  className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 focus:ring-2 focus:ring-teal-100 outline-none transition-all font-medium cursor-pointer"
                 >
                   <option value="beginner">Beginner Level</option>
                   <option value="intermediate">Intermediate Level</option>
@@ -638,7 +638,7 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
 
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                  <Globe className="w-3.5 h-3.5 text-emerald-600" />
+                  <Globe className="w-3.5 h-3.5 text-teal-700" />
                   <span>Instruction Language</span>
                 </label>
                 <input
@@ -646,7 +646,7 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
                   value={language}
                   onChange={(e) => setLanguage(e.target.value)}
                   placeholder="e.g. English"
-                  className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none transition-all font-medium"
+                  className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 focus:ring-2 focus:ring-teal-100 outline-none transition-all font-medium"
                 />
               </div>
             </div>
@@ -656,7 +656,7 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
             <button
               type="button"
               onClick={() => setActiveTab('curriculum')}
-              className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md shadow-emerald-900/20 flex items-center gap-2 transition-all cursor-pointer"
+              className="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-md shadow-teal-900/20 flex items-center gap-2 transition-all cursor-pointer"
             >
               <span>Continue to Curriculum</span>
               <ArrowRight className="w-4 h-4" />
@@ -674,7 +674,7 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
               <div>
                 <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                  <Layers className="w-4 h-4 text-emerald-600" />
+                  <Layers className="w-4 h-4 text-teal-700" />
                   <span>Curriculum Architecture & Lectures</span>
                 </h3>
                 <p className="text-xs text-slate-400 mt-0.5">
@@ -685,7 +685,7 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
               <button
                 type="button"
                 onClick={handleAddSection}
-                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-xs flex items-center gap-2 transition-all cursor-pointer self-start sm:self-auto"
+                className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-xs flex items-center gap-2 transition-all cursor-pointer self-start sm:self-auto"
               >
                 <Plus className="w-4 h-4" />
                 <span>Add New Module</span>
@@ -701,7 +701,7 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
                 >
                   <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-200">
                     <div className="flex items-center gap-2.5 flex-1">
-                      <span className="w-7 h-7 rounded-xl bg-emerald-600 text-white text-xs font-black flex items-center justify-center shrink-0 shadow-2xs">
+                      <span className="w-7 h-7 rounded-xl bg-teal-700 text-white text-xs font-black flex items-center justify-center shrink-0 shadow-2xs">
                         {sIdx + 1}
                       </span>
                       <input
@@ -712,7 +712,7 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
                           const val = e.target.value;
                           setSections(sections.map(s => s.id === section.id ? { ...s, title: val } : s));
                         }}
-                        className="font-bold text-sm text-slate-900 bg-white border border-slate-200 hover:border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none px-3 py-1.5 rounded-xl w-full transition-all"
+                        className="font-bold text-sm text-slate-900 bg-white border border-slate-200 hover:border-slate-300 focus:border-teal-600 focus:ring-2 focus:ring-teal-100 outline-none px-3 py-1.5 rounded-xl w-full transition-all"
                       />
                     </div>
 
@@ -722,7 +722,7 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
                         onClick={() => handleAddLesson(section.id)}
                         className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
                       >
-                        <Plus className="w-3.5 h-3.5 text-emerald-600" />
+                        <Plus className="w-3.5 h-3.5 text-teal-700" />
                         <span>Add Lesson</span>
                       </button>
                       <button
@@ -748,7 +748,7 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
                     ))}
                     {(!section.lessons || section.lessons.length === 0) && (
                       <div className="p-4 text-center bg-white rounded-xl border border-dashed border-slate-200 text-xs text-slate-400">
-                        No lectures added to this module yet. Click <span className="font-bold text-emerald-700">"Add Lesson"</span> above to upload lecture videos.
+                        No lectures added to this module yet. Click <span className="font-bold text-teal-800">"Add Lesson"</span> above to upload lecture videos.
                       </div>
                     )}
                   </div>
@@ -768,7 +768,7 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
               <button
                 type="button"
                 onClick={() => setActiveTab('pricing')}
-                className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md shadow-emerald-900/20 flex items-center gap-2 transition-all cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-md shadow-teal-900/20 flex items-center gap-2 transition-all cursor-pointer"
               >
                 <span>Continue to Trailer & Media</span>
                 <ArrowRight className="w-4 h-4" />
@@ -786,7 +786,7 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
           <div className="flex items-center justify-between pb-4 border-b border-slate-100">
             <div>
               <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <Video className="w-4 h-4 text-emerald-600" />
+                <Video className="w-4 h-4 text-teal-700" />
                 <span>Trailer & Thumbnail Media Studio</span>
               </h3>
               <p className="text-xs text-slate-400 mt-0.5">
@@ -797,17 +797,17 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
 
           {/* Quick Connect: Detected Videos from Tab 2 */}
           {allUploadedLessonVideos.length > 0 && (
-            <div className="p-5 rounded-2xl bg-emerald-50/60 border border-emerald-200/80 space-y-3">
+            <div className="p-5 rounded-2xl bg-teal-50/60 border border-teal-200/80 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-emerald-950 uppercase tracking-wider flex items-center gap-1.5">
-                  <Video className="w-4 h-4 text-emerald-600" />
+                <span className="text-xs font-bold text-teal-950 uppercase tracking-wider flex items-center gap-1.5">
+                  <Video className="w-4 h-4 text-teal-700" />
                   <span>Curriculum Lecture Videos Detected ({allUploadedLessonVideos.length} Available)</span>
                 </span>
-                <span className="text-[10px] font-bold text-emerald-700 bg-white px-2 py-0.5 rounded-full border border-emerald-200">
+                <span className="text-[10px] font-bold text-teal-800 bg-white px-2 py-0.5 rounded-full border border-teal-200">
                   Ready to link
                 </span>
               </div>
-              <p className="text-[11px] text-emerald-800">
+              <p className="text-[11px] text-teal-900">
                 You already uploaded lecture video(s) in Tab 2. You can use any of them as your public course trailer or snapshot your cover thumbnail from it!
               </p>
 
@@ -819,8 +819,8 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
                       key={i}
                       className={`p-3 rounded-xl border flex items-center justify-between gap-3 text-xs transition-all ${
                         isSelected
-                          ? 'bg-white border-emerald-500 shadow-sm ring-1 ring-emerald-400'
-                          : 'bg-white/90 border-slate-200 text-slate-700 hover:border-emerald-300'
+                          ? 'bg-white border-teal-600 shadow-sm ring-1 ring-teal-500'
+                          : 'bg-white/90 border-slate-200 text-slate-700 hover:border-teal-300'
                       }`}
                     >
                       <div className="truncate pr-2 min-w-0">
@@ -843,8 +843,8 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
                           }}
                           className={`px-2.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
                             isSelected
-                              ? 'bg-emerald-600 text-white'
-                              : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'
+                              ? 'bg-teal-700 text-white'
+                              : 'bg-teal-50 hover:bg-teal-100 text-teal-800'
                           }`}
                         >
                           {isSelected ? '✓ In Use' : 'Use Video'}
@@ -871,7 +871,7 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                  <Video className="w-4 h-4 text-emerald-600" />
+                  <Video className="w-4 h-4 text-teal-700" />
                   <span>Course Promotional Trailer Video</span>
                 </label>
                 <p className="text-[11px] text-slate-400">
@@ -883,7 +883,7 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
                 type="button"
                 onClick={() => previewVideoInputRef.current?.click()}
                 disabled={uploadingPreviewVideo}
-                className="px-4 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold flex items-center gap-2 transition-all cursor-pointer self-start sm:self-auto disabled:opacity-50 shadow-2xs"
+                className="px-4 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-bold flex items-center gap-2 transition-all cursor-pointer self-start sm:self-auto disabled:opacity-50 shadow-2xs"
               >
                 {uploadingPreviewVideo ? (
                   <>
@@ -905,7 +905,7 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
                 value={previewVideo}
                 onChange={(e) => setPreviewVideo(e.target.value)}
                 placeholder="Or paste video URL (MP4, YouTube, Vimeo)..."
-                className="w-full px-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none font-mono text-[11px]"
+                className="w-full px-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 focus:ring-2 focus:ring-teal-100 outline-none font-mono text-[11px]"
               />
               {previewVideo && (
                 <button
@@ -941,7 +941,7 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
                       }
                     }}
                     disabled={generatingThumbnail}
-                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-2 transition-all cursor-pointer shadow-md shadow-emerald-900/20 disabled:opacity-50"
+                    className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-2 transition-all cursor-pointer shadow-md shadow-teal-900/20 disabled:opacity-50"
                   >
                     {generatingThumbnail ? (
                       <>
@@ -968,7 +968,7 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                  <ImageIcon className="w-4 h-4 text-emerald-600" />
+                  <ImageIcon className="w-4 h-4 text-teal-700" />
                   <span>Course Thumbnail Cover Image</span>
                 </label>
                 <p className="text-[11px] text-slate-400">
@@ -981,7 +981,7 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
                   type="button"
                   onClick={() => handleGenerateThumbnailFromVideo()}
                   disabled={generatingThumbnail || (!previewVideo && allUploadedLessonVideos.length === 0)}
-                  className="px-4 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50 shadow-2xs"
+                  className="px-4 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50 shadow-2xs"
                   title="Generate Thumbnail snapshot from video"
                 >
                   {generatingThumbnail ? (
@@ -1024,7 +1024,7 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
                 value={thumbnail}
                 onChange={(e) => setThumbnail(e.target.value)}
                 placeholder="Or paste direct image URL..."
-                className="w-full px-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none font-mono text-[11px]"
+                className="w-full px-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 focus:ring-2 focus:ring-teal-100 outline-none font-mono text-[11px]"
               />
               {thumbnail && (
                 <button
@@ -1054,7 +1054,7 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
           {/* Real-time Student Catalog Card Preview */}
           <div className="pt-6 border-t border-slate-100 space-y-3">
             <h4 className="text-xs font-bold text-slate-900 flex items-center gap-2">
-              <Eye className="w-4 h-4 text-emerald-600" />
+              <Eye className="w-4 h-4 text-teal-700" />
               <span>Student Catalog Live Preview</span>
             </h4>
             <p className="text-[11px] text-slate-400">
@@ -1077,7 +1077,7 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
               </div>
               <div className="p-4 space-y-2">
                 <div className="flex items-center gap-2 text-[10px] text-slate-400">
-                  <span className="capitalize font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded">
+                  <span className="capitalize font-bold text-teal-800 bg-teal-50 px-1.5 py-0.2 rounded">
                     {level}
                   </span>
                   <span>•</span>
@@ -1106,7 +1106,7 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
               type="button"
               onClick={handleSaveCourse}
               disabled={saving}
-              className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-bold shadow-md shadow-emerald-900/30 flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50"
+              className="px-6 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 active:scale-95 text-white text-xs font-bold shadow-md shadow-teal-900/30 flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50"
             >
               {saving ? (
                 <>
