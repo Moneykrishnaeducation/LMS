@@ -6,6 +6,7 @@ from django.db.models import Avg, Q, Count
 from ..models import Course, CourseCategory
 from ..serializers.courses import CourseSerializer, CourseCategorySerializer
 from ..courses__permissions import IsAdminOrReadOnly, is_staff_or_admin_user
+from apps.roles_permissions.roles_permissions__permissions import IsStaffOrAdminOrReadOnly
 from django.contrib.auth import get_user_model
 from apps.admin.audit_logs__utils import log_audit_event
 from apps.roles_permissions.roles_permissions__permissions import is_account_manager_user
@@ -19,7 +20,7 @@ is_admin_or_staff_user = is_account_manager_user
 class CourseCategoryViewSet(viewsets.ModelViewSet):
     queryset = CourseCategory.objects.annotate(courses_count=Count('courses')).order_by('name')
     serializer_class = CourseCategorySerializer
-    permission_classes = [IsAdminOrReadOnly]
+    permission_classes = [IsStaffOrAdminOrReadOnly]
 
     def get_queryset(self):
         qs = CourseCategory.objects.annotate(courses_count=Count('courses')).order_by('name')
