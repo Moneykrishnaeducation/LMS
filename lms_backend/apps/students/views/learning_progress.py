@@ -1,12 +1,13 @@
 from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
+from django.db.models import Q
 from django.utils import timezone
 from ..models import LessonProgress
 from ..serializers.learning_progress import LessonProgressSerializer
 from apps.staff.models import Course
 from apps.students.models import Enrollment
-from apps.roles_permissions.roles_permissions__permissions import is_staff_or_admin_user, is_account_manager_user, is_instructor_or_admin_user
+from apps.roles_permissions.roles_permissions__permissions import is_staff_or_admin_user, is_account_manager_user, is_instructor_or_admin_user, is_admin_user
 
 
 class LessonProgressViewSet(viewsets.ReadOnlyModelViewSet):
@@ -18,10 +19,13 @@ class LessonProgressViewSet(viewsets.ReadOnlyModelViewSet):
         user = self.request.user
         if not user.is_authenticated:
             return LessonProgress.objects.none()
-        if is_account_manager_user(user):
+        if is_admin_user(user):
             return LessonProgress.objects.all()
         if is_instructor_or_admin_user(user):
-            return LessonProgress.objects.filter(course__instructor=user)
+            return LessonProgress.objects.filter(
+                Q(course__instructor=user) |
+                Q(course__staff_assignments__staff=user, course__staff_assignments__status='active')
+            ).distinct()
         return LessonProgress.objects.filter(student=user)
 
     @action(detail=False, methods=['post'], permission_classes=[permissions.IsAuthenticated])
