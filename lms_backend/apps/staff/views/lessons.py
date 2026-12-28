@@ -10,7 +10,8 @@ from rest_framework.response import Response
 from apps.staff.models import Course
 from apps.staff.courses__permissions import IsAdminOrReadOnly, IsAdminOnly
 from apps.students.models import Enrollment
-from apps.roles_permissions.roles_permissions__permissions import IsStaffOrAdmin, IsStaffOrAdminOrReadOnly, is_staff_or_admin_user
+from apps.roles_permissions.roles_permissions__permissions import IsStaffOrAdmin, IsStaffOrAdminOrReadOnly, is_admin_user, is_staff_or_admin_user
+from apps.staff.models import StaffCourseAssignment
 
 
 
@@ -77,6 +78,32 @@ class CourseSectionViewSet(viewsets.ViewSet):
 
 class CourseLessonViewSet(viewsets.ViewSet):
     permission_classes = [IsStaffOrAdminOrReadOnly]
+    permission_map = {
+        'POST': 'course.update',
+        'PUT': 'course.update',
+        'PATCH': 'course.update',
+        'DELETE': 'course.update',
+    }
+
+    def _validate_staff_course_scope(self, course):
+        user = self.request.user
+        if is_admin_user(user):
+            return
+        if not is_staff_or_admin_user(user):
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied("Only authorized Staff or Admin users can manage lessons.")
+        assigned = bool(
+            course
+            and (
+                course.instructor_id == user.pk
+                or StaffCourseAssignment.objects.filter(
+                    staff_id=user.pk, course_id=course.pk, status='active'
+                ).exists()
+            )
+        )
+        if not assigned:
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied("Staff can manage lessons only for courses assigned to them.")
 
     def list(self, request):
         section_param = request.query_params.get('section') or request.query_params.get('section_id')
@@ -128,6 +155,7 @@ class CourseLessonViewSet(viewsets.ViewSet):
             sections = list(c.sections or [])
             for sec in sections:
                 if str(sec.get('id')) == str(section_id):
+                    self._validate_staff_course_scope(c)
                     lessons = list(sec.get('lessons') or [])
                     new_les = {
                         'id': max_les_id + 1,
@@ -157,6 +185,7 @@ class CourseLessonViewSet(viewsets.ViewSet):
 
 class FileUploadView(APIView):
     permission_classes = [IsStaffOrAdmin]
+    required_permission = 'course.update'
     parser_classes = [MultiPartParser, FormParser]
 
     ALLOWED_EXTENSIONS = {
