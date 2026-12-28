@@ -44,7 +44,7 @@ router.register("quiz-star-reward-rules", QuizStarRewardRuleViewSet, basename="q
 
 urlpatterns = [
     path("staff/dashboard/", StaffWorkspaceDashboardView.as_view(), name="staff-workspace-dashboard"),
-    path("dashboard/", AdminOperationsDashboardView.as_view(), name="admin-operations-dashboard"),
+    path("operations-dashboard/", AdminOperationsDashboardView.as_view(), name="admin-operations-dashboard"),
     path("referrals/summary/", ReferralSummaryView.as_view(), name="admin-referral-summary"),
     path("course-requests/", CourseAccessRequestListCreateView.as_view(), name="course-access-requests"),
     path("course-requests/<int:pk>/review/", CourseAccessRequestReviewView.as_view(), name="course-access-request-review"),
