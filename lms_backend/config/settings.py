@@ -73,18 +73,9 @@ INSTALLED_APPS = [
 ]
 
 
-# Legacy consolidated domain apps remain syncdb-managed until a reviewed
-# baseline migration set is generated for the full schema. Built-in Django
-# migrations remain enabled.
-MIGRATION_MODULES = {
-    'accounts': None,
-    'authentication': None,
-    'roles_permissions': None,
-    'organizations': None,
-    'lms_admin': None,
-    'staff': None,
-    'students': None,
-}
+# All first-party LMS apps use Django's standard migration discovery.
+# Keep this mapping unset so makemigrations can create and track initial schema
+# migrations for each consolidated app.
 
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
