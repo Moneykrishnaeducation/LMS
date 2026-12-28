@@ -237,12 +237,12 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
             'completed': completed_count
         })
 
-    @action(detail=False, methods=['get'], url_path='tab_summary', permission_classes=[permissions.AllowAny])
+    @action(detail=False, methods=['get'], url_path='tab_summary', permission_classes=[permissions.IsAuthenticated])
     def tab_summary_alias(self, request):
         """Alias for tab_summary supporting underscore notation"""
         return self.tab_summary(request)
 
-    @action(detail=False, methods=['get'], url_path='check', permission_classes=[permissions.AllowAny])
+    @action(detail=False, methods=['get'], url_path='check', permission_classes=[permissions.IsAuthenticated])
     def check(self, request):
         """
         Check if user is enrolled in a given course.
