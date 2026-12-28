@@ -22,7 +22,7 @@ export const AdminNotifications: React.FC = () => {
   const [newNotif, setNewNotif] = useState({
     title: '',
     message: '',
-    target_group: 'All Users',
+    target_group: 'Student',
     type: 'info' as SystemNotification['type']
   });
 
@@ -33,7 +33,7 @@ export const AdminNotifications: React.FC = () => {
           id: n.id,
           title: n.title,
           message: n.message,
-          target_group: n.audience || n.target_group || 'All Users',
+          target_group: n.audience ? (n.audience.charAt(0).toUpperCase() + n.audience.slice(1)) : (n.target_group || 'Student'),
           type: (n.notification_type === 'warning' ? 'warning' : n.notification_type === 'alert' ? 'alert' : 'info') as SystemNotification['type'],
           created_at: n.created_at || new Date().toISOString()
         }));
@@ -65,7 +65,7 @@ export const AdminNotifications: React.FC = () => {
 
     await loadNotifications();
     setShowAddModal(false);
-    setNewNotif({ title: '', message: '', target_group: 'All Users', type: 'info' });
+    setNewNotif({ title: '', message: '', target_group: 'Student', type: 'info' });
   };
 
   const filtered = notifications.filter(n => 
@@ -227,10 +227,10 @@ export const AdminNotifications: React.FC = () => {
                   onChange={(e) => setNewNotif({ ...newNotif, target_group: e.target.value })}
                   className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-indigo-500 font-semibold text-slate-700"
                 >
-                  <option value="All Users">All Users</option>
-                  <option value="Students">Enrolled Students</option>
-                  <option value="Instructors">Faculty Instructors</option>
-                  <option value="Administrators">Platform Staff & Admins</option>
+                  <option value="Superuser">Superuser</option>
+                  <option value="Admin">Admin</option>
+                  <option value="Staff">Staff</option>
+                  <option value="Student">Student</option>
                 </select>
               </div>
 
