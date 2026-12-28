@@ -30,6 +30,7 @@ import { api } from '../../../services/api';
 import { Enrollment, EnrollmentsPageStats, Course, User } from '../../../types';
 import { AdminSectionHeader } from '../../../components/admin';
 import { useEscapeKey } from '../../../hooks/useEscapeKey';
+import { useFocusTrap } from '../../../hooks/useFocusTrap';
 
 interface ConfirmAction {
   type: 'reset' | 'revoke' | 'reactivate' | 'delete';
@@ -114,6 +115,10 @@ export const AdminEnrollments: React.FC = () => {
     setConfirmModal(null);
     setShowManualModal(false);
   });
+
+  const detailsModalRef = useFocusTrap<HTMLDivElement>(Boolean(viewDetailsEnrollment && !confirmModal));
+  const confirmModalRef = useFocusTrap<HTMLDivElement>(Boolean(confirmModal));
+  const manualModalRef = useFocusTrap<HTMLDivElement>(showManualModal);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -1134,8 +1139,22 @@ export const AdminEnrollments: React.FC = () => {
 
       {/* View Enrollment Details Modal */}
       {viewDetailsEnrollment && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div role="dialog" aria-modal="true" aria-label="Enrollment details" className="bg-white rounded-[26px] max-w-lg w-full shadow-2xl overflow-hidden relative border border-slate-100 lms-scale-in">
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !submittingAction) {
+              setViewDetailsEnrollment(null);
+            }
+          }}
+        >
+          <div
+            ref={detailsModalRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Enrollment details"
+            className="bg-white rounded-[26px] max-w-lg w-full shadow-2xl overflow-hidden relative border border-slate-100 lms-scale-in"
+          >
             {/* Top Wavy Header */}
             <div className="relative px-6 py-5 bg-gradient-to-r from-[#0f172a] via-[#1e1b4b] to-[#312e81] text-white overflow-hidden flex items-center justify-between">
               <svg 
@@ -1170,8 +1189,11 @@ export const AdminEnrollments: React.FC = () => {
               </div>
 
               <button
+                type="button"
+                disabled={submittingAction}
+                aria-label="Close enrollment details modal"
                 onClick={() => setViewDetailsEnrollment(null)}
-                className="relative z-10 text-white/70 hover:text-white p-1 rounded-lg transition-colors cursor-pointer shrink-0 ml-2"
+                className="relative z-10 text-white/70 hover:text-white p-1 rounded-lg transition-colors cursor-pointer shrink-0 ml-2 disabled:opacity-50"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1320,8 +1342,22 @@ export const AdminEnrollments: React.FC = () => {
 
       {/* Confirmation Modal - Exact Match to image.png UI */}
       {confirmModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div role="dialog" aria-modal="true" aria-label={confirmModal.title} className="bg-white rounded-[26px] max-w-xl w-full shadow-2xl overflow-hidden relative border border-slate-100 lms-scale-in">
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !submittingAction) {
+              setConfirmModal(null);
+            }
+          }}
+        >
+          <div
+            ref={confirmModalRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-label={confirmModal.title}
+            className="bg-white rounded-[26px] max-w-xl w-full shadow-2xl overflow-hidden relative border border-slate-100 lms-scale-in"
+          >
             {/* Top Wavy Gradient Header */}
             <div 
               className={`relative px-6 py-5 overflow-hidden flex items-center justify-between ${
@@ -1401,8 +1437,11 @@ export const AdminEnrollments: React.FC = () => {
 
               {/* Close Button */}
               <button
+                type="button"
+                disabled={submittingAction}
+                aria-label="Close confirmation modal"
                 onClick={() => setConfirmModal(null)}
-                className="relative z-10 text-white/70 hover:text-white p-1 rounded-lg transition-colors cursor-pointer shrink-0 ml-2"
+                className="relative z-10 text-white/70 hover:text-white p-1 rounded-lg transition-colors cursor-pointer shrink-0 ml-2 disabled:opacity-50"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1566,8 +1605,22 @@ export const AdminEnrollments: React.FC = () => {
 
       {/* Enhanced Manual Student Enrollment Modal */}
       {showManualModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div role="dialog" aria-modal="true" aria-label="Manual student enrollment" className="bg-white rounded-[26px] max-w-lg w-full shadow-2xl overflow-hidden relative border border-slate-100 lms-scale-in">
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !submittingAction) {
+              setShowManualModal(false);
+            }
+          }}
+        >
+          <div
+            ref={manualModalRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Manual student enrollment"
+            className="bg-white rounded-[26px] max-w-lg w-full shadow-2xl overflow-hidden relative border border-slate-100 lms-scale-in"
+          >
             {/* Top Wavy Header */}
             <div className="relative px-6 py-5 bg-gradient-to-r from-[#1e1b4b] via-[#312e81] to-[#4338ca] text-white overflow-hidden flex items-center justify-between">
               <svg 
@@ -1602,8 +1655,11 @@ export const AdminEnrollments: React.FC = () => {
               </div>
 
               <button
+                type="button"
+                disabled={submittingAction}
+                aria-label="Close manual enrollment modal"
                 onClick={() => setShowManualModal(false)}
-                className="relative z-10 text-white/70 hover:text-white p-1 rounded-lg transition-colors cursor-pointer shrink-0 ml-2"
+                className="relative z-10 text-white/70 hover:text-white p-1 rounded-lg transition-colors cursor-pointer shrink-0 ml-2 disabled:opacity-50"
               >
                 <X className="w-5 h-5" />
               </button>

@@ -22,6 +22,7 @@ import { api } from '../../../services/api';
 import { Quiz, Course } from '../../../types';
 import { AdminSectionHeader, AdminToast, AdminToastMessage } from '../../../components/admin';
 import { useEscapeKey } from '../../../hooks/useEscapeKey';
+import { useFocusTrap } from '../../../hooks/useFocusTrap';
 
 interface ParsedOption {
   char?: string;
@@ -117,6 +118,11 @@ export const AdminQuizzes: React.FC = () => {
     setDeletingQuiz(null);
     setActiveQuizForQuestions(null);
   });
+
+  const previewModalRef = useFocusTrap<HTMLDivElement>(Boolean(selectedQuiz));
+  const questionModalRef = useFocusTrap<HTMLDivElement>(Boolean(activeQuizForQuestions));
+  const quizModalRef = useFocusTrap<HTMLDivElement>(showQuizModal);
+  const deleteModalRef = useFocusTrap<HTMLDivElement>(Boolean(deletingQuiz));
 
   const openCreateQuizModal = () => {
     setEditingQuiz(null);
@@ -678,8 +684,22 @@ export const AdminQuizzes: React.FC = () => {
 
       {/* Inspect Questions Modal */}
       {selectedQuiz && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div role="dialog" aria-modal="true" aria-label="Preview quiz" className="bg-white rounded-3xl p-6 sm:p-8 max-w-2xl w-full shadow-2xl border border-slate-100 max-h-[85vh] overflow-y-auto lms-scale-in">
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setSelectedQuiz(null);
+            }
+          }}
+        >
+          <div
+            ref={previewModalRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Preview quiz"
+            className="bg-white rounded-3xl p-6 sm:p-8 max-w-2xl w-full shadow-2xl border border-slate-100 max-h-[85vh] overflow-y-auto lms-scale-in"
+          >
             <div className="flex items-center justify-between pb-4 border-b border-slate-100">
               <div>
                 <h3 className="text-lg font-bold text-slate-900">{selectedQuiz.title}</h3>
@@ -689,6 +709,7 @@ export const AdminQuizzes: React.FC = () => {
               </div>
               <div className="flex items-center gap-2">
                 <button
+                  type="button"
                   onClick={() => {
                     const target = selectedQuiz;
                     setSelectedQuiz(null);
@@ -699,6 +720,8 @@ export const AdminQuizzes: React.FC = () => {
                   Edit Questions
                 </button>
                 <button
+                  type="button"
+                  aria-label="Close quiz preview"
                   onClick={() => setSelectedQuiz(null)}
                   className="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
                 >
@@ -757,8 +780,17 @@ export const AdminQuizzes: React.FC = () => {
 
       {/* Upload & Manage Questions Workshop Modal */}
       {activeQuizForQuestions && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-[#071b14]/75 p-2 backdrop-blur-md sm:p-5">
+        <div
+          className="fixed inset-0 z-50 overflow-y-auto bg-[#071b14]/75 p-2 backdrop-blur-md sm:p-5"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !isSavingQuestions && !isParsing) {
+              setActiveQuizForQuestions(null);
+            }
+          }}
+        >
           <div
+            ref={questionModalRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-labelledby="admin-question-manager-title"
@@ -783,9 +815,11 @@ export const AdminQuizzes: React.FC = () => {
               </div>
 
               <button
+                type="button"
+                disabled={isSavingQuestions || isParsing}
                 onClick={() => setActiveQuizForQuestions(null)}
                 aria-label="Close question workshop"
-                className="shrink-0 rounded-xl border border-white/10 bg-white/5 p-2 text-emerald-50/70 transition hover:bg-white/10 hover:text-white cursor-pointer"
+                className="shrink-0 rounded-xl border border-white/10 bg-white/5 p-2 text-emerald-50/70 transition hover:bg-white/10 hover:text-white cursor-pointer disabled:opacity-50"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -1132,8 +1166,22 @@ Marks: 2`}
 
       {/* Create / Edit Quiz Modal */}
       {showQuizModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 overflow-y-auto">
-          <div role="dialog" aria-modal="true" aria-label={editingQuiz ? 'Edit assessment' : 'Create assessment'} className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 space-y-5 shadow-2xl border border-slate-200 lms-scale-in">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 overflow-y-auto"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !savingQuiz) {
+              setShowQuizModal(false);
+            }
+          }}
+        >
+          <div
+            ref={quizModalRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-label={editingQuiz ? 'Edit assessment' : 'Create assessment'}
+            className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 space-y-5 shadow-2xl border border-slate-200 lms-scale-in"
+          >
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
                 <h3 className="text-lg font-black text-slate-900">
@@ -1146,8 +1194,11 @@ Marks: 2`}
                 </p>
               </div>
               <button
+                type="button"
+                disabled={savingQuiz}
+                aria-label="Close assessment modal"
                 onClick={() => setShowQuizModal(false)}
-                className="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+                className="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer disabled:opacity-50"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1250,8 +1301,22 @@ Marks: 2`}
 
       {/* Delete Quiz Modal */}
       {deletingQuiz && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
-          <div role="dialog" aria-modal="true" aria-label="Delete assessment" className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-slate-200 lms-scale-in">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !isDeleting) {
+              setDeletingQuiz(null);
+            }
+          }}
+        >
+          <div
+            ref={deleteModalRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Delete assessment"
+            className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-slate-200 lms-scale-in"
+          >
             <div className="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-100 text-rose-600 flex items-center justify-center mx-auto">
               <Trash2 className="w-6 h-6" />
             </div>

@@ -35,6 +35,7 @@ import { Assignment, AssignmentsPageStats, AssignmentSubmission, Course, User } 
 import { DocumentPreviewModal } from '../../../components/common/DocumentPreviewModal';
 import { AdminSectionHeader } from '../../../components/admin';
 import { useEscapeKey } from '../../../hooks/useEscapeKey';
+import { useFocusTrap } from '../../../hooks/useFocusTrap';
 
 const getFileMetadata = (urlOrName: string) => {
   const clean = (urlOrName || '').toLowerCase();
@@ -194,6 +195,10 @@ export const AdminAssignments: React.FC = () => {
     setDeletingAssignment(null);
     setInspectAssignment(null);
   });
+
+  const createEditModalRef = useFocusTrap<HTMLDivElement>(showCreateModal);
+  const inspectModalRef = useFocusTrap<HTMLDivElement>(Boolean(inspectAssignment && !previewFile));
+  const deleteModalRef = useFocusTrap<HTMLDivElement>(Boolean(deletingAssignment));
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -1158,8 +1163,22 @@ export const AdminAssignments: React.FC = () => {
       {/* MODAL 1: Create or Edit & Reassign Assignment to Staff                     */}
       {/* ========================================================================= */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 overflow-y-auto">
-          <div role="dialog" aria-modal="true" aria-label={editingAssignment ? 'Edit assignment' : 'Create assignment'} className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 space-y-6 shadow-2xl border border-slate-200 my-8 lms-scale-in">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 overflow-y-auto"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !formSubmitting) {
+              setShowCreateModal(false);
+            }
+          }}
+        >
+          <div
+            ref={createEditModalRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-label={editingAssignment ? 'Edit assignment' : 'Create assignment'}
+            className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 space-y-6 shadow-2xl border border-slate-200 my-8 lms-scale-in"
+          >
             {/* Modal Header */}
             <div className="flex items-center justify-between pb-4 border-b border-slate-100">
               <div className="flex items-center gap-3">
@@ -1178,8 +1197,11 @@ export const AdminAssignments: React.FC = () => {
                 </div>
               </div>
               <button
+                type="button"
+                disabled={formSubmitting}
+                aria-label="Close assignment modal"
                 onClick={() => setShowCreateModal(false)}
-                className="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                className="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer disabled:opacity-50"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1389,8 +1411,22 @@ export const AdminAssignments: React.FC = () => {
       {/* MODAL 2: Inspect Submissions & Evaluation Gradebook                       */}
       {/* ========================================================================= */}
       {inspectAssignment && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 overflow-y-auto">
-          <div role="dialog" aria-modal="true" aria-label="Assignment submissions" className="bg-white rounded-3xl max-w-4xl w-full p-6 sm:p-8 space-y-6 shadow-2xl border border-slate-200 my-8 lms-scale-in max-h-[90vh] flex flex-col">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 overflow-y-auto"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !savingGrade) {
+              setInspectAssignment(null);
+            }
+          }}
+        >
+          <div
+            ref={inspectModalRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Assignment submissions"
+            className="bg-white rounded-3xl max-w-4xl w-full p-6 sm:p-8 space-y-6 shadow-2xl border border-slate-200 my-8 lms-scale-in max-h-[90vh] flex flex-col"
+          >
             {/* Header */}
             <div className="flex items-start justify-between pb-4 border-b border-slate-100">
               <div className="space-y-1">
@@ -1409,8 +1445,11 @@ export const AdminAssignments: React.FC = () => {
               </div>
 
               <button
+                type="button"
+                disabled={savingGrade}
+                aria-label="Close submissions modal"
                 onClick={() => setInspectAssignment(null)}
-                className="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                className="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer disabled:opacity-50"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1766,8 +1805,22 @@ export const AdminAssignments: React.FC = () => {
       {/* MODAL 3: Delete Assignment Confirmation Modal                             */}
       {/* ========================================================================= */}
       {deletingAssignment && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-          <div role="dialog" aria-modal="true" aria-label="Delete assignment" className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 space-y-5 shadow-2xl border border-slate-200 lms-scale-in">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !deleteSubmitting) {
+              setDeletingAssignment(null);
+            }
+          }}
+        >
+          <div
+            ref={deleteModalRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Delete assignment"
+            className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 space-y-5 shadow-2xl border border-slate-200 lms-scale-in"
+          >
             <div className="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-100 text-rose-600 flex items-center justify-center mx-auto">
               <Trash2 className="w-6 h-6" />
             </div>
