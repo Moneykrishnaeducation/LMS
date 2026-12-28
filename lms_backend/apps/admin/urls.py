@@ -16,6 +16,7 @@ from .views.audit_logs import AuditLogViewSet
 from .views.cms import WebsitePageViewSet, BlogPostViewSet, WebsiteMenuViewSet
 from .views import coupons, memberships, payments, subscriptions, email_marketing
 from . import models
+from apps.admin_operations.urls import urlpatterns as admin_operations_urlpatterns
 
 # Core Admin endpoints
 core_router = DefaultRouter()
@@ -66,3 +67,7 @@ urlpatterns = [
     path("payments/", include(payments_router.urls)),
     path("subscriptions/", include(subscriptions_router.urls)),
 ]
+
+# Admin Operations is part of the single Admin API surface. Keep its code in
+# its existing Django app for now, but expose every route beneath /admin/.
+urlpatterns += admin_operations_urlpatterns
