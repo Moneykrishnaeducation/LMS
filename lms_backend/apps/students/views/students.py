@@ -348,7 +348,7 @@ def _compute_student_telemetry(user):
 class StudentDashboardView(APIView):
     """
     Dedicated Student Dashboard API endpoint.
-    GET /api/v1/students/dashboard/
+    GET /student/dashboard/
     Returns personalized stats, enrolled courses, upcoming live workshops, and earned certificates.
     """
     permission_classes = [permissions.IsAuthenticated, IsStudent]
@@ -508,7 +508,7 @@ class StudentDashboardView(APIView):
 class StudentProgressView(APIView):
     """
     Dedicated endpoint for student progress and learning telemetry.
-    GET /api/v1/students/progress/
+    GET /student/progress/
     Returns streak, weekly study breakdown, overall completion metrics, and course-by-course status.
     """
     permission_classes = [permissions.IsAuthenticated, IsStudent]
