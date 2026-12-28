@@ -92,6 +92,7 @@ urlpatterns = [
     path("reports/", ReportsView.as_view(), name="analytics-reports"),
     path("notifications/", AdminNotificationListCreateView.as_view(), name="admin-notifications"),
     path("notifications/<int:pk>/", AdminNotificationDeleteView.as_view(), name="admin-notification-delete"),
+    path("notifications/<int:pk>/", AdminNotificationDeleteView.as_view(), name="admin-notification-delete"),
     path("", include(core_router.urls)),
     path("audit-logs/", include(audit_router.urls)),
     path("cms/", include(cms_router.urls)),
