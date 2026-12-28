@@ -1,17 +1,3 @@
-from rest_framework import serializers
-from ..models import *
+"""Membership serializers are intentionally absent until domain models are added."""
 
-import inspect
-import sys
-from .. import models
-
-# Dynamically export ModelSerializers for all models in the app
 __all__ = []
-
-for name, obj in inspect.getmembers(models, inspect.isclass):
-    if issubclass(obj, models.models.Model) and not obj._meta.abstract:
-        serializer_name = f"{name}Serializer"
-        meta_cls = type('Meta', (), {'model': obj, 'fields': '__all__'})
-        ser_cls = type(serializer_name, (serializers.ModelSerializer,), {'Meta': meta_cls})
-        setattr(sys.modules[__name__], serializer_name, ser_cls)
-        __all__.append(serializer_name)
