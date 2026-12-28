@@ -13,14 +13,6 @@ from apps.roles_permissions.roles_permissions__permissions import (
 from apps.students.models import Enrollment
 
 
-def _staff_course_ids(user):
-    """Courses explicitly assigned to staff or owned by the legacy instructor."""
-    assigned = StaffCourseAssignment.objects.filter(
-        staff=user, status='active'
-    ).values_list('course_id', flat=True)
-    return assigned
-
-
 def _can_manage_course(user, course):
     if not course:
         return False
@@ -33,7 +25,6 @@ def _can_manage_course(user, course):
 
 def _staff_session_scope(user, queryset):
     return queryset.filter(
-        Q(instructor=user) |
         Q(live_class__course__instructor=user) |
         Q(live_class__course__staff_assignments__staff=user,
           live_class__course__staff_assignments__status='active')
@@ -104,7 +95,6 @@ class AttendanceRecordViewSet(RoleQuerySetMixin, viewsets.ModelViewSet):
             return qs
         if is_instructor_or_admin_user(user):
             return qs.filter(
-                Q(attendance_session__instructor=user) |
                 Q(attendance_session__live_class__course__instructor=user) |
                 Q(attendance_session__live_class__course__staff_assignments__staff=user,
                   attendance_session__live_class__course__staff_assignments__status='active')
