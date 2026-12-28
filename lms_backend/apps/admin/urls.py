@@ -90,12 +90,19 @@ class AdminNotificationListCreateView(APIView):
         User = get_user_model()
         active = User.objects.filter(is_active=True)
         audience_key = audience.lower().replace(" ", "_")
+        privileged_role_codes = ("admin", "super_admin", "administrator")
+        staff_role_codes = ("staff", "instructor", "manager", "support_staff", "content_manager")
         if audience.lower() == "students":
-            recipients = active.filter(is_staff=False, is_superuser=False).distinct()
+            recipients = active.filter(
+                is_staff=False,
+                is_superuser=False,
+            ).exclude(
+                user_roles__role__code__in=(*privileged_role_codes, *staff_role_codes)
+            ).distinct()
         elif audience.lower() == "instructors":
             recipients = active.filter(
-                Q(is_staff=True) | Q(user_roles__role__code__in=("staff", "instructor", "manager", "support_staff", "content_manager"))
-            ).distinct()
+                Q(is_staff=True) | Q(user_roles__role__code__in=staff_role_codes)
+            ).exclude(user_roles__role__code__in=privileged_role_codes).distinct()
         elif audience.lower() == "administrators":
             recipients = active.filter(
                 Q(is_superuser=True) | Q(user_roles__role__code__in=("admin", "super_admin", "administrator"))
