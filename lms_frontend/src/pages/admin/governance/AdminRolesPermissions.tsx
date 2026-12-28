@@ -5,9 +5,10 @@ import {
   CheckCircle,
   Key,
   AlertCircle,
+  Info,
   Loader2,
 } from 'lucide-react';
-import { api } from '../../../services/api';
+import { api, apiClient } from '../../../services/api';
 import { RolePermission } from '../../../types';
 import { AdminModal, AdminSectionHeader, AdminToast, AdminToastMessage } from '../../../components/admin';
 
@@ -15,6 +16,7 @@ export const AdminRolesPermissions: React.FC = () => {
   const [roles, setRoles] = useState<RolePermission[]>([]);
   const [selectedRole, setSelectedRole] = useState<RolePermission | null>(null);
   const [loading, setLoading] = useState(true);
+  const [endpointUnavailable, setEndpointUnavailable] = useState(false);
   const [saving, setSaving] = useState(false);
   const [creating, setCreating] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
@@ -67,24 +69,38 @@ export const AdminRolesPermissions: React.FC = () => {
     { key: 'quizzes.rewards.manage', label: 'Configure quiz star rewards', category: 'Engagement' },
   ];
 
-  const loadRoles = () => {
-    api.getRolesPermissions()
-      .then((data) => {
-        const mapped = data.map((r: any) => ({
-          id: r.id,
-          role_name: r.name || r.role_name || r.code,
-          description: r.description || 'System access role definition.',
-          users_count: r.users_count || 0,
-          permissions: Array.isArray(r.permissions) 
-            ? r.permissions.map((p: any) => typeof p === 'string' ? p : p.code || p.name)
-            : (r.code === 'SUPER_ADMIN' ? ['all_access'] : [])
-        }));
-        setRoles(mapped);
-        if (mapped.length > 0 && !selectedRole) {
-          setSelectedRole(mapped[0]);
-        }
-      })
-      .finally(() => setLoading(false));
+  const loadRoles = async () => {
+    setLoading(true);
+    setEndpointUnavailable(false);
+    try {
+      const res = await apiClient.get('/roles-permissions/roles/');
+      const raw = res.data;
+      const data = Array.isArray(raw)
+        ? raw.filter((item: any) => item != null && typeof item === 'object')
+        : raw && typeof raw === 'object' && Array.isArray(raw.results)
+          ? raw.results.filter((item: any) => item != null && typeof item === 'object')
+          : [];
+      const mapped = data.map((r: any) => ({
+        id: r.id,
+        role_name: r.name || r.role_name || r.code,
+        description: r.description || 'System access role definition.',
+        users_count: r.users_count || 0,
+        permissions: Array.isArray(r.permissions)
+          ? r.permissions.map((p: any) => typeof p === 'string' ? p : p.code || p.name)
+          : (r.code === 'SUPER_ADMIN' ? ['all_access'] : [])
+      }));
+      setRoles(mapped);
+      if (mapped.length > 0 && !selectedRole) {
+        setSelectedRole(mapped[0]);
+      }
+    } catch (err: any) {
+      setRoles([]);
+      if (err?.response?.status === 404) {
+        setEndpointUnavailable(true);
+      }
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -173,10 +189,25 @@ export const AdminRolesPermissions: React.FC = () => {
         }
       />
 
+      {endpointUnavailable && (
+        <div role="note" className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3.5 text-xs text-amber-900">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+          <p className="leading-relaxed">
+            The roles &amp; permissions endpoint (<span className="font-mono font-semibold">/roles-permissions/roles/</span>) is not exposed in the current backend API. Custom RBAC roles and permission grants cannot be loaded or updated until this route is mounted.
+          </p>
+        </div>
+      )}
+
       {/* Role Picker Cards */}
       {loading ? (
         <div role="status" className="p-8 text-center text-slate-500 bg-white rounded-2xl border border-slate-200 text-xs">
           Loading RBAC roles from database...
+        </div>
+      ) : endpointUnavailable ? (
+        <div className="p-8 text-center bg-white rounded-2xl border border-slate-200 space-y-2">
+          <Info className="w-7 h-7 mx-auto text-amber-500" aria-hidden="true" />
+          <p className="text-sm font-semibold text-slate-700">Roles &amp; permissions endpoint not mounted</p>
+          <p className="text-xs text-slate-500">The current backend API returned 404 for the legacy RBAC roles route.</p>
         </div>
       ) : roles.length === 0 ? (
         <div className="p-8 text-center bg-white rounded-2xl border border-slate-200 space-y-2">

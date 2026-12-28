@@ -19,9 +19,10 @@ import {
   Users,
   Briefcase,
   ShieldCheck,
-  Layers
+  Layers,
+  Info
 } from 'lucide-react';
-import { api } from '../../../services/api';
+import { api, apiClient } from '../../../services/api';
 import { AuditLogEntry, AuditLogStats } from '../../../types';
 import { AdminSectionHeader } from '../../../components/admin';
 import { useEscapeKey } from '../../../hooks/useEscapeKey';
@@ -142,6 +143,7 @@ export const AdminAuditLogs: React.FC = () => {
   const [logs, setLogs] = useState<AuditLogEntry[]>([]);
   const [stats, setStats] = useState<AuditLogStats | null>(null);
   const [loading, setLoading] = useState(true);
+  const [endpointUnavailable, setEndpointUnavailable] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [activeRoleTab, setActiveRoleTab] = useState<RoleTab>('all');
   const [search, setSearch] = useState('');
@@ -154,13 +156,30 @@ export const AdminAuditLogs: React.FC = () => {
 
   const fetchData = async () => {
     setLoading(true);
+    setEndpointUnavailable(false);
     try {
-      const [logsData, statsData] = await Promise.all([
-        api.getAuditLogs({ all: true }),
-        api.getAuditLogStats()
+      const [logsResult, statsResult] = await Promise.allSettled([
+        apiClient.get('/admin/audit-logs/audit-logs/?all=true'),
+        apiClient.get('/admin/audit-logs/audit-logs/stats/'),
       ]);
 
-      const mapped: AuditLogEntry[] = (logsData || []).map((l: any) => ({
+      if (logsResult.status === 'rejected') {
+        if ((logsResult.reason as any)?.response?.status === 404) {
+          setEndpointUnavailable(true);
+        }
+        setLogs([]);
+        setStats(null);
+        return;
+      }
+
+      const raw = logsResult.value.data;
+      const logsData = Array.isArray(raw)
+        ? raw.filter((item: any) => item != null && typeof item === 'object')
+        : raw && typeof raw === 'object' && Array.isArray(raw.results)
+          ? raw.results.filter((item: any) => item != null && typeof item === 'object')
+          : [];
+
+      const mapped: AuditLogEntry[] = logsData.map((l: any) => ({
         id: l.id,
         user: l.user ?? null,
         user_email: l.user_email || (l.user && typeof l.user === 'object' ? l.user.email : '') || '',
@@ -178,9 +197,10 @@ export const AdminAuditLogs: React.FC = () => {
       }));
 
       setLogs(mapped);
-      setStats(statsData);
+      setStats(statsResult.status === 'fulfilled' ? statsResult.value.data : null);
     } catch {
       setLogs([]);
+      setStats(null);
     } finally {
       setLoading(false);
     }
@@ -455,6 +475,15 @@ export const AdminAuditLogs: React.FC = () => {
         }
       />
 
+      {endpointUnavailable && (
+        <div role="note" className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3.5 text-xs text-amber-900">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+          <p className="leading-relaxed">
+            The audit logs endpoint (<span className="font-mono font-semibold">/admin/audit-logs/audit-logs/</span>) is not exposed in the current backend API. Activity records cannot be loaded until this route is mounted.
+          </p>
+        </div>
+      )}
+
       {/* KPI Cards (100% Database-Driven) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Total Events */}
@@ -464,10 +493,10 @@ export const AdminAuditLogs: React.FC = () => {
             <Activity className="w-4 h-4 text-emerald-600" />
           </div>
           <p className="text-2xl font-black text-slate-900 mt-1">
-            {loading ? '—' : totalEventsCount.toLocaleString()}
+            {loading || endpointUnavailable ? '—' : totalEventsCount.toLocaleString()}
           </p>
-          <span className="text-[11px] text-emerald-600 font-semibold mt-1 flex items-center gap-1">
-            <Check className="w-3 h-3 inline text-emerald-600" /> Database ledger active
+          <span className={`text-[11px] font-semibold mt-1 flex items-center gap-1 ${endpointUnavailable ? 'text-slate-400' : 'text-emerald-600'}`}>
+            {endpointUnavailable ? 'Endpoint unavailable' : <><Check className="w-3 h-3 inline text-emerald-600" /> Database ledger active</>}
           </span>
         </div>
 
@@ -478,10 +507,10 @@ export const AdminAuditLogs: React.FC = () => {
             <User className="w-4 h-4 text-emerald-600" />
           </div>
           <p className="text-2xl font-black text-emerald-700 mt-1">
-            {loading ? '—' : uniqueActorsCount.toLocaleString()}
+            {loading || endpointUnavailable ? '—' : uniqueActorsCount.toLocaleString()}
           </p>
           <span className="text-[11px] text-slate-500 font-medium mt-1 block">
-            {uniqueActorsCount > 0 ? `${uniqueActorsCount} distinct accounts tracked` : 'No accounts recorded'}
+            {endpointUnavailable ? 'Endpoint unavailable' : uniqueActorsCount > 0 ? `${uniqueActorsCount} distinct accounts tracked` : 'No accounts recorded'}
           </span>
         </div>
 
@@ -492,10 +521,10 @@ export const AdminAuditLogs: React.FC = () => {
             <Clock className="w-4 h-4 text-teal-600" />
           </div>
           <p className="text-2xl font-black text-teal-700 mt-1">
-            {loading ? '—' : recent24hEventsCount.toLocaleString()}
+            {loading || endpointUnavailable ? '—' : recent24hEventsCount.toLocaleString()}
           </p>
           <span className="text-[11px] text-teal-700 font-medium mt-1 block">
-            {recent24hEventsCount > 0 ? `${recent24hEventsCount} events in last 24 hours` : 'No events in last 24 hours'}
+            {endpointUnavailable ? 'Endpoint unavailable' : recent24hEventsCount > 0 ? `${recent24hEventsCount} events in last 24 hours` : 'No events in last 24 hours'}
           </span>
         </div>
 
@@ -506,10 +535,10 @@ export const AdminAuditLogs: React.FC = () => {
             <Lock className={`w-4 h-4 ${anomalousEventsCount > 0 ? 'text-amber-500' : 'text-emerald-600'}`} />
           </div>
           <p className={`text-2xl font-black mt-1 ${anomalousEventsCount > 0 ? 'text-amber-600' : 'text-emerald-700'}`}>
-            {loading ? '—' : anomalousEventsCount.toLocaleString()}
+            {loading || endpointUnavailable ? '—' : anomalousEventsCount.toLocaleString()}
           </p>
-          <span className={`text-[11px] font-semibold mt-1 block ${anomalousEventsCount > 0 ? 'text-amber-600' : 'text-emerald-600'}`}>
-            {anomalousEventsCount > 0 ? `${anomalousEventsCount} alerts requiring inspection` : 'Zero intrusion alerts'}
+          <span className={`text-[11px] font-semibold mt-1 block ${endpointUnavailable ? 'text-slate-400' : anomalousEventsCount > 0 ? 'text-amber-600' : 'text-emerald-600'}`}>
+            {endpointUnavailable ? 'Endpoint unavailable' : anomalousEventsCount > 0 ? `${anomalousEventsCount} alerts requiring inspection` : 'Zero intrusion alerts'}
           </span>
         </div>
       </div>
@@ -680,6 +709,18 @@ export const AdminAuditLogs: React.FC = () => {
                     <div className="flex flex-col items-center justify-center gap-3 text-slate-400">
                       <RefreshCw className="w-6 h-6 animate-spin text-emerald-600" />
                       <p className="text-sm font-semibold text-slate-600">Loading audit records from database...</p>
+                    </div>
+                  </td>
+                </tr>
+              ) : endpointUnavailable ? (
+                <tr>
+                  <td colSpan={6} className="px-6 py-14 text-center">
+                    <div className="flex flex-col items-center justify-center gap-2 text-slate-500">
+                      <Info className="w-7 h-7 text-amber-500" aria-hidden="true" />
+                      <p className="text-sm font-bold text-slate-700">Audit log endpoint not mounted</p>
+                      <p className="text-xs text-slate-500 max-w-sm">
+                        The current backend API returned 404 for the legacy audit logs route, so no events can be displayed here.
+                      </p>
                     </div>
                   </td>
                 </tr>

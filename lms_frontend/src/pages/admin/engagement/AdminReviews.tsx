@@ -14,15 +14,17 @@ import {
   Check,
   X,
   Loader2,
-  AlertTriangle
+  AlertTriangle,
+  Info
 } from 'lucide-react';
-import { api } from '../../../services/api';
+import { api, apiClient } from '../../../services/api';
 import { Review } from '../../../types';
 import { AdminConfirmDialog, AdminSectionHeader, AdminToast, AdminToastMessage } from '../../../components/admin';
 
 export const AdminReviews: React.FC = () => {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
+  const [endpointUnavailable, setEndpointUnavailable] = useState(false);
   const [search, setSearch] = useState('');
   const [ratingFilter, setRatingFilter] = useState<number | 'all'>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'approved'>('all');
@@ -35,13 +37,41 @@ export const AdminReviews: React.FC = () => {
     window.setTimeout(() => setToastMsg(null), 4000);
   };
 
-  const fetchReviews = () => {
+  const fetchReviews = async () => {
     setLoading(true);
-    api.getReviews()
-      .then((data) => {
-        setReviews(data);
-      })
-      .finally(() => setLoading(false));
+    setEndpointUnavailable(false);
+    try {
+      const res = await apiClient.get('/student/reviews/course-reviews/');
+      const rawData = res.data;
+      const raw = Array.isArray(rawData)
+        ? rawData.filter((item: any) => item != null && typeof item === 'object')
+        : rawData && typeof rawData === 'object' && Array.isArray(rawData.results)
+          ? rawData.results.filter((item: any) => item != null && typeof item === 'object')
+          : [];
+      const mapped: Review[] = raw.map((r: any) => ({
+        id: r.id,
+        course_id: r.course_id || (typeof r.course === 'object' ? r.course?.id : r.course) || 0,
+        course_title: r.course_title || (typeof r.course === 'object' ? r.course?.title : '') || 'Curriculum Course',
+        course_category: r.course_category || (typeof r.course === 'object' ? r.course?.category?.name : '') || 'Software Engineering',
+        student_id: r.student_id || (typeof r.student === 'object' ? r.student?.id : r.student) || 0,
+        student_name: r.student_name || (r.student?.first_name ? `${r.student.first_name} ${r.student.last_name || ''}`.trim() : (r.student?.email || 'Verified Scholar')),
+        student_avatar: r.student_avatar || r.student?.profile_image || '',
+        rating: Number(r.rating) || 5,
+        review_title: r.review_title || 'Outstanding learning experience',
+        comment: r.comment || r.review_text || '',
+        is_approved: r.is_approved !== undefined ? Boolean(r.is_approved) : false,
+        created_at: r.created_at || new Date().toISOString(),
+        response: r.response,
+      }));
+      setReviews(mapped);
+    } catch (err: any) {
+      setReviews([]);
+      if (err?.response?.status === 404) {
+        setEndpointUnavailable(true);
+      }
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -124,33 +154,42 @@ export const AdminReviews: React.FC = () => {
         description="Approve or unpublish learner reviews before they appear on public pages."
       />
 
+      {endpointUnavailable && (
+        <div role="note" className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3.5 text-xs text-amber-900">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+          <p className="leading-relaxed">
+            The course reviews endpoint (<span className="font-mono font-semibold">/student/reviews/course-reviews/</span>) is not exposed in the current backend API. Reviews cannot be loaded or moderated until this route is mounted.
+          </p>
+        </div>
+      )}
+
       {/* KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="p-5 bg-white rounded-2xl border border-slate-200 shadow-2xs">
           <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Submissions</span>
-          <p className="text-2xl font-black text-slate-900 mt-1">{reviews.length}</p>
-          <span className="text-[11px] text-slate-500 font-semibold mt-1 block">All student submissions</span>
+          <p className="text-2xl font-black text-slate-900 mt-1">{endpointUnavailable ? '—' : reviews.length}</p>
+          <span className="text-[11px] text-slate-500 font-semibold mt-1 block">{endpointUnavailable ? 'Endpoint unavailable' : 'All student submissions'}</span>
         </div>
 
         <div className="p-5 bg-white rounded-2xl border border-slate-200 shadow-2xs">
           <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Live On Landing Page</span>
-          <p className="text-2xl font-black text-emerald-600 mt-1">{approvedCount}</p>
-          <span className="text-[11px] text-emerald-600 font-semibold mt-1 block">Approved & Publicly Visible</span>
+          <p className="text-2xl font-black text-emerald-600 mt-1">{endpointUnavailable ? '—' : approvedCount}</p>
+          <span className={`text-[11px] font-semibold mt-1 block ${endpointUnavailable ? 'text-slate-400' : 'text-emerald-600'}`}>{endpointUnavailable ? 'Endpoint unavailable' : 'Approved & Publicly Visible'}</span>
         </div>
 
         <div className="p-5 bg-white rounded-2xl border border-slate-200 shadow-2xs">
           <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Pending Moderation</span>
-          <p className="text-2xl font-black text-amber-500 mt-1">{pendingCount}</p>
-          <span className="text-[11px] text-amber-600 font-semibold mt-1 block">Awaiting Admin Decision</span>
+          <p className="text-2xl font-black text-amber-500 mt-1">{endpointUnavailable ? '—' : pendingCount}</p>
+          <span className={`text-[11px] font-semibold mt-1 block ${endpointUnavailable ? 'text-slate-400' : 'text-amber-600'}`}>{endpointUnavailable ? 'Endpoint unavailable' : 'Awaiting Admin Decision'}</span>
         </div>
 
         <div className="p-5 bg-white rounded-2xl border border-slate-200 shadow-2xs">
           <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Platform Avg Rating</span>
           <p className="text-2xl font-black text-slate-900 mt-1 flex items-center gap-1.5">
-            <span>{avgRating}</span>
-            <Star className="w-5 h-5 fill-amber-400 text-amber-400" />
+            <span>{endpointUnavailable ? '—' : avgRating}</span>
+            {!endpointUnavailable && <Star className="w-5 h-5 fill-amber-400 text-amber-400" />}
           </p>
-          <span className="text-[11px] text-slate-400 font-medium mt-1 block">Verified course feedback</span>
+          <span className="text-[11px] text-slate-400 font-medium mt-1 block">{endpointUnavailable ? 'Endpoint unavailable' : 'Verified course feedback'}</span>
         </div>
       </div>
 
@@ -226,6 +265,12 @@ export const AdminReviews: React.FC = () => {
         <div className="p-16 text-center text-slate-400 bg-white rounded-3xl border border-slate-200 text-xs">
           <Loader2 className="w-6 h-6 animate-spin text-teal-700 mx-auto mb-2" />
           <span>Loading reviews from database...</span>
+        </div>
+      ) : endpointUnavailable ? (
+        <div className="p-12 text-center text-slate-500 bg-white rounded-3xl border border-slate-200 text-xs font-medium space-y-2">
+          <Info className="w-7 h-7 mx-auto text-amber-500" aria-hidden="true" />
+          <p className="text-slate-800 font-bold text-sm">Reviews endpoint not mounted</p>
+          <p className="text-slate-500">The current backend API returned 404 for the legacy course reviews route.</p>
         </div>
       ) : filtered.length === 0 ? (
         <div className="p-16 text-center text-slate-500 bg-white rounded-3xl border border-slate-200 text-xs font-medium space-y-2">

@@ -29,6 +29,7 @@ const normalizeNotificationType = (raw?: string): SystemNotification['type'] => 
 export const AdminNotifications: React.FC = () => {
   const [notifications, setNotifications] = useState<SystemNotification[]>([]);
   const [loading, setLoading] = useState(true);
+  const [endpointUnavailable, setEndpointUnavailable] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [search, setSearch] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
@@ -50,6 +51,7 @@ export const AdminNotifications: React.FC = () => {
 
   const loadNotifications = async () => {
     setLoading(true);
+    setEndpointUnavailable(false);
     setLoadError(false);
     try {
       const data = await api.getNotifications('all');
@@ -64,9 +66,13 @@ export const AdminNotifications: React.FC = () => {
         created_at: n.created_at || new Date().toISOString(),
       }));
       setNotifications(mapped);
-    } catch {
+    } catch (err: any) {
       setNotifications([]);
-      setLoadError(true);
+      if (err?.response?.status === 404) {
+        setEndpointUnavailable(true);
+      } else {
+        setLoadError(true);
+      }
     } finally {
       setLoading(false);
     }
@@ -148,6 +154,15 @@ export const AdminNotifications: React.FC = () => {
         }
       />
 
+      {endpointUnavailable && (
+        <div role="note" className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3.5 text-xs text-amber-900">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+          <p className="leading-relaxed">
+            The system notifications endpoint (<span className="font-mono font-semibold">/admin/notifications/</span>) is not exposed in the current backend API. Broadcast alerts cannot be loaded or dispatched until this route is mounted.
+          </p>
+        </div>
+      )}
+
       {/* KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
@@ -209,6 +224,12 @@ export const AdminNotifications: React.FC = () => {
           >
             Retry
           </button>
+        </div>
+      ) : endpointUnavailable ? (
+        <div className="p-10 text-center text-slate-500 bg-white rounded-2xl border border-slate-200 space-y-2">
+          <Info className="w-7 h-7 mx-auto text-amber-500" aria-hidden="true" />
+          <p className="text-sm font-semibold text-slate-700">Notifications endpoint not mounted</p>
+          <p className="text-xs text-slate-500">The current backend API returned 404 for the legacy notifications route.</p>
         </div>
       ) : filtered.length === 0 ? (
         <div className="p-12 text-center text-slate-500 bg-white rounded-2xl border border-slate-200 space-y-2">

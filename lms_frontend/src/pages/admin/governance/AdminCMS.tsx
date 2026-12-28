@@ -6,9 +6,10 @@ import {
   Edit2,
   Trash2,
   Globe,
+  Info,
   Loader2,
 } from 'lucide-react';
-import { api } from '../../../services/api';
+import { api, apiClient } from '../../../services/api';
 import { CMSPage } from '../../../types';
 import {
   AdminConfirmDialog,
@@ -21,6 +22,7 @@ import {
 export const AdminCMS: React.FC = () => {
   const [pages, setPages] = useState<CMSPage[]>([]);
   const [loading, setLoading] = useState(true);
+  const [endpointUnavailable, setEndpointUnavailable] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [search, setSearch] = useState('');
   const [showEditModal, setShowEditModal] = useState(false);
@@ -43,9 +45,16 @@ export const AdminCMS: React.FC = () => {
 
   const loadPages = async () => {
     setLoading(true);
+    setEndpointUnavailable(false);
     setLoadError(false);
     try {
-      const data = await api.getCMSPages();
+      const res = await apiClient.get('/admin/cms/website-pages/');
+      const raw = res.data;
+      const data = Array.isArray(raw)
+        ? raw.filter((item: any) => item != null && typeof item === 'object')
+        : raw && typeof raw === 'object' && Array.isArray(raw.results)
+          ? raw.results.filter((item: any) => item != null && typeof item === 'object')
+          : [];
       const mapped = data.map((p: any) => ({
         id: p.id,
         title: p.title,
@@ -56,9 +65,13 @@ export const AdminCMS: React.FC = () => {
         views: p.views || 0,
       }));
       setPages(mapped);
-    } catch {
+    } catch (err: any) {
       setPages([]);
-      setLoadError(true);
+      if (err?.response?.status === 404) {
+        setEndpointUnavailable(true);
+      } else {
+        setLoadError(true);
+      }
     } finally {
       setLoading(false);
     }
@@ -182,6 +195,15 @@ export const AdminCMS: React.FC = () => {
         }
       />
 
+      {endpointUnavailable && (
+        <div role="note" className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3.5 text-xs text-amber-900">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+          <p className="leading-relaxed">
+            The CMS pages endpoint (<span className="font-mono font-semibold">/admin/cms/website-pages/</span>) is not exposed in the current backend API. Static pages cannot be loaded or persisted until this route is mounted.
+          </p>
+        </div>
+      )}
+
       {/* KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
@@ -253,6 +275,13 @@ export const AdminCMS: React.FC = () => {
                     >
                       Retry
                     </button>
+                  </td>
+                </tr>
+              ) : endpointUnavailable ? (
+                <tr>
+                  <td colSpan={5} className="px-5 py-10 text-center text-slate-500">
+                    <Info className="w-7 h-7 mx-auto mb-2 text-amber-500" aria-hidden="true" />
+                    <p className="text-xs font-semibold text-slate-700">CMS pages endpoint not mounted in the current API.</p>
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (

@@ -5,6 +5,7 @@ import {
   Pin,
   Trash2,
   ThumbsUp,
+  Info,
 } from 'lucide-react';
 import { api } from '../../../services/api';
 import { CommunityPost } from '../../../types';
@@ -18,6 +19,7 @@ import {
 export const AdminCommunity: React.FC = () => {
   const [posts, setPosts] = useState<CommunityPost[]>([]);
   const [loading, setLoading] = useState(true);
+  const [endpointUnavailable, setEndpointUnavailable] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
@@ -32,9 +34,10 @@ export const AdminCommunity: React.FC = () => {
 
   const loadPosts = async () => {
     setLoading(true);
+    setEndpointUnavailable(false);
     setLoadError(false);
     try {
-      const data = await api.getCommunityPosts();
+      const data = await api.getCommunityPosts({ throwOnError: true });
       const mapped = data.map((p: any) => ({
         id: p.id,
         author_name: p.user?.email || p.author_name || 'Member',
@@ -50,9 +53,13 @@ export const AdminCommunity: React.FC = () => {
         created_at: p.created_at || new Date().toISOString(),
       }));
       setPosts(mapped);
-    } catch {
+    } catch (err: any) {
       setPosts([]);
-      setLoadError(true);
+      if (err?.response?.status === 404) {
+        setEndpointUnavailable(true);
+      } else {
+        setLoadError(true);
+      }
     } finally {
       setLoading(false);
     }
@@ -120,6 +127,15 @@ export const AdminCommunity: React.FC = () => {
         title="Community forums & moderation"
         description="Pin announcements and moderate learner discussions."
       />
+
+      {endpointUnavailable && (
+        <div role="note" className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3.5 text-xs text-amber-900">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+          <p className="leading-relaxed">
+            The community forum endpoint (<span className="font-mono font-semibold">/student/community/community-posts/</span>) is not exposed in the current backend API. Discussions cannot be loaded or moderated until this route is mounted.
+          </p>
+        </div>
+      )}
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -196,6 +212,12 @@ export const AdminCommunity: React.FC = () => {
           >
             Retry
           </button>
+        </div>
+      ) : endpointUnavailable ? (
+        <div className="p-10 text-center text-slate-500 bg-white rounded-2xl border border-slate-200 space-y-2">
+          <Info className="w-7 h-7 mx-auto text-amber-500" aria-hidden="true" />
+          <p className="text-sm font-semibold text-slate-700">Community forum endpoint not mounted</p>
+          <p className="text-xs text-slate-500">The current backend API returned 404 for the legacy community posts route.</p>
         </div>
       ) : filtered.length === 0 ? (
         <div className="p-12 text-center text-slate-500 bg-white rounded-2xl border border-slate-200 space-y-2">
