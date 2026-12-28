@@ -1,3 +1,6 @@
+import uuid
+from django.db import transaction
+from django.utils.text import slugify
 from rest_framework import serializers
 from admin.models import (
     Assignment, AssignmentGrade, AssignmentSubmission, Certificate,
@@ -35,6 +38,11 @@ class CourseCategorySerializer(serializer_for(CourseCategory)): pass
 
 class CourseSerializer(serializers.ModelSerializer):
     thumbnail = serializers.CharField(required=False, allow_blank=True, write_only=True)
+    thumbnail_url = serializers.CharField(required=False, allow_blank=True, max_length=1000)
+    subtitle = serializers.CharField(required=False, allow_blank=True, write_only=True)
+    category_id = serializers.IntegerField(required=False, allow_null=True, write_only=True)
+    slug = serializers.SlugField(required=False, allow_blank=True, max_length=240)
+    sections = serializers.ListField(required=False, write_only=True)
     created_by = serializers.PrimaryKeyRelatedField(read_only=True)
 
     class Meta:
@@ -45,11 +53,83 @@ class CourseSerializer(serializers.ModelSerializer):
         thumb = attrs.pop("thumbnail", None)
         if thumb is not None and not attrs.get("thumbnail_url"):
             attrs["thumbnail_url"] = thumb
+        if str(attrs.get("thumbnail_url") or "").startswith("data:"):
+            attrs["thumbnail_url"] = ""
+        subtitle = attrs.pop("subtitle", None)
+        if subtitle is not None and not attrs.get("short_description"):
+            attrs["short_description"] = subtitle[:500]
+        cat_id = attrs.pop("category_id", None)
+        if cat_id and not attrs.get("category"):
+            cat = CourseCategory.objects.filter(pk=cat_id).first()
+            if cat:
+                attrs["category"] = cat
+        if not attrs.get("category") and not self.instance:
+            default_cat = CourseCategory.objects.filter(is_active=True).order_by("display_order", "id").first()
+            if default_cat:
+                attrs["category"] = default_cat
         return attrs
+
+    def _unique_slug(self, title: str, raw_slug: str = "") -> str:
+        base = slugify(raw_slug or title) or f"course-{uuid.uuid4().hex[:6]}"
+        candidate = base[:230]
+        idx = 1
+        while Course.objects.filter(slug=candidate).exclude(pk=getattr(self.instance, "pk", None)).exists():
+            candidate = f"{base[:220]}-{idx}"
+            idx += 1
+        return candidate
+
+    def _sync_sections(self, course: Course, sections_data: list):
+        for s_idx, sec in enumerate(sections_data or []):
+            if not isinstance(sec, dict):
+                continue
+            sec_title = (sec.get("title") or f"Section {s_idx + 1}").strip()
+            sec_pos = int(sec.get("sort_order") or sec.get("position") or (s_idx + 1))
+            section_obj = CourseSection.objects.create(
+                course=course,
+                title=sec_title[:220],
+                description=(sec.get("description") or "").strip(),
+                position=sec_pos,
+                is_published=bool(sec.get("is_published", True)),
+            )
+            for l_idx, les in enumerate(sec.get("lessons") or []):
+                if not isinstance(les, dict):
+                    continue
+                les_title = (les.get("title") or f"Lesson {l_idx + 1}").strip()
+                content_url = (les.get("content_url") or les.get("video_url") or les.get("attachment_url") or "").strip()
+                Lesson.objects.create(
+                    section=section_obj,
+                    title=les_title[:220],
+                    description=(les.get("description") or "").strip(),
+                    content_url=content_url[:2000],
+                    duration_seconds=int(les.get("duration_seconds") or 0),
+                    position=int(les.get("sort_order") or les.get("position") or (l_idx + 1)),
+                    is_preview=bool(les.get("is_preview", False)),
+                    is_published=bool(les.get("is_published", True)),
+                )
+
+    @transaction.atomic
+    def create(self, validated_data):
+        sections_data = validated_data.pop("sections", None)
+        validated_data["slug"] = self._unique_slug(
+            validated_data.get("title", ""),
+            validated_data.get("slug", ""),
+        )
+        course = super().create(validated_data)
+        if isinstance(sections_data, list):
+            self._sync_sections(course, sections_data)
+        return course
 
     def to_representation(self, instance):
         data = super().to_representation(instance)
         data["thumbnail"] = data.get("thumbnail_url") or None
+        data["subtitle"] = data.get("short_description") or ""
+        sections_out = []
+        for sec in instance.sections.prefetch_related("lessons").all().order_by("position", "id"):
+            sec_dict = CourseSectionSerializer(sec).data
+            sec_dict["sort_order"] = sec.position
+            sec_dict["lessons"] = LessonSerializer(sec.lessons.all().order_by("position", "id"), many=True).data
+            sections_out.append(sec_dict)
+        data["sections"] = sections_out
         return data
 
 
