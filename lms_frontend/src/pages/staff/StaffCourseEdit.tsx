@@ -29,6 +29,13 @@ import { api } from '../../services/api';
 import { Course, CourseSection, CourseLesson, CourseLevel } from '../../types';
 import { LessonMediaUploader } from '../../components/course/LessonMediaUploader';
 import { captureVideoFrameToFile, captureVideoFrameToDataUrl } from '../../utils/videoThumbnail';
+
+function extractYouTubeThumbnailUrl(rawUrl?: string | null): string | null {
+  const url = (rawUrl || '').trim();
+  if (!url) return null;
+  const match = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+  return match ? `https://img.youtube.com/vi/${match[1]}/hqdefault.jpg` : null;
+}
 import { useAuth } from '../../context/AuthContext';
 
 export const StaffCourseEdit: React.FC = () => {
@@ -116,6 +123,14 @@ export const StaffCourseEdit: React.FC = () => {
     if (!targetSource) {
       setErrorMessage('Please upload or select a video first to generate a thumbnail.');
       return;
+    }
+
+    if (typeof targetSource === 'string') {
+      const ytThumb = extractYouTubeThumbnailUrl(targetSource);
+      if (ytThumb) {
+        setThumbnail(ytThumb);
+        return;
+      }
     }
 
     setErrorMessage(null);
@@ -270,14 +285,19 @@ export const StaffCourseEdit: React.FC = () => {
       let finalPreviewVideo = previewVideo.trim();
 
       if (!finalThumbnail && (finalPreviewVideo || allUploadedLessonVideos.length > 0)) {
-        try {
-          const vSrc = finalPreviewVideo || allUploadedLessonVideos[0].video_url;
-          const thumbFile = await captureVideoFrameToFile(vSrc, 1.0, `thumb_${Date.now()}.jpg`);
-          const res = await api.uploadFile(thumbFile, 'images');
-          if (res?.url) finalThumbnail = res.url;
-        } catch (e) {
-          console.warn('Auto-thumbnail generation failed during save:', e);
-          setWarningMessage('Could not auto-generate a thumbnail from the video. Your course changes were still saved.');
+        const vSrc = finalPreviewVideo || allUploadedLessonVideos[0].video_url;
+        const ytThumb = extractYouTubeThumbnailUrl(vSrc);
+        if (ytThumb) {
+          finalThumbnail = ytThumb;
+        } else {
+          try {
+            const thumbFile = await captureVideoFrameToFile(vSrc, 1.0, `thumb_${Date.now()}.jpg`);
+            const res = await api.uploadFile(thumbFile, 'images');
+            if (res?.url) finalThumbnail = res.url;
+          } catch (e) {
+            console.warn('Auto-thumbnail generation failed during save:', e);
+            setWarningMessage('Could not auto-generate a thumbnail from the video. Your course changes were still saved.');
+          }
         }
       }
 

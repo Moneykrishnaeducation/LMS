@@ -119,6 +119,20 @@ class CourseSerializer(serializers.ModelSerializer):
             self._sync_sections(course, sections_data)
         return course
 
+    @transaction.atomic
+    def update(self, instance, validated_data):
+        sections_data = validated_data.pop("sections", None)
+        if validated_data.get("slug"):
+            validated_data["slug"] = self._unique_slug(
+                validated_data.get("title", instance.title),
+                validated_data["slug"],
+            )
+        course = super().update(instance, validated_data)
+        if isinstance(sections_data, list):
+            course.sections.all().delete()
+            self._sync_sections(course, sections_data)
+        return course
+
     def to_representation(self, instance):
         data = super().to_representation(instance)
         data["thumbnail"] = data.get("thumbnail_url") or None
