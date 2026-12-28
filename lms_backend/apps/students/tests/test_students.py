@@ -46,7 +46,7 @@ class StudentProvisioningAndRegisterTests(APITestCase):
             'password': 'Password123!',
             'role': 'student',
         }
-        res = self.client.post('/api/v1/accounts/auth/register/', payload, format='json')
+        res = self.client.post('/auth/register/', payload, format='json')
         self.assertIn(res.status_code, (status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN))
         self.assertFalse(User.objects.filter(email='client.self@example.com').exists())
 
@@ -60,7 +60,7 @@ class StudentProvisioningAndRegisterTests(APITestCase):
             'password': 'Password123!',
             'role': 'student',
         }
-        res = self.client.post('/api/v1/accounts/auth/register/', payload, format='json')
+        res = self.client.post('/auth/register/', payload, format='json')
         self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
 
     @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
@@ -76,7 +76,7 @@ class StudentProvisioningAndRegisterTests(APITestCase):
             'course_id': self.course.id,
             'status': 'active',
         }
-        res = self.client.post('/api/v1/students/student-profiles/create-student/', payload, format='json')
+        res = self.client.post('/student/student-profiles/create-student/', payload, format='json')
         self.assertEqual(res.status_code, status.HTTP_201_CREATED)
         self.assertTrue(res.data['email_sent'])
         self.assertIsNone(res.data['email_error'])
@@ -97,7 +97,7 @@ class StudentProvisioningAndRegisterTests(APITestCase):
     def test_staff_create_student_handles_duplicate_username_gracefully(self):
         self.client.force_authenticate(user=self.staff_user)
         res = self.client.post(
-            '/api/v1/students/student-profiles/create-student/',
+            '/student/student-profiles/create-student/',
             {
                 'first_name': 'Duplicate',
                 'last_name': 'Name',
@@ -114,7 +114,7 @@ class StudentProvisioningAndRegisterTests(APITestCase):
     def test_student_cannot_access_staff_create_student_endpoint(self):
         self.client.force_authenticate(user=self.student_user)
         res = self.client.post(
-            '/api/v1/students/student-profiles/create-student/',
+            '/student/student-profiles/create-student/',
             {
                 'first_name': 'Test',
                 'last_name': 'User',
