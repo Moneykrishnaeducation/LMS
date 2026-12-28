@@ -33,12 +33,14 @@ class User(AbstractBaseUser, PermissionsMixin):
         blank=True,
         related_name="lms_user_set",
         related_query_name="lms_user",
+        db_table="users_groups",
     )
     user_permissions = models.ManyToManyField(
         "auth.Permission",
         blank=True,
         related_name="lms_user_set",
         related_query_name="lms_user",
+        db_table="users_user_permissions",
     )
 
     GENDER_CHOICES = (
