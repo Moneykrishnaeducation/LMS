@@ -82,7 +82,7 @@ export const AdminQuizzes: React.FC = () => {
     try {
       setLoading(true);
       const [quizList, courseList] = await Promise.all([
-        api.getQuizzes(),
+        api.getQuizzes({ throwOnError: true }),
         api.getCourses(),
       ]);
       const mapped = quizList.map((q: any) => ({

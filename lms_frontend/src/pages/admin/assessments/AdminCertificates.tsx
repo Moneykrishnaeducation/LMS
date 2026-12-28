@@ -29,7 +29,7 @@ export const AdminCertificates: React.FC = () => {
 
   const loadCertificates = async () => {
     try {
-      const data = await api.getCertificates();
+      const data = await api.getCertificates({ throwOnError: true });
       const mapped = data.map((c: any) => ({
         id: c.id,
         certificate_number: c.certificate_number || `CERT-${c.id}`,

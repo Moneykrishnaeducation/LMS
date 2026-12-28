@@ -14,7 +14,7 @@ export const StaffReviews: React.FC = () => {
     setLoading(true);
     setLoadError(null);
     try {
-      const data = await api.getStaffReviews();
+      const data = await api.getStaffReviews({ throwOnError: true });
       setReviews(data);
     } catch (err) {
       console.error('Failed to load staff reviews:', err);

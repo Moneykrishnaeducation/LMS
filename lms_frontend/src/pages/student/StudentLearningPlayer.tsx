@@ -176,7 +176,7 @@ export const StudentLearningPlayer: React.FC = () => {
 
         // 2. Load Course by targetCourseId or discover from lesson
         if (targetCourseId) {
-          matchedCourse = await api.getCourseById(targetCourseId);
+          matchedCourse = await api.getCourseById(targetCourseId, { throwOnError: true });
           const enrCheck = await api.checkEnrollment(targetCourseId);
           if (enrCheck.is_enrolled && enrCheck.enrollment) {
             setEnrollment(enrCheck.enrollment);

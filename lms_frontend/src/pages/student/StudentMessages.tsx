@@ -26,7 +26,7 @@ export const StudentMessages: React.FC = () => {
     try {
       setLoading(true);
       setLoadError(null);
-      const convList = await api.getConversations();
+      const convList = await api.getConversations({ throwOnError: true });
       setConversations(convList);
       if (convList.length > 0) {
         setActiveConversation(convList[0]);

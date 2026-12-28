@@ -58,7 +58,7 @@ export const StudentCourseDetail: React.FC = () => {
         const failedSections: string[] = [];
         // Fetch course, enrollment check, learning progress, and related assessments concurrently
         const [c, enrollmentCheck, progressData, allQuizzes, allAssignments, allLiveClasses] = await Promise.all([
-          api.getCourseById(id),
+          api.getCourseById(id, { throwOnError: true }),
           api.checkEnrollment(id),
           api.getLessonProgress().catch(() => {
             failedSections.push('lesson progress');

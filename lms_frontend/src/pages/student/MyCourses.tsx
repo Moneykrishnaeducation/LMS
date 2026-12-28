@@ -51,7 +51,7 @@ export const MyCourses: React.FC = () => {
           api.getEnrollments({
             tab: filter,
             search: search.trim() ? search.trim() : undefined,
-          }),
+          }, { throwOnError: true }),
           api.getEnrollmentTabSummary(),
         ]);
 

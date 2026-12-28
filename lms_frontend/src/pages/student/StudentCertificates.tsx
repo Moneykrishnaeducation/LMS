@@ -33,7 +33,7 @@ export const StudentCertificates: React.FC = () => {
   const loadCertificates = useCallback(async () => {
     try {
       setLoadError(null);
-      const data = await api.getCertificates();
+      const data = await api.getCertificates({ throwOnError: true });
       setCertificates(data);
     } catch (err: any) {
       setLoadError(

@@ -144,7 +144,7 @@ export const StudentAssignments: React.FC = () => {
         api.getStudentAssignments({
           tab: filter,
           search: search.trim() ? search.trim() : undefined,
-        }),
+        }, { throwOnError: true }),
         api.getAssignmentTabSummary(),
       ]);
 
@@ -243,7 +243,7 @@ export const StudentAssignments: React.FC = () => {
           api.getStudentAssignments({
             tab: filter,
             search: search.trim() ? search.trim() : undefined,
-          }),
+          }, { throwOnError: true }),
           api.getAssignmentTabSummary(),
         ]);
         setAssignments(freshList);

@@ -14,7 +14,7 @@ export const StaffAttendance: React.FC = () => {
     setLoading(true);
     setLoadError(null);
     try {
-      const data = await api.getAttendanceRecords();
+      const data = await api.getAttendanceRecords({ throwOnError: true });
       setRecords(data);
     } catch (err) {
       console.error('Failed to load attendance records:', err);

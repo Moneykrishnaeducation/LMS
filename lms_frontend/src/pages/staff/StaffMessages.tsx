@@ -29,7 +29,7 @@ export const StaffMessages: React.FC = () => {
     setLoadError(null);
     setMessagesError(null);
     try {
-      const convList = await api.getConversations();
+      const convList = await api.getConversations({ throwOnError: true });
       setConversations(convList);
       if (convList.length > 0) {
         setActiveConversation(convList[0]);

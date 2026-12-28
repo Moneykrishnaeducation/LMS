@@ -14,7 +14,7 @@ export const StudentWishlist: React.FC = () => {
     try {
       setLoading(true);
       setLoadError(null);
-      const data = await api.getWishlist();
+      const data = await api.getWishlist({ throwOnError: true });
       setItems(data);
     } catch (err: any) {
       setLoadError(

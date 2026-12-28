@@ -35,7 +35,7 @@ export const StudentQuiz: React.FC = () => {
       try {
         setLoading(true);
         setLoadError(null);
-        const list = await api.getQuizzes();
+        const list = await api.getQuizzes({ throwOnError: true });
         if (!isMounted) return;
         setQuizzes(list);
         if (quizId) {

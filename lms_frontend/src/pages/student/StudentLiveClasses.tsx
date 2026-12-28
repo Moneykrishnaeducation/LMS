@@ -65,7 +65,7 @@ export const StudentLiveClasses: React.FC = () => {
     try {
       setLoading(true);
       setLoadError(null);
-      const data = await api.getLiveClasses();
+      const data = await api.getLiveClasses(undefined, { throwOnError: true });
       setClasses(data);
     } catch (err: any) {
       setLoadError(

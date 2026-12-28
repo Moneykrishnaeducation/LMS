@@ -68,7 +68,7 @@ export const StaffLiveClasses: React.FC = () => {
     setLoadError(null);
     try {
       const [lcList, cList, zStatus] = await Promise.all([
-        api.getLiveClasses(),
+        api.getLiveClasses(undefined, { throwOnError: true }),
         api.getCourses(),
         api.getZoomIntegrationStatus(),
       ]);

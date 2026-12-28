@@ -823,13 +823,14 @@ export const api = {
     };
   },
 
-  async getCourseById(id: number | string): Promise<Course | null> {
+  async getCourseById(id: number | string, options: { throwOnError?: boolean } = {}): Promise<Course | null> {
     try {
       const res = await apiClient.get(`/api/admin/courses/${id}/`);
       const c = res.data;
       if (!c) return null;
       return normalizeAdminCourse(c);
-    } catch {
+    } catch (err) {
+      if (options.throwOnError) throw err;
       return null;
     }
   },
@@ -1082,7 +1083,7 @@ export const api = {
   },
 
   // Student Progress Telemetry
-  async getStudentProgress(): Promise<StudentProgressData> {
+  async getStudentProgress(options: { throwOnError?: boolean } = {}): Promise<StudentProgressData> {
     try {
       const res = await apiClient.get('/student/progress/');
       const data = res.data;
@@ -1105,7 +1106,8 @@ export const api = {
           completed_lessons: Number(item.completed_lessons) || 0,
         })),
       };
-    } catch {
+    } catch (err) {
+      if (options.throwOnError) throw err;
       // Fallback using getEnrollments
       const enrList = await api.getEnrollments();
       const completed = enrList.filter((e) => e.progress_percentage >= 100).length;
@@ -1158,7 +1160,7 @@ export const api = {
     course_id?: number | string;
     status?: string;
     search?: string;
-  }): Promise<Enrollment[]> {
+  }, options: { throwOnError?: boolean } = {}): Promise<Enrollment[]> {
     try {
       const page = await api.getEnrollmentsPaginated({
         page: 1,
@@ -1169,7 +1171,8 @@ export const api = {
         search: params?.search,
       });
       return page.results;
-    } catch {
+    } catch (err) {
+      if (options.throwOnError) throw err;
       return [];
     }
   },
@@ -1356,7 +1359,7 @@ export const api = {
   },
 
   // Quizzes
-  async getQuizzes(): Promise<Quiz[]> {
+  async getQuizzes(options: { throwOnError?: boolean } = {}): Promise<Quiz[]> {
     try {
       const [quizRes, coursesRes, qRes, optRes] = await Promise.all([
         fetchAllPages(apiClient, '/api/admin/quizzes/'),
@@ -1382,7 +1385,8 @@ export const api = {
         qsByQuiz.set(q.quiz, list);
       }
       return quizRes.items.map((q) => normalizeAdminQuiz(q, courseMap, qsByQuiz));
-    } catch {
+    } catch (err) {
+      if (options.throwOnError) throw err;
       return [];
     }
   },
@@ -1512,7 +1516,10 @@ export const api = {
     }
   },
 
-  async getLiveClasses(params?: { status?: string; provider?: string; course?: string | number }): Promise<LiveClass[]> {
+  async getLiveClasses(
+    params?: { status?: string; provider?: string; course?: string | number },
+    options: { throwOnError?: boolean } = {}
+  ): Promise<LiveClass[]> {
     try {
       const page = await api.getLiveClassesPaginated({
         page: 1,
@@ -1522,7 +1529,8 @@ export const api = {
         course: params?.course,
       });
       return page.results;
-    } catch {
+    } catch (err) {
+      if (options.throwOnError) throw err;
       return [];
     }
   },
@@ -1788,7 +1796,7 @@ export const api = {
   },
 
   // Certificates
-  async getCertificates(): Promise<Certificate[]> {
+  async getCertificates(options: { throwOnError?: boolean } = {}): Promise<Certificate[]> {
     try {
       const [certsRes, usersRes, coursesRes] = await Promise.all([
         fetchAllPages(apiClient, '/api/admin/certificates/'),
@@ -1798,7 +1806,8 @@ export const api = {
       const userMap = new Map<number, User>(usersRes.items.map((u) => [u.id, normalizeAdminUser(u)]));
       const courseMap = new Map<number, Course>(coursesRes.items.map((c) => [c.id, normalizeAdminCourse(c, undefined, userMap)]));
       return certsRes.items.map((c) => normalizeAdminCertificate(c, userMap, courseMap));
-    } catch {
+    } catch (err) {
+      if (options.throwOnError) throw err;
       return [];
     }
   },
@@ -1982,7 +1991,7 @@ export const api = {
     tab?: 'all' | 'pending' | 'submitted' | 'graded' | string;
     course?: number | string;
     search?: string;
-  }): Promise<Assignment[]> {
+  }, options: { throwOnError?: boolean } = {}): Promise<Assignment[]> {
     try {
       const res = await apiClient.get('/staff/assignments/assignments/', { params });
       const list = safeArray<Assignment>(res.data);
@@ -1992,7 +2001,8 @@ export const api = {
         grade: item.grade !== null && item.grade !== undefined ? Number(item.grade) : undefined,
         submission_status: item.submission_status || (item.grade !== undefined ? 'graded' : 'pending'),
       }));
-    } catch {
+    } catch (err) {
+      if (options.throwOnError) throw err;
       return [];
     }
   },
@@ -2260,11 +2270,12 @@ export const api = {
   },
 
   // Direct Messaging
-  async getConversations(): Promise<ChatConversation[]> {
+  async getConversations(options: { throwOnError?: boolean } = {}): Promise<ChatConversation[]> {
     try {
       const res = await apiClient.get('/staff/messaging/conversations/');
       return safeArray<ChatConversation>(res.data);
-    } catch {
+    } catch (err) {
+      if (options.throwOnError) throw err;
       return [];
     }
   },
@@ -2325,11 +2336,12 @@ export const api = {
   },
 
   // Wishlist
-  async getWishlist(): Promise<any[]> {
+  async getWishlist(options: { throwOnError?: boolean } = {}): Promise<any[]> {
     try {
       const res = await apiClient.get('/staff/courses/wishlist/');
       return safeArray<any>(res.data);
-    } catch {
+    } catch (err) {
+      if (options.throwOnError) throw err;
       return [];
     }
   },
@@ -2447,11 +2459,12 @@ export const api = {
     }
   },
 
-  async getStaffReviews(): Promise<Review[]> {
+  async getStaffReviews(options: { throwOnError?: boolean } = {}): Promise<Review[]> {
     try {
       const res = await apiClient.get('/student/reviews/course-reviews/');
       return safeArray<Review>(res.data);
-    } catch {
+    } catch (err) {
+      if (options.throwOnError) throw err;
       return [];
     }
   },
@@ -2466,11 +2479,12 @@ export const api = {
   },
 
   // Staff Attendance & Students
-  async getAttendanceRecords(): Promise<AttendanceRecord[]> {
+  async getAttendanceRecords(options: { throwOnError?: boolean } = {}): Promise<AttendanceRecord[]> {
     try {
       const res = await apiClient.get('/staff/attendance/attendance-records/');
       return safeArray<AttendanceRecord>(res.data);
-    } catch {
+    } catch (err) {
+      if (options.throwOnError) throw err;
       return [];
     }
   },

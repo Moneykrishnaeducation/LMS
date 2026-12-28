@@ -94,7 +94,7 @@ export const StaffQuizManagement: React.FC = () => {
       setLoading(true);
       setLoadError(null);
       const [qList, cList] = await Promise.all([
-        api.getQuizzes(),
+        api.getQuizzes({ throwOnError: true }),
         api.getCourses(),
       ]);
       setQuizzes(qList);

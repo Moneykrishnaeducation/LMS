@@ -40,7 +40,7 @@ export const MyProgress: React.FC = () => {
   const fetchProgress = async () => {
     try {
       setLoadError(null);
-      const res = await api.getStudentProgress();
+      const res = await api.getStudentProgress({ throwOnError: true });
       setData(res);
     } catch (err: any) {
       setLoadError(
