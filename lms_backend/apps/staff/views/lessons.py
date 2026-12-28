@@ -76,7 +76,7 @@ class CourseSectionViewSet(viewsets.ViewSet):
 
 
 class CourseLessonViewSet(viewsets.ViewSet):
-    permission_classes = [IsAdminOrReadOnly]
+    permission_classes = [IsStaffOrAdminOrReadOnly]
 
     def list(self, request):
         section_param = request.query_params.get('section') or request.query_params.get('section_id')
