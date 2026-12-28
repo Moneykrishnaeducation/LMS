@@ -4,7 +4,7 @@ from rest_framework.test import APITestCase
 
 class QuizSampleTemplateTests(APITestCase):
     def test_sample_template_supports_format_and_file_format_params(self):
-        res_docx_format = self.client.get('/api/v1/quizzes/quizzes/sample-template/?format=docx')
+        res_docx_format = self.client.get('/staff/quizzes/quizzes/sample-template/?format=docx')
         self.assertEqual(res_docx_format.status_code, status.HTTP_200_OK)
         self.assertEqual(
             res_docx_format['Content-Type'],
@@ -13,11 +13,11 @@ class QuizSampleTemplateTests(APITestCase):
         self.assertIn('assessment_question_template.docx', res_docx_format['Content-Disposition'])
         self.assertGreater(len(res_docx_format.content), 0)
 
-        res_docx_file_format = self.client.get('/api/v1/quizzes/quizzes/sample-template/?file_format=docx')
+        res_docx_file_format = self.client.get('/staff/quizzes/quizzes/sample-template/?file_format=docx')
         self.assertEqual(res_docx_file_format.status_code, status.HTTP_200_OK)
         self.assertIn('assessment_question_template.docx', res_docx_file_format['Content-Disposition'])
 
-        res_txt = self.client.get('/api/v1/quizzes/quizzes/sample-template/?format=txt')
+        res_txt = self.client.get('/staff/quizzes/quizzes/sample-template/?format=txt')
         self.assertEqual(res_txt.status_code, status.HTTP_200_OK)
         self.assertEqual(res_txt['Content-Type'], 'text/plain')
         self.assertIn('assessment_question_template.txt', res_txt['Content-Disposition'])
@@ -45,7 +45,7 @@ class QuizSampleTemplateTests(APITestCase):
 
         self.client.force_authenticate(user=admin)
         save_res = self.client.post(
-            f'/api/v1/quizzes/quizzes/{quiz.id}/batch-save-questions/',
+            f'/staff/quizzes/quizzes/{quiz.id}/batch-save-questions/',
             {
                 'replace_existing': True,
                 'questions': [
@@ -69,12 +69,12 @@ class QuizSampleTemplateTests(APITestCase):
         correct_opt = next(o for o in q['options'] if o['is_correct'])
 
         self.client.force_authenticate(user=student)
-        detail_res = self.client.get(f'/api/v1/quizzes/quizzes/{quiz.id}/')
+        detail_res = self.client.get(f'/staff/quizzes/quizzes/{quiz.id}/')
         self.assertEqual(detail_res.status_code, status.HTTP_200_OK)
         returned_option = detail_res.data['questions'][0]['options'][0]
         self.assertNotIn('is_correct', returned_option)
         submit_res = self.client.post(
-            f'/api/v1/quizzes/quizzes/{quiz.id}/submit/',
+            f'/staff/quizzes/quizzes/{quiz.id}/submit/',
             {'answers': {str(q['id']): correct_opt['id']}},
             format='json',
         )
@@ -105,7 +105,7 @@ class QuizSampleTemplateTests(APITestCase):
         )
         quiz = Quiz.objects.create(course=course, title='Private Assessment')
         response = self.client.post(
-            f'/api/v1/quizzes/quizzes/{quiz.id}/submit/',
+            f'/staff/quizzes/quizzes/{quiz.id}/submit/',
             {'student_id': instructor.id, 'answers': {}},
             format='json',
         )
