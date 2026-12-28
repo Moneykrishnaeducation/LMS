@@ -1291,14 +1291,14 @@ export const AdminAssignments: React.FC = () => {
                 />
               </div>
 
-              {/* Attachment / Starter Spec URL */}
+              {/* Test Case Link */}
               <div className="space-y-1.5">
                 <label className="font-bold text-slate-800">
-                  Starter Template / Specification Link (Optional)
+                  Test Case Link (Optional)
                 </label>
                 <input
                   type="url"
-                  placeholder="https://github.com/organization/assignment-boilerplate or cloud doc link"
+                  placeholder="https://github.com/organization/test-cases or cloud doc link"
                   value={formData.attachment_url}
                   onChange={(e) => setFormData({ ...formData, attachment_url: e.target.value })}
                   className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none text-slate-900 font-mono text-[11px]"

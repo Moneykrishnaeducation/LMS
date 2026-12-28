@@ -254,7 +254,15 @@ class ReferralCodeSerializer(serializer_for(ReferralCode)): pass
 class ReferralSerializer(serializer_for(Referral)): pass
 class ReferralRewardSerializer(serializer_for(ReferralReward)): pass
 class RewardTransactionSerializer(serializer_for(RewardTransaction)): pass
-class AssignmentSerializer(serializer_for(Assignment)): pass
+class AssignmentSerializer(serializers.ModelSerializer):
+    attachment_url = serializers.CharField(required=False, allow_blank=True, allow_null=True, max_length=2000)
+
+    class Meta:
+        model = Assignment
+        fields = "__all__"
+
+    def validate_attachment_url(self, value):
+        return (value or "").strip()
 class AssignmentSubmissionSerializer(serializer_for(AssignmentSubmission)): pass
 class AssignmentGradeSerializer(serializer_for(AssignmentGrade)): pass
 class CertificateTemplateSerializer(serializer_for(CertificateTemplate)): pass

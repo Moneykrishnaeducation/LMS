@@ -1472,10 +1472,11 @@ export const api = {
 
   async uploadQuizQuestions(quizId: number, file: File, replaceExisting = false): Promise<any> {
     try {
+      const base = getCurrentRoleScope() === 'staff' ? '/api/staff/quizzes' : '/api/admin/quizzes';
       const formData = new FormData();
       formData.append('file', file);
       formData.append('replace_existing', String(replaceExisting));
-      const res = await apiClient.post(`/staff/quizzes/quizzes/${quizId}/upload-questions/`, formData, {
+      const res = await apiClient.post(`${base}/${quizId}/upload-questions/`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
       return res.data;
@@ -1486,9 +1487,10 @@ export const api = {
 
   async parseQuizQuestionsDocument(file: File): Promise<any> {
     try {
+      const base = getCurrentRoleScope() === 'staff' ? '/api/staff/quizzes' : '/api/admin/quizzes';
       const formData = new FormData();
       formData.append('file', file);
-      const res = await apiClient.post('/staff/quizzes/quizzes/parse-document/', formData, {
+      const res = await apiClient.post(`${base}/parse-document/`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
       return res.data;
@@ -1499,7 +1501,8 @@ export const api = {
 
   async batchSaveQuizQuestions(quizId: number, questions: any[], replaceExisting = false): Promise<any> {
     try {
-      const res = await apiClient.post(`/staff/quizzes/quizzes/${quizId}/batch-save-questions/`, {
+      const base = getCurrentRoleScope() === 'staff' ? '/api/staff/quizzes' : '/api/admin/quizzes';
+      const res = await apiClient.post(`${base}/${quizId}/batch-save-questions/`, {
         questions,
         replace_existing: replaceExisting,
       });
@@ -1511,7 +1514,8 @@ export const api = {
 
   async submitQuiz(quizId: number, answers: Record<number, number>): Promise<any> {
     try {
-      const res = await apiClient.post(`/staff/quizzes/quizzes/${quizId}/submit/`, { answers });
+      const base = getCurrentRoleScope() === 'staff' ? '/api/staff/quizzes' : '/api/admin/quizzes';
+      const res = await apiClient.post(`${base}/${quizId}/submit/`, { answers });
       return res.data;
     } catch (err: any) {
       return { success: false, error: err?.response?.data?.error || 'Failed to submit quiz' };
@@ -1520,7 +1524,8 @@ export const api = {
 
   async downloadQuizTemplate(format: 'docx' | 'txt' = 'docx'): Promise<Blob | null> {
     try {
-      const res = await apiClient.get('/staff/quizzes/quizzes/sample-template/', {
+      const base = getCurrentRoleScope() === 'staff' ? '/api/staff/quizzes' : '/api/admin/quizzes';
+      const res = await apiClient.get(`${base}/sample-template/`, {
         params: { file_format: format },
         responseType: 'blob',
       });
@@ -1973,6 +1978,7 @@ export const api = {
         course: data.course ?? data.course_id,
         title: data.title,
         instructions: data.description || 'Complete the assignment requirements.',
+        attachment_url: data.attachment_url || '',
         assigned_by: data.instructor ?? data.instructor_id ?? currentUser?.id,
         due_at: data.due_date || null,
         max_score: data.total_marks ?? data.total_points ?? 100,
@@ -1991,6 +1997,7 @@ export const api = {
       if (data.course !== undefined || data.course_id !== undefined) payload.course = data.course ?? data.course_id;
       if (data.title !== undefined) payload.title = data.title;
       if (data.description !== undefined) payload.instructions = data.description;
+      if (data.attachment_url !== undefined) payload.attachment_url = data.attachment_url || '';
       if (data.instructor !== undefined || data.instructor_id !== undefined) payload.assigned_by = data.instructor ?? data.instructor_id;
       if (data.due_date !== undefined) payload.due_at = data.due_date || null;
       if (data.total_marks !== undefined || data.total_points !== undefined) payload.max_score = data.total_marks ?? data.total_points;

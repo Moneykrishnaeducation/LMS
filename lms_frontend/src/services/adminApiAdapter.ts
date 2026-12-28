@@ -286,6 +286,7 @@ export function normalizeAdminAssignment(
     total_points: Number(a.total_points ?? a.max_score) || 100,
     passing_marks: Number(a.passing_marks) || Math.round((Number(a.max_score) || 100) * 0.4),
     status: a.status || (a.is_published ? 'published' : 'draft'),
+    attachment_url: a.attachment_url || '',
     submissions_count: a.submissions_count ?? subStats?.total ?? 0,
     graded_count: a.graded_count ?? subStats?.graded ?? 0,
   } as Assignment;

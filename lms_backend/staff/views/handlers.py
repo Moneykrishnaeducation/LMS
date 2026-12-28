@@ -6,6 +6,7 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from admin.models import Assignment, AssignmentGrade, AssignmentSubmission, Course, CourseEnrollment, CourseStaff, Lesson, LiveSession, Quiz, StudentQuery, User
 from admin.permissions.roles import IsStaffRole
+from admin.views.quiz_questions import QuizQuestionsActionMixin
 from ..serializers import StaffAssignmentSerializer, StaffCourseSerializer, StaffGradeSerializer, StaffLessonSerializer, StaffLiveSessionSerializer, StaffQuerySerializer, StaffQuizSerializer, StaffStudentSerializer, StaffSubmissionSerializer
 
 def assigned_course_ids(user):
@@ -34,7 +35,7 @@ class StaffLessonViewSet(StaffBaseViewSet):
             raise PermissionDenied("You are not assigned to this course.")
         serializer.save()
 
-class StaffQuizViewSet(StaffBaseViewSet):
+class StaffQuizViewSet(QuizQuestionsActionMixin, StaffBaseViewSet):
     serializer_class = StaffQuizSerializer
     def get_queryset(self):
         return Quiz.objects.filter(course_id__in=assigned_course_ids(self.request.user)).order_by("-id")

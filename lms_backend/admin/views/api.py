@@ -14,6 +14,7 @@ from rest_framework.views import APIView
 from admin.models import *
 from admin.permissions.roles import IsAdminRole
 from admin.serializers.api import *
+from admin.views.quiz_questions import QuizQuestionsActionMixin
 
 
 class AdminModelViewSet(viewsets.ModelViewSet):
@@ -135,7 +136,9 @@ VideoAssetViewSet = admin_viewset(VideoAsset, VideoAssetSerializer)
 LessonViewSet = admin_viewset(Lesson, LessonSerializer)
 StudentCourseProgressViewSet = admin_viewset(StudentCourseProgress, StudentCourseProgressSerializer)
 LessonProgressViewSet = admin_viewset(LessonProgress, LessonProgressSerializer)
-QuizViewSet = admin_viewset(Quiz, QuizSerializer)
+class QuizViewSet(QuizQuestionsActionMixin, AdminModelViewSet):
+    queryset = Quiz.objects.all()
+    serializer_class = QuizSerializer
 QuizQuestionViewSet = admin_viewset(QuizQuestion, QuizQuestionSerializer)
 QuizOptionViewSet = admin_viewset(QuizOption, QuizOptionSerializer)
 QuizAttemptViewSet = admin_viewset(QuizAttempt, QuizAttemptSerializer)

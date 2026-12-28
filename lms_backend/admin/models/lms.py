@@ -427,6 +427,7 @@ class Assignment(TimestampedModel):
     lesson = models.ForeignKey(Lesson, null=True, blank=True, on_delete=models.SET_NULL, related_name="assignments")
     title = models.CharField(max_length=220)
     instructions = models.TextField()
+    attachment_url = models.URLField(max_length=2000, blank=True)
     assigned_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="created_assignments")
     due_at = models.DateTimeField(null=True, blank=True)
     max_score = models.DecimalField(max_digits=8, decimal_places=2, default=Decimal("100.00"), validators=[MinValueValidator(0)])
