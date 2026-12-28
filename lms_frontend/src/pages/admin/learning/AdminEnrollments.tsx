@@ -618,7 +618,7 @@ export const AdminEnrollments: React.FC = () => {
                                                 </button>
                                                 <button
                                                   type="button"
-                                                  onClick={() => setConfirmModal({ type: 'reset', enrollment: enr, message: `Reset progress for ${enr.student_name} back to 0%?` })}
+                                                  onClick={() => setConfirmModal({ type: 'reset', title: 'Reset Student Progress', enrollment: enr, message: `Reset progress for ${enr.student_name} back to 0%?` })}
                                                   className="rounded-lg bg-slate-100 px-2 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-200 cursor-pointer"
                                                 >
                                                   Reset
@@ -626,7 +626,7 @@ export const AdminEnrollments: React.FC = () => {
                                                 {enr.status !== 'cancelled' ? (
                                                   <button
                                                     type="button"
-                                                    onClick={() => setConfirmModal({ type: 'revoke', enrollment: enr, message: `Revoke course access for ${enr.student_name}?` })}
+                                                    onClick={() => setConfirmModal({ type: 'revoke', title: 'Revoke Course Access', enrollment: enr, message: `Revoke course access for ${enr.student_name}?` })}
                                                     className="rounded-lg bg-rose-50 px-2 py-1 text-[11px] font-bold text-rose-600 hover:bg-rose-100 cursor-pointer"
                                                   >
                                                     Revoke
@@ -634,7 +634,7 @@ export const AdminEnrollments: React.FC = () => {
                                                 ) : (
                                                   <button
                                                     type="button"
-                                                    onClick={() => setConfirmModal({ type: 'reactivate', enrollment: enr, message: `Restore course access for ${enr.student_name}?` })}
+                                                    onClick={() => setConfirmModal({ type: 'reactivate', title: 'Restore Course Access', enrollment: enr, message: `Restore course access for ${enr.student_name}?` })}
                                                     className="rounded-lg bg-emerald-50 px-2 py-1 text-[11px] font-bold text-emerald-700 hover:bg-emerald-100 cursor-pointer"
                                                   >
                                                     Restore
@@ -642,7 +642,7 @@ export const AdminEnrollments: React.FC = () => {
                                                 )}
                                                 <button
                                                   type="button"
-                                                  onClick={() => setConfirmModal({ type: 'delete', enrollment: enr, message: `Permanently delete enrollment for ${enr.student_name}?` })}
+                                                  onClick={() => setConfirmModal({ type: 'delete', title: 'Delete Enrollment', enrollment: enr, message: `Permanently delete enrollment for ${enr.student_name}?` })}
                                                   className="rounded-lg bg-slate-100 p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
                                                   title="Delete"
                                                 >
