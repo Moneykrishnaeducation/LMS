@@ -1,8 +1,10 @@
 ﻿import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { createPortal } from 'react-dom';
 import { 
   BookOpen, 
   Search, 
+  AlertCircle,
   Check, 
   X, 
   Eye, 
@@ -16,20 +18,40 @@ import {
   Mail, 
   UserCheck,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Layers
 } from 'lucide-react';
 import { api } from '../../../services/api';
 import { Course, CoursesPageStats } from '../../../types';
 import { useAuth } from '../../../context/AuthContext';
+import { StaffCourseCreate, StaffLessons } from '../../staff';
+
+type CourseTool = 'create' | 'lessons' | null;
 
 export const AdminCourses: React.FC = () => {
   const { user: currentUser } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
+  const [activeTool, setActiveTool] = useState<CourseTool>(() => {
+    const action = searchParams.get('action');
+    if (action === 'create' || action === 'lessons') return action;
+    const legacyTab = searchParams.get('tab');
+    return legacyTab === 'create' || legacyTab === 'lessons' ? legacyTab : null;
+  });
+  const [actionsTarget, setActionsTarget] = useState<HTMLElement | null>(null);
+  const toolDialogRef = React.useRef<HTMLDivElement | null>(null);
+  const returnFocusRef = React.useRef<HTMLElement | null>(null);
+  const closeToolRef = React.useRef<() => void>(() => undefined);
   const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [approvalSavingId, setApprovalSavingId] = useState<number | null>(null);
+  const [actionMessage, setActionMessage] = useState('');
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState(() => {
+    const status = searchParams.get('status');
+    return status && ['published', 'draft'].includes(status) ? status : 'all';
+  });
   const [approvalFilter, setApprovalFilter] = useState(() => {
     const approval = searchParams.get('approval');
     return approval && ['approved', 'pending', 'rejected'].includes(approval) ? approval : 'all';
@@ -47,6 +69,69 @@ export const AdminCourses: React.FC = () => {
     verified_reviews_count: 0,
   });
 
+  const closeTool = () => {
+    setActiveTool(null);
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete('action');
+    if (nextParams.get('tab') === 'create' || nextParams.get('tab') === 'lessons') {
+      nextParams.set('tab', 'courses');
+    }
+    setSearchParams(nextParams, { replace: true });
+  };
+  closeToolRef.current = closeTool;
+
+  const openTool = (tool: Exclude<CourseTool, null>) => {
+    setActiveTool(tool);
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.set('action', tool);
+    setSearchParams(nextParams, { replace: true });
+  };
+
+  useEffect(() => {
+    setActionsTarget(document.getElementById('workspace-actions-courses'));
+  }, []);
+
+  useEffect(() => {
+    if (!activeTool) return;
+    const dialog = toolDialogRef.current;
+    returnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const getFocusable = () => dialog?.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    ) ?? [];
+    dialog?.focus();
+
+    const handleKeys = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeToolRef.current();
+        return;
+      }
+      if (event.key !== 'Tab' || !dialog) return;
+      const elements = getFocusable();
+      const first = elements[0];
+      const last = elements[elements.length - 1];
+      if (!first || !last) {
+        event.preventDefault();
+        dialog.focus();
+      } else if (!dialog.contains(document.activeElement)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      } else if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', handleKeys);
+    return () => {
+      document.removeEventListener('keydown', handleKeys);
+      if (returnFocusRef.current?.isConnected) returnFocusRef.current.focus();
+      returnFocusRef.current = null;
+    };
+  }, [activeTool]);
+
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setDebouncedSearch(search.trim());
@@ -58,6 +143,7 @@ export const AdminCourses: React.FC = () => {
     let active = true;
     const load = async () => {
       setLoading(true);
+      setLoadError(false);
       try {
         const data = await api.getCoursesPaginated({
           page: currentPage,
@@ -82,6 +168,7 @@ export const AdminCourses: React.FC = () => {
         if (!active) return;
         setCourses([]);
         setTotalCount(0);
+        setLoadError(true);
       } finally {
         if (active) setLoading(false);
       }
@@ -93,20 +180,29 @@ export const AdminCourses: React.FC = () => {
   }, [currentPage, itemsPerPage, debouncedSearch, approvalFilter, statusFilter, reloadKey]);
 
   const handleUpdateApproval = async (courseId: number, status: 'approved' | 'rejected') => {
-    await api.updateCourse(courseId, { approval_status: status });
-    const currentStaffName = currentUser 
-      ? (`${currentUser.first_name || ''} ${currentUser.last_name || ''}`.trim() || currentUser.username || currentUser.email)
-      : '';
-    const currentStaffEmail = currentUser?.email || '';
+    setApprovalSavingId(courseId);
+    setActionMessage('');
+    try {
+      await api.updateCourse(courseId, { approval_status: status });
+      const currentStaffName = currentUser
+        ? (`${currentUser.first_name || ''} ${currentUser.last_name || ''}`.trim() || currentUser.username || currentUser.email)
+        : '';
+      const currentStaffEmail = currentUser?.email || '';
 
-    setCourses(prev => prev.map(c => c.id === courseId ? { 
-      ...c, 
-      approval_status: status,
-      updated_by_name: currentStaffName,
-      updated_by_email: currentStaffEmail,
-      updated_at: new Date().toISOString()
-    } : c));
-    setReloadKey((k) => k + 1);
+      setCourses(prev => prev.map(c => c.id === courseId ? {
+        ...c,
+        approval_status: status,
+        updated_by_name: currentStaffName,
+        updated_by_email: currentStaffEmail,
+        updated_at: new Date().toISOString()
+      } : c));
+      setActionMessage(`Course ${status}.`);
+      setReloadKey((k) => k + 1);
+    } catch {
+      setActionMessage(`Could not ${status === 'approved' ? 'approve' : 'reject'} this course. Try again.`);
+    } finally {
+      setApprovalSavingId(null);
+    }
   };
 
   const totalPages = Math.max(1, Math.ceil(totalCount / itemsPerPage));
@@ -131,14 +227,31 @@ export const AdminCourses: React.FC = () => {
           </p>
         </div>
 
-        <Link
-          to="/admin/course-create"
-          className="w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-200 flex items-center gap-2 shrink-0 whitespace-nowrap cursor-pointer transition-colors"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Create Course & Upload Videos</span>
-        </Link>
+        {actionsTarget && createPortal(<div className="grid w-full grid-cols-2 gap-2 sm:w-auto">
+          <button
+            type="button"
+            onClick={() => openTool('create')}
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
+          >
+            <Plus aria-hidden="true" className="h-4 w-4" />
+            Create course
+          </button>
+          <button
+            type="button"
+            onClick={() => openTool('lessons')}
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
+          >
+            <Layers aria-hidden="true" className="h-4 w-4" />
+            Manage lessons
+          </button>
+        </div>, actionsTarget)}
       </div>
+
+      {actionMessage && (
+        <p role="status" aria-live="polite" className={`-mt-3 text-sm ${actionMessage.startsWith('Could not') ? 'text-rose-700' : 'text-emerald-700'}`}>
+          {actionMessage}
+        </p>
+      )}
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -178,7 +291,9 @@ export const AdminCourses: React.FC = () => {
       {/* Filter and Search Bar */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4 bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-2xs">
         <div className="w-full lg:w-80 relative">
+          <label htmlFor="admin-course-search" className="sr-only">Search courses</label>
           <input
+            id="admin-course-search"
             type="text"
             placeholder="Search title, instructor, staff, category..."
             value={search}
@@ -193,8 +308,9 @@ export const AdminCourses: React.FC = () => {
 
         <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3 w-full lg:w-auto">
           <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-1.5 min-w-0">
-            <span className="text-[11px] sm:text-xs text-slate-500 font-semibold sm:font-medium shrink-0">Review:</span>
+            <label htmlFor="admin-course-approval-filter" className="text-[11px] sm:text-xs text-slate-500 font-semibold sm:font-medium shrink-0">Review:</label>
             <select
+              id="admin-course-approval-filter"
               value={approvalFilter}
               onChange={(e) => {
                 const nextApproval = e.target.value;
@@ -215,11 +331,17 @@ export const AdminCourses: React.FC = () => {
           </div>
 
           <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-1.5 min-w-0">
-            <span className="text-[11px] sm:text-xs text-slate-500 font-semibold sm:font-medium shrink-0">Status:</span>
+            <label htmlFor="admin-course-status-filter" className="text-[11px] sm:text-xs text-slate-500 font-semibold sm:font-medium shrink-0">Status:</label>
             <select
+              id="admin-course-status-filter"
               value={statusFilter}
               onChange={(e) => {
-                setStatusFilter(e.target.value);
+                const nextStatus = e.target.value;
+                setStatusFilter(nextStatus);
+                const nextParams = new URLSearchParams(searchParams);
+                if (nextStatus === 'all') nextParams.delete('status');
+                else nextParams.set('status', nextStatus);
+                setSearchParams(nextParams, { replace: true });
                 setCurrentPage(1);
               }}
               className="w-full sm:w-auto text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 sm:px-3 py-2 sm:py-1.5 font-semibold text-slate-700 outline-none"
@@ -235,11 +357,42 @@ export const AdminCourses: React.FC = () => {
       {/* Course Table */}
       <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200 shadow-2xs overflow-hidden">
         {loading ? (
-          <div className="p-8 text-center text-xs text-slate-400">Loading platform courses...</div>
+          <div className="p-8 text-center text-sm text-slate-500" role="status" aria-live="polite">Loading platform courses...</div>
+        ) : loadError ? (
+          <div className="p-8 sm:p-12 text-center">
+            <AlertCircle aria-hidden="true" className="mx-auto mb-2 h-9 w-9 text-rose-500" />
+            <p className="text-sm font-semibold text-slate-800">Courses could not be loaded</p>
+            <p className="mt-1 text-xs text-slate-500">Check your connection and try again.</p>
+            <button
+              type="button"
+              onClick={() => setReloadKey((key) => key + 1)}
+              className="mt-4 inline-flex min-h-10 items-center rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
+            >
+              Retry
+            </button>
+          </div>
         ) : courses.length === 0 ? (
           <div className="p-10 sm:p-12 text-center text-slate-400">
             <BookOpen className="w-10 h-10 mx-auto mb-2 text-slate-300" />
-            <p className="text-xs font-semibold">No courses found matching filter criteria</p>
+            <p className="text-sm font-semibold text-slate-600">{debouncedSearch || approvalFilter !== 'all' || statusFilter !== 'all' ? 'No courses match these filters' : 'No courses yet'}</p>
+            {(debouncedSearch || approvalFilter !== 'all' || statusFilter !== 'all') && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch('');
+                  setDebouncedSearch('');
+                  setApprovalFilter('all');
+                  setStatusFilter('all');
+                  const nextParams = new URLSearchParams(searchParams);
+                  nextParams.delete('approval');
+                  nextParams.delete('status');
+                  setSearchParams(nextParams, { replace: true });
+                }}
+                className="mt-3 text-sm font-semibold text-indigo-700 underline decoration-indigo-300 underline-offset-2 hover:text-indigo-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+              >
+                Clear filters
+              </button>
+            )}
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -387,21 +540,29 @@ export const AdminCourses: React.FC = () => {
 
                         {course.approval_status !== 'approved' && (
                           <button
+                            type="button"
                             onClick={() => handleUpdateApproval(course.id, 'approved')}
+                            disabled={approvalSavingId === course.id}
+                            aria-label={`Approve ${course.title}`}
+                            aria-busy={approvalSavingId === course.id}
                             className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold inline-flex items-center gap-1 shadow-2xs transition-colors cursor-pointer whitespace-nowrap"
                           >
                             <Check className="w-3.5 h-3.5" />
-                            <span>Approve</span>
+                            <span>{approvalSavingId === course.id ? 'Saving…' : 'Approve'}</span>
                           </button>
                         )}
 
                         {course.approval_status !== 'rejected' && (
                           <button
+                            type="button"
                             onClick={() => handleUpdateApproval(course.id, 'rejected')}
+                            disabled={approvalSavingId === course.id}
+                            aria-label={`Reject ${course.title}`}
+                            aria-busy={approvalSavingId === course.id}
                             className="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
                           >
                             <X className="w-3.5 h-3.5" />
-                            <span>Reject</span>
+                            <span>{approvalSavingId === course.id ? 'Saving…' : 'Reject'}</span>
                           </button>
                         )}
                       </div>
@@ -486,6 +647,58 @@ export const AdminCourses: React.FC = () => {
           </div>
         )}
       </div>
+
+      {activeTool && createPortal((
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/55 p-2 backdrop-blur-sm sm:p-5"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) closeTool();
+          }}
+        >
+          <div
+            ref={toolDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="course-tool-dialog-title"
+            aria-describedby="course-tool-dialog-description"
+            tabIndex={-1}
+            className="flex max-h-[min(94dvh,900px)] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl outline-none sm:rounded-3xl"
+          >
+            <header className="sticky top-0 z-20 flex shrink-0 items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 py-3.5 sm:px-6">
+              <div className="min-w-0">
+                <h2 id="course-tool-dialog-title" className="truncate text-base font-bold text-slate-900 sm:text-lg">
+                  {activeTool === 'create' ? 'Create a course' : 'Manage course lessons'}
+                </h2>
+                <p id="course-tool-dialog-description" className="mt-0.5 text-xs text-slate-500">
+                  {activeTool === 'create' ? 'Build the course details and curriculum.' : 'Choose a course to organize its modules and lessons.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={closeTool}
+                aria-label="Close course tool"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </header>
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-slate-50/70 px-3 py-4 sm:px-6 sm:py-6">
+              {activeTool === 'create' ? (
+                <StaffCourseCreate
+                  onClose={closeTool}
+                  onCreated={() => {
+                    closeTool();
+                    setCurrentPage(1);
+                    setReloadKey((key) => key + 1);
+                  }}
+                />
+              ) : (
+                <StaffLessons />
+              )}
+            </div>
+          </div>
+        </div>
+      ), document.body)}
     </div>
   );
 };

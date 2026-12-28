@@ -4,8 +4,6 @@ import {
   ShieldCheck,
   Key,
   BookOpen,
-  PlusCircle,
-  Layers,
   FolderTree,
   GraduationCap,
   CheckSquare,
@@ -22,7 +20,6 @@ import {
 } from 'lucide-react';
 import { TabbedWorkspace } from '../../components/common/TabbedWorkspace';
 import { useAuth } from '../../context/AuthContext';
-import { StaffCourseCreate, StaffLessons } from '../staff';
 import { AdminUsers } from './users/AdminUsers';
 import { AdminVerifications } from './users/AdminVerifications';
 import { AdminRolesPermissions } from './governance/AdminRolesPermissions';
@@ -69,8 +66,6 @@ export const AdminCoursesWorkspace: React.FC = () => (
     subtitle="Manage courses, create new courses, upload lessons, organize categories, and track enrollments."
     tabs={[
       { id: 'courses', label: 'Courses', icon: BookOpen, render: () => <AdminCourses /> },
-      { id: 'create', label: 'Create Course', icon: PlusCircle, render: () => <StaffCourseCreate /> },
-      { id: 'lessons', label: 'Lessons & Videos', icon: Layers, render: () => <StaffLessons /> },
       { id: 'categories', label: 'Categories', icon: FolderTree, render: () => <AdminCategories /> },
       { id: 'enrollments', label: 'Enrollments', icon: GraduationCap, render: () => <AdminEnrollments /> },
     ]}

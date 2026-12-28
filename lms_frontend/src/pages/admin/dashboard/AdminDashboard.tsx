@@ -184,7 +184,7 @@ export const AdminDashboard: React.FC = () => {
 
   // 6 Quick Action items
   const quickActions = [
-    { label: 'Create course', icon: BookOpen, to: '/admin/courses?tab=create' },
+    { label: 'Create course', icon: BookOpen, to: '/admin/courses?tab=courses&action=create' },
     { label: 'Add user', icon: UserPlus, to: '/admin/users?tab=users' },
     { label: 'Course approvals', icon: Check, to: '/admin/courses?tab=courses&approval=pending' },
     { label: 'Live classes', icon: Video, to: '/admin/engagement?tab=live-classes' },

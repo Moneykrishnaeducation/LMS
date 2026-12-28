@@ -38,6 +38,20 @@ export const TabbedWorkspace: React.FC<TabbedWorkspaceProps> = ({
     next.set('tab', tabId);
     setSearchParams(next, { replace: true });
   };
+  const handleTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+    const currentIndex = visibleTabs.findIndex((tab) => tab.id === activeTab.id);
+    let nextIndex = currentIndex;
+    if (event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % visibleTabs.length;
+    else if (event.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + visibleTabs.length) % visibleTabs.length;
+    else if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = visibleTabs.length - 1;
+    else return;
+
+    event.preventDefault();
+    const nextTabId = visibleTabs[nextIndex].id;
+    handleSelect(nextTabId);
+    requestAnimationFrame(() => document.getElementById(`workspace-tab-${nextTabId}`)?.focus());
+  };
 
   return (
     <section className="space-y-6" aria-label={title}>
@@ -52,11 +66,12 @@ export const TabbedWorkspace: React.FC<TabbedWorkspaceProps> = ({
         </span>
       </header>
 
-      <div className="-mx-1 overflow-x-auto px-1 [scrollbar-width:thin]">
+      <div className="flex flex-col gap-2 border-b border-slate-200 sm:flex-row sm:items-end sm:justify-between">
+        <div className="-mx-1 min-w-0 flex-1 overflow-x-auto px-1 [scrollbar-width:thin]">
         <div
           role="tablist"
           aria-label={`${title} sections`}
-          className="flex min-w-max gap-1 border-b border-slate-200"
+          className="flex min-w-max gap-1"
         >
           {visibleTabs.map((tab) => {
             const Icon = tab.icon;
@@ -69,6 +84,8 @@ export const TabbedWorkspace: React.FC<TabbedWorkspaceProps> = ({
                 role="tab"
                 aria-selected={isActive}
                 aria-controls={isActive ? panelId : undefined}
+                tabIndex={isActive ? 0 : -1}
+                onKeyDown={handleTabKeyDown}
                 onClick={() => handleSelect(tab.id)}
                 className={[
                   'relative inline-flex min-h-11 items-center gap-2 border-b-2 px-3.5 text-sm font-semibold transition-colors',
@@ -84,6 +101,8 @@ export const TabbedWorkspace: React.FC<TabbedWorkspaceProps> = ({
             );
           })}
         </div>
+        </div>
+        <div id={`workspace-actions-${activeTab.id}`} className="flex shrink-0 items-center justify-end gap-2 pb-2 empty:hidden" />
       </div>
 
       <div

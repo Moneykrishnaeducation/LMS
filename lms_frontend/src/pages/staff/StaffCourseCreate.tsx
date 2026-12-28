@@ -36,7 +36,12 @@ import { LessonMediaUploader } from '../../components/course/LessonMediaUploader
 import { captureVideoFrameToFile, captureVideoFrameToDataUrl } from '../../utils/videoThumbnail';
 import { useAuth } from '../../context/AuthContext';
 
-export const StaffCourseCreate: React.FC = () => {
+interface StaffCourseCreateProps {
+  onClose?: () => void;
+  onCreated?: () => void;
+}
+
+export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, onCreated }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, role } = useAuth();
@@ -300,7 +305,8 @@ export const StaffCourseCreate: React.FC = () => {
 
       await api.createCourse(payload);
       if (isAdmin) {
-        navigate('/admin/courses');
+        if (onCreated) onCreated();
+        else navigate('/admin/courses');
       } else {
         navigate('/staff/my-courses');
       }
@@ -366,13 +372,24 @@ export const StaffCourseCreate: React.FC = () => {
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2.5 max-w-2xl">
             <div className="flex flex-wrap items-center gap-2">
-              <Link
-                to={backLink}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 hover:bg-white/15 text-slate-200 text-xs font-semibold backdrop-blur-md border border-white/15 transition-colors"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>My Courses</span>
-              </Link>
+              {onClose ? (
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-slate-200 backdrop-blur-md transition-colors hover:bg-white/15"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  <span>Back to Courses</span>
+                </button>
+              ) : (
+                <Link
+                  to={backLink}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-slate-200 backdrop-blur-md transition-colors hover:bg-white/15"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  <span>My Courses</span>
+                </Link>
+              )}
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-200 text-xs font-semibold backdrop-blur-md border border-emerald-400/30">
                 <Sparkles className="w-3.5 h-3.5 text-emerald-300 animate-pulse" />
                 <span>Live Course Architect</span>
