@@ -53,61 +53,61 @@ class CommunityClientIsolationAndStaffTests(APITestCase):
         )
 
     def test_unauthenticated_cannot_list_community_posts(self):
-        response = self.client.get(reverse('v1:community-post-list'))
+        response = self.client.get(reverse('community-post-list'))
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
     def test_student_sees_only_own_community_posts(self):
         self.client.force_authenticate(user=self.student_one)
-        response = self.client.get(reverse('v1:community-post-list'))
+        response = self.client.get(reverse('community-post-list'))
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         post_ids = [p['id'] for p in response.data['results']]
         self.assertEqual(post_ids, [self.student_one_post.id])
 
     def test_other_student_does_not_see_another_users_posts(self):
         self.client.force_authenticate(user=self.student_two)
-        response = self.client.get(reverse('v1:community-post-list'))
+        response = self.client.get(reverse('community-post-list'))
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data['results'], [])
 
-        detail_res = self.client.get(reverse('v1:community-post-detail', kwargs={'pk': self.student_one_post.id}))
+        detail_res = self.client.get(reverse('community-post-detail', kwargs={'pk': self.student_one_post.id}))
         self.assertEqual(detail_res.status_code, status.HTTP_404_NOT_FOUND)
 
     def test_staff_and_admin_see_all_student_and_staff_posts(self):
         self.client.force_authenticate(user=self.staff_one)
-        staff_res = self.client.get(reverse('v1:community-post-list'))
+        staff_res = self.client.get(reverse('community-post-list'))
         self.assertEqual(staff_res.status_code, status.HTTP_200_OK)
         self.assertEqual({p['id'] for p in staff_res.data['results']}, {self.staff_one_post.id, self.student_one_post.id})
 
         self.client.force_authenticate(user=self.admin)
-        admin_res = self.client.get(reverse('v1:community-post-list'))
+        admin_res = self.client.get(reverse('community-post-list'))
         self.assertEqual(admin_res.status_code, status.HTTP_200_OK)
         self.assertEqual({p['id'] for p in admin_res.data['results']}, {self.staff_one_post.id, self.student_one_post.id})
 
     def test_staff_reply_is_visible_to_post_owner_student_only(self):
         self.client.force_authenticate(user=self.staff_one)
-        reply_url = reverse('v1:community-post-reply', kwargs={'pk': self.student_one_post.id})
+        reply_url = reverse('community-post-reply', kwargs={'pk': self.student_one_post.id})
         res = self.client.post(reply_url, {'comment': 'Instructor explanation.'}, format='json')
         self.assertEqual(res.status_code, status.HTTP_201_CREATED)
         self.student_one_post.refresh_from_db()
         self.assertEqual(len(self.student_one_post.comments), 1)
 
         self.client.force_authenticate(user=self.student_one)
-        own_list = self.client.get(reverse('v1:community-post-list'))
+        own_list = self.client.get(reverse('community-post-list'))
         self.assertEqual(own_list.data['results'][0]['replies_count'], 1)
         self.assertEqual(own_list.data['results'][0]['comments'][0]['comment'], 'Instructor explanation.')
 
         self.client.force_authenticate(user=self.student_two)
-        other_list = self.client.get(reverse('v1:community-post-list'))
+        other_list = self.client.get(reverse('community-post-list'))
         self.assertEqual(other_list.data['results'], [])
 
     def test_student_cannot_post_an_official_staff_reply(self):
         self.client.force_authenticate(user=self.student_one)
-        url = reverse('v1:community-post-reply', kwargs={'pk': self.student_one_post.id})
+        url = reverse('community-post-reply', kwargs={'pk': self.student_one_post.id})
         response = self.client.post(url, {'comment': 'Student attempt'}, format='json')
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
     def test_blank_reply_is_rejected(self):
         self.client.force_authenticate(user=self.staff_one)
-        url = reverse('v1:community-post-reply', kwargs={'pk': self.student_one_post.id})
+        url = reverse('community-post-reply', kwargs={'pk': self.student_one_post.id})
         response = self.client.post(url, {'comment': '   '}, format='json')
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
