@@ -1,0 +1,17 @@
+from .handlers import (
+    AssignmentView,
+    CertificateViewSet,
+    CourseCatalogView,
+    EnrollmentViewSet,
+    LessonViewSet,
+    LiveSessionView,
+    ProfileView,
+    ProgressViewSet,
+    QueryViewSet,
+    QuizAttemptViewSet,
+    QuizView,
+    ReferralViewSet,
+    RewardView,
+    SubmissionViewSet,
+    dashboard,
+)

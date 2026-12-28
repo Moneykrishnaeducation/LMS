@@ -354,7 +354,7 @@ export const api = {
 
   async getUsers(): Promise<User[]> {
     try {
-      const res = await apiClient.get('/accounts/users/');
+      const res = await apiClient.get('/api/admin/users/');
       return safeArray<User>(res.data);
     } catch {
       return [];
@@ -369,7 +369,7 @@ export const api = {
     status?: string;
     include_stats?: boolean;
   }): Promise<UsersPage> {
-    const res = await apiClient.get('/accounts/users/', {
+    const res = await apiClient.get('/api/admin/users/', {
       params: {
         page: params?.page || 1,
         page_size: params?.page_size || 6,
@@ -622,7 +622,7 @@ export const api = {
   // Course Categories
   async getCategories(params?: { is_active?: boolean }): Promise<CourseCategory[]> {
     try {
-      const res = await apiClient.get('/staff/courses/categories/', { params });
+      const res = await apiClient.get('/api/admin/categories/', { params });
       return safeArray<CourseCategory>(res.data);
     } catch {
       return [];
@@ -631,7 +631,7 @@ export const api = {
 
   async createCategory(data: Partial<CourseCategory>): Promise<CourseCategory | null> {
     try {
-      const res = await apiClient.post('/staff/courses/categories/', data);
+      const res = await apiClient.post('/api/admin/categories/', data);
       return res.data;
     } catch {
       return null;
@@ -640,7 +640,7 @@ export const api = {
 
   async updateCategory(id: number, data: Partial<CourseCategory>): Promise<CourseCategory | null> {
     try {
-      const res = await apiClient.patch(`/staff/courses/categories/${id}/`, data);
+      const res = await apiClient.patch(`/api/admin/categories/${id}/`, data);
       return res.data;
     } catch {
       return null;
@@ -649,7 +649,7 @@ export const api = {
 
   async deleteCategory(id: number): Promise<boolean> {
     try {
-      await apiClient.delete(`/staff/courses/categories/${id}/`);
+      await apiClient.delete(`/api/admin/categories/${id}/`);
       return true;
     } catch {
       return false;
@@ -659,7 +659,7 @@ export const api = {
   // Courses
   async getCourses(params?: { category?: string; level?: string; search?: string; approval_status?: string; instructor?: string | number }): Promise<Course[]> {
     try {
-      const res = await apiClient.get('/staff/courses/courses/', { params });
+      const res = await apiClient.get('/api/admin/courses/', { params });
       const rawList = safeArray<any>(res.data);
       return rawList.map(normalizeCourse);
     } catch {
@@ -678,7 +678,7 @@ export const api = {
     instructor?: string | number;
     include_stats?: boolean;
   }): Promise<CoursesPage> {
-    const res = await apiClient.get('/staff/courses/courses/', {
+    const res = await apiClient.get('/api/admin/courses/', {
       params: {
         page: params?.page || 1,
         page_size: params?.page_size || 10,
@@ -704,7 +704,7 @@ export const api = {
 
   async getCourseById(id: number | string): Promise<Course | null> {
     try {
-      const res = await apiClient.get(`/staff/courses/courses/${id}/`);
+      const res = await apiClient.get(`/api/admin/courses/${id}/`);
       const c = res.data;
       if (!c) return null;
       return normalizeCourse(c);
@@ -841,7 +841,7 @@ export const api = {
   // Student Dashboard
   async getStudentDashboard(): Promise<StudentDashboardData> {
     try {
-      const res = await apiClient.get('/student/dashboard/');
+      const res = await apiClient.get('/api/student/dashboard/');
       const data = res.data;
       return {
         user: data.user || null,
@@ -1022,7 +1022,7 @@ export const api = {
     search?: string;
   }): Promise<Enrollment[]> {
     try {
-      const res = await apiClient.get('/student/enrollments/enrollments/', { params });
+      const res = await apiClient.get('/api/student/enrollments/', { params });
       const list = safeArray<Enrollment>(res.data);
       return list.map(normalizeEnrollment);
     } catch {
@@ -1040,7 +1040,7 @@ export const api = {
     sort_by?: string;
     include_stats?: boolean;
   }): Promise<EnrollmentsPage> {
-    const res = await apiClient.get('/student/enrollments/enrollments/', {
+    const res = await apiClient.get('/api/student/enrollments/', {
       params: {
         page: params?.page || 1,
         page_size: params?.page_size || 10,
@@ -1743,7 +1743,7 @@ export const api = {
   // Platform Stats & BI
   async getAdminDashboard(timeRange = 'Last 30 Days'): Promise<AdminDashboardData | null> {
     try {
-      const res = await apiClient.get('/admin/dashboard/', {
+      const res = await apiClient.get('/api/admin/dashboard/', {
         params: { time_range: timeRange }
       });
       return res.data;
@@ -1755,7 +1755,7 @@ export const api = {
 
   async getPlatformStats(): Promise<PlatformStats> {
     try {
-      const res = await apiClient.get('/admin/dashboard/');
+      const res = await apiClient.get('/api/admin/dashboard/');
       const data = res.data?.overview || res.data || {};
       return {
         totalRevenue: Number(data.total_revenue) || 0,
@@ -2419,7 +2419,7 @@ export const api = {
   // Single Unified Staff Dashboard Endpoint
   async getStaffDashboard(period: '6m' | '12m' = '12m'): Promise<StaffDashboardResponse | null> {
     try {
-      const res = await apiClient.get('/staff/dashboard/', { params: { period } });
+      const res = await apiClient.get('/api/staff/dashboard/', { params: { period } });
       return res.data;
     } catch {
       return null;
