@@ -129,6 +129,23 @@ class AdminDashboardAnalyticsTests(TestCase):
             with self.subTest(user='admin', url=url):
                 self.assertEqual(self.client.get(url).status_code, status.HTTP_200_OK)
 
+    def test_cms_page_serializer_accepts_frontend_field_names(self):
+        from apps.admin.serializers.cms import WebsitePageSerializer
+
+        payload = {
+            "title": "Admin CMS test",
+            "slug": f"admin-cms-{uuid.uuid4().hex[:8]}",
+            "content": {"blocks": [{"type": "text", "value": "CMS content"}]},
+            "is_published": False,
+            "meta_title": "CMS meta title",
+        }
+        serializer = WebsitePageSerializer(data=payload)
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+        page = serializer.save(created_by=self.admin)
+        self.assertEqual(page.page_content, payload["content"])
+        self.assertEqual(page.status, "draft")
+        self.assertFalse(WebsitePageSerializer(page).data["is_published"])
+
     def test_unimplemented_commerce_routes_do_not_expose_generic_admin_models(self):
         self.client.force_authenticate(user=self.admin)
         unsafe_legacy_routes = (
