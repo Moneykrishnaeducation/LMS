@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Search, Filter, BookOpen, Sparkles, X } from 'lucide-react';
+import { Search, BookOpen, X, AlertCircle, RotateCw } from 'lucide-react';
 import { api } from '../../services/api';
 import { Course, CourseCategory } from '../../types';
 import { CourseCard } from '../../components/course/CourseCard';
@@ -10,36 +10,46 @@ export const CourseCatalog: React.FC = () => {
   const [courses, setCourses] = useState<Course[]>([]);
   const [categories, setCategories] = useState<CourseCategory[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const selectedCategory = searchParams.get('category') || '';
   const selectedLevel = searchParams.get('level') || 'all';
   const searchQuery = searchParams.get('search') || '';
 
-  useEffect(() => {
-    const loadData = async () => {
-      setLoading(true);
-      try {
-        const [cList, catList] = await Promise.all([
-          api.getCourses({
-            category: selectedCategory || undefined,
-            level: selectedLevel !== 'all' ? selectedLevel : undefined,
-            search: searchQuery || undefined,
-            approval_status: 'approved',
-          }),
-          api.getCategories({ is_active: true }),
-        ]);
-        const approvedCourses = (cList || []).filter(c => 
-          c && c.approval_status === 'approved' && (!c.category || c.category.is_active !== false)
-        );
-        const activeCategories = (catList || []).filter(c => c && c.is_active);
-        setCourses(approvedCourses);
-        setCategories(activeCategories);
-      } finally {
-        setLoading(false);
-      }
-    };
-    loadData();
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [coursesPage, catList] = await Promise.all([
+        api.getCoursesPaginated({
+          page: 1,
+          page_size: 200,
+          category: selectedCategory || undefined,
+          search: searchQuery || undefined,
+          approval_status: 'approved',
+        }),
+        api.getCategories({ is_active: true }),
+      ]);
+      const approvedCourses = (coursesPage?.results || []).filter((c) => {
+        if (!c || c.approval_status !== 'approved') return false;
+        if (c.category && c.category.is_active === false) return false;
+        if (selectedLevel !== 'all' && c.course_level !== selectedLevel) return false;
+        return true;
+      });
+      const activeCategories = (catList || []).filter((c) => c && c.is_active);
+      setCourses(approvedCourses);
+      setCategories(activeCategories);
+    } catch {
+      setError('Unable to load the course catalog right now. Please try again.');
+      setCourses([]);
+    } finally {
+      setLoading(false);
+    }
   }, [selectedCategory, selectedLevel, searchQuery]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
   const updateParam = (key: string, value: string) => {
     const next = new URLSearchParams(searchParams);
@@ -74,32 +84,44 @@ export const CourseCatalog: React.FC = () => {
 
         {/* Search input in catalog */}
         <div className="w-full md:w-80 relative">
+          <label htmlFor="catalog-search" className="sr-only">
+            Search courses
+          </label>
           <input
-            type="text"
+            id="catalog-search"
+            type="search"
             placeholder="Search titles or keywords..."
             value={searchQuery}
             onChange={(e) => updateParam('search', e.target.value)}
-            className="w-full pl-9 pr-8 py-2 text-xs bg-white border border-slate-200 rounded-xl shadow-2xs focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+            className="w-full pl-9 pr-9 py-2 text-xs bg-white border border-slate-200 rounded-xl shadow-2xs focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
           />
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" aria-hidden="true" />
           {searchQuery && (
             <button
+              type="button"
               onClick={() => updateParam('search', '')}
-              className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600"
+              aria-label="Clear search"
+              className="absolute right-2 top-2 p-0.5 rounded-md text-slate-400 hover:text-slate-600 cursor-pointer"
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
           )}
         </div>
       </div>
 
       {/* Filter Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
+      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 sm:gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
         {/* Category Pills */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 max-w-full">
+        <div
+          role="group"
+          aria-label="Filter courses by category"
+          className="flex items-center gap-2 overflow-x-auto pb-1 min-w-0 max-w-full"
+        >
           <button
+            type="button"
+            aria-pressed={!selectedCategory}
             onClick={() => updateParam('category', '')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors ${
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
               !selectedCategory
                 ? 'bg-indigo-600 text-white shadow-xs'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -109,9 +131,11 @@ export const CourseCatalog: React.FC = () => {
           </button>
           {categories.filter(cat => cat.is_active).map((cat) => (
             <button
+              type="button"
               key={cat.id}
+              aria-pressed={selectedCategory === cat.slug}
               onClick={() => updateParam('category', cat.slug)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                 selectedCategory === cat.slug
                   ? 'bg-indigo-600 text-white shadow-xs'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -123,12 +147,15 @@ export const CourseCatalog: React.FC = () => {
         </div>
 
         {/* Level Selector */}
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-slate-500 font-medium">Level:</span>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <label htmlFor="catalog-level-filter" className="text-xs text-slate-500 font-medium">
+            Level:
+          </label>
           <select
+            id="catalog-level-filter"
             value={selectedLevel}
             onChange={(e) => updateParam('level', e.target.value)}
-            className="text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 font-semibold text-slate-700 outline-none focus:border-indigo-500"
+            className="text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 font-semibold text-slate-700 outline-none focus:border-indigo-500 cursor-pointer"
           >
             <option value="all">All Levels</option>
             <option value="beginner">Beginner</option>
@@ -138,14 +165,36 @@ export const CourseCatalog: React.FC = () => {
 
           {(selectedCategory || selectedLevel !== 'all' || searchQuery) && (
             <button
+              type="button"
               onClick={clearAllFilters}
-              className="text-xs text-rose-600 hover:underline font-semibold ml-2"
+              className="text-xs text-rose-600 hover:underline font-semibold ml-1 cursor-pointer"
             >
               Reset
             </button>
           )}
         </div>
       </div>
+
+      {/* Error Banner */}
+      {error && (
+        <div
+          role="alert"
+          className="lms-slide-in flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3.5 text-xs text-rose-800 shadow-2xs"
+        >
+          <div className="flex items-start sm:items-center gap-2.5">
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
+            <span className="font-semibold">{error}</span>
+          </div>
+          <button
+            type="button"
+            onClick={loadData}
+            className="inline-flex items-center justify-center gap-1.5 self-start sm:self-auto px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs transition-colors cursor-pointer shrink-0"
+          >
+            <RotateCw className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Retry</span>
+          </button>
+        </div>
+      )}
 
       {/* Results grid */}
       {loading ? (
@@ -154,18 +203,19 @@ export const CourseCatalog: React.FC = () => {
             <div key={i} className="h-80 bg-slate-200 rounded-2xl animate-pulse"></div>
           ))}
         </div>
-      ) : courses.length === 0 ? (
+      ) : error ? null : courses.length === 0 ? (
         <div className="text-center py-16 bg-white rounded-3xl border border-slate-200 p-8">
           <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 mx-auto flex items-center justify-center mb-3">
-            <BookOpen className="w-6 h-6" />
+            <BookOpen className="w-6 h-6" aria-hidden="true" />
           </div>
           <h3 className="text-base font-bold text-slate-800">No courses match your criteria</h3>
           <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
             Try adjusting your search query, selecting another category, or clearing the level filter.
           </p>
           <button
+            type="button"
             onClick={clearAllFilters}
-            className="mt-4 px-4 py-2 bg-indigo-600 text-white text-xs font-semibold rounded-xl hover:bg-indigo-700"
+            className="mt-4 px-4 py-2 bg-indigo-600 text-white text-xs font-semibold rounded-xl hover:bg-indigo-700 cursor-pointer"
           >
             Clear Filters
           </button>

@@ -121,7 +121,7 @@ export const LandingPage: React.FC = () => {
   }, []);
 
   return (
-    <div className="overflow-hidden bg-white text-slate-900">
+    <div className="overflow-x-clip bg-white text-slate-900">
     <section id="about" className="relative isolate scroll-mt-24 bg-[#F6F9FF]">
       <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
         <div className="absolute -left-24 -top-36 h-[28rem] w-[28rem] rounded-full bg-blue-200/45 blur-3xl" />
@@ -132,7 +132,7 @@ export const LandingPage: React.FC = () => {
       <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-5 pb-24 pt-14 sm:px-8 sm:pb-28 sm:pt-20 lg:grid-cols-2 lg:gap-12 lg:px-10 lg:pb-32 lg:pt-24">
         <div className="relative z-10 mx-auto max-w-2xl text-center lg:mx-0 lg:text-left">
           <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white/85 px-4 py-2 text-xs font-semibold text-[#1746A2] shadow-sm sm:text-sm">
-            <Sparkles className="h-4 w-4 text-amber-500" />
+            <Sparkles className="h-4 w-4 text-amber-500" aria-hidden="true" />
             <span>Money Krishna Education</span>
           </div>
           <h1 className="text-4xl font-extrabold leading-[1.08] tracking-tight text-[#0B1B3B] sm:text-5xl lg:text-6xl">
@@ -173,13 +173,13 @@ export const LandingPage: React.FC = () => {
             alt="Student ready to learn with Money Krishna Education"
             className="relative z-10 max-h-[370px] w-auto max-w-[85%] object-contain drop-shadow-[0_20px_28px_rgba(11,27,59,0.16)] sm:max-h-[475px]"
           />
-          <div className="absolute left-0 top-10 z-20 flex items-center gap-3 rounded-2xl border border-slate-100 bg-white p-3.5 shadow-xl shadow-blue-950/10 sm:left-1 sm:top-16 sm:p-4">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-700"><BookOpen className="h-5 w-5" /></span>
-            <span><span className="block text-xs font-bold text-[#0B1B3B] sm:text-sm">Guided courses</span><span className="mt-0.5 block text-[11px] text-slate-500">One step at a time</span></span>
+          <div className="absolute left-0 top-10 z-20 flex max-w-[calc(100%-0.5rem)] items-center gap-3 rounded-2xl border border-slate-100 bg-white p-3 shadow-xl shadow-blue-950/10 sm:left-1 sm:top-16 sm:p-4">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700"><BookOpen className="h-5 w-5" aria-hidden="true" /></span>
+            <span className="min-w-0"><span className="block text-xs font-bold text-[#0B1B3B] sm:text-sm">Guided courses</span><span className="mt-0.5 block text-[11px] text-slate-500">One step at a time</span></span>
           </div>
-          <div className="absolute bottom-9 right-0 z-20 flex items-center gap-3 rounded-2xl border border-slate-100 bg-white p-3.5 shadow-xl shadow-blue-950/10 sm:bottom-14 sm:right-0 sm:p-4">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><Target className="h-5 w-5" /></span>
-            <span><span className="block text-xs font-bold text-[#0B1B3B] sm:text-sm">Your progress</span><span className="mt-0.5 block text-[11px] text-slate-500">A record of every milestone</span></span>
+          <div className="absolute bottom-9 right-0 z-20 flex max-w-[calc(100%-0.5rem)] items-center gap-3 rounded-2xl border border-slate-100 bg-white p-3 shadow-xl shadow-blue-950/10 sm:bottom-14 sm:right-0 sm:p-4">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><Target className="h-5 w-5" aria-hidden="true" /></span>
+            <span className="min-w-0"><span className="block text-xs font-bold text-[#0B1B3B] sm:text-sm">Your progress</span><span className="mt-0.5 block text-[11px] text-slate-500">A record of every milestone</span></span>
           </div>
           <div className="absolute right-8 top-7 z-0 hidden h-20 w-20 rounded-3xl border-2 border-dashed border-blue-300 sm:block" />
         </div>
@@ -326,7 +326,7 @@ export const LandingPage: React.FC = () => {
           <details key={question} className="group py-5">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-5 text-left text-base font-bold text-[#0B1B3B] marker:content-none">
               {question}
-              <ChevronDown className="h-5 w-5 shrink-0 text-slate-400 transition group-open:rotate-180 group-open:text-[#1769E8]" />
+              <ChevronDown className="h-5 w-5 shrink-0 text-slate-400 transition group-open:rotate-180 group-open:text-[#1769E8]" aria-hidden="true" />
             </summary>
             <p className="max-w-3xl pt-3 pr-8 text-sm leading-7 text-slate-600">{answer}</p>
           </details>
@@ -354,6 +354,7 @@ export const LandingPage: React.FC = () => {
     <button
       type="button"
       aria-label="Back to top"
+      aria-hidden={!showScrollTop}
       title="Back to top"
       onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
       className={`fixed bottom-5 right-5 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-[#1769E8] text-white shadow-lg shadow-blue-900/20 transition duration-200 hover:-translate-y-1 hover:bg-[#0B1B3B] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300 ${showScrollTop ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-3 opacity-0'}`}

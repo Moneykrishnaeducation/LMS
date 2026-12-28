@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useCallback, useEffect, useState, useMemo } from 'react';
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AUTH_COOKIE_KEYS, getCookie } from '../../utils/cookies';
 import { 
@@ -27,13 +27,20 @@ import {
   Heart,
   Download,
   ClipboardList,
-  Radio
+  Radio,
+  AlertCircle,
+  RotateCw
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { Assignment, Course, Enrollment, LiveClass, Quiz, Review } from '../../types';
 import { CurriculumAccordion } from '../../components/course/CurriculumAccordion';
 import { useAuth } from '../../context/AuthContext';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { formatClockDuration, isDirectVideoUrl, probeVideoDuration } from '../../utils/duration';
+
+const getErrorStatus = (err: unknown): number | undefined =>
+  (err as { response?: { status?: number } })?.response?.status;
 
 export const CourseDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -52,6 +59,9 @@ export const CourseDetail: React.FC = () => {
   const [wishlistBusy, setWishlistBusy] = useState(false);
   const [showTrailerModal, setShowTrailerModal] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [enrolling, setEnrolling] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [copiedShare, setCopiedShare] = useState(false);
@@ -60,15 +70,31 @@ export const CourseDetail: React.FC = () => {
   const [formTitle, setFormTitle] = useState('');
   const [formComment, setFormComment] = useState('');
   const [isSubmittingReview, setIsSubmittingReview] = useState(false);
+  const [reviewFormError, setReviewFormError] = useState<string | null>(null);
   const [reviewSuccessMsg, setReviewSuccessMsg] = useState<string | null>(null);
+
+  const closeTrailerModal = useCallback(() => setShowTrailerModal(false), []);
+  const closeAuthModal = useCallback(() => setShowAuthModal(false), []);
+  const closeReviewModal = useCallback(() => {
+    setReviewModalOpen(false);
+    setReviewFormError(null);
+  }, []);
+
+  const trailerModalRef = useFocusTrap<HTMLDivElement>(showTrailerModal);
+  const authModalRef = useFocusTrap<HTMLDivElement>(showAuthModal);
+  const reviewModalRef = useFocusTrap<HTMLDivElement>(reviewModalOpen);
+  useEscapeKey(showTrailerModal, closeTrailerModal);
+  useEscapeKey(showAuthModal, closeAuthModal);
+  useEscapeKey(reviewModalOpen, closeReviewModal);
 
   const isLoggedIn = Boolean(user || getCookie(AUTH_COOKIE_KEYS.ACCESS_TOKEN));
 
   const handleCourseReviewSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!course?.id) return;
+    setReviewFormError(null);
     if (!formComment.trim()) {
-      alert('Please write your review comment.');
+      setReviewFormError('Please write your review comment.');
       return;
     }
     setIsSubmittingReview(true);
@@ -81,16 +107,17 @@ export const CourseDetail: React.FC = () => {
       });
       if (res) {
         setReviewModalOpen(false);
+        setReviewFormError(null);
         setFormTitle('');
         setFormComment('');
         setReviewSuccessMsg('Your review has been submitted to Admin for moderation! Once approved, it will be published live on the course and Landing Page.');
         setReviews(prev => [res, ...prev]);
         setTimeout(() => setReviewSuccessMsg(null), 8000);
       } else {
-        alert('Failed to submit review. Please ensure you are logged in.');
+        setReviewFormError('Failed to submit review. Please ensure you are logged in.');
       }
     } catch {
-      alert('Error submitting review.');
+      setReviewFormError('Error submitting review. Please try again.');
     } finally {
       setIsSubmittingReview(false);
     }
@@ -101,8 +128,23 @@ export const CourseDetail: React.FC = () => {
     const load = async () => {
       if (!id) return;
       setLoading(true);
+      setLoadError(null);
       try {
-        const found = await api.getCourseById(id);
+        let found: Course | null = null;
+        try {
+          found = await api.getCourseById(id, { throwOnError: true });
+        } catch (err) {
+          if (!isMounted) return;
+          if (getErrorStatus(err) === 404) {
+            setCourse(null);
+            setLoading(false);
+            return;
+          }
+          setCourse(null);
+          setLoadError('Unable to load course details right now. Please try again.');
+          setLoading(false);
+          return;
+        }
         if (!isMounted) return;
         setCourse(found);
 
@@ -123,9 +165,9 @@ export const CourseDetail: React.FC = () => {
           wishlistItems,
         ] = await Promise.all([
           api.getReviews().catch(() => []),
-          api.getQuizzes().catch(() => []),
+          api.getQuizzes({ throwOnError: true }).catch(() => []),
           api.getAssignments({ course: courseIdNum }).catch(() => []),
-          api.getLiveClasses().catch(() => []),
+          api.getLiveClasses(undefined, { throwOnError: true }).catch(() => []),
           isLoggedIn ? api.getEnrollments().catch(() => []) : Promise.resolve([]),
           isLoggedIn ? api.getLessonProgress().catch(() => []) : Promise.resolve([]),
           isLoggedIn ? api.getWishlist().catch(() => []) : Promise.resolve([]),
@@ -180,7 +222,7 @@ export const CourseDetail: React.FC = () => {
     return () => {
       isMounted = false;
     };
-  }, [id, isLoggedIn]);
+  }, [id, isLoggedIn, retryCount]);
 
   const handleToggleWishlist = async () => {
     if (!course) return;
@@ -188,6 +230,7 @@ export const CourseDetail: React.FC = () => {
       setShowAuthModal(true);
       return;
     }
+    setActionError(null);
     setWishlistBusy(true);
     try {
       const res = await api.toggleWishlist(course.id);
@@ -197,7 +240,7 @@ export const CourseDetail: React.FC = () => {
         setIsWishlisted(prev => !prev);
       }
     } catch {
-      // Keep UI unchanged on failure
+      setActionError('Could not update your saved courses. Please try again.');
     } finally {
       setWishlistBusy(false);
     }
@@ -212,6 +255,7 @@ export const CourseDetail: React.FC = () => {
       return;
     }
 
+    setActionError(null);
     setEnrolling(true);
     try {
       const newEnr = await api.enroll(course.id);
@@ -222,7 +266,7 @@ export const CourseDetail: React.FC = () => {
       }
     } catch (err) {
       console.error('Enrollment error:', err);
-      alert('Enrollment failed. Please try again.');
+      setActionError('Enrollment failed. Please try again.');
     } finally {
       setEnrolling(false);
     }
@@ -418,6 +462,41 @@ export const CourseDetail: React.FC = () => {
     );
   }
 
+  if (loadError) {
+    return (
+      <div className="max-w-2xl mx-auto px-4 py-20 font-sans">
+        <div
+          role="alert"
+          className="lms-slide-in rounded-3xl border border-rose-200 bg-rose-50 p-8 text-center space-y-4 shadow-2xs"
+        >
+          <div className="w-14 h-14 rounded-2xl bg-white text-rose-600 flex items-center justify-center mx-auto border border-rose-200">
+            <AlertCircle className="w-7 h-7" aria-hidden="true" />
+          </div>
+          <h2 className="text-xl font-black text-slate-900 tracking-tight">Unable to Load Course</h2>
+          <p className="text-xs text-rose-800 max-w-sm mx-auto leading-relaxed">
+            {loadError}
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => setRetryCount(c => c + 1)}
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-rose-600 text-white rounded-xl text-xs font-bold hover:bg-rose-700 transition-colors cursor-pointer"
+            >
+              <RotateCw className="w-4 h-4" aria-hidden="true" />
+              <span>Retry</span>
+            </button>
+            <Link
+              to="/courses"
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-white text-slate-700 border border-slate-200 rounded-xl text-xs font-bold hover:bg-slate-50 transition-colors"
+            >
+              <span>Back to Catalog</span>
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (!course) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-20 text-center space-y-4 font-sans">
@@ -494,7 +573,7 @@ export const CourseDetail: React.FC = () => {
               </>
             )}
             <span>/</span>
-            <span className="text-slate-200 font-medium truncate max-w-xs sm:max-w-md">{course.title}</span>
+            <span className="text-slate-200 font-medium truncate max-w-[160px] sm:max-w-md">{course.title}</span>
           </nav>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
@@ -599,7 +678,7 @@ export const CourseDetail: React.FC = () => {
                 )}
 
                 {enrollment && lessonTelemetry.totalLessons > 0 && (
-                  <div className="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl px-4 py-3 min-w-[260px] space-y-2">
+                  <div className="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl px-4 py-3 w-full sm:w-auto sm:min-w-[260px] space-y-2">
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-slate-200 font-semibold">
                         Progress ({lessonTelemetry.completedCount}/{lessonTelemetry.totalLessons} lessons)
@@ -628,6 +707,15 @@ export const CourseDetail: React.FC = () => {
             <div className="bg-white text-slate-900 rounded-3xl p-5 sm:p-6 border border-slate-200/90 shadow-2xl space-y-5 lg:sticky lg:top-24">
               {/* Media Preview Card */}
               <div
+                role="button"
+                tabIndex={0}
+                aria-label={
+                  course.preview_video && !enrollment
+                    ? `Watch preview video for ${course.title}`
+                    : isLoggedIn
+                      ? `Open classroom player for ${course.title}`
+                      : `Sign in to preview ${course.title}`
+                }
                 onClick={() => {
                   if (course.preview_video && !enrollment) {
                     setShowTrailerModal(true);
@@ -639,6 +727,12 @@ export const CourseDetail: React.FC = () => {
                   }
                   if (lessonTelemetry.resumeLessonId) {
                     navigate(`/learn/${course.id}/lesson/${lessonTelemetry.resumeLessonId}`);
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    e.currentTarget.click();
                   }
                 }}
                 className="relative aspect-video rounded-2xl overflow-hidden bg-slate-950 group cursor-pointer border border-slate-200/80 shadow-md flex items-center justify-center"
@@ -725,6 +819,26 @@ export const CourseDetail: React.FC = () => {
 
               {/* Primary CTA + Secondary Actions */}
               <div className="space-y-2.5">
+                {actionError && (
+                  <div
+                    role="alert"
+                    className="lms-slide-in flex items-start justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-[11px] font-semibold text-rose-800"
+                  >
+                    <div className="flex items-start gap-2 min-w-0">
+                      <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0 mt-0.5" aria-hidden="true" />
+                      <span>{actionError}</span>
+                    </div>
+                    <button
+                      type="button"
+                      aria-label="Dismiss error"
+                      onClick={() => setActionError(null)}
+                      className="text-rose-600 hover:text-rose-800 shrink-0 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                )}
+
                 {enrollment ? (
                   lessonTelemetry.resumeLessonId ? (
                     <Link
@@ -748,6 +862,7 @@ export const CourseDetail: React.FC = () => {
                   )
                 ) : (
                   <button
+                    type="button"
                     onClick={handleEnroll}
                     disabled={enrolling}
                     className="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-indigo-600 via-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-bold text-sm flex items-center justify-center gap-2.5 shadow-lg shadow-indigo-600/25 transition-all hover:-translate-y-0.5 active:scale-98 disabled:opacity-50 cursor-pointer"
@@ -1181,12 +1296,21 @@ export const CourseDetail: React.FC = () => {
                         <button
                           type="button"
                           onClick={async () => {
+                            setActionError(null);
                             try {
                               const res = await api.joinLiveClass(lc.id);
                               const url = res?.join_url || lc.meeting_url;
-                              if (url) window.open(url, '_blank', 'noopener,noreferrer');
+                              if (url) {
+                                window.open(url, '_blank', 'noopener,noreferrer');
+                              } else {
+                                setActionError('No meeting link is available for this live session yet.');
+                              }
                             } catch {
-                              if (lc.meeting_url) window.open(lc.meeting_url, '_blank', 'noopener,noreferrer');
+                              if (lc.meeting_url) {
+                                window.open(lc.meeting_url, '_blank', 'noopener,noreferrer');
+                              } else {
+                                setActionError('Unable to join this live session right now.');
+                              }
                             }
                           }}
                           className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold self-start sm:self-center shrink-0 cursor-pointer"
@@ -1264,13 +1388,21 @@ export const CourseDetail: React.FC = () => {
             {/* Student Reviews & Real Rating Distribution */}
             <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/90 shadow-2xs space-y-6">
               {reviewSuccessMsg && (
-                <div className="p-4 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-semibold flex items-center justify-between shadow-xs">
-                  <div className="flex items-center gap-2">
-                    <Clock className="w-4 h-4 text-amber-600 shrink-0" />
+                <div
+                  role="status"
+                  className="lms-slide-in p-4 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-semibold flex items-center justify-between gap-2 shadow-xs"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Clock className="w-4 h-4 text-amber-600 shrink-0" aria-hidden="true" />
                     <span>{reviewSuccessMsg}</span>
                   </div>
-                  <button onClick={() => setReviewSuccessMsg(null)} className="text-amber-600 hover:text-amber-800 ml-2">
-                    <X className="w-3.5 h-3.5" />
+                  <button
+                    type="button"
+                    aria-label="Dismiss confirmation"
+                    onClick={() => setReviewSuccessMsg(null)}
+                    className="text-amber-600 hover:text-amber-800 ml-2 shrink-0 cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
                 </div>
               )}
@@ -1285,10 +1417,10 @@ export const CourseDetail: React.FC = () => {
                   </p>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   {course.rating && course.rating > 0 ? (
                     <div className="flex items-center gap-1.5 text-amber-500 font-black text-lg bg-amber-50 px-3 py-1 rounded-xl border border-amber-200">
-                      <Star className="w-4 h-4 fill-amber-400" />
+                      <Star className="w-4 h-4 fill-amber-400" aria-hidden="true" />
                       <span>{Number(course.rating).toFixed(1)}</span>
                     </div>
                   ) : (
@@ -1298,10 +1430,18 @@ export const CourseDetail: React.FC = () => {
                   )}
 
                   <button
-                    onClick={() => isLoggedIn ? setReviewModalOpen(true) : setShowAuthModal(true)}
+                    type="button"
+                    onClick={() => {
+                      if (isLoggedIn) {
+                        setReviewFormError(null);
+                        setReviewModalOpen(true);
+                      } else {
+                        setShowAuthModal(true);
+                      }
+                    }}
                     className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-2xs transition-all active:scale-95 cursor-pointer"
                   >
-                    <Edit3 className="w-3.5 h-3.5" />
+                    <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Leave a Review</span>
                   </button>
                 </div>
@@ -1368,8 +1508,8 @@ export const CourseDetail: React.FC = () => {
                             <p className="text-xs font-bold text-slate-800">{rev.student_name || 'Student'}</p>
                             {rev.is_approved === false ? (
                               <p className="text-[10px] text-amber-700 font-bold flex items-center gap-1">
-                                <Clock className="w-2.5 h-2.5" />
-                                <span> Review</span>
+                                <Clock className="w-2.5 h-2.5" aria-hidden="true" />
+                                <span>Pending Review</span>
                               </p>
                             ) : (
                               <p className="text-[10px] text-slate-400 font-medium">
@@ -1416,19 +1556,31 @@ export const CourseDetail: React.FC = () => {
 
       {/* Preview Video Trailer Modal */}
       {showTrailerModal && course.preview_video && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div className="bg-slate-950 rounded-3xl max-w-3xl w-full overflow-hidden border border-slate-800 shadow-2xl">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800 text-white">
-              <div>
+        <div
+          className="fixed inset-0 bg-black/80 backdrop-blur-xs z-50 flex items-center justify-center p-4 lms-fade-in"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closeTrailerModal();
+          }}
+        >
+          <div
+            ref={trailerModalRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="trailer-modal-title"
+            className="bg-slate-950 rounded-3xl max-w-3xl w-full overflow-hidden border border-slate-800 shadow-2xl lms-scale-in"
+          >
+            <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-800 text-white">
+              <div className="min-w-0">
                 <p className="text-[11px] uppercase tracking-wider text-indigo-300 font-bold">Course Preview</p>
-                <h3 className="text-sm font-bold truncate">{course.title}</h3>
+                <h3 id="trailer-modal-title" className="text-sm font-bold truncate">{course.title}</h3>
               </div>
               <button
                 type="button"
-                onClick={() => setShowTrailerModal(false)}
-                className="p-1.5 rounded-full text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
+                aria-label="Close preview video"
+                onClick={closeTrailerModal}
+                className="p-1.5 rounded-full text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer shrink-0"
               >
-                <X className="w-5 h-5" />
+                <X className="w-5 h-5" aria-hidden="true" />
               </button>
             </div>
             <div className="aspect-video bg-black">
@@ -1445,21 +1597,34 @@ export const CourseDetail: React.FC = () => {
 
       {/* 3. Auth Gate Modal when user is not logged in */}
       {showAuthModal && (
-        <div className="fixed inset-0 bg-black/75 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-fadeIn">
-          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-slate-200 text-center space-y-5 animate-scaleUp relative">
+        <div
+          className="fixed inset-0 bg-black/75 backdrop-blur-xs z-50 flex items-center justify-center p-4 lms-fade-in"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closeAuthModal();
+          }}
+        >
+          <div
+            ref={authModalRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="auth-modal-title"
+            className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-slate-200 text-center space-y-5 lms-scale-in relative"
+          >
             <button
-              onClick={() => setShowAuthModal(false)}
+              type="button"
+              aria-label="Close sign in dialog"
+              onClick={closeAuthModal}
               className="absolute top-4 right-4 p-1.5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
 
             <div className="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto border border-indigo-100 shadow-sm">
-              <Lock className="w-8 h-8" />
+              <Lock className="w-8 h-8" aria-hidden="true" />
             </div>
             
             <div className="space-y-1.5">
-              <h3 className="text-xl font-black text-slate-900">
+              <h3 id="auth-modal-title" className="text-xl font-black text-slate-900">
                 Sign In to Access This Course
               </h3>
               <p className="text-xs text-slate-500 leading-relaxed max-w-sm mx-auto">
@@ -1473,7 +1638,7 @@ export const CourseDetail: React.FC = () => {
                 className="w-full py-3.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-md shadow-indigo-200 transition-all cursor-pointer"
               >
                 <span>Sign In (Login)</span>
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Link>
             </div>
 
@@ -1486,40 +1651,67 @@ export const CourseDetail: React.FC = () => {
 
       {/* 4. Write Course Review Modal */}
       {reviewModalOpen && course && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 space-y-5 shadow-2xl border border-slate-100 relative max-h-[90vh] overflow-y-auto">
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 lms-fade-in"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closeReviewModal();
+          }}
+        >
+          <div
+            ref={reviewModalRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="course-review-modal-title"
+            className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 space-y-5 shadow-2xl border border-slate-100 relative max-h-[90vh] overflow-y-auto lms-scale-in"
+          >
             <button
-              onClick={() => setReviewModalOpen(false)}
+              type="button"
+              aria-label="Close review modal"
+              onClick={closeReviewModal}
               className="absolute top-5 right-5 text-slate-400 hover:text-slate-600 p-1 rounded-full hover:bg-slate-100 cursor-pointer"
             >
-              <X className="w-5 h-5" />
+              <X className="w-5 h-5" aria-hidden="true" />
             </button>
 
-            <div className="space-y-1">
+            <div className="space-y-1 pr-8">
               <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold">
-                <Star className="w-3 h-3 text-indigo-600" />
+                <Star className="w-3 h-3 text-indigo-600" aria-hidden="true" />
                 <span>Course Review Submission</span>
               </div>
-              <h3 className="text-xl font-black text-slate-900">Review: {course.title}</h3>
+              <h3 id="course-review-modal-title" className="text-xl font-black text-slate-900">Review: {course.title}</h3>
               <p className="text-xs text-slate-500">
                 Your feedback will be sent to the Admin team for review before publishing to the Landing Page.
               </p>
             </div>
 
             <form onSubmit={handleCourseReviewSubmit} className="space-y-4 text-xs">
+              {reviewFormError && (
+                <div
+                  role="alert"
+                  className="lms-slide-in flex items-start gap-2.5 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-[11px] font-semibold"
+                >
+                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>{reviewFormError}</span>
+                </div>
+              )}
+
               {/* Rating */}
               <div className="space-y-1">
-                <label className="font-bold text-slate-700">Your Rating *</label>
-                <div className="flex items-center gap-1.5 pt-1">
+                <span className="font-bold text-slate-700 block">Your Rating *</span>
+                <div className="flex flex-wrap items-center gap-1.5 pt-1" role="radiogroup" aria-label="Course rating">
                   {[1, 2, 3, 4, 5].map((star) => (
                     <button
                       type="button"
                       key={star}
+                      role="radio"
+                      aria-checked={star === formRating}
+                      aria-label={`Rate ${star} out of 5 stars`}
                       onClick={() => setFormRating(star)}
                       className="p-1 hover:scale-110 transition-transform cursor-pointer"
                     >
                       <Star
                         className={`w-6 h-6 ${star <= formRating ? 'fill-amber-400 text-amber-400' : 'text-slate-200 fill-slate-200'}`}
+                        aria-hidden="true"
                       />
                     </button>
                   ))}
@@ -1531,8 +1723,9 @@ export const CourseDetail: React.FC = () => {
 
               {/* Review Title */}
               <div className="space-y-1">
-                <label className="font-bold text-slate-700">Review Headline</label>
+                <label htmlFor="course-review-headline" className="font-bold text-slate-700 block">Review Headline</label>
                 <input
+                  id="course-review-headline"
                   type="text"
                   placeholder="e.g. In-depth architecture breakdown and practical code"
                   value={formTitle}
@@ -1543,12 +1736,13 @@ export const CourseDetail: React.FC = () => {
 
               {/* Review Text */}
               <div className="space-y-1">
-                <label className="font-bold text-slate-700">Detailed Feedback *</label>
+                <label htmlFor="course-review-comment" className="font-bold text-slate-700 block">Detailed Feedback *</label>
                 <textarea
+                  id="course-review-comment"
                   rows={4}
                   placeholder="Share your experience with the curriculum, video lessons, and practical exercises..."
                   value={formComment}
-                  onChange={(e) => setFormComment(e.target.value)}
+                  onChange={(e) => { setFormComment(e.target.value); setReviewFormError(null); }}
                   required
                   className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-medium text-slate-800 outline-none focus:border-indigo-500 resize-none"
                 />
@@ -1556,17 +1750,17 @@ export const CourseDetail: React.FC = () => {
 
               {/* Info Note */}
               <div className="p-3 rounded-xl bg-amber-50 border border-amber-200/80 text-[11px] text-amber-800 flex items-start gap-2">
-                <Clock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                <Clock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
                   <strong>Admin Moderation:</strong> Submissions are reviewed by the platform admins. Once approved, your review will be published live on the Course page and the Landing Page.
                 </span>
               </div>
 
               {/* Actions */}
-              <div className="pt-2 flex items-center justify-end gap-3">
+              <div className="pt-2 flex flex-wrap items-center justify-end gap-3">
                 <button
                   type="button"
-                  onClick={() => setReviewModalOpen(false)}
+                  onClick={closeReviewModal}
                   className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold hover:bg-slate-50 cursor-pointer"
                 >
                   Cancel
@@ -1576,7 +1770,7 @@ export const CourseDetail: React.FC = () => {
                   disabled={isSubmittingReview}
                   className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-md shadow-indigo-200 disabled:opacity-50 flex items-center gap-2 cursor-pointer"
                 >
-                  {isSubmittingReview && <Loader2 className="w-4 h-4 animate-spin" />}
+                  {isSubmittingReview && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
                   <span>Submit for Admin Approval</span>
                 </button>
               </div>
