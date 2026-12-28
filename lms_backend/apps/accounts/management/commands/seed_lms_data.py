@@ -90,6 +90,11 @@ class Command(BaseCommand):
             ('course.update', 'Update Course', 'courses', 'Can update existing courses'),
             ('course.delete', 'Delete Course', 'courses', 'Can delete courses'),
             ('course.publish', 'Publish Course', 'courses', 'Can publish or archive courses'),
+            ('quizzes.read', 'View Quizzes', 'quizzes', 'Can view quizzes for assigned courses'),
+            ('quizzes.manage', 'Manage Quizzes', 'quizzes', 'Can create, update, and manage quizzes for assigned courses'),
+            ('assignments.read', 'View Assignments', 'assignments', 'Can view assignments for assigned courses'),
+            ('assignments.manage', 'Manage Assignments', 'assignments', 'Can create and update assignments for assigned courses'),
+            ('assignments.grade', 'Grade Assignments', 'assignments', 'Can grade submissions for assigned courses'),
             ('student.view', 'View Students', 'students', 'Can view student profiles and enrollments'),
             ('student.update', 'Update Student', 'students', 'Can update student details'),
             ('payment.view', 'View Payments', 'payments', 'Can view financial transactions and orders'),
@@ -104,7 +109,7 @@ class Command(BaseCommand):
             )
             RolePermission.objects.get_or_create(role=roles_dict['SUPER_ADMIN'], permission=perm)
             RolePermission.objects.get_or_create(role=roles_dict['ADMIN'], permission=perm)
-            if module == 'courses':
+            if module in {'courses', 'quizzes', 'assignments'}:
                 RolePermission.objects.get_or_create(role=roles_dict['STAFF'], permission=perm)
 
         # 3. Super Admin User
