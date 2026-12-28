@@ -31,7 +31,7 @@ from apps.staff.models import Certificate
 from apps.staff.serializers.certificates import CertificateSerializer
 from apps.students.models import LessonProgress
 from apps.roles_permissions.models import Role, UserRole
-from apps.roles_permissions.roles_permissions__permissions import IsStaffOrAdmin, IsAccountManager, IsStudent, get_primary_role, is_staff_or_admin_user, is_account_manager_user, is_instructor_or_admin_user, is_admin_user
+from apps.roles_permissions.roles_permissions__permissions import IsStaffOrAdmin, IsAccountManager, IsAdmin, IsStudent, get_primary_role, is_staff_or_admin_user, is_account_manager_user, is_instructor_or_admin_user, is_admin_user
 
 User = get_user_model()
 
@@ -687,7 +687,7 @@ class StudentVerificationViewSet(viewsets.ModelViewSet):
         user = self.request.user
         if not user.is_authenticated:
             return StudentVerification.objects.none()
-        if is_account_manager_user(user):
+        if is_admin_user(user):
             qs = StudentVerification.objects.all().select_related('user', 'reviewed_by')
             status_param = self.request.query_params.get('status')
             if status_param and status_param != 'all':
@@ -747,9 +747,9 @@ class StudentVerificationViewSet(viewsets.ModelViewSet):
             'verification': serializer.data
         })
 
-    @action(detail=True, methods=['post'], permission_classes=[IsAccountManager])
+    @action(detail=True, methods=['post'], permission_classes=[IsAdmin])
     def approve(self, request, pk=None):
-        if not is_account_manager_user(request.user):
+        if not is_admin_user(request.user):
             return Response({'detail': 'Only administrators can approve verification requests.'}, status=status.HTTP_403_FORBIDDEN)
         
         verification = self.get_object()
@@ -802,9 +802,9 @@ class StudentVerificationViewSet(viewsets.ModelViewSet):
             'verification': serializer.data
         }, status=status.HTTP_200_OK)
 
-    @action(detail=True, methods=['post'], permission_classes=[IsAccountManager])
+    @action(detail=True, methods=['post'], permission_classes=[IsAdmin])
     def reject(self, request, pk=None):
-        if not is_account_manager_user(request.user):
+        if not is_admin_user(request.user):
             return Response({'detail': 'Only administrators can reject verification requests.'}, status=status.HTTP_403_FORBIDDEN)
         
         verification = self.get_object()
