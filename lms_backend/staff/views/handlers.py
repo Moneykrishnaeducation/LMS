@@ -1,5 +1,5 @@
 from django.utils import timezone
-from django.db.models import Q
+from django.db.models import Count, Q
 from rest_framework import generics, permissions, viewsets
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.exceptions import PermissionDenied
@@ -17,8 +17,34 @@ class StaffBaseViewSet(viewsets.ModelViewSet):
 class StaffCourseViewSet(StaffBaseViewSet):
     serializer_class = StaffCourseSerializer
     http_method_names = ("get", "head", "options")
+
     def get_queryset(self):
-        return Course.objects.filter(id__in=assigned_course_ids(self.request.user)).distinct()
+        queryset = (
+            Course.objects.filter(id__in=assigned_course_ids(self.request.user))
+            .select_related("category")
+            .prefetch_related("sections__lessons__video")
+            .annotate(
+                students_count=Count(
+                    "enrollments",
+                    filter=Q(enrollments__status=CourseEnrollment.Status.ACTIVE),
+                    distinct=True,
+                )
+            )
+            .distinct()
+            .order_by("-created_at")
+        )
+        status_param = (self.request.query_params.get("status") or "").strip().lower()
+        if status_param and status_param != "all":
+            queryset = queryset.filter(status=status_param)
+        search_param = (self.request.query_params.get("search") or "").strip()
+        if search_param:
+            queryset = queryset.filter(
+                Q(title__icontains=search_param)
+                | Q(short_description__icontains=search_param)
+                | Q(description__icontains=search_param)
+                | Q(category__name__icontains=search_param)
+            )
+        return queryset
 
 class StaffLessonViewSet(StaffBaseViewSet):
     serializer_class = StaffLessonSerializer

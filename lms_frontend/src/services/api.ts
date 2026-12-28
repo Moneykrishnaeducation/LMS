@@ -79,6 +79,7 @@ import {
   normalizeAdminQuiz,
   normalizeAdminSubmission,
   normalizeAdminUser,
+  normalizeStaffCourse,
 } from './adminApiAdapter';
 
 const API_BASE = '';
@@ -2835,6 +2836,23 @@ export const api = {
       const res = await apiClient.get('/api/staff/dashboard/', { params: { period } });
       return res.data;
     } catch {
+      return null;
+    }
+  },
+
+  // Staff Assigned Courses (/api/staff/courses/, /api/staff/courses/{id}/)
+  async getStaffCourses(params?: { status?: string; search?: string }): Promise<Course[]> {
+    const { items } = await fetchAllPages(apiClient, '/api/staff/courses/', params);
+    return items.map((c) => normalizeStaffCourse(c));
+  },
+
+  async getStaffCourseById(id: number | string, options: { throwOnError?: boolean } = {}): Promise<Course | null> {
+    try {
+      const res = await apiClient.get(`/api/staff/courses/${id}/`);
+      if (!res.data) return null;
+      return normalizeStaffCourse(res.data);
+    } catch (err) {
+      if (options.throwOnError) throw err;
       return null;
     }
   },

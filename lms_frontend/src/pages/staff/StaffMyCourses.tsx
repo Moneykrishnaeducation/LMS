@@ -140,12 +140,24 @@ export const StaffMyCourses: React.FC = () => {
     setLoadError(null);
 
     try {
-      const [coursesData, categoriesData] = await Promise.all([
-        api.getCourses(),
-        api.getCategories().catch(() => [] as CourseCategory[])
-      ]);
-      setCourses(coursesData);
-      setCategories(categoriesData);
+      if (isAdmin) {
+        const [coursesData, categoriesData] = await Promise.all([
+          api.getCourses(),
+          api.getCategories().catch(() => [] as CourseCategory[]),
+        ]);
+        setCourses(coursesData);
+        setCategories(categoriesData);
+      } else {
+        const coursesData = await api.getStaffCourses();
+        setCourses(coursesData);
+        const categoryMap = new Map<number, CourseCategory>();
+        coursesData.forEach((course) => {
+          if (course.category?.id && !categoryMap.has(course.category.id)) {
+            categoryMap.set(course.category.id, course.category);
+          }
+        });
+        setCategories(Array.from(categoryMap.values()));
+      }
     } catch (err) {
       console.error('Failed to load courses', err);
       setLoadError('Failed to load courses. Please check your connection and try again.');
@@ -153,7 +165,7 @@ export const StaffMyCourses: React.FC = () => {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [isAdmin]);
 
   useEffect(() => {
     loadCourses();
@@ -170,7 +182,10 @@ export const StaffMyCourses: React.FC = () => {
     setPreviewDetailedCourse(previewModalCourse);
     if (!previewModalCourse.sections || previewModalCourse.sections.length === 0) {
       setLoadingPreviewCourse(true);
-      api.getCourseById(previewModalCourse.id)
+      const fetchCourse = isAdmin
+        ? api.getCourseById(previewModalCourse.id, { throwOnError: true })
+        : api.getStaffCourseById(previewModalCourse.id, { throwOnError: true });
+      fetchCourse
         .then(detailed => {
           if (detailed) setPreviewDetailedCourse(detailed);
         })
@@ -180,7 +195,7 @@ export const StaffMyCourses: React.FC = () => {
         })
         .finally(() => setLoadingPreviewCourse(false));
     }
-  }, [previewModalCourse]);
+  }, [isAdmin, previewModalCourse]);
 
   // Synchronize Detailed Course for Curriculum Modal
   useEffect(() => {
@@ -193,7 +208,10 @@ export const StaffMyCourses: React.FC = () => {
     setCurriculumCourse(curriculumModalCourse);
     if (!curriculumModalCourse.sections || curriculumModalCourse.sections.length === 0) {
       setLoadingCurriculum(true);
-      api.getCourseById(curriculumModalCourse.id)
+      const fetchCourse = isAdmin
+        ? api.getCourseById(curriculumModalCourse.id, { throwOnError: true })
+        : api.getStaffCourseById(curriculumModalCourse.id, { throwOnError: true });
+      fetchCourse
         .then(detailed => {
           if (detailed) setCurriculumCourse(detailed);
         })
@@ -203,7 +221,7 @@ export const StaffMyCourses: React.FC = () => {
         })
         .finally(() => setLoadingCurriculum(false));
     }
-  }, [curriculumModalCourse]);
+  }, [curriculumModalCourse, isAdmin]);
 
   // Handle Quick Edit Open
   const openQuickEdit = (course: Course) => {

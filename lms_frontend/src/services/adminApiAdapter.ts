@@ -177,6 +177,81 @@ export function normalizeAdminCourse(
   } as Course;
 }
 
+export function normalizeStaffCourse(c: any): Course {
+  const catId = typeof c.category === 'number' ? c.category : c.category?.id;
+  const resolvedCategory: CourseCategory | undefined =
+    typeof c.category === 'object' && c.category !== null
+      ? c.category
+      : catId
+        ? {
+            id: catId,
+            name: c.category_name || 'Curriculum',
+            slug: '',
+            is_active: true,
+          }
+        : undefined;
+
+  const rawStatus = String(c.status || 'draft').toLowerCase();
+  const mappedStatus: Course['status'] =
+    rawStatus === 'published'
+      ? 'published'
+      : rawStatus === 'archived'
+        ? 'archived'
+        : rawStatus === 'review' || rawStatus === 'pending'
+          ? 'pending'
+          : 'draft';
+
+  const sections = Array.isArray(c.sections)
+    ? c.sections.map((section: any) => ({
+        id: section.id,
+        course_id: section.course_id ?? c.id,
+        title: section.title || 'Untitled Module',
+        description: section.description || '',
+        sort_order: section.sort_order ?? section.position ?? 0,
+        is_published: Boolean(section.is_published),
+        lessons: Array.isArray(section.lessons)
+          ? section.lessons.map((lesson: any) => ({
+              id: lesson.id,
+              section_id: lesson.section_id ?? section.id,
+              title: lesson.title || 'Untitled Lesson',
+              description: lesson.description || '',
+              lesson_type: lesson.lesson_type || (lesson.video_url ? 'video' : 'text'),
+              video_url: lesson.video_url || undefined,
+              attachment_url: lesson.attachment_url || undefined,
+              duration_seconds: Number(lesson.duration_seconds) || 0,
+              sort_order: lesson.sort_order ?? lesson.position ?? 0,
+              is_preview: Boolean(lesson.is_preview),
+              is_downloadable: Boolean(lesson.is_downloadable),
+              is_published: Boolean(lesson.is_published),
+            }))
+          : [],
+      }))
+    : [];
+
+  return {
+    ...c,
+    id: c.id,
+    category: resolvedCategory,
+    category_id: catId,
+    title: c.title || 'Untitled Course',
+    slug: c.slug || '',
+    subtitle: c.subtitle ?? c.short_description ?? '',
+    description: c.description || c.short_description || '',
+    thumbnail: c.thumbnail || c.thumbnail_url || '',
+    course_level: c.course_level || 'all_levels',
+    language: c.language || 'English',
+    duration_minutes: Number(c.duration_minutes ?? c.estimated_duration_minutes) || 0,
+    access_type: c.access_type === 'invite' ? 'membership' : (c.access_type || 'free'),
+    price: Number(c.price) || 0,
+    rating: Number(c.rating) || 0,
+    reviews_count: Number(c.reviews_count) || 0,
+    students_count: Number(c.students_count) || 0,
+    status: mappedStatus,
+    approval_status: c.approval_status || courseStatusToApproval(rawStatus),
+    sections,
+  } as Course;
+}
+
 export function normalizeAdminEnrollment(
   e: any,
   userMap?: Map<number, User>,
