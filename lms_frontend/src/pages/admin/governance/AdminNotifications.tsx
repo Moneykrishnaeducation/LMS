@@ -33,7 +33,7 @@ export const AdminNotifications: React.FC = () => {
           id: n.id,
           title: n.title,
           message: n.message,
-          target_group: n.reference_type || n.target_group || 'All Users',
+          target_group: n.audience || n.target_group || 'All Users',
           type: (n.notification_type === 'warning' ? 'warning' : n.notification_type === 'alert' ? 'alert' : 'info') as SystemNotification['type'],
           created_at: n.created_at || new Date().toISOString()
         }));
@@ -47,22 +47,23 @@ export const AdminNotifications: React.FC = () => {
   }, []);
 
   const handleDelete = async (id: number) => {
-    setNotifications(prev => prev.filter(n => n.id !== id));
-    await api.deleteNotification(id);
+    const deleted = await api.deleteNotification(id);
+    if (deleted) setNotifications(prev => prev.filter(n => n.id !== id));
   };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newNotif.title || !newNotif.message) return;
 
-    await api.createNotification({
+    const created = await api.createNotification({
       title: newNotif.title,
       message: newNotif.message,
       notification_type: newNotif.type,
       reference_type: newNotif.target_group
     } as any);
+    if (!created) return;
 
-    loadNotifications();
+    await loadNotifications();
     setShowAddModal(false);
     setNewNotif({ title: '', message: '', target_group: 'All Users', type: 'info' });
   };
