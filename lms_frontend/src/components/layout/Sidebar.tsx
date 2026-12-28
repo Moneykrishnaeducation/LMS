@@ -96,8 +96,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen = false, onClose })
         </div>
       )}
 
-      <div className="px-4 pb-2 pt-4">
-        <p className="px-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">Workspace menu</p>
+      <div className="px-4 pb-2 pt-5">
+        <p className="px-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
+          {role === 'admin' ? 'Administration' : 'Workspace menu'}
+        </p>
       </div>
 
       <nav aria-label={`${roleLabel} navigation`} className="flex-1 space-y-1 overflow-y-auto overscroll-contain px-3 pb-4">
@@ -131,15 +133,17 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen = false, onClose })
         ))}
       </nav>
 
-      <div className="m-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+      <div className="m-3 rounded-2xl border border-slate-200 bg-gradient-to-br from-white to-slate-50 p-4 shadow-sm">
         <div className="flex items-center gap-2 text-slate-700">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-teal-700 shadow-sm ring-1 ring-slate-200">
-            <GraduationCap className="h-4 w-4" aria-hidden="true" />
+          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-teal-50 text-teal-700 ring-1 ring-teal-100">
+            {role === 'admin' ? <ShieldCheck className="h-4 w-4" aria-hidden="true" /> : <GraduationCap className="h-4 w-4" aria-hidden="true" />}
           </span>
-          <span className="text-xs font-semibold">Money Krishna Education</span>
+          <span className="text-xs font-semibold">{role === 'admin' ? 'Admin console' : 'Money Krishna Education'}</span>
         </div>
         <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
-          Your learning and management tools, organised in one workspace.
+          {role === 'admin'
+            ? 'Manage people, learning, and platform operations.'
+            : 'Your learning and management tools, organised in one workspace.'}
         </p>
       </div>
     </>

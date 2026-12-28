@@ -2272,6 +2272,69 @@ export const api = {
     return safeArray<SystemNotification>(res.data);
   },
 
+  async getMyNotifications(): Promise<UserNotification[]> {
+    try {
+      const res = await apiClient.get('/student/notifications/notifications/');
+      return safeArray<UserNotification>(res.data);
+    } catch {
+      return [];
+    }
+  },
+
+  async getUnreadNotificationCount(): Promise<number> {
+    try {
+      const res = await apiClient.get('/student/notifications/notifications/unread-count/');
+      return Number(res.data?.unread_count ?? 0);
+    } catch {
+      return 0;
+    }
+  },
+
+  async markNotificationRead(id: number): Promise<UserNotification | null> {
+    try {
+      const res = await apiClient.post(`/student/notifications/notifications/${id}/mark-read/`);
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
+  async markAllNotificationsRead(): Promise<boolean> {
+    try {
+      await apiClient.post('/student/notifications/notifications/mark-all-read/');
+      return true;
+    } catch {
+      return false;
+    }
+  },
+
+  async clearReadNotifications(): Promise<boolean> {
+    try {
+      await apiClient.post('/student/notifications/notifications/clear-read/');
+      return true;
+    } catch {
+      return false;
+    }
+  },
+
+  async getNotificationPreferences(): Promise<NotificationPreferences | null> {
+    try {
+      const res = await apiClient.get('/student/notifications/notification-preferences/me/');
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
+  async updateNotificationPreferences(data: Partial<NotificationPreferences>): Promise<NotificationPreferences | null> {
+    try {
+      const res = await apiClient.patch('/student/notifications/notification-preferences/me/', data);
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
   async createNotification(data: Partial<SystemNotification>): Promise<SystemNotification | null> {
     const res = await apiClient.post('/admin/notifications/', data);
     return res.data;

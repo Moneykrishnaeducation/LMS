@@ -909,6 +909,7 @@ export interface CMSPage {
   title: string;
   slug: string;
   is_published: boolean;
+  content?: string | { body?: string; [key: string]: unknown };
   last_updated: string;
   views: number;
 }

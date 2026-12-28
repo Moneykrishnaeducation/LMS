@@ -4,9 +4,7 @@ import {
   Users,
   BookOpen,
   Check,
-  TrendingUp,
   BarChart3,
-  MoreVertical,
   GraduationCap,
   Star,
   Zap,
@@ -17,7 +15,6 @@ import {
   Calendar,
   ChevronDown,
   ArrowRight,
-  Clock,
   Loader2
 } from 'lucide-react';
 import { api } from '../../../services/api';
@@ -70,6 +67,8 @@ function generateSpline(points: { x: number; y: number }[]): { curvePath: string
 export const AdminDashboard: React.FC = () => {
   const [dashboardData, setDashboardData] = useState<AdminDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [refreshCount, setRefreshCount] = useState(0);
   const [timeRange, setTimeRange] = useState('Last 30 Days');
   const [isTimeDropdownOpen, setIsTimeDropdownOpen] = useState(false);
   const [activeRevenueTab, setActiveRevenueTab] = useState<'Week' | 'Month' | 'Year'>('Month');
@@ -83,13 +82,17 @@ export const AdminDashboard: React.FC = () => {
 
     const loadDashboard = async () => {
       setLoading(true);
+      setLoadFailed(false);
       try {
         const data = await api.getAdminDashboard(timeRange);
         if (isMounted && data) {
           setDashboardData(data);
+        } else if (isMounted) {
+          setLoadFailed(true);
         }
       } catch (err) {
         console.error('Failed to load admin dashboard data from backend:', err);
+        if (isMounted) setLoadFailed(true);
       } finally {
         if (isMounted) setLoading(false);
       }
@@ -100,7 +103,7 @@ export const AdminDashboard: React.FC = () => {
     return () => {
       isMounted = false;
     };
-  }, [timeRange]);
+  }, [timeRange, refreshCount]);
 
   // Compute dynamic chart coordinates and SVG paths for active period
   const activeDataset = useMemo(() => {
@@ -183,12 +186,12 @@ export const AdminDashboard: React.FC = () => {
 
   // 6 Quick Action items
   const quickActions = [
-    { label: 'Add Course', icon: BookOpen, to: '/admin/courses' },
-    { label: 'Add User', icon: UserPlus, to: '/admin/users' },
-    { label: 'Approvals', icon: Check, to: '/admin/courses' },
-    { label: 'Live Classes', icon: Video, to: '/admin/live-classes' },
-    { label: 'Certificates', icon: Award, to: '/admin/certificates' },
-    { label: 'Community', icon: MessageSquare, to: '/admin/community' },
+    { label: 'Create course', icon: BookOpen, to: '/admin/courses?tab=create' },
+    { label: 'Add user', icon: UserPlus, to: '/admin/users?tab=users' },
+    { label: 'Course approvals', icon: Check, to: '/admin/courses?tab=courses' },
+    { label: 'Live classes', icon: Video, to: '/admin/engagement?tab=live-classes' },
+    { label: 'Certificates', icon: Award, to: '/admin/assessments?tab=certificates' },
+    { label: 'Community', icon: MessageSquare, to: '/admin/engagement?tab=community' },
   ];
 
   // Dynamic values or safe fallbacks
@@ -227,47 +230,52 @@ export const AdminDashboard: React.FC = () => {
   const staffOffset = -(clientLen + instLen);
 
   return (
-    <div className="w-full space-y-6 pb-12 font-sans text-slate-800">
+    <div className="w-full space-y-6 pb-12 font-sans text-slate-800 sm:space-y-7">
       {/* 1. Header Section */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
+      <header className="flex flex-col gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <p className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-teal-700">Admin workspace</p>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl sm:text-[26px] font-bold text-[#0f172a] tracking-tight">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-[28px]">
               Admin Dashboard
             </h1>
             {loading && (
-              <Loader2 className="w-4 h-4 text-[#1868f7] animate-spin shrink-0" />
+              <Loader2 aria-label="Refreshing dashboard" className="h-4 w-4 shrink-0 animate-spin text-teal-700" />
             )}
           </div>
-          <p className="text-xs sm:text-sm text-slate-500 font-normal mt-0.5">
-            Welcome back! Here's what's happening on your platform today.
+          <p className="mt-1.5 text-sm leading-6 text-slate-600">
+            A snapshot of learners, courses, and platform activity.
           </p>
         </div>
 
         {/* Date Filter Dropdown */}
-        <div className="relative shrink-0">
+        <div className="relative shrink-0 self-start sm:self-auto">
           <button
             type="button"
             onClick={() => setIsTimeDropdownOpen(!isTimeDropdownOpen)}
-            className="flex items-center gap-2 px-3.5 py-1.5 bg-white border border-slate-200/90 rounded-lg text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 transition cursor-pointer"
+            aria-expanded={isTimeDropdownOpen}
+            aria-haspopup="menu"
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
           >
-            <Calendar className="w-4 h-4 text-slate-500 stroke-[1.8]" />
+            <Calendar aria-hidden="true" className="h-4 w-4 text-slate-500" />
             <span>{timeRange}</span>
-            <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+            <ChevronDown aria-hidden="true" className="h-4 w-4 text-slate-400" />
           </button>
 
           {isTimeDropdownOpen && (
-            <div className="absolute right-0 mt-1.5 w-36 bg-white border border-slate-200 rounded-xl shadow-lg py-1.5 z-30 text-xs font-medium text-slate-700 animate-in fade-in slide-in-from-top-1">
+            <div role="menu" aria-label="Dashboard date range" className="absolute right-0 z-30 mt-2 w-44 rounded-xl border border-slate-200 bg-white p-1.5 text-sm font-medium text-slate-700 shadow-lg">
               {['Today', 'Last 7 Days', 'Last 30 Days', 'This Year'].map((range) => (
                 <button
                   key={range}
                   type="button"
+                  role="menuitemradio"
+                  aria-checked={timeRange === range}
                   onClick={() => {
                     setTimeRange(range);
                     setIsTimeDropdownOpen(false);
                   }}
-                  className={`w-full text-left px-3 py-1.5 hover:bg-slate-50 cursor-pointer ${
-                    timeRange === range ? 'text-[#1868f7] font-semibold bg-blue-50/50' : ''
+                  className={`w-full rounded-lg px-3 py-2 text-left transition hover:bg-slate-50 ${
+                    timeRange === range ? 'bg-teal-50 font-semibold text-teal-800' : 'text-slate-600'
                   }`}
                 >
                   {range}
@@ -276,108 +284,85 @@ export const AdminDashboard: React.FC = () => {
             </div>
           )}
         </div>
-      </div>
+      </header>
 
-      {/* 2. Top 3 KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {/* Card 1: Total Users (Vibrant Royal Blue) */}
+      {loadFailed && (
+        <div role="alert" className="flex flex-col gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 sm:flex-row sm:items-center sm:justify-between">
+          <span>Dashboard data could not be loaded. Try again in a moment.</span>
+          <button
+            type="button"
+            onClick={() => setRefreshCount((count) => count + 1)}
+            className="inline-flex min-h-9 items-center justify-center rounded-lg border border-rose-200 bg-white px-3 font-semibold text-rose-800 transition hover:bg-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {/* 2. KPI Cards */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 sm:gap-4">
         <Link
           to="/admin/users"
-          className="relative overflow-hidden rounded-2xl bg-[#1868f7] p-5 text-white shadow-2xs block transition-transform hover:scale-[1.01]"
+          className="group flex min-h-32 items-start justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-teal-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
         >
-          <Users className="absolute right-4 -top-1 w-20 h-20 text-white/[0.12] pointer-events-none" />
-
-          <div className="flex items-center justify-between relative z-10">
-            <div className="flex items-center gap-3.5">
-              <div className="w-11 h-11 rounded-xl bg-white/20 flex items-center justify-center text-white shrink-0 shadow-2xs">
-                <Users className="w-6 h-6 stroke-[2.2]" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold tracking-tight leading-none text-white">
-                  {kpi.total_users.toLocaleString()}
-                </p>
-                <p className="text-xs text-white/85 font-normal mt-1">
-                  Total Users
-                </p>
-              </div>
-            </div>
-
-            <div className="text-right">
-              <span className="text-[#34d399] font-bold text-xs flex items-center gap-0.5 justify-end">
-                <span className="text-[10px]">↑</span> {kpi.users_growth.replace('+', '')}
-              </span>
+          <div className="flex items-start gap-3.5">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700 ring-1 ring-blue-100">
+              <Users aria-hidden="true" className="h-5 w-5" />
+            </span>
+            <div>
+              <p className="text-sm font-medium text-slate-600">Total users</p>
+              <p className="mt-1 text-3xl font-bold tracking-tight text-slate-950">{dashboardData ? kpi.total_users.toLocaleString() : '—'}</p>
+              {dashboardData && <p className="mt-2 text-xs font-semibold text-slate-500">{kpi.users_growth} <span className="font-normal">in selected period</span></p>}
             </div>
           </div>
+          <ArrowRight aria-hidden="true" className="mt-1 h-4 w-4 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-teal-700" />
         </Link>
 
-        {/* Card 2: Total Courses (Golden / Amber) */}
         <Link
           to="/admin/courses"
-          className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#d97706] to-[#eab308] p-5 text-white shadow-2xs block transition-transform hover:scale-[1.01]"
+          className="group flex min-h-32 items-start justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-teal-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
         >
-          <GraduationCap className="absolute right-4 -top-1 w-20 h-20 text-white/[0.14] pointer-events-none" />
-
-          <div className="flex items-center justify-between relative z-10">
-            <div className="flex items-center gap-3.5">
-              <div className="w-11 h-11 rounded-xl bg-white/20 flex items-center justify-center text-white shrink-0 shadow-2xs">
-                <BookOpen className="w-6 h-6 stroke-[2.2]" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold tracking-tight leading-none text-white">
-                  {kpi.total_courses.toLocaleString()}
-                </p>
-                <p className="text-xs text-white/85 font-normal mt-1">
-                  Total Courses
-                </p>
-              </div>
-            </div>
-
-            <div className="text-right">
-              <span className="text-[#34d399] font-bold text-xs flex items-center gap-0.5 justify-end">
-                <span className="text-[10px]">↑</span> {kpi.courses_growth.replace('+', '')}
-              </span>
+          <div className="flex items-start gap-3.5">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700 ring-1 ring-amber-100">
+              <BookOpen aria-hidden="true" className="h-5 w-5" />
+            </span>
+            <div>
+              <p className="text-sm font-medium text-slate-600">Total courses</p>
+              <p className="mt-1 text-3xl font-bold tracking-tight text-slate-950">{dashboardData ? kpi.total_courses.toLocaleString() : '—'}</p>
+              {dashboardData && <p className="mt-2 text-xs font-semibold text-slate-500">{kpi.courses_growth} <span className="font-normal">in selected period</span></p>}
             </div>
           </div>
+          <ArrowRight aria-hidden="true" className="mt-1 h-4 w-4 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-teal-700" />
         </Link>
 
-        {/* Card 4: Total Enrollments (White Card) */}
         <Link
           to="/admin/enrollments"
-          className="relative overflow-hidden rounded-2xl bg-white border border-slate-100/90 p-5 shadow-2xs flex items-center justify-between block transition-transform hover:scale-[1.01]"
+          className="group flex min-h-32 items-start justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-teal-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
         >
-          <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-full bg-[#1868f7] text-white flex items-center justify-center shrink-0 shadow-2xs">
-              <Check className="w-6 h-6 stroke-[3]" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-slate-900 tracking-tight leading-none">
-                {kpi.total_enrollments.toLocaleString()}
-              </p>
-              <p className="text-xs text-slate-500 font-normal mt-1">
-                Total Enrollments
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-col items-end justify-center">
-            <TrendingUp className="w-7 h-7 text-slate-200 stroke-[1.8]" />
-            <span className="text-[#10b981] font-bold text-xs flex items-center gap-0.5 mt-1">
-              <span className="text-[10px]">↑</span> {kpi.enrollments_growth.replace('+', '')}
+          <div className="flex items-start gap-3.5">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100">
+              <GraduationCap aria-hidden="true" className="h-5 w-5" />
             </span>
+            <div>
+              <p className="text-sm font-medium text-slate-600">Total enrollments</p>
+              <p className="mt-1 text-3xl font-bold tracking-tight text-slate-950">{dashboardData ? kpi.total_enrollments.toLocaleString() : '—'}</p>
+              {dashboardData && <p className="mt-2 text-xs font-semibold text-slate-500">{kpi.enrollments_growth} <span className="font-normal">in selected period</span></p>}
+            </div>
           </div>
+          <ArrowRight aria-hidden="true" className="mt-1 h-4 w-4 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-teal-700" />
         </Link>
       </div>
 
       {/* 3. Middle Row: Revenue Overview (65%) & Recent Users (35%) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        {/* Revenue Overview Card */}
-        <div className="lg:col-span-8 bg-white border border-slate-100/90 rounded-2xl p-6 shadow-2xs flex flex-col justify-between">
+        {/* Activity Trend Card */}
+        <section aria-labelledby="admin-activity-heading" className="flex flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6 lg:col-span-8">
           {/* Card Header */}
           <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
             <div className="flex items-center gap-2.5">
-              <BarChart3 className="w-5 h-5 text-[#1868f7] stroke-[2.2]" />
-              <h2 className="text-base font-bold text-slate-800">
-                Client & Enrollment Overview
+              <BarChart3 aria-hidden="true" className="h-5 w-5 text-teal-700" />
+              <h2 id="admin-activity-heading" className="text-base font-bold text-slate-900">
+                Client and enrollment activity
               </h2>
             </div>
 
@@ -395,18 +380,19 @@ export const AdminDashboard: React.FC = () => {
               </div>
 
               {/* Week / Month / Year Segmented Control */}
-              <div className="inline-flex items-center bg-slate-100/80 p-0.5 rounded-full text-xs font-semibold text-slate-600">
+              <div role="group" aria-label="Chart time period" className="inline-flex items-center rounded-xl bg-slate-100 p-1 text-xs font-semibold text-slate-600">
                 {(['Week', 'Month', 'Year'] as const).map((tab) => (
                   <button
                     key={tab}
                     type="button"
+                    aria-pressed={activeRevenueTab === tab}
                     onClick={() => {
                       setActiveRevenueTab(tab);
                       setHoveredPoint(null);
                     }}
-                    className={`px-3.5 py-1 rounded-full transition-all cursor-pointer ${
+                    className={`min-h-8 rounded-lg px-3 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 ${
                       activeRevenueTab === tab
-                        ? 'bg-[#0f172a] text-white shadow-2xs font-semibold'
+                        ? 'bg-white text-teal-800 shadow-sm'
                         : 'text-slate-500 hover:text-slate-900'
                     }`}
                   >
@@ -449,6 +435,8 @@ export const AdminDashboard: React.FC = () => {
 
             {/* Chart SVG */}
             <svg
+              role="img"
+              aria-label={`Client and enrollment activity by ${activeRevenueTab.toLowerCase()}`}
               viewBox="0 0 650 220"
               className="w-full h-56 sm:h-64 overflow-visible"
               preserveAspectRatio="none"
@@ -562,6 +550,12 @@ export const AdminDashboard: React.FC = () => {
               })}
             </svg>
 
+            {!activeDataset && (
+              <div className="pointer-events-none absolute inset-x-8 top-1/2 -translate-y-1/2 text-center text-sm font-medium text-slate-500">
+                {!dashboardData && loading ? 'Loading activity…' : 'No activity data for this period.'}
+              </div>
+            )}
+
             {/* X-Axis Labels */}
             <div className="flex justify-between pl-8 pr-1 mt-2 text-xs font-medium text-slate-500">
               {activeDataset?.labels.map((lbl, idx) => (
@@ -569,22 +563,22 @@ export const AdminDashboard: React.FC = () => {
               ))}
             </div>
           </div>
-        </div>
+        </section>
 
         {/* Recent Users Card */}
-        <div className="lg:col-span-4 bg-white border border-slate-100/90 rounded-2xl p-6 shadow-2xs flex flex-col justify-between">
+        <section aria-labelledby="recent-users-heading" className="flex flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6 lg:col-span-4">
           <div>
             {/* Header */}
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100/60">
+            <div className="flex items-center justify-between gap-3 border-b border-slate-200 pb-4">
               <div className="flex items-center gap-2">
-                <Users className="w-5 h-5 text-[#1868f7] stroke-[2.2]" />
-                <h2 className="text-base font-bold text-slate-800">
+                <Users aria-hidden="true" className="h-5 w-5 text-teal-700" />
+                <h2 id="recent-users-heading" className="text-base font-bold text-slate-900">
                   Recent Users
                 </h2>
               </div>
               <Link
                 to="/admin/users"
-                className="text-xs font-semibold text-[#1868f7] hover:text-blue-700 flex items-center gap-1 transition-colors"
+                className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-teal-800 transition hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
               >
                 <span>View All</span>
                 <ArrowRight className="w-3.5 h-3.5 stroke-[2.5]" />
@@ -592,13 +586,18 @@ export const AdminDashboard: React.FC = () => {
             </div>
 
             {/* Users List */}
-            <div className="divide-y divide-slate-100/60">
+            <div className="divide-y divide-slate-100">
+              {recentUsers.length === 0 && (
+                <p className="py-8 text-center text-sm text-slate-500">
+                  {!dashboardData && loading ? 'Loading recent users…' : loadFailed ? 'User activity is unavailable right now.' : 'No recent users to show.'}
+                </p>
+              )}
               {recentUsers.slice(0, 5).map((user, idx) => {
                 if (!user) return null;
                 return (
                 <div
                   key={user.id || idx}
-                  className="py-3 flex items-center justify-between gap-3 group hover:bg-slate-50/50 -mx-2 px-2 rounded-xl transition"
+                  className="flex items-center justify-between gap-3 rounded-xl px-2 py-3 transition hover:bg-slate-50"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     {!avatarErrors[idx] && user.avatar ? (
@@ -625,9 +624,9 @@ export const AdminDashboard: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2.5 shrink-0">
+                  <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-2.5">
                     <span
-                      className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${
+                      className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
                         user.role_badge_bg ||
                         (user.role === 'Instructor'
                           ? 'bg-[#f4edff] text-[#8b5cf6]'
@@ -641,38 +640,31 @@ export const AdminDashboard: React.FC = () => {
                     <span className="text-[11px] text-slate-400 whitespace-nowrap">
                       {user.time_ago || ''}
                     </span>
-                    <Link
-                      to="/admin/users"
-                      className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
-                      title="User Actions"
-                    >
-                      <MoreVertical className="w-4 h-4" />
-                    </Link>
                   </div>
                 </div>
               );
               })}
             </div>
           </div>
-        </div>
+        </section>
       </div>
 
       {/* 4. Bottom Row: Top Courses (4 cols), Platform Stats (4 cols), Quick Actions (4 cols) */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-5 items-stretch">
         {/* Top Courses Card */}
-        <div className="lg:col-span-4 bg-white border border-slate-100/90 rounded-2xl p-6 shadow-2xs flex flex-col justify-between">
+        <section aria-labelledby="top-courses-heading" className="flex flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6 lg:col-span-4">
           <div>
             {/* Header */}
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100/60">
+            <div className="flex items-center justify-between gap-3 border-b border-slate-200 pb-4">
               <div className="flex items-center gap-2">
-                <GraduationCap className="w-5 h-5 text-[#1868f7] stroke-[2.2]" />
-                <h2 className="text-base font-bold text-slate-800">
+                <GraduationCap aria-hidden="true" className="h-5 w-5 text-teal-700" />
+                <h2 id="top-courses-heading" className="text-base font-bold text-slate-900">
                   Top Courses
                 </h2>
               </div>
               <Link
                 to="/admin/courses"
-                className="text-xs font-semibold text-[#1868f7] hover:text-blue-700 flex items-center gap-1 transition-colors"
+                className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-teal-800 transition hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
               >
                 <span>View All</span>
                 <ArrowRight className="w-3.5 h-3.5 stroke-[2.5]" />
@@ -680,10 +672,10 @@ export const AdminDashboard: React.FC = () => {
             </div>
 
             {/* Courses List */}
-            <div className="divide-y divide-slate-100/60 mt-1">
+            <div className="mt-1 divide-y divide-slate-100">
               {topCourses.length === 0 ? (
-                <p className="py-6 text-xs text-slate-400 text-center">
-                  No courses available yet.
+                <p className="py-6 text-center text-sm text-slate-500">
+                  {!dashboardData && loading ? 'Loading courses…' : loadFailed ? 'Course activity is unavailable right now.' : 'No courses available yet.'}
                 </p>
               ) : (
                 topCourses.slice(0, 3).map((course, idx) => (
@@ -742,23 +734,23 @@ export const AdminDashboard: React.FC = () => {
               )}
             </div>
           </div>
-        </div>
+        </section>
 
         {/* Platform Stats Donut Card */}
-        <div className="lg:col-span-4 bg-white border border-slate-100/90 rounded-2xl p-6 shadow-2xs flex flex-col justify-between">
+        <section aria-labelledby="platform-stats-heading" className="flex flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6 lg:col-span-4">
           <div>
             {/* Header */}
-            <div className="flex items-center gap-2 pb-4 border-b border-slate-100/60">
-              <Clock className="w-5 h-5 text-[#1868f7] stroke-[2.2]" />
-              <h2 className="text-base font-bold text-slate-800">
+            <div className="flex items-center gap-2 border-b border-slate-200 pb-4">
+              <Users aria-hidden="true" className="h-5 w-5 text-teal-700" />
+              <h2 id="platform-stats-heading" className="text-base font-bold text-slate-900">
                 Platform Stats
               </h2>
             </div>
 
             {/* Donut Chart & Legend */}
-            <div className="flex items-center justify-between gap-4 pt-4">
+            <div className="flex items-center justify-between gap-3 pt-4 sm:gap-4">
               {/* Donut Chart SVG */}
-              <div className="relative w-36 h-36 flex items-center justify-center shrink-0">
+              <div className="relative flex h-32 w-32 shrink-0 items-center justify-center sm:h-36 sm:w-36">
                 <svg
                   className="w-full h-full -rotate-90"
                   viewBox="0 0 120 120"
@@ -822,7 +814,7 @@ export const AdminDashboard: React.FC = () => {
                 {/* Donut Center Text */}
                 <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
                   <p className="text-lg font-bold text-slate-900 leading-tight">
-                    {platformStats.total_users_formatted}
+                    {dashboardData ? platformStats.total_users_formatted : '—'}
                   </p>
                   <p className="text-[11px] text-slate-400 font-normal leading-none mt-0.5">
                     Total Users
@@ -838,7 +830,7 @@ export const AdminDashboard: React.FC = () => {
                     <span className="text-slate-600 font-medium">Clients</span>
                   </div>
                   <span className="font-bold text-slate-900">
-                    {platformStats.clients_percentage}%
+                    {dashboardData ? `${platformStats.clients_percentage}%` : '—'}
                   </span>
                 </div>
 
@@ -848,7 +840,7 @@ export const AdminDashboard: React.FC = () => {
                     <span className="text-slate-600 font-medium">Instructors</span>
                   </div>
                   <span className="font-bold text-slate-900">
-                    {platformStats.instructors_percentage}%
+                    {dashboardData ? `${platformStats.instructors_percentage}%` : '—'}
                   </span>
                 </div>
 
@@ -858,37 +850,36 @@ export const AdminDashboard: React.FC = () => {
                     <span className="text-slate-600 font-medium">Staff</span>
                   </div>
                   <span className="font-bold text-slate-900">
-                    {platformStats.staff_percentage}%
+                    {dashboardData ? `${platformStats.staff_percentage}%` : '—'}
                   </span>
                 </div>
               </div>
             </div>
           </div>
-        </div>
+        </section>
 
         {/* Quick Actions Card */}
-        <div className="lg:col-span-4 bg-white border border-slate-100/90 rounded-2xl p-6 shadow-2xs flex flex-col justify-between">
+        <section aria-labelledby="quick-actions-heading" className="flex flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6 lg:col-span-4">
           <div>
             {/* Header */}
-            <div className="flex items-center gap-2 pb-4 border-b border-slate-100/60">
-              <Zap className="w-5 h-5 text-amber-500 fill-amber-500 stroke-[2]" />
-              <h2 className="text-base font-bold text-slate-800">
+            <div className="flex items-center gap-2 border-b border-slate-200 pb-4">
+              <Zap aria-hidden="true" className="h-5 w-5 text-amber-600" />
+              <h2 id="quick-actions-heading" className="text-base font-bold text-slate-900">
                 Quick Actions
               </h2>
             </div>
 
-            {/* 2x3 Grid of Actions */}
-            <div className="grid grid-cols-3 gap-2.5 pt-4">
-              {quickActions.map((action, idx) => {
+            <div className="grid grid-cols-2 gap-2.5 pt-4 sm:grid-cols-3">
+              {quickActions.map((action) => {
                 const IconComponent = action.icon;
                 return (
                   <Link
-                    key={idx}
+                    key={action.label}
                     to={action.to}
-                    className="h-20 flex flex-col items-center justify-center p-2 rounded-xl border border-slate-100/80 bg-[#f9fafc] hover:bg-blue-50/50 hover:border-blue-200 transition-all text-center group shadow-2xs cursor-pointer"
+                    className="group flex min-h-24 flex-col items-center justify-center rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-center transition hover:border-teal-200 hover:bg-teal-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
                   >
-                    <IconComponent className="w-5 h-5 text-[#1868f7] stroke-[2] group-hover:scale-110 transition-transform" />
-                    <span className="text-[11px] font-semibold text-slate-700 mt-2 leading-tight group-hover:text-[#1868f7] transition-colors whitespace-nowrap">
+                    <IconComponent aria-hidden="true" className="h-5 w-5 text-teal-700 transition-transform group-hover:-translate-y-0.5" />
+                    <span className="mt-2 text-xs font-semibold leading-tight text-slate-700 transition-colors group-hover:text-teal-800">
                       {action.label}
                     </span>
                   </Link>
@@ -896,7 +887,7 @@ export const AdminDashboard: React.FC = () => {
               })}
             </div>
           </div>
-        </div>
+        </section>
       </div>
     </div>
   );
