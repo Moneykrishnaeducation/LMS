@@ -9,6 +9,7 @@ from rest_framework.test import APITestCase
 
 from apps.staff.models import Course, CourseCategory
 from apps.students.models import Enrollment
+from apps.roles_permissions.models import Role, UserRole
 
 User = get_user_model()
 
@@ -41,6 +42,8 @@ class CourseEnrollmentEmailTests(APITestCase):
             is_staff=True,
             is_superuser=True,
         )
+        student_role, _ = Role.objects.get_or_create(code='STUDENT', defaults={'name': 'Student', 'is_active': True})
+        UserRole.objects.get_or_create(user=self.student, role=student_role, defaults={'assigned_by': self.admin})
         self.category = CourseCategory.objects.create(
             name='Full-Stack Development',
             slug=f'full-stack-{uid}',
