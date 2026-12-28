@@ -11,7 +11,7 @@ from django.utils import timezone
 from ..models import Assignment, AssignmentSubmission
 from ..serializers.assignments import AssignmentSerializer, AssignmentSubmissionSerializer
 from apps.roles_permissions.roles_permissions__mixins import RoleQuerySetMixin
-from apps.roles_permissions.roles_permissions__permissions import IsStaffOrAdminOrAuthenticatedReadOnly, IsStaffOrAdmin, is_admin_user, is_staff_or_admin_user, is_account_manager_user, is_instructor_or_admin_user
+from apps.roles_permissions.roles_permissions__permissions import IsStaffOrAdminOrAuthenticatedReadOnly, IsStaffOrAdmin, IsStudent, is_admin_user, is_staff_or_admin_user, is_account_manager_user, is_instructor_or_admin_user, user_has_role, STUDENT_ROLE_CODES
 from apps.students.models import Enrollment
 from apps.staff.models import StaffCourseAssignment
 from rest_framework.exceptions import PermissionDenied
@@ -49,6 +49,12 @@ class AssignmentViewSet(viewsets.ModelViewSet):
     queryset = Assignment.objects.all().order_by('-created_at', '-id')
     serializer_class = AssignmentSerializer
     permission_classes = [IsStaffOrAdminOrAuthenticatedReadOnly]
+    permission_map = {
+        'POST': 'assignments.manage',
+        'PUT': 'assignments.manage',
+        'PATCH': 'assignments.manage',
+        'DELETE': 'assignments.manage',
+    }
     parser_classes = [MultiPartParser, FormParser, JSONParser]
     pagination_class = AssignmentPagination
 
@@ -377,8 +383,13 @@ class AssignmentSubmissionViewSet(viewsets.ModelViewSet):
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def get_permissions(self):
-        if self.action in ['update', 'partial_update', 'destroy']:
+        if self.action == 'create':
+            return [IsStudent()]
+        if self.action in ['update', 'partial_update']:
             return [IsStaffOrAdmin()]
+        if self.action == 'destroy':
+            from apps.roles_permissions.roles_permissions__permissions import IsAdmin
+            return [IsAdmin()]
         return [permissions.IsAuthenticated()]
 
     def get_queryset(self):
@@ -386,12 +397,21 @@ class AssignmentSubmissionViewSet(viewsets.ModelViewSet):
         if not user or not user.is_authenticated:
             return AssignmentSubmission.objects.none()
 
-        if is_account_manager_user(user):
-            qs = AssignmentSubmission.objects.all().select_related('assignment', 'student', 'graded_by', 'assignment__course')
-        elif is_instructor_or_admin_user(user):
-            qs = AssignmentSubmission.objects.filter(assignment__instructor=user).select_related('assignment', 'student', 'graded_by', 'assignment__course')
+        base_qs = AssignmentSubmission.objects.select_related(
+            'assignment', 'student', 'graded_by', 'assignment__course'
+        )
+        if is_admin_user(user):
+            qs = base_qs
+        elif is_staff_or_admin_user(user):
+            assigned_course_ids = StaffCourseAssignment.objects.filter(
+                staff_id=user.pk, status='active'
+            ).values_list('course_id', flat=True)
+            qs = base_qs.filter(
+                Q(assignment__instructor_id=user.pk)
+                | Q(assignment__course_id__in=assigned_course_ids)
+            ).distinct()
         else:
-            qs = AssignmentSubmission.objects.filter(student=user).select_related('assignment', 'student', 'graded_by', 'assignment__course')
+            qs = base_qs.filter(student=user)
 
         assignment_id = self.request.query_params.get('assignment') or self.request.query_params.get('assignment_id')
         if assignment_id:
@@ -408,8 +428,8 @@ class AssignmentSubmissionViewSet(viewsets.ModelViewSet):
         assignment = serializer.validated_data.get('assignment')
         if not assignment:
             raise PermissionDenied('An assignment is required.')
-        if is_instructor_or_admin_user(user) and not is_account_manager_user(user):
-            raise PermissionDenied('Instructors cannot submit learner assignments.')
+        if not user_has_role(user, STUDENT_ROLE_CODES):
+            raise PermissionDenied('Only Student accounts can submit learner assignments.')
         if not is_account_manager_user(user):
             enrolled = Enrollment.objects.filter(
                 student=user,
