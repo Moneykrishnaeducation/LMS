@@ -5,7 +5,12 @@ from django.utils import timezone
 from rest_framework import serializers
 
 from ..models import LiveClass, LiveClassParticipant, ZoomRecording, ZoomWebhookLog
-from apps.roles_permissions.roles_permissions__permissions import (\n    get_active_user_roles,\n    is_account_manager_user,\n    is_admin_user,\n    is_staff_or_admin_user,\n)
+from apps.roles_permissions.roles_permissions__permissions import (
+    get_active_user_roles,
+    is_account_manager_user,
+    is_admin_user,
+    is_staff_or_admin_user,
+)
 
 
 def get_user_role(user) -> str:
