@@ -1,15 +1,12 @@
 ﻿import React, { useState } from 'react';
-import { 
-  Sliders, 
-  Save, 
-  Server, 
-  Mail, 
-  ShieldCheck, 
-  HardDrive, 
+import {
+  Save,
+  Mail,
   AlertTriangle,
   Lock,
-  Globe
+  Globe,
 } from 'lucide-react';
+import { AdminSectionHeader } from '../../../components/admin';
 
 export const AdminSettings: React.FC = () => {
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -21,21 +18,18 @@ export const AdminSettings: React.FC = () => {
     platform_timezone: 'UTC',
     maintenance_mode: false,
 
-    // SMTP
     smtp_host: '',
     smtp_port: 587,
     smtp_user: '',
     smtp_pass: '',
     smtp_tls: true,
 
-    // Security
     require_2fa_staff: true,
     session_timeout_hours: 24,
-    max_upload_size_mb: 2048
+    max_upload_size_mb: 2048,
   });
 
-  // These settings are not yet backed by a server-side settings model/API.
-  // Do not show a false success state or pretend SMTP secrets were persisted.
+  // Not yet backed by a server-side settings API; never display a fake save confirmation.
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     setSaveError('Settings are not connected to a persistent backend yet. No configuration was saved.');
@@ -43,105 +37,124 @@ export const AdminSettings: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
-        <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold mb-2">
-            <Sliders className="w-3.5 h-3.5" />
-            <span>Infrastructure & Variables</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-            System Settings & Integrations
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Global environment parameters, mail delivery SMTP servers, and security toggles.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          {saveError && <span role="alert" className="text-xs font-semibold text-rose-600">{saveError}</span>}
+      <AdminSectionHeader
+        eyebrow="Infrastructure & preferences"
+        title="System settings & integrations"
+        description="Global platform identity, SMTP delivery, and security defaults."
+        actions={
           <button
-            onClick={handleSave}
-            className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-200 flex items-center gap-2 cursor-pointer"
+            type="submit"
+            form="admin-settings-form"
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-teal-700 px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-teal-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 sm:text-sm"
           >
-            <Save className="w-4 h-4" />
-            <span>Save Configuration</span>
+            <Save className="h-4 w-4" aria-hidden="true" />
+            <span>Save configuration</span>
           </button>
-        </div>
+        }
+      />
+
+      <div
+        role={saveError ? 'alert' : 'note'}
+        className={`flex items-start gap-2.5 rounded-xl border px-4 py-3 text-xs ${
+          saveError
+            ? 'border-rose-200 bg-rose-50 text-rose-800'
+            : 'border-amber-200 bg-amber-50 text-amber-900'
+        }`}
+      >
+        <AlertTriangle
+          className={`h-4 w-4 shrink-0 mt-0.5 ${saveError ? 'text-rose-600' : 'text-amber-600'}`}
+          aria-hidden="true"
+        />
+        <span>
+          {saveError ||
+            'Preview only: these settings are not yet persisted to the backend. Configure environment variables on the server for production changes.'}
+        </span>
       </div>
 
       {/* Navigation Tabs */}
-      <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
+      <div role="tablist" aria-label="Settings sections" className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-2">
         <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'general'}
           onClick={() => setActiveTab('general')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+          className={`inline-flex min-h-10 items-center gap-1.5 px-4 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
             activeTab === 'general'
-              ? 'bg-indigo-600 text-white shadow-xs'
+              ? 'bg-teal-700 text-white shadow-xs'
               : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
           }`}
         >
-          <Globe className="w-4 h-4" />
-          <span>Platform General</span>
+          <Globe className="w-4 h-4" aria-hidden="true" />
+          <span>Platform general</span>
         </button>
 
         <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'smtp'}
           onClick={() => setActiveTab('smtp')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+          className={`inline-flex min-h-10 items-center gap-1.5 px-4 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
             activeTab === 'smtp'
-              ? 'bg-indigo-600 text-white shadow-xs'
+              ? 'bg-teal-700 text-white shadow-xs'
               : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
           }`}
         >
-          <Mail className="w-4 h-4" />
-          <span>Email & SMTP</span>
+          <Mail className="w-4 h-4" aria-hidden="true" />
+          <span>Email &amp; SMTP</span>
         </button>
 
         <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'security'}
           onClick={() => setActiveTab('security')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+          className={`inline-flex min-h-10 items-center gap-1.5 px-4 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
             activeTab === 'security'
-              ? 'bg-indigo-600 text-white shadow-xs'
+              ? 'bg-teal-700 text-white shadow-xs'
               : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
           }`}
         >
-          <Lock className="w-4 h-4" />
-          <span>Security & 2FA</span>
+          <Lock className="w-4 h-4" aria-hidden="true" />
+          <span>Security &amp; 2FA</span>
         </button>
       </div>
 
       {/* Tab Panels */}
-      <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-2xs">
-        <form onSubmit={handleSave} className="space-y-6">
+      <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-7 shadow-2xs">
+        <form id="admin-settings-form" onSubmit={handleSave} className="space-y-6">
           {activeTab === 'general' && (
             <div className="space-y-5 max-w-2xl">
-              <h3 className="text-base font-bold text-slate-900">General Brand Identity</h3>
+              <h3 className="text-base font-bold text-slate-900">General brand identity</h3>
 
               <div>
-                <label className="text-[11px] font-bold text-slate-700 uppercase">Platform Legal Name</label>
+                <label htmlFor="settings-platform-name" className="text-xs font-semibold text-slate-700">Platform legal name</label>
                 <input
+                  id="settings-platform-name"
                   type="text"
                   value={settings.platform_name}
                   onChange={(e) => setSettings({ ...settings, platform_name: e.target.value })}
-                  className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-indigo-500 font-bold"
+                  className="w-full mt-1.5 h-10 px-3 text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-teal-600 focus:ring-2 focus:ring-teal-600/15 font-medium"
                 />
               </div>
 
               <div>
-                <label className="text-[11px] font-bold text-slate-700 uppercase">Support Email</label>
+                <label htmlFor="settings-support-email" className="text-xs font-semibold text-slate-700">Support email</label>
                 <input
+                  id="settings-support-email"
                   type="email"
                   value={settings.support_email}
                   onChange={(e) => setSettings({ ...settings, support_email: e.target.value })}
-                  className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-indigo-500"
+                  className="w-full mt-1.5 h-10 px-3 text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-teal-600 focus:ring-2 focus:ring-teal-600/15"
                 />
               </div>
 
               <div>
-                <label className="text-[11px] font-bold text-slate-700 uppercase">Server Timezone</label>
+                <label htmlFor="settings-timezone" className="text-xs font-semibold text-slate-700">Server timezone</label>
                 <select
+                  id="settings-timezone"
                   value={settings.platform_timezone}
                   onChange={(e) => setSettings({ ...settings, platform_timezone: e.target.value })}
-                  className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-indigo-500 font-semibold text-slate-700"
+                  className="w-full mt-1.5 h-10 px-3 text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-teal-600 font-medium text-slate-700"
                 >
                   <option value="UTC">UTC (Coordinated Universal Time)</option>
                   <option value="America/New_York">America/New_York (EST)</option>
@@ -151,15 +164,15 @@ export const AdminSettings: React.FC = () => {
               </div>
 
               <div className="pt-4 border-t border-slate-100">
-                <label className="flex items-center gap-3 cursor-pointer">
+                <label className="flex items-start gap-3 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={settings.maintenance_mode}
                     onChange={(e) => setSettings({ ...settings, maintenance_mode: e.target.checked })}
-                    className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-teal-700 accent-teal-700 focus:ring-teal-600"
                   />
                   <div>
-                    <span className="text-xs font-bold text-slate-900 block">Maintenance Lockdown Mode</span>
+                    <span className="text-xs font-bold text-slate-900 block">Maintenance lockdown mode</span>
                     <span className="text-[11px] text-slate-500">Temporarily returns HTTP 503 to non-admin visitors.</span>
                   </div>
                 </label>
@@ -169,98 +182,103 @@ export const AdminSettings: React.FC = () => {
 
           {activeTab === 'smtp' && (
             <div className="space-y-5 max-w-2xl">
-              <h3 className="text-base font-bold text-slate-900">Outgoing Mail Transfer (SMTP)</h3>
+              <h3 className="text-base font-bold text-slate-900">Outgoing mail transfer (SMTP)</h3>
 
-              <div className="grid grid-cols-3 gap-3">
-                <div className="col-span-2">
-                  <label className="text-[11px] font-bold text-slate-700 uppercase">SMTP Host</label>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="sm:col-span-2">
+                  <label htmlFor="settings-smtp-host" className="text-xs font-semibold text-slate-700">SMTP host</label>
                   <input
+                    id="settings-smtp-host"
                     type="text"
                     value={settings.smtp_host}
                     onChange={(e) => setSettings({ ...settings, smtp_host: e.target.value })}
-                    className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-indigo-500 font-mono"
+                    placeholder="smtp.example.com"
+                    className="w-full mt-1.5 h-10 px-3 text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-teal-600 font-mono"
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700 uppercase">Port</label>
+                  <label htmlFor="settings-smtp-port" className="text-xs font-semibold text-slate-700">Port</label>
                   <input
+                    id="settings-smtp-port"
                     type="number"
                     value={settings.smtp_port}
                     onChange={(e) => setSettings({ ...settings, smtp_port: Number(e.target.value) })}
-                    className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-indigo-500 font-mono"
+                    className="w-full mt-1.5 h-10 px-3 text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-teal-600 font-mono"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700 uppercase">Username</label>
+                  <label htmlFor="settings-smtp-user" className="text-xs font-semibold text-slate-700">Username</label>
                   <input
+                    id="settings-smtp-user"
                     type="text"
                     value={settings.smtp_user}
                     onChange={(e) => setSettings({ ...settings, smtp_user: e.target.value })}
-                    className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-indigo-500 font-mono"
+                    className="w-full mt-1.5 h-10 px-3 text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-teal-600 font-mono"
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700 uppercase">Password</label>
+                  <label htmlFor="settings-smtp-pass" className="text-xs font-semibold text-slate-700">Password</label>
                   <input
+                    id="settings-smtp-pass"
                     type="password"
                     value={settings.smtp_pass}
                     onChange={(e) => setSettings({ ...settings, smtp_pass: e.target.value })}
-                    className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-indigo-500 font-mono"
+                    className="w-full mt-1.5 h-10 px-3 text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-teal-600 font-mono"
                   />
                 </div>
               </div>
 
-              <label className="flex items-center gap-2 cursor-pointer pt-2">
+              <label className="flex items-center gap-2.5 cursor-pointer pt-2">
                 <input
                   type="checkbox"
                   checked={settings.smtp_tls}
                   onChange={(e) => setSettings({ ...settings, smtp_tls: e.target.checked })}
-                  className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                  className="h-4 w-4 rounded border-slate-300 text-teal-700 accent-teal-700 focus:ring-teal-600"
                 />
-                <span className="text-xs font-bold text-slate-700">Enforce TLS Encryption (STARTTLS)</span>
+                <span className="text-xs font-semibold text-slate-700">Enforce TLS encryption (STARTTLS)</span>
               </label>
             </div>
           )}
 
           {activeTab === 'security' && (
             <div className="space-y-5 max-w-2xl">
-              <h3 className="text-base font-bold text-slate-900">Security & Session Polices</h3>
+              <h3 className="text-base font-bold text-slate-900">Security &amp; session policies</h3>
 
-              <div>
-                <label className="flex items-center gap-3 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={settings.require_2fa_staff}
-                    onChange={(e) => setSettings({ ...settings, require_2fa_staff: e.target.checked })}
-                    className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
-                  />
-                  <div>
-                    <span className="text-xs font-bold text-slate-900 block">Enforce 2-Factor Authentication</span>
-                    <span className="text-[11px] text-slate-500">Requires TOTP authenticator app for staff and admin access.</span>
-                  </div>
-                </label>
-              </div>
-
-              <div>
-                <label className="text-[11px] font-bold text-slate-700 uppercase">Session Invalidation (Hours)</label>
+              <label className="flex items-start gap-3 cursor-pointer">
                 <input
+                  type="checkbox"
+                  checked={settings.require_2fa_staff}
+                  onChange={(e) => setSettings({ ...settings, require_2fa_staff: e.target.checked })}
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-teal-700 accent-teal-700 focus:ring-teal-600"
+                />
+                <div>
+                  <span className="text-xs font-bold text-slate-900 block">Enforce 2-factor authentication</span>
+                  <span className="text-[11px] text-slate-500">Requires authenticator app for staff and admin access.</span>
+                </div>
+              </label>
+
+              <div>
+                <label htmlFor="settings-session-timeout" className="text-xs font-semibold text-slate-700">Session invalidation (hours)</label>
+                <input
+                  id="settings-session-timeout"
                   type="number"
                   value={settings.session_timeout_hours}
                   onChange={(e) => setSettings({ ...settings, session_timeout_hours: Number(e.target.value) })}
-                  className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-indigo-500 font-mono"
+                  className="w-full mt-1.5 h-10 px-3 text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-teal-600 font-mono"
                 />
               </div>
 
               <div>
-                <label className="text-[11px] font-bold text-slate-700 uppercase">Max Video Asset Upload (MB)</label>
+                <label htmlFor="settings-max-upload" className="text-xs font-semibold text-slate-700">Max video asset upload (MB)</label>
                 <input
+                  id="settings-max-upload"
                   type="number"
                   value={settings.max_upload_size_mb}
                   onChange={(e) => setSettings({ ...settings, max_upload_size_mb: Number(e.target.value) })}
-                  className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-indigo-500 font-mono"
+                  className="w-full mt-1.5 h-10 px-3 text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-teal-600 font-mono"
                 />
               </div>
             </div>

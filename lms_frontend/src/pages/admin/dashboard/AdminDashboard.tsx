@@ -343,7 +343,7 @@ export const AdminDashboard: React.FC = () => {
               </h2>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               {/* Series Legend */}
               <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-slate-600">
                 <span className="inline-flex items-center gap-1.5">
@@ -415,8 +415,8 @@ export const AdminDashboard: React.FC = () => {
               role="group"
               aria-label={`Client and enrollment activity by ${activeRevenueTab.toLowerCase()}`}
               viewBox="0 0 650 220"
-              className="w-full h-56 sm:h-64 overflow-visible"
-              preserveAspectRatio="none"
+              className="w-full h-auto max-h-72 overflow-visible"
+              preserveAspectRatio="xMidYMid meet"
             >
               <defs>
                 <linearGradient id="enrollmentGrad" x1="0" y1="0" x2="0" y2="1">

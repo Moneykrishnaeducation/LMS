@@ -231,9 +231,14 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    if (searchQuery.trim()) {
-      const searchPath = role === 'student' ? '/student/course-requests' : '/courses';
-      navigate(`${searchPath}?search=${encodeURIComponent(searchQuery.trim())}`);
+    const trimmed = searchQuery.trim();
+    if (!trimmed) return;
+    if (role === 'admin') {
+      navigate(`/admin/courses?tab=courses&search=${encodeURIComponent(trimmed)}`);
+    } else if (role === 'student') {
+      navigate(`/student/course-requests?search=${encodeURIComponent(trimmed)}`);
+    } else {
+      navigate(`/courses?search=${encodeURIComponent(trimmed)}`);
     }
   };
 
@@ -316,26 +321,30 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Right actions (Search + Auth/User) */}
           <div className="flex items-center gap-2 xl:gap-2.5 shrink-0">
             {/* Search bar */}
-            {isAuthenticated && <div className="hidden lg:block w-[145px] xl:w-[175px] 2xl:w-[250px]">
-              <form onSubmit={handleSearch} className="w-full relative">
+            {isAuthenticated && <div className="hidden lg:block w-[160px] xl:w-[200px] 2xl:w-[260px]">
+              <form onSubmit={handleSearch} className="w-full relative" role="search">
+                <label htmlFor="navbar-search-input" className="sr-only">
+                  {role === 'admin' ? 'Search admin courses' : 'Search courses, skills, and topics'}
+                </label>
                 <input
-                  type="text"
-                  placeholder="Search courses, skills, and topics..."
+                  id="navbar-search-input"
+                  type="search"
+                  placeholder={role === 'admin' ? 'Search courses...' : 'Search courses, skills, and topics...'}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50/90 border border-slate-200/90 rounded-full shadow-2xs focus:bg-white focus:border-[#0C63E4] focus:ring-4 focus:ring-blue-500/10 transition-all outline-none placeholder:text-slate-400"
+                  className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50/90 border border-slate-200/90 rounded-full shadow-2xs focus:bg-white focus:border-teal-600 focus:ring-4 focus:ring-teal-500/10 transition-all outline-none placeholder:text-slate-400"
                 />
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2" />
+                <Search aria-hidden="true" className="w-4 h-4 text-slate-400 absolute left-3 top-2" />
               </form>
             </div>}
             
             {/* Quick Action Button for Admin */}
             {role === 'admin' && (
               <Link
-                to="/admin/course-create"
-                className="hidden 2xl:flex items-center gap-1.5 whitespace-nowrap px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg shadow-sm shadow-emerald-200 transition-all"
+                to="/admin/courses?tab=courses&action=create"
+                className="hidden xl:inline-flex items-center gap-1.5 whitespace-nowrap px-3.5 py-2 bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold rounded-xl shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
               >
-                <PlusCircle className="w-3.5 h-3.5" />
+                <PlusCircle aria-hidden="true" className="w-3.5 h-3.5" />
                 <span>Create Course</span>
               </Link>
             )}
@@ -508,7 +517,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       }}
                     />
                   ) : (
-                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-emerald-600 to-teal-700 text-white flex items-center justify-center font-bold text-xs ring-2 ring-emerald-200">
+                    <div className="w-8 h-8 rounded-full bg-teal-700 text-white flex items-center justify-center font-bold text-xs ring-2 ring-teal-100">
                       {(user?.first_name?.[0] || user?.username?.[0] || 'U').toUpperCase()}
                     </div>
                   )}
@@ -527,7 +536,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                           }}
                         />
                       ) : (
-                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-600 to-teal-700 text-white flex items-center justify-center font-bold text-sm shrink-0">
+                        <div className="w-10 h-10 rounded-full bg-teal-700 text-white flex items-center justify-center font-bold text-sm shrink-0">
                           {(user?.first_name?.[0] || user?.username?.[0] || 'U').toUpperCase()}
                         </div>
                       )}

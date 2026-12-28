@@ -45,6 +45,7 @@ import {
 import { api } from '../../../services/api';
 import { LiveClass, LiveClassesPageStats, Course, User as UserType, LiveClassParticipant, ZoomIntegrationStatus, ZoomWebhookLog, ZoomRecording } from '../../../types';
 import { useAuth } from '../../../context/AuthContext';
+import { AdminSectionHeader } from '../../../components/admin';
 
 const mapLiveClassItem = (c: any): LiveClass => ({
   ...c,
@@ -1059,61 +1060,58 @@ export const AdminLiveClasses: React.FC = () => {
       )}
 
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
-        <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold mb-2 shadow-2xs">
-            <Radio className="w-3.5 h-3.5 text-emerald-600 animate-pulse" />
-            <span>Real-time Interactive Broadcasting Hub</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-            Live Classes & Interactive Webinars
-          </h1>
-          <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
-            Supervise live broadcast streams, manage meeting bridge endpoints, assign host instructors, and track real-time student attendance.
-          </p>
-        </div>
+      <AdminSectionHeader
+        eyebrow="Live broadcasting"
+        title="Live classes & webinars"
+        description="Schedule sessions, manage meeting links, assign hosts, and monitor attendance."
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={handleOpenZoomSetup}
+              title="View Zoom Server-to-Server OAuth status & webhook logs"
+              className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold shadow-2xs transition-colors ${
+                zoomStatus?.configured
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                  : 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
+              }`}
+            >
+              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+              <span>{zoomStatus?.configured ? 'Zoom connected' : 'Zoom setup'}</span>
+            </button>
 
-        <div className="flex items-center gap-2.5 self-start sm:self-auto flex-wrap">
-          <button
-            onClick={handleOpenZoomSetup}
-            title="View Zoom Server-to-Server OAuth status & webhook logs"
-            className={`px-3 py-2.5 rounded-xl border text-xs font-bold shadow-2xs flex items-center gap-1.5 transition-colors cursor-pointer ${
-              zoomStatus?.configured
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
-                : 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
-            }`}
-          >
-            <ShieldCheck className="w-4 h-4" />
-            <span>{zoomStatus?.configured ? 'Zoom API Connected' : 'Zoom Setup'}</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => loadAll(true)}
+              disabled={refreshing || loading}
+              title="Refresh live class schedules"
+              aria-label="Refresh live classes"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-2xs transition hover:bg-slate-50 disabled:opacity-50"
+            >
+              <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin text-teal-700' : ''}`} aria-hidden="true" />
+            </button>
 
-          <button
-            onClick={() => loadAll(true)}
-            disabled={refreshing || loading}
-            title="Refresh live class schedules"
-            className="p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 transition-colors cursor-pointer shadow-2xs disabled:opacity-50"
-          >
-            <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin text-emerald-600' : ''}`} />
-          </button>
+            <button
+              type="button"
+              onClick={handleExportCSV}
+              title="Export live sessions to CSV"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50"
+            >
+              <Download className="h-4 w-4 text-slate-500" aria-hidden="true" />
+              <span>Export CSV</span>
+            </button>
 
-          <button
-            onClick={handleExportCSV}
-            title="Export live sessions to CSV"
-            className="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-2xs flex items-center gap-1.5 transition-colors cursor-pointer"
-          >
-            <Download className="w-4 h-4 text-slate-500" />
-            <span>Export CSV</span>
-          </button>
-
-          <button
-            onClick={() => setShowCreateModal(true)}
-            className="px-4 py-2.5 rounded-xl bg-[#00966d] hover:bg-[#00805d] text-white text-xs font-bold shadow-md shadow-emerald-950/20 flex items-center gap-2 cursor-pointer transition-all active:scale-98"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Schedule Live Stream</span>
-          </button>
-        </div>
-      </div>
+            <button
+              type="button"
+              onClick={() => setShowCreateModal(true)}
+              className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-teal-700 px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-teal-800"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span>Schedule session</span>
+            </button>
+          </>
+        }
+      />
 
       {/* Dynamic KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">

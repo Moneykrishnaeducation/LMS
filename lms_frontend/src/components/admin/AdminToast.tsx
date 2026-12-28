@@ -1,0 +1,68 @@
+import React from 'react';
+import { CheckCircle2, AlertTriangle, XCircle, Info, X } from 'lucide-react';
+
+export interface AdminToastMessage {
+  type: 'success' | 'warning' | 'error' | 'info';
+  title?: string;
+  message: string;
+}
+
+interface AdminToastProps {
+  toast: AdminToastMessage | null;
+  onDismiss: () => void;
+}
+
+export const AdminToast: React.FC<AdminToastProps> = ({ toast, onDismiss }) => {
+  if (!toast) return null;
+
+  const tone =
+    toast.type === 'success'
+      ? {
+          box: 'border-emerald-200 bg-emerald-50/95 text-emerald-950 shadow-emerald-900/10',
+          iconWrap: 'bg-emerald-600 text-white',
+          icon: <CheckCircle2 className="h-4 w-4" aria-hidden="true" />,
+        }
+      : toast.type === 'warning'
+        ? {
+            box: 'border-amber-200 bg-amber-50/95 text-amber-950 shadow-amber-900/10',
+            iconWrap: 'bg-amber-500 text-white',
+            icon: <AlertTriangle className="h-4 w-4" aria-hidden="true" />,
+          }
+        : toast.type === 'info'
+          ? {
+              box: 'border-teal-200 bg-teal-50/95 text-teal-950 shadow-teal-900/10',
+              iconWrap: 'bg-teal-700 text-white',
+              icon: <Info className="h-4 w-4" aria-hidden="true" />,
+            }
+          : {
+              box: 'border-rose-200 bg-rose-50/95 text-rose-950 shadow-rose-900/10',
+              iconWrap: 'bg-rose-600 text-white',
+              icon: <XCircle className="h-4 w-4" aria-hidden="true" />,
+            };
+
+  return (
+    <div
+      role={toast.type === 'error' ? 'alert' : 'status'}
+      aria-live={toast.type === 'error' ? 'assertive' : 'polite'}
+      className={`fixed right-4 top-20 z-[80] flex max-w-md items-start gap-3 rounded-2xl border px-4 py-3.5 shadow-xl backdrop-blur-md lms-slide-in sm:right-6 ${tone.box}`}
+    >
+      <span className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${tone.iconWrap}`}>
+        {tone.icon}
+      </span>
+      <div className="min-w-0 flex-1">
+        {toast.title && <p className="text-xs font-bold">{toast.title}</p>}
+        <p className={`${toast.title ? 'mt-0.5 text-[11px] opacity-90' : 'text-xs font-semibold'} leading-relaxed`}>
+          {toast.message}
+        </p>
+      </div>
+      <button
+        type="button"
+        onClick={onDismiss}
+        aria-label="Dismiss notification"
+        className="rounded-lg p-1 text-slate-500 transition hover:bg-black/5 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+      >
+        <X className="h-4 w-4" aria-hidden="true" />
+      </button>
+    </div>
+  );
+};

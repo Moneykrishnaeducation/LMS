@@ -33,6 +33,7 @@ import {
 import { api } from '../../../services/api';
 import { Assignment, AssignmentsPageStats, AssignmentSubmission, Course, User } from '../../../types';
 import { DocumentPreviewModal } from '../../../components/common/DocumentPreviewModal';
+import { AdminSectionHeader } from '../../../components/admin';
 
 const getFileMetadata = (urlOrName: string) => {
   const clean = (urlOrName || '').toLowerCase();
@@ -469,48 +470,43 @@ export const AdminAssignments: React.FC = () => {
   return (
     <div className="space-y-6 pb-12">
       {/* Top Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-slate-200">
-        <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold mb-2 border border-indigo-100">
-            <CheckSquare className="w-3.5 h-3.5" />
-            <span>Academic Performance & Submissions Governance</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-            Assignments & Capstone Delegation
-          </h1>
-          <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
-            Delegate homework and capstone deliverables to staff coordinators, inspect submitted code repositories, review grading turnaround, and oversee rubric adherence.
-          </p>
-        </div>
+      <AdminSectionHeader
+        eyebrow="Submissions governance"
+        title="Assignments & capstone delegation"
+        description="Assign deliverables to staff, review submissions, and track grading turnaround."
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={handleRefresh}
+              disabled={refreshing}
+              title="Refresh assignments data"
+              aria-label="Refresh assignments"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-2xs transition hover:bg-slate-50 disabled:opacity-50"
+            >
+              <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin text-teal-700' : ''}`} aria-hidden="true" />
+            </button>
 
-        {/* Global Action Buttons */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            onClick={handleRefresh}
-            disabled={refreshing}
-            title="Refresh assignments data"
-            className="p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 transition-colors shadow-2xs cursor-pointer disabled:opacity-50"
-          >
-            <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin text-indigo-600' : ''}`} />
-          </button>
+            <button
+              type="button"
+              onClick={handleExportCSV}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50"
+            >
+              <Download className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+              <span>Export CSV</span>
+            </button>
 
-          <button
-            onClick={handleExportCSV}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-colors shadow-2xs cursor-pointer"
-          >
-            <Download className="w-3.5 h-3.5 text-slate-500" />
-            <span>Export CSV</span>
-          </button>
-
-          <button
-            onClick={openCreateModal}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-200 transition-all cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Create & Assign to Staff</span>
-          </button>
-        </div>
-      </div>
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-teal-700 px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-teal-800"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span>Create assignment</span>
+            </button>
+          </>
+        }
+      />
 
       {/* KPI Stats Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">

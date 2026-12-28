@@ -27,6 +27,7 @@ import {
 import { api } from '../../../services/api';
 import { useAuth } from '../../../context/AuthContext';
 import { User, RoleType, StudentVerification, UsersPageStats } from '../../../types';
+import { AdminToast } from '../../../components/admin';
 
 export const AdminUsers: React.FC = () => {
   const { user: currentUser } = useAuth();
@@ -526,43 +527,7 @@ export const AdminUsers: React.FC = () => {
       </header>
 
       {/* Floating Toast Notification */}
-      {toast && (
-        <div
-          role="status"
-          aria-live="polite"
-          className={`fixed right-5 top-5 z-[60] flex max-w-md items-start gap-3 rounded-2xl border px-4 py-3.5 shadow-2xl backdrop-blur-md transition-all animate-in fade-in slide-in-from-top-2 ${
-            toast.type === 'success'
-              ? 'border-emerald-200 bg-emerald-50/95 text-emerald-950 shadow-emerald-900/15'
-              : toast.type === 'warning'
-              ? 'border-amber-200 bg-amber-50/95 text-amber-950 shadow-amber-900/15'
-              : 'border-rose-200 bg-rose-50/95 text-rose-950 shadow-rose-900/15'
-          }`}
-        >
-          <div
-            className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
-              toast.type === 'success'
-                ? 'bg-emerald-600 text-white'
-                : toast.type === 'warning'
-                ? 'bg-amber-500 text-white'
-                : 'bg-rose-600 text-white'
-            }`}
-          >
-            {toast.type === 'error' ? <XCircle className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />}
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-extrabold">{toast.title}</p>
-            <p className="mt-0.5 text-[11px] font-medium opacity-85">{toast.message}</p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setToast(null)}
-            className="rounded-lg p-1 text-slate-500 transition-colors hover:bg-black/5 hover:text-slate-800 cursor-pointer"
-            aria-label="Dismiss notification"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      )}
+      <AdminToast toast={toast} onDismiss={() => setToast(null)} />
 
       {/* Directory summary */}
       <div aria-busy={loading} className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -1002,97 +967,90 @@ export const AdminUsers: React.FC = () => {
 
           {/* Provision User Modal */}
           {showAddModal && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4 backdrop-blur-sm animate-in fade-in">
+            <div
+              className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-slate-950/50 p-3 backdrop-blur-xs sm:p-5 lms-fade-in"
+              onMouseDown={(event) => {
+                if (event.target === event.currentTarget && !createLoading) setShowAddModal(false);
+              }}
+            >
               <div
                 ref={activeUserDialogRef}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="provision-user-title"
                 tabIndex={-1}
-                className="my-auto w-full max-w-5xl overflow-hidden rounded-[30px] border-2 border-white bg-white shadow-2xl shadow-slate-950/30"
+                className="my-auto flex max-h-[min(92dvh,860px)] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl outline-none lms-scale-in"
               >
-                <div className="relative flex min-h-40 items-center justify-between gap-5 overflow-hidden bg-[radial-gradient(ellipse_at_75%_5%,rgba(16,185,129,0.42),transparent_38%),linear-gradient(115deg,#003d2e_0%,#005c3d_55%,#047857_100%)] px-6 py-6 sm:px-9">
-                  <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full opacity-70" viewBox="0 0 1000 180" preserveAspectRatio="none">
-                    <path d="M470 175 C610 130 690 28 790 -12 L1000 -12 L1000 180 Z" fill="#10b981" fillOpacity=".14" />
-                    <g fill="#34d399" fillOpacity=".3">
-                      <rect x="690" y="106" width="9" height="42" rx="2" /><rect x="707" y="84" width="9" height="64" rx="2" />
-                      <rect x="724" y="98" width="9" height="50" rx="2" /><rect x="741" y="62" width="9" height="86" rx="2" />
-                      <rect x="758" y="78" width="9" height="70" rx="2" /><rect x="775" y="45" width="9" height="103" rx="2" />
-                      <rect x="792" y="69" width="9" height="79" rx="2" /><rect x="809" y="34" width="9" height="114" rx="2" />
-                      <rect x="826" y="55" width="9" height="93" rx="2" /><rect x="843" y="20" width="9" height="128" rx="2" />
-                    </g>
-                    <path d="M580 180 C720 160 800 125 1000 83" fill="none" stroke="#d4b65d" strokeWidth="8" />
-                  </svg>
-                  <div className="relative z-10 flex min-w-0 items-center gap-5 sm:gap-6">
-                    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-[5px] border-white/60 bg-emerald-50 text-emerald-800 shadow-[0_0_0_4px_rgba(16,185,129,0.3)] sm:h-24 sm:w-24">
-                      <UserCheck className="h-8 w-8 sm:h-11 sm:w-11" strokeWidth={2.5} />
-                    </div>
-                    <div className="min-w-0 text-white">
-                      <div className="mb-2 inline-flex items-center rounded-full bg-emerald-500 px-3.5 py-1 text-xs font-extrabold uppercase tracking-wide text-white shadow-sm">
-                        New account
-                      </div>
-                      <h3 id="provision-user-title" className="text-xl font-bold tracking-tight sm:text-[28px]">
-                        Provision a platform account
+                <header className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-200 bg-white px-5 py-4 sm:px-6">
+                  <div className="flex min-w-0 items-start gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-teal-200 bg-teal-50 text-teal-700">
+                      <UserCheck className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <h3 id="provision-user-title" className="text-base font-bold text-slate-900 sm:text-lg">
+                        Add platform user
                       </h3>
-                      <p className="mt-1 text-sm leading-5 text-emerald-50 sm:text-lg">
-                        Add a profile and assign the appropriate system role.
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        Create an account and assign its role. Credentials will be emailed to the user.
                       </p>
                     </div>
                   </div>
                   <button
                     type="button"
+                    disabled={createLoading}
                     onClick={() => setShowAddModal(false)}
                     aria-label="Close account provisioning"
-                    className="relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-slate-800 shadow-lg transition hover:bg-emerald-50 focus:outline-none focus:ring-4 focus:ring-white/40 cursor-pointer sm:h-11 sm:w-11"
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 disabled:opacity-50"
                   >
-                    <X className="h-5 w-5 sm:h-6 sm:w-6" />
+                    <X className="h-4 w-4" aria-hidden="true" />
                   </button>
-                </div>
+                </header>
 
-                <form onSubmit={handleCreateUser}>
-                  {createUserError && (
-                    <div role="alert" className="mx-6 mt-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700 sm:mx-11">
-                      {createUserError}
-                    </div>
-                  )}
-                  <div className="grid grid-cols-1 gap-x-7 gap-y-5 bg-[linear-gradient(180deg,#fff_0%,#f8fafc_100%)] px-6 py-6 sm:grid-cols-2 sm:px-11 sm:py-7">
-                    <div>
-                      <label htmlFor="provision-first-name" className="mb-2 flex items-center gap-2.5 text-base font-semibold tracking-tight text-slate-800">
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-800"><UserCheck className="h-5 w-5" /></span>
-                        <span>First name <span className="text-rose-700">*</span></span>
-                      </label>
-                      <input
-                        id="provision-first-name"
-                        type="text"
-                        required
-                        value={newUser.first_name}
-                        onChange={(e) => setNewUser({ ...newUser, first_name: e.target.value })}
-                        autoComplete="given-name"
-                        placeholder="Enter first name"
-                        className="h-[52px] w-full rounded-xl border border-slate-300 bg-white px-4 text-base text-slate-900 shadow-[0_2px_5px_rgba(15,23,42,0.10)] outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10"
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="provision-last-name" className="mb-2 flex items-center gap-2.5 text-base font-semibold tracking-tight text-slate-800">
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-800"><UserCheck className="h-5 w-5" /></span>
-                        <span>Last name <span className="text-rose-700">*</span></span>
-                      </label>
-                      <input
-                        id="provision-last-name"
-                        type="text"
-                        required
-                        value={newUser.last_name}
-                        onChange={(e) => setNewUser({ ...newUser, last_name: e.target.value })}
-                        autoComplete="family-name"
-                        placeholder="Enter last name"
-                        className="h-[52px] w-full rounded-xl border border-slate-300 bg-white px-4 text-base text-slate-900 shadow-[0_2px_5px_rgba(15,23,42,0.10)] outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10"
-                      />
+                <form onSubmit={handleCreateUser} className="flex min-h-0 flex-1 flex-col">
+                  <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-5 sm:px-6">
+                    {createUserError && (
+                      <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-700">
+                        {createUserError}
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <div>
+                        <label htmlFor="provision-first-name" className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                          <span>First name <span className="text-rose-600">*</span></span>
+                        </label>
+                        <input
+                          id="provision-first-name"
+                          type="text"
+                          required
+                          value={newUser.first_name}
+                          onChange={(e) => setNewUser({ ...newUser, first_name: e.target.value })}
+                          autoComplete="given-name"
+                          placeholder="Enter first name"
+                          className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-teal-600 focus:bg-white focus:ring-2 focus:ring-teal-600/15"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="provision-last-name" className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                          <span>Last name <span className="text-rose-600">*</span></span>
+                        </label>
+                        <input
+                          id="provision-last-name"
+                          type="text"
+                          required
+                          value={newUser.last_name}
+                          onChange={(e) => setNewUser({ ...newUser, last_name: e.target.value })}
+                          autoComplete="family-name"
+                          placeholder="Enter last name"
+                          className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-teal-600 focus:bg-white focus:ring-2 focus:ring-teal-600/15"
+                        />
+                      </div>
                     </div>
 
-                    <div className="sm:col-span-2">
-                      <label htmlFor="provision-email" className="mb-2 flex items-center gap-2.5 text-base font-semibold tracking-tight text-slate-800">
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-800"><Mail className="h-5 w-5" /></span>
-                        <span>Email address <span className="text-rose-700">*</span></span>
+                    <div>
+                      <label htmlFor="provision-email" className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                        <Mail className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                        <span>Email address <span className="text-rose-600">*</span></span>
                       </label>
                       <input
                         id="provision-email"
@@ -1101,136 +1059,128 @@ export const AdminUsers: React.FC = () => {
                         value={newUser.email}
                         onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
                         autoComplete="email"
-                        placeholder="Enter email address"
-                        className="h-[52px] w-full rounded-xl border border-slate-300 bg-white px-4 text-base text-slate-900 shadow-[0_2px_5px_rgba(15,23,42,0.10)] outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10"
+                        placeholder="name@example.com"
+                        className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-teal-600 focus:bg-white focus:ring-2 focus:ring-teal-600/15"
                       />
                     </div>
 
-                    <div>
-                      <label htmlFor="provision-phone" className="mb-2 flex items-center gap-2.5 text-base font-semibold tracking-tight text-slate-800">
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-800"><Phone className="h-5 w-5" /></span>
-                        <span>Phone number <span className="font-normal text-slate-500">(optional)</span></span>
-                      </label>
-                      <input
-                        id="provision-phone"
-                        type="tel"
-                        placeholder="+1 (555) 000-0000"
-                        value={newUser.phone}
-                        onChange={(e) => setNewUser({ ...newUser, phone: e.target.value })}
-                        autoComplete="tel"
-                        className="h-[52px] w-full rounded-xl border border-slate-300 bg-white px-4 text-base text-slate-900 shadow-[0_2px_5px_rgba(15,23,42,0.10)] outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10"
-                      />
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <div>
+                        <label htmlFor="provision-username" className="mb-1.5 block text-xs font-semibold text-slate-700">
+                          Username <span className="text-rose-600">*</span>
+                        </label>
+                        <input
+                          id="provision-username"
+                          type="text"
+                          required
+                          value={newUser.username}
+                          onChange={(e) => setNewUser({ ...newUser, username: e.target.value })}
+                          autoComplete="username"
+                          placeholder="Enter username"
+                          className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-teal-600 focus:bg-white focus:ring-2 focus:ring-teal-600/15"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="provision-phone" className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                          <Phone className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                          <span>Phone <span className="font-normal text-slate-400">(optional)</span></span>
+                        </label>
+                        <input
+                          id="provision-phone"
+                          type="tel"
+                          placeholder="+1 (555) 000-0000"
+                          value={newUser.phone}
+                          onChange={(e) => setNewUser({ ...newUser, phone: e.target.value })}
+                          autoComplete="tel"
+                          className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-teal-600 focus:bg-white focus:ring-2 focus:ring-teal-600/15"
+                        />
+                      </div>
                     </div>
 
-                    <div>
-                      <label htmlFor="provision-username" className="mb-2 flex items-center gap-2.5 text-base font-semibold tracking-tight text-slate-800">
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-800"><UserCheck className="h-5 w-5" /></span>
-                        <span>Username <span className="text-rose-700">*</span></span>
-                      </label>
-                      <input
-                        id="provision-username"
-                        type="text"
-                        required
-                        value={newUser.username}
-                        onChange={(e) => setNewUser({ ...newUser, username: e.target.value })}
-                        autoComplete="username"
-                        placeholder="Enter username"
-                        className="h-[52px] w-full rounded-xl border border-slate-300 bg-white px-4 text-base text-slate-900 shadow-[0_2px_5px_rgba(15,23,42,0.10)] outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10"
-                      />
-                    </div>
-
-                    <div>
-                      <label htmlFor="provision-role" className="mb-2 flex items-center gap-2.5 text-base font-semibold tracking-tight text-slate-800">
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-800"><ShieldCheck className="h-5 w-5" /></span>
-                        <span>System role</span>
-                      </label>
-                      <div className="relative">
-                        <GraduationCap aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 h-6 w-6 -translate-y-1/2 text-slate-800" />
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <div>
+                        <label htmlFor="provision-role" className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                          <GraduationCap className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                          <span>System role</span>
+                        </label>
                         <select
                           id="provision-role"
                           value={newUser.role}
                           onChange={(e) => setNewUser({ ...newUser, role: e.target.value as RoleType })}
-                          className="h-[52px] w-full appearance-none rounded-xl border border-slate-300 bg-white py-2.5 pl-14 pr-11 text-base font-medium text-slate-800 shadow-[0_2px_5px_rgba(15,23,42,0.10)] outline-none transition hover:border-slate-400 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10"
+                          className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm font-medium text-slate-800 outline-none transition focus:border-teal-600 focus:bg-white focus:ring-2 focus:ring-teal-600/15"
                         >
                           <option value="student">Student</option>
                           <option value="instructor">Instructor</option>
                           <option value="staff">Staff member</option>
-                          <option value="admin">Super administrator</option>
+                          <option value="admin">Administrator</option>
                         </select>
-                        <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-800"><ChevronRight className="h-5 w-5 rotate-90" /></span>
+                      </div>
+
+                      <div>
+                        <div className="mb-1.5 flex items-center justify-between gap-2">
+                          <label htmlFor="provision-password" className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                            <Lock className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                            <span>Password <span className="text-rose-600">*</span></span>
+                          </label>
+                          <button
+                            type="button"
+                            onClick={handleGeneratePassword}
+                            className="rounded-lg border border-teal-200 bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-800 transition hover:bg-teal-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+                          >
+                            Generate
+                          </button>
+                        </div>
+                        <div className="relative">
+                          <input
+                            id="provision-password"
+                            type={showNewPassword ? 'text' : 'password'}
+                            required
+                            minLength={8}
+                            value={newUser.password}
+                            onChange={(e) => setNewUser({ ...newUser, password: e.target.value })}
+                            autoComplete="new-password"
+                            placeholder="Min 8 characters"
+                            className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-3.5 pr-10 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-teal-600 focus:bg-white focus:ring-2 focus:ring-teal-600/15"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowNewPassword((prev) => !prev)}
+                            aria-label={showNewPassword ? 'Hide password' : 'Show password'}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-slate-700"
+                          >
+                            {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                          </button>
+                        </div>
                       </div>
                     </div>
 
-                    <div>
-                      <div className="mb-2 flex items-center justify-between gap-2">
-                        <label htmlFor="provision-password" className="flex items-center gap-2.5 text-base font-semibold tracking-tight text-slate-800">
-                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-800"><Lock className="h-5 w-5" /></span>
-                          <span>Password <span className="text-rose-700">*</span></span>
-                        </label>
-                        <button
-                          type="button"
-                          onClick={handleGeneratePassword}
-                          className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100 cursor-pointer"
-                        >
-                          Generate
-                        </button>
-                      </div>
-                      <div className="relative">
-                        <input
-                          id="provision-password"
-                          type={showNewPassword ? 'text' : 'password'}
-                          required
-                          minLength={8}
-                          value={newUser.password}
-                          onChange={(e) => setNewUser({ ...newUser, password: e.target.value })}
-                          autoComplete="new-password"
-                          placeholder="Enter password (min 8 characters)"
-                          className="h-[52px] w-full rounded-xl border border-slate-300 bg-white pl-4 pr-12 text-base text-slate-900 shadow-[0_2px_5px_rgba(15,23,42,0.10)] outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowNewPassword((prev) => !prev)}
-                          aria-label={showNewPassword ? 'Hide password' : 'Show password'}
-                          className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-800 cursor-pointer"
-                        >
-                          {showNewPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-                        </button>
-                      </div>
-                      <p className="mt-1.5 text-xs text-slate-500">
-                        This exact username and password will be emailed to the user upon creation.
-                      </p>
-                    </div>
+                    <p className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600">
+                      This username and password will be emailed to the user when the account is created.
+                    </p>
                   </div>
 
-                  <div className="relative flex flex-col-reverse gap-3 overflow-hidden border-t border-slate-200 bg-white px-6 py-4 sm:flex-row sm:justify-end sm:px-9 sm:py-5">
-                    <svg aria-hidden="true" className="pointer-events-none absolute bottom-0 left-0 h-20 w-72 max-w-[55%]" viewBox="0 0 300 80" preserveAspectRatio="none">
-                      <path d="M0 12 C90 48 170 63 300 80 H0 Z" fill="#d1fae5" />
-                      <path d="M0 42 C90 67 170 76 255 80 H0 Z" fill="#a7f3d0" fillOpacity=".7" />
-                    </svg>
+                  <footer className="flex shrink-0 flex-col-reverse gap-2 border-t border-slate-200 bg-slate-50/70 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-end sm:px-6">
                     <button
                       type="button"
+                      disabled={createLoading}
                       onClick={() => setShowAddModal(false)}
-                      className="relative z-10 inline-flex min-h-[60px] items-center justify-center gap-3 rounded-full border-2 border-emerald-500 bg-white px-8 text-base font-semibold text-emerald-800 shadow-sm transition hover:bg-emerald-50 focus:outline-none focus:ring-4 focus:ring-emerald-500/15 cursor-pointer"
+                      className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 disabled:opacity-50"
                     >
-                      <X className="h-5 w-5" />
                       Cancel
                     </button>
                     <button
                       type="submit"
                       disabled={createLoading}
-                      className="relative z-10 inline-flex min-h-[60px] items-center justify-center gap-3 rounded-full bg-gradient-to-r from-emerald-600 to-emerald-800 px-8 text-base font-semibold text-white shadow-[0_8px_18px_rgba(5,150,105,0.25)] transition hover:from-emerald-700 hover:to-emerald-900 focus:outline-none focus:ring-4 focus:ring-emerald-600/25 disabled:opacity-60 cursor-pointer"
+                      className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 text-xs font-semibold text-white shadow-sm transition hover:bg-teal-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 disabled:opacity-60"
                     >
-                      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-emerald-700">
-                        {createLoading ? (
-                          <Loader2 className="h-5 w-5 animate-spin text-emerald-700" />
-                        ) : (
-                          <CheckCircle className="h-6 w-6 fill-emerald-700 text-white" />
-                        )}
-                      </span>
-                      {createLoading ? 'Provisioning...' : 'Confirm and provision'}
-                      {!createLoading && <ChevronRight className="h-5 w-5" />}
+                      {createLoading ? (
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <CheckCircle className="h-4 w-4" aria-hidden="true" />
+                      )}
+                      <span>{createLoading ? 'Creating…' : 'Create user'}</span>
                     </button>
-                  </div>
+                  </footer>
                 </form>
               </div>
             </div>

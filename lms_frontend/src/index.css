@@ -107,6 +107,33 @@
   background-clip: padding-box;
 }
 
+@keyframes lmsFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes lmsScaleIn {
+  from { opacity: 0; transform: scale(0.97) translateY(6px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes lmsSlideIn {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.lms-fade-in {
+  animation: lmsFadeIn 150ms ease-out;
+}
+
+.lms-scale-in {
+  animation: lmsScaleIn 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.lms-slide-in {
+  animation: lmsSlideIn 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

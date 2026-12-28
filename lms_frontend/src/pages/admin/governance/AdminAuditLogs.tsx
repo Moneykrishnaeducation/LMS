@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { api } from '../../../services/api';
 import { AuditLogEntry, AuditLogStats } from '../../../types';
+import { AdminSectionHeader } from '../../../components/admin';
 
 // Dynamically formats module identifier into clean readable title without hardcoded dictionaries
 const formatModuleName = (mod: string | undefined): string => {
@@ -419,41 +420,35 @@ export const AdminAuditLogs: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
-        <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-semibold mb-2 shadow-2xs">
-            <ShieldAlert className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Tamper-Evident Database History</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-            Security & Activity Audit Logs
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Immutable database records of administrative operations, identity events, and system mutations.
-          </p>
-        </div>
+      <AdminSectionHeader
+        eyebrow="Security history"
+        title="Security & activity audit logs"
+        description="Immutable records of administrative operations, identity events, and system mutations."
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={fetchData}
+              disabled={loading}
+              title="Refresh logs from database"
+              className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50 disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 text-teal-700 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+              <span className="hidden sm:inline">Refresh</span>
+            </button>
 
-        <div className="flex items-center gap-2.5 self-start sm:self-auto">
-          <button
-            onClick={fetchData}
-            disabled={loading}
-            title="Refresh logs from database"
-            className="px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-emerald-50/50 hover:border-emerald-300 text-slate-700 text-xs font-bold shadow-2xs flex items-center gap-2 cursor-pointer transition-all disabled:opacity-50"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 text-emerald-600 ${loading ? 'animate-spin' : ''}`} />
-            <span className="hidden sm:inline">Refresh</span>
-          </button>
-
-          <button 
-            onClick={handleExportCsv}
-            disabled={exporting || logs.length === 0}
-            className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center gap-2 cursor-pointer transition-all disabled:opacity-50"
-          >
-            <Download className={`w-4 h-4 ${exporting ? 'animate-bounce' : ''}`} />
-            <span>{exporting ? 'Exporting...' : 'Export Audit Log (.CSV)'}</span>
-          </button>
-        </div>
-      </div>
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              disabled={exporting || logs.length === 0}
+              className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-teal-700 px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-teal-800 disabled:opacity-50"
+            >
+              <Download className="h-4 w-4" aria-hidden="true" />
+              <span>{exporting ? 'Exporting…' : 'Export CSV'}</span>
+            </button>
+          </>
+        }
+      />
 
       {/* KPI Cards (100% Database-Driven) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

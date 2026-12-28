@@ -1,21 +1,17 @@
 ﻿import React, { useState, useEffect } from 'react';
-import { 
-  Award, 
-  Search, 
-  ExternalLink, 
-  CheckCircle, 
+import {
+  Award,
+  Search,
+  ExternalLink,
+  CheckCircle,
   XCircle,
-  Clock, 
-  RotateCcw, 
-  Trash2, 
-  Download, 
-  ShieldCheck, 
-  Calendar,
+  Clock,
   Check,
   X
 } from 'lucide-react';
 import { api } from '../../../services/api';
 import { Certificate } from '../../../types';
+import { AdminConfirmDialog, AdminSectionHeader, AdminToast, AdminToastMessage } from '../../../components/admin';
 
 export const AdminCertificates: React.FC = () => {
   const [certificates, setCertificates] = useState<Certificate[]>([]);
@@ -23,6 +19,13 @@ export const AdminCertificates: React.FC = () => {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'approved' | 'rejected'>('all');
   const [processingId, setProcessingId] = useState<number | null>(null);
+  const [rejectTarget, setRejectTarget] = useState<Certificate | null>(null);
+  const [toast, setToast] = useState<AdminToastMessage | null>(null);
+
+  const showToast = (next: AdminToastMessage) => {
+    setToast(next);
+    window.setTimeout(() => setToast(null), 4000);
+  };
 
   const loadCertificates = async () => {
     try {
@@ -53,19 +56,24 @@ export const AdminCertificates: React.FC = () => {
     try {
       await api.approveCertificate(id);
       setCertificates(prev => prev.map(c => c.id === id ? { ...c, status: 'approved' } : c));
+      showToast({ type: 'success', message: 'Certificate approved and issued.' });
+    } catch {
+      showToast({ type: 'error', title: 'Action failed', message: 'Could not approve certificate.' });
     } finally {
       setProcessingId(null);
     }
   };
 
-  const handleReject = async (id: number) => {
-    if (!window.confirm('Are you sure you want to reject this certificate? It will not be shown to the student.')) {
-      return;
-    }
-    setProcessingId(id);
+  const handleConfirmReject = async () => {
+    if (!rejectTarget) return;
+    setProcessingId(rejectTarget.id);
     try {
-      await api.rejectCertificate(id);
-      setCertificates(prev => prev.map(c => c.id === id ? { ...c, status: 'rejected' } : c));
+      await api.rejectCertificate(rejectTarget.id);
+      setCertificates(prev => prev.map(c => c.id === rejectTarget.id ? { ...c, status: 'rejected' } : c));
+      showToast({ type: 'success', message: `Certificate ${rejectTarget.certificate_number} rejected.` });
+      setRejectTarget(null);
+    } catch {
+      showToast({ type: 'error', title: 'Action failed', message: 'Could not reject certificate.' });
     } finally {
       setProcessingId(null);
     }
@@ -96,36 +104,29 @@ export const AdminCertificates: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      <AdminToast toast={toast} onDismiss={() => setToast(null)} />
+
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
-        <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold mb-2">
-            <Award className="w-3.5 h-3.5" />
-            <span>Digital Credentials & Accreditation</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-            Certificate Approval & Verification Ledger
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Review completed student coursework, approve or reject certificates, and manage public accreditation.
-          </p>
-        </div>
-      </div>
+      <AdminSectionHeader
+        eyebrow="Digital credentials"
+        title="Certificate approval ledger"
+        description="Review completed coursework, approve or reject certificates, and verify issued credentials."
+      />
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div 
+        <div
           onClick={() => setStatusFilter('all')}
           className={`p-4 bg-white rounded-2xl border transition-all cursor-pointer shadow-2xs ${
-            statusFilter === 'all' ? 'border-indigo-500 ring-2 ring-indigo-100' : 'border-slate-200 hover:border-slate-300'
+            statusFilter === 'all' ? 'border-teal-600 ring-2 ring-teal-100' : 'border-slate-200 hover:border-slate-300'
           }`}
         >
           <span className="text-xs text-slate-500">Total Submissions</span>
-          <p className="text-2xl font-black text-slate-900 mt-1">{certificates.length}</p>
-          <span className="text-[11px] text-slate-500 font-semibold mt-1 block">All completed course records</span>
+          <p className="text-2xl font-bold text-slate-900 mt-1">{certificates.length}</p>
+          <span className="text-[11px] text-slate-500 font-medium mt-1 block">All completed course records</span>
         </div>
 
-        <div 
+        <div
           onClick={() => setStatusFilter('pending')}
           className={`p-4 bg-white rounded-2xl border transition-all cursor-pointer shadow-2xs ${
             statusFilter === 'pending' ? 'border-amber-500 ring-2 ring-amber-100 bg-amber-50/20' : 'border-slate-200 hover:border-slate-300'
@@ -134,11 +135,11 @@ export const AdminCertificates: React.FC = () => {
           <div className="flex items-center justify-between">
             <span className="text-xs text-amber-700 font-bold">Pending Review</span>
             {pendingCount > 0 && (
-              <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping"></span>
+              <span className="w-2 h-2 rounded-full bg-amber-500" aria-hidden="true"></span>
             )}
           </div>
-          <p className="text-2xl font-black text-amber-600 mt-1">{pendingCount}</p>
-          <span className="text-[11px] text-amber-700/80 font-semibold mt-1 block">Requires admin action</span>
+          <p className="text-2xl font-bold text-amber-600 mt-1">{pendingCount}</p>
+          <span className="text-[11px] text-amber-700/80 font-medium mt-1 block">Requires admin action</span>
         </div>
 
         <div 
@@ -313,7 +314,8 @@ export const AdminCertificates: React.FC = () => {
                                 <span>Approve</span>
                               </button>
                               <button
-                                onClick={() => handleReject(cert.id)}
+                                type="button"
+                                onClick={() => setRejectTarget(cert)}
                                 disabled={isProcessing}
                                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs transition-colors cursor-pointer disabled:opacity-50"
                                 title="Reject Certificate"
@@ -327,7 +329,8 @@ export const AdminCertificates: React.FC = () => {
                           {isApproved && (
                             <>
                               <button
-                                onClick={() => handleReject(cert.id)}
+                                type="button"
+                                onClick={() => setRejectTarget(cert)}
                                 disabled={isProcessing}
                                 className="px-2 py-1 rounded-lg text-rose-600 hover:bg-rose-50 border border-rose-200 text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-50"
                                 title="Revoke / Reject Certificate"
@@ -338,7 +341,7 @@ export const AdminCertificates: React.FC = () => {
                                 href={cert.verification_url || `/certificates/verify/${cert.certificate_number}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[11px] inline-flex items-center gap-1 transition-colors"
+                                className="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 font-bold text-[11px] inline-flex items-center gap-1 transition-colors"
                               >
                                 <ExternalLink className="w-3 h-3" />
                                 <span>Verify</span>
@@ -367,6 +370,16 @@ export const AdminCertificates: React.FC = () => {
           </table>
         </div>
       </div>
+      <AdminConfirmDialog
+        open={Boolean(rejectTarget)}
+        title="Reject certificate?"
+        description={`Certificate ${rejectTarget?.certificate_number || ''} for ${rejectTarget?.student_name || 'this student'} will be hidden from the student portal.`}
+        confirmLabel="Reject certificate"
+        loading={Boolean(rejectTarget && processingId === rejectTarget.id)}
+        onCancel={() => setRejectTarget(null)}
+        onConfirm={handleConfirmReject}
+        titleId="reject-cert-confirm-title"
+      />
     </div>
   );
 };

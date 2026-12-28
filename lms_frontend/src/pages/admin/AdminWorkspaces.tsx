@@ -17,6 +17,7 @@ import {
   Settings,
   FileText,
   Mail,
+  Bell,
 } from 'lucide-react';
 import { TabbedWorkspace } from '../../components/common/TabbedWorkspace';
 import { useAuth } from '../../context/AuthContext';
@@ -63,7 +64,7 @@ export const AdminUsersWorkspace: React.FC = () => {
 export const AdminCoursesWorkspace: React.FC = () => (
   <TabbedWorkspace
     title="Courses & Catalog"
-    subtitle="Manage courses, create new courses, upload lessons, organize categories, and track enrollments."
+    subtitle="Review courses, organize categories, manage enrollments, and launch course or lesson authoring."
     tabs={[
       { id: 'courses', label: 'Courses', icon: BookOpen, render: () => <AdminCourses /> },
       { id: 'categories', label: 'Categories', icon: FolderTree, render: () => <AdminCategories /> },
@@ -99,13 +100,13 @@ export const AdminEngagementWorkspace: React.FC = () => (
 export const AdminGovernanceWorkspace: React.FC = () => (
   <TabbedWorkspace
     title="Reports & Governance"
-    subtitle="Inspect platform analytics, performance reports, and security audit logs."
+    subtitle="Inspect analytics, security audit logs, website content, email drafts, notifications, and platform settings."
     tabs={[
       { id: 'reports', label: 'Reports & Analytics', icon: TrendingUp, render: () => <AdminReportsAnalytics /> },
       { id: 'audit-logs', label: 'Audit Logs', icon: FileSearch, render: () => <AdminAuditLogs /> },
       { id: 'cms', label: 'Website CMS', icon: FileText, render: () => <AdminCMS /> },
       { id: 'email-marketing', label: 'Email Marketing', icon: Mail, render: () => <AdminEmailMarketing /> },
-      { id: 'notifications', label: 'Notifications', icon: MessageSquare, render: () => <AdminNotifications /> },
+      { id: 'notifications', label: 'Notifications', icon: Bell, render: () => <AdminNotifications /> },
       { id: 'settings', label: 'Settings', icon: Settings, render: () => <AdminSettings /> },
     ]}
   />

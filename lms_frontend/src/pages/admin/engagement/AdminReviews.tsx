@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { api } from '../../../services/api';
 import { Review } from '../../../types';
+import { AdminConfirmDialog, AdminSectionHeader, AdminToast, AdminToastMessage } from '../../../components/admin';
 
 export const AdminReviews: React.FC = () => {
   const [reviews, setReviews] = useState<Review[]>([]);
@@ -26,7 +27,13 @@ export const AdminReviews: React.FC = () => {
   const [ratingFilter, setRatingFilter] = useState<number | 'all'>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'approved'>('all');
   const [actionLoadingId, setActionLoadingId] = useState<number | null>(null);
-  const [toastMsg, setToastMsg] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Review | null>(null);
+  const [toastMsg, setToastMsg] = useState<AdminToastMessage | null>(null);
+
+  const showToast = (next: AdminToastMessage) => {
+    setToastMsg(next);
+    window.setTimeout(() => setToastMsg(null), 4000);
+  };
 
   const fetchReviews = () => {
     setLoading(true);
@@ -46,12 +53,11 @@ export const AdminReviews: React.FC = () => {
     const success = await api.approveReview(id);
     if (success) {
       setReviews(prev => prev.map(r => r.id === id ? { ...r, is_approved: true } : r));
-      setToastMsg({ text: 'Review approved successfully! Now live on the Landing Pages.', type: 'success' });
+      showToast({ message: 'Review approved and live on public pages.', type: 'success' });
     } else {
-      setToastMsg({ text: 'Failed to approve review.', type: 'error' });
+      showToast({ message: 'Failed to approve review.', type: 'error' });
     }
     setActionLoadingId(null);
-    setTimeout(() => setToastMsg(null), 4000);
   };
 
   const handleReject = async (id: number) => {
@@ -59,26 +65,25 @@ export const AdminReviews: React.FC = () => {
     const success = await api.rejectReview(id);
     if (success) {
       setReviews(prev => prev.map(r => r.id === id ? { ...r, is_approved: false } : r));
-      setToastMsg({ text: 'Review rejected and suppressed from public Landing Pages.', type: 'success' });
+      showToast({ message: 'Review unpublished from public pages.', type: 'success' });
     } else {
-      setToastMsg({ text: 'Failed to reject review.', type: 'error' });
+      showToast({ message: 'Failed to reject review.', type: 'error' });
     }
     setActionLoadingId(null);
-    setTimeout(() => setToastMsg(null), 4000);
   };
 
-  const handleDelete = async (id: number) => {
-    if (!window.confirm('Are you sure you want to permanently delete this review?')) return;
-    setActionLoadingId(id);
-    const success = await api.deleteReview(id);
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setActionLoadingId(deleteTarget.id);
+    const success = await api.deleteReview(deleteTarget.id);
     if (success) {
-      setReviews(prev => prev.filter(r => r.id !== id));
-      setToastMsg({ text: 'Review removed permanently.', type: 'success' });
+      setReviews(prev => prev.filter(r => r.id !== deleteTarget.id));
+      showToast({ message: 'Review removed permanently.', type: 'success' });
+      setDeleteTarget(null);
     } else {
-      setToastMsg({ text: 'Failed to delete review.', type: 'error' });
+      showToast({ message: 'Failed to delete review.', type: 'error' });
     }
     setActionLoadingId(null);
-    setTimeout(() => setToastMsg(null), 4000);
   };
 
   const approvedCount = reviews.filter(r => r.is_approved).length;
@@ -110,41 +115,14 @@ export const AdminReviews: React.FC = () => {
     <div className="space-y-6 font-sans">
       
       {/* Toast Alert */}
-      {toastMsg && (
-        <div className={`p-4 rounded-2xl border text-xs font-semibold flex items-center justify-between shadow-md animate-in fade-in ${
-          toastMsg.type === 'success' 
-            ? 'bg-emerald-50 border-emerald-200 text-emerald-800' 
-            : 'bg-rose-50 border-rose-200 text-rose-800'
-        }`}>
-          <div className="flex items-center gap-2">
-            {toastMsg.type === 'success' ? (
-              <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
-            ) : (
-              <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
-            )}
-            <span>{toastMsg.text}</span>
-          </div>
-          <button onClick={() => setToastMsg(null)} className="text-slate-400 hover:text-slate-600">
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      )}
+      <AdminToast toast={toastMsg} onDismiss={() => setToastMsg(null)} />
 
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
-        <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold mb-2">
-            <Star className="w-3.5 h-3.5 text-indigo-600" />
-            <span>Ratings & Learner Feedback Moderation</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-            Reviews & Testimonials Moderation
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Approve or reject client reviews before publishing them to the public Landing Pages.
-          </p>
-        </div>
-      </div>
+      <AdminSectionHeader
+        eyebrow="Ratings & feedback"
+        title="Reviews & testimonials moderation"
+        description="Approve or unpublish learner reviews before they appear on public pages."
+      />
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -374,10 +352,12 @@ export const AdminReviews: React.FC = () => {
                     )}
 
                     <button
-                      onClick={() => handleDelete(review.id)}
+                      type="button"
+                      onClick={() => setDeleteTarget(review)}
                       disabled={isActing}
-                      className="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                      className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
                       title="Permanently Delete Review"
+                      aria-label={`Delete review by ${review.student_name}`}
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -389,6 +369,16 @@ export const AdminReviews: React.FC = () => {
           })}
         </div>
       )}
+      <AdminConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete review?"
+        description={`Are you sure you want to permanently delete the review by "${deleteTarget?.student_name || 'this student'}"?`}
+        confirmLabel="Delete review"
+        loading={Boolean(deleteTarget && actionLoadingId === deleteTarget.id)}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDelete}
+        titleId="delete-review-confirm-title"
+      />
     </div>
   );
 };

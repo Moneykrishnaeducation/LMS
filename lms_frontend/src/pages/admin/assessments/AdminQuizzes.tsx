@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { api } from '../../../services/api';
 import { Quiz, Course } from '../../../types';
+import { AdminSectionHeader, AdminToast, AdminToastMessage } from '../../../components/admin';
 
 interface ParsedOption {
   char?: string;
@@ -56,6 +57,12 @@ export const AdminQuizzes: React.FC = () => {
   // Delete Quiz Modal State
   const [deletingQuiz, setDeletingQuiz] = useState<Quiz | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [toast, setToast] = useState<AdminToastMessage | null>(null);
+
+  const showToast = (next: AdminToastMessage) => {
+    setToast(next);
+    window.setTimeout(() => setToast(null), 4000);
+  };
 
   // Upload & Question Workshop Modal State
   const [activeQuizForQuestions, setActiveQuizForQuestions] = useState<Quiz | null>(null);
@@ -331,7 +338,7 @@ export const AdminQuizzes: React.FC = () => {
         window.URL.revokeObjectURL(url);
       }
     } catch (err) {
-      alert('Could not download template: ' + String(err));
+      showToast({ type: 'error', title: 'Download failed', message: 'Could not download template: ' + String(err) });
     }
   };
 
@@ -382,39 +389,35 @@ export const AdminQuizzes: React.FC = () => {
 
   return (
     <div className="space-y-6 pb-12">
+      <AdminToast toast={toast} onDismiss={() => setToast(null)} />
+
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
-        <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-semibold mb-2">
-            <HelpCircle className="w-3.5 h-3.5" />
-            <span>Admin Assessment & Question Bank Management</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-            Quizzes & Assessment Bank
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Create assessments, upload Word/PDF question banks, edit questions, and audit passing distributions.
-          </p>
-        </div>
+      <AdminSectionHeader
+        eyebrow="Question bank"
+        title="Quizzes & assessment bank"
+        description="Create assessments, upload Word/PDF question banks, and review passing thresholds."
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => handleDownloadTemplate('docx')}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50"
+            >
+              <Download className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
+              <span>Word template (.docx)</span>
+            </button>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            onClick={() => handleDownloadTemplate('docx')}
-            className="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
-          >
-            <Download className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Word Template (.docx)</span>
-          </button>
-
-          <button
-            onClick={openCreateQuizModal}
-            className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-200 flex items-center gap-1.5 transition-all cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Create Assessment</span>
-          </button>
-        </div>
-      </div>
+            <button
+              type="button"
+              onClick={openCreateQuizModal}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-teal-700 px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-teal-800"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span>Create assessment</span>
+            </button>
+          </>
+        }
+      />
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

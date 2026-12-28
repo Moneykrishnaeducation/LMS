@@ -26,6 +26,8 @@ import { Course, CoursesPageStats } from '../../../types';
 import { useAuth } from '../../../context/AuthContext';
 import { StaffCourseCreate, StaffLessons } from '../../staff';
 
+import { AdminSectionHeader } from '../../../components/admin';
+
 type CourseTool = 'create' | 'lessons' | null;
 
 export const AdminCourses: React.FC = () => {
@@ -46,8 +48,8 @@ export const AdminCourses: React.FC = () => {
   const [loadError, setLoadError] = useState(false);
   const [approvalSavingId, setApprovalSavingId] = useState<number | null>(null);
   const [actionMessage, setActionMessage] = useState('');
-  const [search, setSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [search, setSearch] = useState(() => searchParams.get('search') || '');
+  const [debouncedSearch, setDebouncedSearch] = useState(() => (searchParams.get('search') || '').trim());
   const [statusFilter, setStatusFilter] = useState(() => {
     const status = searchParams.get('status');
     return status && ['published', 'draft'].includes(status) ? status : 'all';
@@ -90,6 +92,27 @@ export const AdminCourses: React.FC = () => {
   useEffect(() => {
     setActionsTarget(document.getElementById('workspace-actions-courses'));
   }, []);
+
+  // Keep modal tool and header search query in sync when navigating via query params while mounted.
+  useEffect(() => {
+    const action = searchParams.get('action');
+    const legacyTab = searchParams.get('tab');
+    const nextTool: CourseTool =
+      action === 'create' || action === 'lessons'
+        ? action
+        : legacyTab === 'create' || legacyTab === 'lessons'
+          ? legacyTab
+          : null;
+    if (nextTool) {
+      setActiveTool(nextTool);
+    }
+    const urlSearch = searchParams.get('search');
+    if (urlSearch !== null) {
+      setSearch(urlSearch);
+      setDebouncedSearch(urlSearch.trim());
+      setCurrentPage(1);
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     if (!activeTool) return;
@@ -213,25 +236,17 @@ export const AdminCourses: React.FC = () => {
   return (
     <div className="w-full space-y-5 sm:space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 sm:pb-6 border-b border-slate-200">
-        <div className="min-w-0">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold mb-2">
-            <BookOpen className="w-3.5 h-3.5 shrink-0" />
-            <span>Curriculum Governance</span>
-          </div>
-          <h1 className="text-xl sm:text-3xl font-black text-slate-900 tracking-tight">
-            Course Catalog & Moderation
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Audit instructor curriculum submissions, verify video compliance, track staff updates, and approve public catalog listings.
-          </p>
-        </div>
+      <AdminSectionHeader
+        eyebrow="Curriculum governance"
+        title="Course catalog & moderation"
+        description="Audit instructor submissions, track staff updates, and approve public catalog listings."
+      />
 
-        {actionsTarget && createPortal(<div className="grid w-full grid-cols-2 gap-2 sm:w-auto">
+      {actionsTarget && createPortal(<div className="grid w-full grid-cols-2 gap-2 sm:w-auto">
           <button
             type="button"
             onClick={() => openTool('create')}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
+            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-teal-700 px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-teal-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 sm:text-sm"
           >
             <Plus aria-hidden="true" className="h-4 w-4" />
             Create course
@@ -239,13 +254,12 @@ export const AdminCourses: React.FC = () => {
           <button
             type="button"
             onClick={() => openTool('lessons')}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
+            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-teal-200 hover:bg-teal-50 hover:text-teal-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 sm:text-sm"
           >
             <Layers aria-hidden="true" className="h-4 w-4" />
             Manage lessons
           </button>
         </div>, actionsTarget)}
-      </div>
 
       {actionMessage && (
         <p role="status" aria-live="polite" className={`-mt-3 text-sm ${actionMessage.startsWith('Could not') ? 'text-rose-700' : 'text-emerald-700'}`}>
@@ -271,7 +285,7 @@ export const AdminCourses: React.FC = () => {
         </div>
         <div className="p-3.5 sm:p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs min-w-0">
           <span className="text-[11px] sm:text-xs text-slate-500">Total Enrollments</span>
-          <p className="text-xl sm:text-2xl font-black text-indigo-600 mt-1">
+          <p className="text-xl sm:text-2xl font-black text-teal-700 mt-1">
             {stats.total_enrollments.toLocaleString()}
           </p>
           <span className="text-[11px] text-slate-400 mt-1 block">Across all active batches</span>
@@ -294,14 +308,14 @@ export const AdminCourses: React.FC = () => {
           <label htmlFor="admin-course-search" className="sr-only">Search courses</label>
           <input
             id="admin-course-search"
-            type="text"
+            type="search"
             placeholder="Search title, instructor, staff, category..."
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
               setCurrentPage(1);
             }}
-            className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none"
+            className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 focus:ring-2 focus:ring-teal-600/15 outline-none"
           />
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
         </div>
@@ -522,7 +536,7 @@ export const AdminCourses: React.FC = () => {
                       <div className="inline-flex items-center justify-end gap-2">
                         <Link
                           to={`/admin/course-edit/${course.id}`}
-                          className="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold inline-flex items-center gap-1 transition-colors whitespace-nowrap"
+                          className="px-2.5 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 font-bold inline-flex items-center gap-1 transition-colors whitespace-nowrap"
                           title="Upload Videos & Manage Curriculum"
                         >
                           <Video className="w-3.5 h-3.5" />
@@ -624,8 +638,8 @@ export const AdminCourses: React.FC = () => {
                       onClick={() => setCurrentPage(pageNum)}
                       className={`w-7 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                         safeCurrentPage === pageNum
-                          ? 'bg-indigo-600 text-white shadow-2xs'
-                          : 'bg-white hover:bg-indigo-50 text-slate-700 border border-slate-200'
+                          ? 'bg-teal-700 text-white shadow-2xs'
+                          : 'bg-white hover:bg-teal-50 text-slate-700 border border-slate-200'
                       }`}
                     >
                       {pageNum}
