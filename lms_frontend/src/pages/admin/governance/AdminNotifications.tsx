@@ -11,7 +11,7 @@ import {
   Send,
   Loader2,
 } from 'lucide-react';
-import { api } from '../../../services/api';
+import { api, apiClient } from '../../../services/api';
 import { SystemNotification } from '../../../types';
 import {
   AdminConfirmDialog,
@@ -24,6 +24,15 @@ import {
 const normalizeNotificationType = (raw?: string): SystemNotification['type'] => {
   if (raw === 'warning' || raw === 'alert' || raw === 'success') return raw;
   return 'info';
+};
+
+const isHtmlFallbackResponse = (res: { data: unknown; headers?: any }): boolean => {
+  const headerVal =
+    typeof res.headers?.get === 'function'
+      ? res.headers.get('content-type')
+      : res.headers?.['content-type'] ?? res.headers?.['Content-Type'];
+  const contentType = String(headerVal ?? '').toLowerCase();
+  return contentType.includes('text/html') || typeof res.data === 'string';
 };
 
 export const AdminNotifications: React.FC = () => {
@@ -54,7 +63,18 @@ export const AdminNotifications: React.FC = () => {
     setEndpointUnavailable(false);
     setLoadError(false);
     try {
-      const data = await api.getNotifications('all');
+      const res = await apiClient.get('/admin/notifications/');
+      if (isHtmlFallbackResponse(res)) {
+        setNotifications([]);
+        setEndpointUnavailable(true);
+        return;
+      }
+      const raw = res.data;
+      const data = Array.isArray(raw)
+        ? raw.filter((item: any) => item != null && typeof item === 'object')
+        : raw && typeof raw === 'object' && Array.isArray(raw.results)
+          ? raw.results.filter((item: any) => item != null && typeof item === 'object')
+          : [];
       const mapped = data.map((n: any) => ({
         id: n.id,
         title: n.title,
@@ -229,7 +249,7 @@ export const AdminNotifications: React.FC = () => {
         <div className="p-10 text-center text-slate-500 bg-white rounded-2xl border border-slate-200 space-y-2">
           <Info className="w-7 h-7 mx-auto text-amber-500" aria-hidden="true" />
           <p className="text-sm font-semibold text-slate-700">Notifications endpoint not mounted</p>
-          <p className="text-xs text-slate-500">The current backend API returned 404 for the legacy notifications route.</p>
+          <p className="text-xs text-slate-500">The current backend API does not expose the legacy notifications route.</p>
         </div>
       ) : filtered.length === 0 ? (
         <div className="p-12 text-center text-slate-500 bg-white rounded-2xl border border-slate-200 space-y-2">

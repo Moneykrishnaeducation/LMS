@@ -21,6 +21,15 @@ import { api, apiClient } from '../../../services/api';
 import { Review } from '../../../types';
 import { AdminConfirmDialog, AdminSectionHeader, AdminToast, AdminToastMessage } from '../../../components/admin';
 
+const isHtmlFallbackResponse = (res: { data: unknown; headers?: any }): boolean => {
+  const headerVal =
+    typeof res.headers?.get === 'function'
+      ? res.headers.get('content-type')
+      : res.headers?.['content-type'] ?? res.headers?.['Content-Type'];
+  const contentType = String(headerVal ?? '').toLowerCase();
+  return contentType.includes('text/html') || typeof res.data === 'string';
+};
+
 export const AdminReviews: React.FC = () => {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
@@ -42,6 +51,11 @@ export const AdminReviews: React.FC = () => {
     setEndpointUnavailable(false);
     try {
       const res = await apiClient.get('/student/reviews/course-reviews/');
+      if (isHtmlFallbackResponse(res)) {
+        setReviews([]);
+        setEndpointUnavailable(true);
+        return;
+      }
       const rawData = res.data;
       const raw = Array.isArray(rawData)
         ? rawData.filter((item: any) => item != null && typeof item === 'object')
@@ -270,7 +284,7 @@ export const AdminReviews: React.FC = () => {
         <div className="p-12 text-center text-slate-500 bg-white rounded-3xl border border-slate-200 text-xs font-medium space-y-2">
           <Info className="w-7 h-7 mx-auto text-amber-500" aria-hidden="true" />
           <p className="text-slate-800 font-bold text-sm">Reviews endpoint not mounted</p>
-          <p className="text-slate-500">The current backend API returned 404 for the legacy course reviews route.</p>
+          <p className="text-slate-500">The current backend API does not expose the legacy course reviews route.</p>
         </div>
       ) : filtered.length === 0 ? (
         <div className="p-16 text-center text-slate-500 bg-white rounded-3xl border border-slate-200 text-xs font-medium space-y-2">

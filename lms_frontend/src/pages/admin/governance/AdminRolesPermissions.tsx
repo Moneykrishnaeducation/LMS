@@ -12,6 +12,15 @@ import { api, apiClient } from '../../../services/api';
 import { RolePermission } from '../../../types';
 import { AdminModal, AdminSectionHeader, AdminToast, AdminToastMessage } from '../../../components/admin';
 
+const isHtmlFallbackResponse = (res: { data: unknown; headers?: any }): boolean => {
+  const headerVal =
+    typeof res.headers?.get === 'function'
+      ? res.headers.get('content-type')
+      : res.headers?.['content-type'] ?? res.headers?.['Content-Type'];
+  const contentType = String(headerVal ?? '').toLowerCase();
+  return contentType.includes('text/html') || typeof res.data === 'string';
+};
+
 export const AdminRolesPermissions: React.FC = () => {
   const [roles, setRoles] = useState<RolePermission[]>([]);
   const [selectedRole, setSelectedRole] = useState<RolePermission | null>(null);
@@ -74,6 +83,12 @@ export const AdminRolesPermissions: React.FC = () => {
     setEndpointUnavailable(false);
     try {
       const res = await apiClient.get('/roles-permissions/roles/');
+      if (isHtmlFallbackResponse(res)) {
+        setRoles([]);
+        setSelectedRole(null);
+        setEndpointUnavailable(true);
+        return;
+      }
       const raw = res.data;
       const data = Array.isArray(raw)
         ? raw.filter((item: any) => item != null && typeof item === 'object')
@@ -207,7 +222,7 @@ export const AdminRolesPermissions: React.FC = () => {
         <div className="p-8 text-center bg-white rounded-2xl border border-slate-200 space-y-2">
           <Info className="w-7 h-7 mx-auto text-amber-500" aria-hidden="true" />
           <p className="text-sm font-semibold text-slate-700">Roles &amp; permissions endpoint not mounted</p>
-          <p className="text-xs text-slate-500">The current backend API returned 404 for the legacy RBAC roles route.</p>
+          <p className="text-xs text-slate-500">The current backend API does not expose the legacy RBAC roles route.</p>
         </div>
       ) : roles.length === 0 ? (
         <div className="p-8 text-center bg-white rounded-2xl border border-slate-200 space-y-2">

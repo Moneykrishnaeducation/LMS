@@ -7,7 +7,7 @@ import {
   ThumbsUp,
   Info,
 } from 'lucide-react';
-import { api } from '../../../services/api';
+import { api, apiClient } from '../../../services/api';
 import { CommunityPost } from '../../../types';
 import {
   AdminConfirmDialog,
@@ -15,6 +15,15 @@ import {
   AdminToast,
   AdminToastMessage,
 } from '../../../components/admin';
+
+const isHtmlFallbackResponse = (res: { data: unknown; headers?: any }): boolean => {
+  const headerVal =
+    typeof res.headers?.get === 'function'
+      ? res.headers.get('content-type')
+      : res.headers?.['content-type'] ?? res.headers?.['Content-Type'];
+  const contentType = String(headerVal ?? '').toLowerCase();
+  return contentType.includes('text/html') || typeof res.data === 'string';
+};
 
 export const AdminCommunity: React.FC = () => {
   const [posts, setPosts] = useState<CommunityPost[]>([]);
@@ -37,19 +46,30 @@ export const AdminCommunity: React.FC = () => {
     setEndpointUnavailable(false);
     setLoadError(false);
     try {
-      const data = await api.getCommunityPosts({ throwOnError: true });
+      const res = await apiClient.get('/student/community/community-posts/');
+      if (isHtmlFallbackResponse(res)) {
+        setPosts([]);
+        setEndpointUnavailable(true);
+        return;
+      }
+      const raw = res.data;
+      const data = Array.isArray(raw)
+        ? raw.filter((item: any) => item != null && typeof item === 'object')
+        : raw && typeof raw === 'object' && Array.isArray(raw.results)
+          ? raw.results.filter((item: any) => item != null && typeof item === 'object')
+          : [];
       const mapped = data.map((p: any) => ({
         id: p.id,
-        author_name: p.user?.email || p.author_name || 'Member',
+        author_name: p.user?.email || p.author_name || p.user_name || 'Community Member',
         author_avatar: p.author_avatar || '',
-        author_role: p.author_role || 'Member',
+        author_role: p.author_role || 'Student',
         title: p.title,
         content: p.content,
-        category: p.category || 'General',
-        tags: Array.isArray(p.tags) ? p.tags : [],
+        category: p.category || 'Architecture & Security',
+        tags: Array.isArray(p.tags) ? p.tags : ['General'],
         upvotes: Number(p.upvotes) || 0,
-        replies_count: Number(p.replies_count) || (p.comments ? p.comments.length : 0),
-        is_pinned: !!p.is_pinned,
+        replies_count: Number(p.replies_count) || (Array.isArray(p.comments) ? p.comments.length : 0),
+        is_pinned: Boolean(p.is_pinned),
         created_at: p.created_at || new Date().toISOString(),
       }));
       setPosts(mapped);
@@ -217,7 +237,7 @@ export const AdminCommunity: React.FC = () => {
         <div className="p-10 text-center text-slate-500 bg-white rounded-2xl border border-slate-200 space-y-2">
           <Info className="w-7 h-7 mx-auto text-amber-500" aria-hidden="true" />
           <p className="text-sm font-semibold text-slate-700">Community forum endpoint not mounted</p>
-          <p className="text-xs text-slate-500">The current backend API returned 404 for the legacy community posts route.</p>
+          <p className="text-xs text-slate-500">The current backend API does not expose the legacy community posts route.</p>
         </div>
       ) : filtered.length === 0 ? (
         <div className="p-12 text-center text-slate-500 bg-white rounded-2xl border border-slate-200 space-y-2">

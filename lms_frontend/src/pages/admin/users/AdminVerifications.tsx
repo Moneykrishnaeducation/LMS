@@ -22,11 +22,20 @@ import {
   FileQuestion,
   Info
 } from 'lucide-react';
-import { api } from '../../../services/api';
+import { api, apiClient } from '../../../services/api';
 import { StudentVerification, VerificationStatus } from '../../../types';
 import { AdminSectionHeader, AdminToast, AdminToastMessage } from '../../../components/admin';
 import { useEscapeKey } from '../../../hooks/useEscapeKey';
 import { useFocusTrap } from '../../../hooks/useFocusTrap';
+
+const isHtmlFallbackResponse = (res: { data: unknown; headers?: any }): boolean => {
+  const headerVal =
+    typeof res.headers?.get === 'function'
+      ? res.headers.get('content-type')
+      : res.headers?.['content-type'] ?? res.headers?.['Content-Type'];
+  const contentType = String(headerVal ?? '').toLowerCase();
+  return contentType.includes('text/html') || typeof res.data === 'string';
+};
 
 export const AdminVerifications: React.FC = () => {
   const [requests, setRequests] = useState<StudentVerification[]>([]);
@@ -68,7 +77,18 @@ export const AdminVerifications: React.FC = () => {
     setLoading(true);
     setEndpointUnavailable(false);
     try {
-      const data = await api.getAdminVerificationRequests();
+      const res = await apiClient.get('/admin/kyc-submissions/');
+      if (isHtmlFallbackResponse(res)) {
+        setRequests([]);
+        setEndpointUnavailable(true);
+        return;
+      }
+      const raw = res.data;
+      const data: StudentVerification[] = Array.isArray(raw)
+        ? raw.filter((item): item is StudentVerification => item != null && typeof item === 'object')
+        : raw && typeof raw === 'object' && Array.isArray(raw.results)
+          ? raw.results.filter((item: any): item is StudentVerification => item != null && typeof item === 'object')
+          : [];
       setRequests(data);
     } catch (err: any) {
       if (err?.response?.status === 404) {
@@ -295,6 +315,14 @@ export const AdminVerifications: React.FC = () => {
         <div className="p-10 sm:p-16 text-center bg-white rounded-2xl sm:rounded-3xl border border-slate-200 shadow-2xs">
           <RefreshCw className="w-8 h-8 text-teal-600 animate-spin mx-auto mb-3" />
           <p className="text-xs font-bold text-slate-700">Loading student verification queue...</p>
+        </div>
+      ) : endpointUnavailable ? (
+        <div className="p-10 sm:p-16 text-center bg-white rounded-2xl sm:rounded-3xl border border-slate-200 shadow-2xs space-y-2">
+          <Info className="w-7 h-7 mx-auto text-amber-500" aria-hidden="true" />
+          <h3 className="text-sm font-bold text-slate-800">KYC verification endpoint not mounted</h3>
+          <p className="text-xs text-slate-500 max-w-sm mx-auto">
+            The current backend API does not expose the legacy KYC verification route.
+          </p>
         </div>
       ) : filteredRequests.length === 0 ? (
         <div className="p-10 sm:p-16 text-center bg-white rounded-2xl sm:rounded-3xl border border-slate-200 shadow-2xs">
