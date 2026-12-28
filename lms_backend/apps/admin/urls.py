@@ -13,6 +13,11 @@ from .views.analytics import (
 from .views.audit_logs import AuditLogViewSet
 from .views.cms import WebsitePageViewSet, BlogPostViewSet, WebsiteMenuViewSet
 from .views import email_marketing
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import status
+from apps.students.models import Notification
+from apps.roles_permissions.roles_permissions__permissions import IsAdmin
 from apps.admin_operations.urls import urlpatterns as admin_operations_urlpatterns
 
 # Core Admin endpoints. Register only explicit, implemented viewsets here:
@@ -36,9 +41,46 @@ email_router = DefaultRouter()
 email_router.register("email-campaigns", email_marketing.EmailCampaignViewSet)
 email_router.register("email-templates", email_marketing.EmailTemplateViewSet)
 
+
+class AdminNotificationListCreateView(APIView):
+    permission_classes = [IsAdmin]
+
+    def get(self, request):
+        queryset = Notification.objects.all().order_by("-created_at")
+        return Response([{
+            "id": item.pk,
+            "title": item.title,
+            "message": item.message,
+            "notification_type": item.notification_type,
+            "reference_type": item.reference_type,
+            "reference_id": item.reference_id,
+            "created_at": item.created_at,
+        } for item in queryset])
+
+    def post(self, request):
+        required = ("title", "message")
+        missing = [field for field in required if not str(request.data.get(field, "")).strip()]
+        if missing:
+            return Response({"detail": "Title and message are required.", "fields": missing},
+                            status=status.HTTP_400_BAD_REQUEST)
+        item = Notification.objects.create(
+            user=None,
+            title=str(request.data["title"]).strip(),
+            message=str(request.data["message"]).strip(),
+            notification_type=request.data.get("notification_type", "system"),
+            reference_type=str(request.data.get("reference_type", "all_users")),
+        )
+        return Response({
+            "id": item.pk, "title": item.title, "message": item.message,
+            "notification_type": item.notification_type,
+            "reference_type": item.reference_type, "created_at": item.created_at,
+        }, status=status.HTTP_201_CREATED)
+
+
 urlpatterns = [
     path("dashboard/", AdminDashboardView.as_view(), name="admin-dashboard"),
     path("reports/", ReportsView.as_view(), name="analytics-reports"),
+    path("notifications/", AdminNotificationListCreateView.as_view(), name="admin-notifications"),
     path("", include(core_router.urls)),
     path("audit-logs/", include(audit_router.urls)),
     path("cms/", include(cms_router.urls)),
