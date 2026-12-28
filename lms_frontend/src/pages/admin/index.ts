@@ -38,9 +38,4 @@ export { AdminCMS } from './governance/AdminCMS';
 export { AdminEmailMarketing } from './governance/AdminEmailMarketing';
 export { AdminNotifications } from './governance/AdminNotifications';
 
-// Commerce (Deferred)
-export { AdminMemberships } from './commerce/AdminMemberships';
-export { AdminSubscriptions } from './commerce/AdminSubscriptions';
-export { AdminPayments } from './commerce/AdminPayments';
-export { AdminTransactions } from './commerce/AdminTransactions';
-export { AdminCoupons } from './commerce/AdminCoupons';
+// Commerce modules remain on disk under ./commerce/ pending backend models and API routes.

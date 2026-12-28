@@ -1,74 +1,87 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { MainLayout } from './components/layout/MainLayout';
 import { DashboardLayout } from './components/layout/DashboardLayout';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 
-// Public pages
+// Eagerly loaded entry pages
 import { LandingPage } from './pages/public/LandingPage';
-import { CourseCatalog } from './pages/public/CourseCatalog';
-import { CourseDetail } from './pages/public/CourseDetail';
-import { LiveClassesCatalog } from './pages/public/LiveClassesCatalog';
-import { CommunityReviews } from './pages/public/CommunityReviews';
-
-// Auth pages
 import { Login } from './pages/auth/Login';
 
-// Student Panel pages (16 routes)
-import {
-  StudentDashboard,
-  StudentCourseRequests,
-  StudentRewards,
-  MyCourses,
-  StudentCourseDetail,
-  StudentLearningPlayer,
-  MyProgress,
-  StudentAssignments,
-  StudentQuiz,
-  StudentCertificates,
-  StudentLiveClasses,
-  StudentCommunity,
-  StudentMessages,
-  StudentWishlist,
-  StudentProfile,
-  StudentSettings,
-} from './pages/student';
+const lazyNamed = <TKey extends string, TComponent extends React.ComponentType>(
+  loader: () => Promise<Record<TKey, TComponent>>,
+  exportName: TKey
+) => React.lazy(() => loader().then((module) => ({ default: module[exportName] })));
 
-// Staff / Instructor pages (15 routes)
-import {
-  StaffDashboard,
-  StaffMyCourses,
-  StaffCourseCreate,
-  StaffCourseEdit,
-  StaffLessons,
-  StaffStudents,
-  StaffAssignments,
-  StaffQuizManagement,
-  StaffLiveClasses,
-  StaffAttendance,
-  StaffCommunity,
-  StaffMessages,
-  StaffReviews,
-  StaffReports,
-  StaffProfile,
-} from './pages/staff';
+// Public pages (lazy-loaded)
+const CourseCatalog = lazyNamed(() => import('./pages/public/CourseCatalog'), 'CourseCatalog');
+const CourseDetail = lazyNamed(() => import('./pages/public/CourseDetail'), 'CourseDetail');
+const LiveClassesCatalog = lazyNamed(() => import('./pages/public/LiveClassesCatalog'), 'LiveClassesCatalog');
+const CommunityReviews = lazyNamed(() => import('./pages/public/CommunityReviews'), 'CommunityReviews');
 
-// Super Admin Console pages
-import {
-  AdminDashboard,
-  AdminRolesPermissions,
-  AdminUsersWorkspace,
-  AdminCoursesWorkspace,
-  AdminAssessmentsWorkspace,
-  AdminEngagementWorkspace,
-  AdminGovernanceWorkspace,
-} from './pages/admin';
+// Student Panel pages (16 routes, lazy-loaded)
+const StudentDashboard = lazyNamed(() => import('./pages/student/StudentDashboard'), 'StudentDashboard');
+const StudentCourseRequests = lazyNamed(() => import('./pages/student/StudentCourseRequests'), 'StudentCourseRequests');
+const StudentRewards = lazyNamed(() => import('./pages/student/StudentRewards'), 'StudentRewards');
+const MyCourses = lazyNamed(() => import('./pages/student/MyCourses'), 'MyCourses');
+const StudentCourseDetail = lazyNamed(() => import('./pages/student/StudentCourseDetail'), 'StudentCourseDetail');
+const StudentLearningPlayer = lazyNamed(() => import('./pages/student/StudentLearningPlayer'), 'StudentLearningPlayer');
+const MyProgress = lazyNamed(() => import('./pages/student/MyProgress'), 'MyProgress');
+const StudentAssignments = lazyNamed(() => import('./pages/student/StudentAssignments'), 'StudentAssignments');
+const StudentQuiz = lazyNamed(() => import('./pages/student/StudentQuiz'), 'StudentQuiz');
+const StudentCertificates = lazyNamed(() => import('./pages/student/StudentCertificates'), 'StudentCertificates');
+const StudentLiveClasses = lazyNamed(() => import('./pages/student/StudentLiveClasses'), 'StudentLiveClasses');
+const StudentCommunity = lazyNamed(() => import('./pages/student/StudentCommunity'), 'StudentCommunity');
+const StudentMessages = lazyNamed(() => import('./pages/student/StudentMessages'), 'StudentMessages');
+const StudentWishlist = lazyNamed(() => import('./pages/student/StudentWishlist'), 'StudentWishlist');
+const StudentProfile = lazyNamed(() => import('./pages/student/StudentProfile'), 'StudentProfile');
+const StudentSettings = lazyNamed(() => import('./pages/student/StudentSettings'), 'StudentSettings');
+
+// Staff / Instructor pages (15 routes, lazy-loaded)
+const StaffDashboard = lazyNamed(() => import('./pages/staff/StaffDashboard'), 'StaffDashboard');
+const StaffMyCourses = lazyNamed(() => import('./pages/staff/StaffMyCourses'), 'StaffMyCourses');
+const StaffCourseCreate = lazyNamed(() => import('./pages/staff/StaffCourseCreate'), 'StaffCourseCreate');
+const StaffCourseEdit = lazyNamed(() => import('./pages/staff/StaffCourseEdit'), 'StaffCourseEdit');
+const StaffLessons = lazyNamed(() => import('./pages/staff/StaffLessons'), 'StaffLessons');
+const StaffStudents = lazyNamed(() => import('./pages/staff/StaffStudents'), 'StaffStudents');
+const StaffAssignments = lazyNamed(() => import('./pages/staff/StaffAssignments'), 'StaffAssignments');
+const StaffQuizManagement = lazyNamed(() => import('./pages/staff/StaffQuizManagement'), 'StaffQuizManagement');
+const StaffLiveClasses = lazyNamed(() => import('./pages/staff/StaffLiveClasses'), 'StaffLiveClasses');
+const StaffAttendance = lazyNamed(() => import('./pages/staff/StaffAttendance'), 'StaffAttendance');
+const StaffCommunity = lazyNamed(() => import('./pages/staff/StaffCommunity'), 'StaffCommunity');
+const StaffMessages = lazyNamed(() => import('./pages/staff/StaffMessages'), 'StaffMessages');
+const StaffReviews = lazyNamed(() => import('./pages/staff/StaffReviews'), 'StaffReviews');
+const StaffReports = lazyNamed(() => import('./pages/staff/StaffReports'), 'StaffReports');
+const StaffProfile = lazyNamed(() => import('./pages/staff/StaffProfile'), 'StaffProfile');
+
+// Super Admin Console pages (lazy-loaded)
+const AdminDashboard = lazyNamed(() => import('./pages/admin/dashboard/AdminDashboard'), 'AdminDashboard');
+const AdminRolesPermissions = lazyNamed(() => import('./pages/admin/governance/AdminRolesPermissions'), 'AdminRolesPermissions');
+const AdminUsersWorkspace = lazyNamed(() => import('./pages/admin/AdminWorkspaces'), 'AdminUsersWorkspace');
+const AdminCoursesWorkspace = lazyNamed(() => import('./pages/admin/AdminWorkspaces'), 'AdminCoursesWorkspace');
+const AdminAssessmentsWorkspace = lazyNamed(() => import('./pages/admin/AdminWorkspaces'), 'AdminAssessmentsWorkspace');
+const AdminEngagementWorkspace = lazyNamed(() => import('./pages/admin/AdminWorkspaces'), 'AdminEngagementWorkspace');
+const AdminGovernanceWorkspace = lazyNamed(() => import('./pages/admin/AdminWorkspaces'), 'AdminGovernanceWorkspace');
+
+const RouteLoadingFallback: React.FC = () => (
+  <div
+    role="status"
+    aria-live="polite"
+    className="min-h-screen flex items-center justify-center bg-slate-50"
+  >
+    <div className="flex flex-col items-center gap-3">
+      <div className="w-8 h-8 border-2 border-teal-700 border-t-transparent rounded-full animate-spin" />
+      <p className="text-xs font-semibold text-slate-600">Loading page...</p>
+    </div>
+  </div>
+);
 
 const AppRoutes: React.FC = () => {
   const { pathname } = useLocation();
   return (
     <AuthProvider skipInitialAuthCheck={pathname === '/'}>
+      <Suspense fallback={<RouteLoadingFallback />}>
         <Routes>
           {/* Public Views in MainLayout */}
           <Route element={<MainLayout />}>
@@ -172,6 +185,7 @@ const AppRoutes: React.FC = () => {
           {/* Fallback */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+      </Suspense>
     </AuthProvider>
   );
 };
