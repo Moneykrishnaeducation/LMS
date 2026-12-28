@@ -1,5 +1,5 @@
-from rest_framework import serializers
-from admin.models import Assignment, AssignmentSubmission, Certificate, CourseEnrollment, LessonProgress, LiveSession, QuizAttempt, Referral, RewardTransaction, StudentQuery, User
+from django.db import transaction\nfrom rest_framework import serializers\nfrom rest_framework.exceptions import ValidationError
+from admin.models import Assignment, AssignmentSubmission, Certificate, CourseEnrollment, LessonProgress, LiveSession, QuizAnswer, QuizAttempt, Referral, RewardTransaction, StudentQuery, User
 from admin.serializers.api import StudentCourseSerializer, StudentLessonSerializer, StudentQuizSerializer, StudentQuizAnswerSerializer
 
 class StudentProfileSerializer(serializers.ModelSerializer):
@@ -68,3 +68,29 @@ class QuizAttemptSerializer(serializers.ModelSerializer):
         model = QuizAttempt
         fields = ("id", "quiz", "attempt_number", "status", "score", "percentage", "started_at", "submitted_at", "answers")
         read_only_fields = ("id", "student", "attempt_number", "status", "score", "percentage", "started_at", "submitted_at")
+
+    def validate_answers(self, answers):
+        quiz = self.initial_data.get("quiz")
+        if not quiz:
+            return answers
+        from admin.models import Quiz
+        quiz_obj = Quiz.objects.filter(pk=quiz).first()
+        if not quiz_obj:
+            raise ValidationError("Invalid quiz.")
+        for answer in answers:
+            question = answer["question"]
+            if question.quiz_id != quiz_obj.id:
+                raise ValidationError("Question does not belong to this quiz.")
+            if any(option.question_id != question.id for option in answer.get("selected_options", [])):
+                raise ValidationError("Selected option does not belong to this question.")
+        return answers
+
+    @transaction.atomic
+    def create(self, validated_data):
+        answers_data = validated_data.pop("answers", [])
+        attempt = QuizAttempt.objects.create(**validated_data)
+        for answer_data in answers_data:
+            options = answer_data.pop("selected_options", [])
+            answer = QuizAnswer.objects.create(attempt=attempt, **answer_data)
+            answer.selected_options.set(options)
+        return attempt
