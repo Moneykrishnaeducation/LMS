@@ -1,4 +1,5 @@
 ﻿import React, { useState } from 'react';
+import { apiClient } from '../../../services/api';
 import { 
   Sliders, 
   Save, 
@@ -14,6 +15,8 @@ import {
 
 export const AdminSettings: React.FC = () => {
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const [activeTab, setActiveTab] = useState<'general' | 'smtp' | 'security'>('general');
 
   const [settings, setSettings] = useState({
@@ -35,10 +38,12 @@ export const AdminSettings: React.FC = () => {
     max_upload_size_mb: 2048
   });
 
+  // These settings are not yet backed by a server-side settings model/API.
+  // Do not show a false success state or pretend SMTP secrets were persisted.
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    setSavedSuccess(true);
-    setTimeout(() => setSavedSuccess(false), 3000);
+    setSavedSuccess(false);
+    setSaveError('Settings are not connected to a persistent backend yet. No configuration was saved.');
   };
 
   return (
@@ -59,6 +64,7 @@ export const AdminSettings: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-3">
+          {saveError && <span role="alert" className="text-xs font-semibold text-rose-600">{saveError}</span>}
           {savedSuccess && (
             <span className="text-xs font-bold text-emerald-600 flex items-center gap-1">
               <CheckCircle className="w-4 h-4" />
