@@ -33,6 +33,15 @@ class RoleSerializer(serializers.ModelSerializer):
     def get_users_count(self, obj):
         return obj.user_roles.count()
 
+    def validate(self, attrs):
+        role_code = str(attrs.get("code", getattr(self.instance, "code", "")) or "").strip().lower()
+        request = self.context.get("request")
+        actor = getattr(request, "user", None)
+        if role_code in {"admin", "super_admin", "administrator"} and not getattr(actor, "is_superuser", False):
+            raise serializers.ValidationError({"code": "Only a Django superuser can create or modify privileged Admin roles."})
+        return attrs
+
+
     def to_representation(self, instance):
         data = super().to_representation(instance)
         data['permissions'] = list(
@@ -65,14 +74,16 @@ class RoleSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         perm_codes = validated_data.pop('permissions', None)
-        role = super().create(validated_data)
-        self._sync_permissions(role, perm_codes)
+        with transaction.atomic():
+            role = super().create(validated_data)
+            self._sync_permissions(role, perm_codes)
         return role
 
     def update(self, instance, validated_data):
         perm_codes = validated_data.pop('permissions', None)
-        role = super().update(instance, validated_data)
-        self._sync_permissions(role, perm_codes)
+        with transaction.atomic():
+            role = super().update(instance, validated_data)
+            self._sync_permissions(role, perm_codes)
         return role
 
 
