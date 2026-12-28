@@ -109,4 +109,36 @@ class AdminDashboardAnalyticsTests(TestCase):
 
         self.client.force_authenticate(user=self.student)
         post_log = self.client.post('/admin/activity-logs/', {'action': 'fake'}, format='json')
-        self.assertEqual(post_log.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
+        self.assertEqual(post_log.status_code, status.HTTP_403_FORBIDDEN)
+
+
+    def test_admin_sensitive_endpoints_are_not_available_to_staff_or_students(self):
+        sensitive_urls = (
+            '/admin/reports/',
+            '/admin/audit-logs/audit-logs/',
+            '/admin/activity-logs/',
+        )
+        for user in (self.student, self.instructor):
+            self.client.force_authenticate(user=user)
+            for url in sensitive_urls:
+                with self.subTest(user=user.email, url=url):
+                    self.assertEqual(self.client.get(url).status_code, status.HTTP_403_FORBIDDEN)
+
+        self.client.force_authenticate(user=self.admin)
+        for url in sensitive_urls:
+            with self.subTest(user='admin', url=url):
+                self.assertEqual(self.client.get(url).status_code, status.HTTP_200_OK)
+
+    def test_unimplemented_commerce_routes_do_not_expose_generic_admin_models(self):
+        self.client.force_authenticate(user=self.admin)
+        unsafe_legacy_routes = (
+            '/admin/coupons/user-activity-logs/',
+            '/admin/coupons/audit-logs/',
+            '/admin/memberships/user-activity-logs/',
+            '/admin/memberships/audit-logs/',
+            '/admin/payments/user-activity-logs/',
+            '/admin/subscriptions/user-activity-logs/',
+        )
+        for url in unsafe_legacy_routes:
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url).status_code, status.HTTP_404_NOT_FOUND)

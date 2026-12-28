@@ -132,7 +132,7 @@ apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
     const code = error.response?.status;
-    if ((code === 401 || code === 403) && !isExpectedAuthenticationFailure(error.config?.url)) {
+    if (code === 401 && !isExpectedAuthenticationFailure(error.config?.url)) {
       expireAuthSession();
     }
     return Promise.reject(error);
@@ -591,71 +591,32 @@ export const api = {
   },
 
   async getAdminVerificationRequests(status?: string, search?: string): Promise<StudentVerification[]> {
-    try {
-      const params: any = {};
-      if (status && status !== 'all') params.status = status;
-      if (search) params.search = search;
-      const res = await apiClient.get('/student/verifications/', { params });
-      const serverList = safeArray<StudentVerification>(res.data);
-      const localList = getStoredVerifications();
-      
-      const map = new Map<number, StudentVerification>();
-      localList.forEach((l) => map.set(l.id, l));
-      serverList.forEach((s) => map.set(s.id, s));
-      
-      let combined = Array.from(map.values());
-      if (status && status !== 'all') {
-        combined = combined.filter((r) => r.status === status);
-      }
-      if (search) {
-        const q = search.toLowerCase();
-        combined = combined.filter((r) => 
-          (r.user_email || '').toLowerCase().includes(q) ||
-          (r.user_name || '').toLowerCase().includes(q) ||
-          (r.id_proof_number || '').toLowerCase().includes(q)
-        );
-      }
-      return combined;
-    } catch {
-      let list = getStoredVerifications();
-      if (status && status !== 'all') {
-        list = list.filter((r) => r.status === status);
-      }
-      if (search) {
-        const q = search.toLowerCase();
-        list = list.filter((r) => 
-          (r.user_email || '').toLowerCase().includes(q) ||
-          (r.user_name || '').toLowerCase().includes(q) ||
-          (r.id_proof_number || '').toLowerCase().includes(q)
-        );
-      }
-      return list;
-    }
+    const params: Record<string, string> = {};
+    if (status && status !== 'all') params.status = status;
+    if (search) params.search = search;
+    const res = await apiClient.get('/admin/kyc-submissions/', { params });
+    return safeArray<StudentVerification>(res.data);
   },
 
   async approveVerificationRequest(id: number, adminNotes?: string): Promise<StudentVerification | null> {
-    try {
-      const res = await apiClient.post(`/student/verifications/${id}/approve/`, { admin_notes: adminNotes });
-      const updated = res.data?.verification || res.data;
-      if (updated) syncVerificationStatus(id, 'approved', adminNotes);
-      return updated;
-    } catch {
-      return syncVerificationStatus(id, 'approved', adminNotes);
-    }
+    const res = await apiClient.post(`/admin/kyc-submissions/${id}/review/`, {
+      decision: 'approved',
+      notes: adminNotes || '',
+    });
+    const updated = res.data?.verification || res.data;
+    if (updated) syncVerificationStatus(id, 'approved', adminNotes);
+    return updated || null;
   },
 
   async rejectVerificationRequest(id: number, rejectionReason: string, adminNotes?: string): Promise<StudentVerification | null> {
-    try {
-      const res = await apiClient.post(`/student/verifications/${id}/reject/`, {
-        rejection_reason: rejectionReason,
-        admin_notes: adminNotes,
-      });
-      const updated = res.data?.verification || res.data;
-      if (updated) syncVerificationStatus(id, 'rejected', adminNotes, rejectionReason);
-      return updated;
-    } catch {
-      return syncVerificationStatus(id, 'rejected', adminNotes, rejectionReason);
-    }
+    const notes = rejectionReason?.trim() || adminNotes?.trim() || '';
+    const res = await apiClient.post(`/admin/kyc-submissions/${id}/review/`, {
+      decision: 'rejected',
+      notes,
+    });
+    const updated = res.data?.verification || res.data;
+    if (updated) syncVerificationStatus(id, 'rejected', adminNotes, notes);
+    return updated || null;
   },
 
   // Course Categories
