@@ -144,7 +144,10 @@ class AssignmentViewSet(viewsets.ModelViewSet):
                 Q(instructor_id=user.pk) | Q(course_id__in=assigned_course_ids)
             ).distinct()
         else:
-            qs = qs.filter(status='published')
+            enrolled_course_ids = Enrollment.objects.filter(
+                student=user, status__in=['active', 'completed']
+            ).values_list('course_id', flat=True)
+            qs = qs.filter(status='published', course_id__in=enrolled_course_ids)
 
         # Status filter for admin/staff
         status_param = self.request.query_params.get('status')
@@ -212,18 +215,23 @@ class AssignmentViewSet(viewsets.ModelViewSet):
 
         return qs.order_by('-id')
 
-    @action(detail=False, methods=['get'], url_path='tab-summary', permission_classes=[permissions.AllowAny])
+    @action(detail=False, methods=['get'], url_path='tab-summary', permission_classes=[permissions.IsAuthenticated])
     def tab_summary(self, request):
         """
         Returns count metrics for all assignment tabs (all, pending, submitted, graded).
         GET /api/v1/assignments/assignments/tab-summary/
         """
         user = request.user
-        base_qs = Assignment.objects.filter(status='published')
+        if is_staff_or_admin_user(user):
+            base_qs = Assignment.objects.all()
+        else:
+            enrolled_course_ids = Enrollment.objects.filter(
+                student=user, status__in=['active', 'completed']
+            ).values_list('course_id', flat=True)
+            base_qs = Assignment.objects.filter(
+                status='published', course_id__in=enrolled_course_ids
+            )
         all_count = base_qs.count()
-
-        if not user or not user.is_authenticated:
-            return Response({'all': all_count, 'pending': all_count, 'submitted': 0, 'graded': 0})
 
         graded_count = AssignmentSubmission.objects.filter(
             student=user
