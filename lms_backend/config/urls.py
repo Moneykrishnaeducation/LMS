@@ -20,6 +20,7 @@ urlpatterns = [
     path("health/", HealthCheckView.as_view(), name="health-check"),
     path("api/token/", TokenObtainPairView.as_view(), name="token_obtain_pair"),
     path("api/token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
+    path("api-auth/", include("rest_framework.urls")),
     path("django-admin/", django_admin.site.urls),
     path("api/admin/", include("admin.urls")),
     path("api/staff/", include("staff.urls")),

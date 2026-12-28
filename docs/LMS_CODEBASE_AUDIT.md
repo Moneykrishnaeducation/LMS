@@ -131,7 +131,7 @@ Prioritize work in this order:
 
 ### Standalone `lms_backend` Bearer-token API
 
-The standalone backend configured by `lms_backend/config/settings.py` uses Bearer JWT authentication, separate from the cookie-based flow described below. It exposes `POST /api/token/` for access/refresh tokens and `POST /api/token/refresh/` for refresh rotation; admin endpoints remain restricted to authenticated Admin-role users or superusers. The SimpleJWT blacklist app is installed, so run `python manage.py migrate` before using refresh rotation.
+The standalone backend configured by `lms_backend/config/settings.py` uses Bearer JWT authentication, separate from the cookie-based flow described below. It exposes `POST /api/token/` for access/refresh tokens and `POST /api/token/refresh/` for refresh rotation. Session authentication and `/api-auth/` are also enabled for the browsable API login; admin endpoints remain restricted to authenticated Admin-role users or superusers. The SimpleJWT blacklist app is installed, so run `python manage.py migrate` before using refresh rotation.
 
 ### Session design: current state and remaining work
 
