@@ -1,0 +1,70 @@
+from rest_framework import serializers
+from admin.models import Assignment, AssignmentSubmission, Certificate, CourseEnrollment, LessonProgress, LiveSession, QuizAttempt, Referral, RewardTransaction, StudentQuery, User
+from admin.serializers.api import StudentCourseSerializer, StudentLessonSerializer, StudentQuizSerializer, StudentQuizAnswerSerializer
+
+class StudentProfileSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ("id", "first_name", "last_name", "email", "phone_number", "avatar_url")
+        read_only_fields = ("id", "email")
+
+class EnrollmentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CourseEnrollment
+        fields = ("id", "course", "status", "enrolled_at", "completed_at")
+        read_only_fields = fields
+
+class ProgressSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = LessonProgress
+        fields = ("id", "lesson", "status", "watched_seconds", "last_position_seconds", "started_at", "completed_at")
+        read_only_fields = ("id", "student", "started_at", "completed_at")
+
+class AssignmentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Assignment
+        fields = ("id", "course", "lesson", "title", "instructions", "due_at", "max_score", "allow_late_submission")
+        read_only_fields = fields
+
+class SubmissionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = AssignmentSubmission
+        fields = ("id", "assignment", "text_answer", "file_url", "submitted_at", "status")
+        read_only_fields = ("id", "submitted_at", "status")
+
+class CertificateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Certificate
+        fields = ("id", "course", "certificate_number", "verification_code", "issued_at", "file_url")
+        read_only_fields = fields
+
+class LiveSessionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = LiveSession
+        fields = ("id", "course", "title", "description", "starts_at", "ends_at", "status", "join_url")
+        read_only_fields = fields
+
+class QuerySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = StudentQuery
+        fields = ("id", "course", "subject", "description", "status", "priority", "created_at")
+        read_only_fields = ("id", "status", "created_at")
+
+class ReferralSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Referral
+        fields = ("id", "referral_code", "status", "created_at", "qualified_at")
+        read_only_fields = fields
+
+class RewardSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = RewardTransaction
+        fields = ("id", "transaction_type", "points", "description", "created_at")
+        read_only_fields = fields
+
+class QuizAttemptSerializer(serializers.ModelSerializer):
+    answers = StudentQuizAnswerSerializer(many=True, required=False)
+    class Meta:
+        model = QuizAttempt
+        fields = ("id", "quiz", "attempt_number", "status", "score", "percentage", "started_at", "submitted_at", "answers")
+        read_only_fields = ("id", "student", "attempt_number", "status", "score", "percentage", "started_at", "submitted_at")
