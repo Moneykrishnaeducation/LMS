@@ -100,7 +100,7 @@ class AccountCreationEmailTests(APITestCase):
             'password_confirm': 'InstructorPass#2026',
             'role': 'staff',
         }
-        res = self.client.post('/api/v1/accounts/auth/register/', payload, format='json')
+        res = self.client.post('/auth/register/', payload, format='json')
         self.assertEqual(res.status_code, status.HTTP_201_CREATED)
         self.assertTrue(res.data['email_sent'])
         self.assertIsNone(res.data['email_error'])
@@ -129,7 +129,7 @@ class AccountCreationEmailTests(APITestCase):
             'last_name': 'Kumar',
             'role': 'student',
         }
-        res = self.client.post('/api/v1/accounts/auth/register/', payload, format='json')
+        res = self.client.post('/auth/register/', payload, format='json')
         self.assertEqual(res.status_code, status.HTTP_201_CREATED)
         self.assertTrue(res.data['email_sent'])
         self.assertEqual(len(mail.outbox), 1)
@@ -146,7 +146,7 @@ class AccountCreationEmailTests(APITestCase):
     def test_register_succeeds_gracefully_when_smtp_fails(self):
         with patch('apps.accounts.emails.EmailMultiAlternatives.send', side_effect=ConnectionRefusedError('SMTP offline')):
             res = self.client.post(
-                '/api/v1/accounts/auth/register/',
+                '/auth/register/',
                 {
                     'email': 'offline.mail@example.com',
                     'username': 'offline_mail_user',
@@ -185,19 +185,19 @@ class UserDeleteTests(APITestCase):
 
     def test_admin_can_delete_user_from_database(self):
         self.client.force_authenticate(user=self.admin_user)
-        res = self.client.delete(f'/api/v1/accounts/users/{self.target_user.id}/')
+        res = self.client.delete(f'/accounts/users/{self.target_user.id}/')
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertFalse(User.objects.filter(id=self.target_user.id).exists())
 
     def test_admin_cannot_delete_self(self):
         self.client.force_authenticate(user=self.admin_user)
-        res = self.client.delete(f'/api/v1/accounts/users/{self.admin_user.id}/')
+        res = self.client.delete(f'/accounts/users/{self.admin_user.id}/')
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertTrue(User.objects.filter(id=self.admin_user.id).exists())
 
     def test_student_cannot_delete_user(self):
         self.client.force_authenticate(user=self.target_user)
-        res = self.client.delete(f'/api/v1/accounts/users/{self.admin_user.id}/')
+        res = self.client.delete(f'/accounts/users/{self.admin_user.id}/')
         self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
         self.assertTrue(User.objects.filter(id=self.admin_user.id).exists())
 
@@ -234,7 +234,7 @@ class UserPaginationAndFilterTests(APITestCase):
     def test_users_backend_pagination_filters_and_stats(self):
         self.client.force_authenticate(user=self.admin_user)
 
-        page1 = self.client.get('/api/v1/accounts/users/?page=1&page_size=6&include_stats=1')
+        page1 = self.client.get('/accounts/users/?page=1&page_size=6&include_stats=1')
         self.assertEqual(page1.status_code, status.HTTP_200_OK)
         self.assertEqual(page1.data['count'], 9)
         self.assertEqual(len(page1.data['results']), 6)
@@ -243,16 +243,16 @@ class UserPaginationAndFilterTests(APITestCase):
         self.assertEqual(page1.data['stats']['active_count'], 6)
         self.assertEqual(page1.data['stats']['verified_count'], 4)
 
-        page2 = self.client.get('/api/v1/accounts/users/?page=2&page_size=6&include_stats=1')
+        page2 = self.client.get('/accounts/users/?page=2&page_size=6&include_stats=1')
         self.assertEqual(page2.status_code, status.HTTP_200_OK)
         self.assertEqual(len(page2.data['results']), 3)
         self.assertIsNone(page2.data['next'])
 
-        inactive_students = self.client.get('/api/v1/accounts/users/?role=student&status=inactive&page_size=6')
+        inactive_students = self.client.get('/accounts/users/?role=student&status=inactive&page_size=6')
         self.assertEqual(inactive_students.status_code, status.HTTP_200_OK)
         self.assertEqual(inactive_students.data['count'], 3)
 
-        staff_only = self.client.get('/api/v1/accounts/users/?role=staff&search=staff_pager')
+        staff_only = self.client.get('/accounts/users/?role=staff&search=staff_pager')
         self.assertEqual(staff_only.status_code, status.HTTP_200_OK)
         self.assertEqual(staff_only.data['count'], 1)
         self.assertEqual(staff_only.data['results'][0]['email'], 'staff_pager@example.com')
@@ -273,7 +273,7 @@ class RoleSpecificProfileProvisioningTests(APITestCase):
 
     def _register(self, role, email, username):
         return self.client.post(
-            '/api/v1/accounts/auth/register/',
+            '/auth/register/',
             {
                 'email': email,
                 'username': username,
@@ -339,12 +339,12 @@ class SecurityHardeningRegressionTests(APITestCase):
 
     def test_staff_cannot_deactivate_or_delete_admin(self):
         self.client.force_authenticate(user=self.staff_user)
-        toggle_res = self.client.post(f'/api/v1/accounts/users/{self.admin_user.id}/toggle-active/')
+        toggle_res = self.client.post(f'/accounts/users/{self.admin_user.id}/toggle-active/')
         self.assertEqual(toggle_res.status_code, status.HTTP_403_FORBIDDEN)
         self.admin_user.refresh_from_db()
         self.assertTrue(self.admin_user.is_active)
 
-        del_res = self.client.delete(f'/api/v1/accounts/users/{self.admin_user.id}/')
+        del_res = self.client.delete(f'/accounts/users/{self.admin_user.id}/')
         self.assertEqual(del_res.status_code, status.HTTP_403_FORBIDDEN)
         self.assertTrue(User.objects.filter(id=self.admin_user.id).exists())
 
@@ -353,5 +353,5 @@ class SecurityHardeningRegressionTests(APITestCase):
 
         self.client.force_authenticate(user=self.staff_user)
         svg = SimpleUploadedFile('evil.svg', b'<svg onload="alert(1)"></svg>', content_type='image/svg+xml')
-        res = self.client.post('/api/v1/accounts/users/me/avatar/', {'avatar': svg}, format='multipart')
+        res = self.client.post('/accounts/users/me/avatar/', {'avatar': svg}, format='multipart')
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
