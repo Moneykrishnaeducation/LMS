@@ -83,14 +83,18 @@ export const AdminEnrollments: React.FC = () => {
     try {
       const [coursePage, userPage] = await Promise.all([
         api.getCoursesPaginated({ page: 1, page_size: 100 }),
-        api.getUsersPaginated({ page: 1, page_size: 100 }),
+        api.getUsersPaginated({ page: 1, page_size: 100, role: 'student' }),
       ]);
       const courseData = coursePage.results;
-      const userData = userPage.results;
+      const studentOnlyData = userPage.results.filter(
+        (u) => !u.is_superuser && !u.is_staff && String(u.role || 'student').toLowerCase() === 'student'
+      );
       setCourses(courseData);
-      setStudents(userData);
-      if (userData.length > 0) {
-        setSelectedStudent((prev) => prev || userData[0].id);
+      setStudents(studentOnlyData);
+      if (studentOnlyData.length > 0) {
+        setSelectedStudent((prev) => (studentOnlyData.some((u) => u.id === prev) ? prev : studentOnlyData[0].id));
+      } else {
+        setSelectedStudent(0);
       }
       if (courseData.length > 0) {
         setSelectedCourse((prev) => prev || courseData[0].id);

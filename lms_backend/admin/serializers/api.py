@@ -201,7 +201,15 @@ class LessonSerializer(serializers.ModelSerializer):
         data["sort_order"] = data.get("position", 0)
         data["lesson_type"] = "pdf" if url.lower().endswith(".pdf") else ("ppt" if url.lower().endswith((".ppt", ".pptx")) else "video")
         return data
-class CourseEnrollmentSerializer(serializer_for(CourseEnrollment)): pass
+class CourseEnrollmentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CourseEnrollment
+        fields = "__all__"
+
+    def validate_student(self, student):
+        if student.is_superuser or student.is_staff or getattr(student, "role", "") in (User.Role.ADMIN, User.Role.STAFF):
+            raise serializers.ValidationError("Only student accounts can be enrolled in courses.")
+        return student
 class StudentCourseProgressSerializer(serializer_for(StudentCourseProgress)): pass
 class LessonProgressSerializer(serializer_for(LessonProgress)): pass
 class QuizSerializer(serializer_for(Quiz)): pass
