@@ -1,5 +1,6 @@
 """Settings for the LMS backend."""
 
+import sys
 import os
 from pathlib import Path
 from datetime import timedelta
@@ -134,8 +135,6 @@ ALLOWED_HOSTS = [h.strip() for h in os.getenv('ALLOWED_HOSTS', 'localhost,127.0.
 if DEBUG and 'testserver' not in ALLOWED_HOSTS:
     ALLOWED_HOSTS.append('testserver')
 
-# Custom User Model
-AUTH_USER_MODEL = 'accounts.User'
 
 # All first-party LMS apps use Django's standard migration discovery.
 # Keep this mapping unset so makemigrations can create and track initial schema
