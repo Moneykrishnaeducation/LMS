@@ -52,8 +52,9 @@ export const AdminCMS: React.FC = () => {
     const page = pages.find(p => p.id === id);
     if (!page) return;
     const newStatus = !page.is_published;
+    const updated = await api.updateCMSPage(id, { is_published: newStatus } as any);
+    if (!updated) return;
     setPages(prev => prev.map(p => p.id === id ? { ...p, is_published: newStatus } : p));
-    await api.updateCMSPage(id, { is_published: newStatus, status: newStatus ? 'published' : 'draft' } as any);
   };
 
   const handleDelete = async (id: number) => {
