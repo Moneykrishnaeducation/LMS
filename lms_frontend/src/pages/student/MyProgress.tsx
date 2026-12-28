@@ -22,7 +22,8 @@ import {
   GraduationCap, 
   X,
   Filter,
-  Check
+  Check,
+  AlertCircle
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { StudentProgressData, StudentCourseProgressItem } from '../../types';
@@ -31,16 +32,21 @@ export const MyProgress: React.FC = () => {
   const [data, setData] = useState<StudentProgressData | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<'all' | 'in_progress' | 'completed'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [hoveredBarIndex, setHoveredBarIndex] = useState<number | null>(null);
 
   const fetchProgress = async () => {
     try {
+      setLoadError(null);
       const res = await api.getStudentProgress();
       setData(res);
-    } catch (err) {
-      console.error('Failed to load progress telemetry:', err);
+    } catch (err: any) {
+      setLoadError(
+        err?.response?.data?.detail ||
+          'Failed to load your learning progress telemetry. Please check your connection and try again.'
+      );
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -187,6 +193,30 @@ export const MyProgress: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {loadError && (
+        <div
+          role="alert"
+          className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+        >
+          <div className="flex items-start gap-2.5 min-w-0">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+            <div className="min-w-0">
+              <p className="font-semibold">Unable to load progress telemetry</p>
+              <p className="mt-0.5 text-xs text-rose-700">{loadError}</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={handleRefresh}
+            disabled={refreshing || loading}
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-rose-200 hover:bg-rose-100 text-rose-700 text-xs font-bold shrink-0 transition-colors cursor-pointer disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+            <span>Retry</span>
+          </button>
+        </div>
+      )}
 
       {/* 2. Primary KPI Metrics Grid */}
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">

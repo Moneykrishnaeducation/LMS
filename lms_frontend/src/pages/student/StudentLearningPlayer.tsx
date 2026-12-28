@@ -36,12 +36,15 @@ import {
   Maximize2,
   Volume2,
   Layers,
-  MessageSquare
+  MessageSquare,
+  AlertCircle
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { Course, CourseLesson, Enrollment } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 import { formatClockDuration } from '../../utils/duration';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 function getEmbedUrl(url?: string): { isEmbed: boolean; src: string } {
   if (!url) return { isEmbed: false, src: '' };
@@ -85,6 +88,12 @@ export const StudentLearningPlayer: React.FC = () => {
   const [detectedDurations, setDetectedDurations] = useState<Record<number, number>>({});
   const [videoError, setVideoError] = useState<string | null>(null);
   const [videoRetryKey, setVideoRetryKey] = useState(0);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  const completionModalRef = useFocusTrap<HTMLDivElement>(showCompletionModal);
+  useEscapeKey(showCompletionModal, () => setShowCompletionModal(false));
 
   const videoRef = useRef<HTMLVideoElement>(null);
 
@@ -145,6 +154,8 @@ export const StudentLearningPlayer: React.FC = () => {
     const load = async () => {
       try {
         setLoading(true);
+        setLoadError(null);
+        setSyncError(null);
         let matchedCourse: Course | null = null;
         let matchedLesson: CourseLesson | null = null;
         const initialCompleted = new Set<number>();
@@ -157,8 +168,10 @@ export const StudentLearningPlayer: React.FC = () => {
               initialCompleted.add(p.lesson);
             }
           });
-        } catch (e) {
-          console.warn('Failed to load server progress:', e);
+        } catch {
+          if (isMounted) {
+            setSyncError('Could not load saved lesson progress from the server. Local progress may still be available.');
+          }
         }
 
         // 2. Load Course by targetCourseId or discover from lesson
@@ -249,9 +262,17 @@ export const StudentLearningPlayer: React.FC = () => {
           setCourse(matchedCourse);
           setCurrentLesson(matchedLesson);
           setCompletedLessons(initialCompleted);
+          if (!matchedCourse) {
+            setLoadError('Course details could not be loaded. It may be unavailable or your connection may have dropped.');
+          }
         }
-      } catch (err) {
-        console.error('Failed to load learning player:', err);
+      } catch (err: any) {
+        if (isMounted) {
+          setLoadError(
+            err?.response?.data?.detail ||
+              'Failed to load the course classroom. Please check your connection and try again.'
+          );
+        }
       } finally {
         if (isMounted) {
           setLoading(false);
@@ -267,7 +288,7 @@ export const StudentLearningPlayer: React.FC = () => {
         clearInterval(countdownTimerRef.current);
       }
     };
-  }, [targetLessonId, targetCourseId, isLoggedIn]);
+  }, [targetLessonId, targetCourseId, isLoggedIn, reloadKey]);
 
   // Clean-up countdown timer on unmount
   useEffect(() => {
@@ -331,6 +352,7 @@ export const StudentLearningPlayer: React.FC = () => {
 
     // Call backend API
     try {
+      setSyncError(null);
       const res = await api.toggleLessonComplete(enrollment?.id || null, currentLesson.id);
       if (enrollment && res?.newProgress !== undefined) {
         setEnrollment({
@@ -338,8 +360,8 @@ export const StudentLearningPlayer: React.FC = () => {
           progress_percentage: res.newProgress
         });
       }
-    } catch (err) {
-      console.warn('Backend progress sync failed, cached locally:', err);
+    } catch {
+      setSyncError('Could not sync lesson completion with the server. Your progress is cached locally.');
     }
 
     // Navigate to next video if available
@@ -350,7 +372,9 @@ export const StudentLearningPlayer: React.FC = () => {
       if (courseDoneCount >= allLessons.length) {
         setShowCompletionModal(true);
         if (course?.id) {
-          api.claimCertificate(course.id).catch(() => {});
+          api.claimCertificate(course.id).catch(() => {
+            setSyncError('Course completed, but certificate submission failed. Please visit Certificates to check your status.');
+          });
         }
       }
     }
@@ -370,7 +394,9 @@ export const StudentLearningPlayer: React.FC = () => {
       } catch (e) {}
     }
 
-    api.toggleLessonComplete(enrollment?.id || null, currentLesson.id).catch(() => {});
+    api.toggleLessonComplete(enrollment?.id || null, currentLesson.id).catch(() => {
+      setSyncError('Could not sync lesson completion with the server. Your progress is cached locally.');
+    });
 
     if (nextLesson && autoPlayNext) {
       let counter = 3;
@@ -394,7 +420,9 @@ export const StudentLearningPlayer: React.FC = () => {
       if (courseDoneCount >= allLessons.length) {
         setShowCompletionModal(true);
         if (course?.id) {
-          api.claimCertificate(course.id).catch(() => {});
+          api.claimCertificate(course.id).catch(() => {
+            setSyncError('Course completed, but certificate submission failed. Please visit Certificates to check your status.');
+          });
         }
       }
     }
@@ -449,12 +477,47 @@ export const StudentLearningPlayer: React.FC = () => {
   }
 
   // Loading State
-  if (loading || !course) {
+  if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-950 text-white">
         <div className="text-center space-y-3">
           <div className="animate-spin rounded-full h-9 w-9 border-b-2 border-emerald-500 mx-auto"></div>
           <p className="text-xs text-slate-400 font-medium">Preparing your video classroom environment...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Error / Missing Course State
+  if (loadError || !course) {
+    return (
+      <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-4 font-sans">
+        <div role="alert" className="max-w-md w-full bg-slate-900 border border-rose-500/40 rounded-3xl p-8 text-center space-y-5 shadow-2xl">
+          <div className="w-16 h-16 rounded-2xl bg-rose-500/15 text-rose-400 border border-rose-500/30 flex items-center justify-center mx-auto">
+            <AlertCircle className="w-8 h-8" />
+          </div>
+          <div className="space-y-2">
+            <h2 className="text-xl font-bold tracking-tight text-white">Unable to Load Classroom</h2>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              {loadError || 'This course could not be found or is currently unavailable.'}
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-1">
+            <button
+              type="button"
+              onClick={() => setReloadKey((k) => k + 1)}
+              className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Retry</span>
+            </button>
+            <Link
+              to="/student/my-courses"
+              className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs border border-slate-700 transition-colors"
+            >
+              Back to My Courses
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -597,6 +660,27 @@ export const StudentLearningPlayer: React.FC = () => {
           </button>
         </div>
       </header>
+
+      {/* Progress / Sync Error Alert Banner */}
+      {syncError && (
+        <div
+          role="alert"
+          className="bg-rose-950/90 border-b border-rose-500/40 px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3 text-xs text-rose-100 shrink-0"
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+            <span className="truncate sm:whitespace-normal">{syncError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSyncError(null)}
+            aria-label="Dismiss alert"
+            className="p-1 rounded-lg hover:bg-rose-900/80 text-rose-300 hover:text-white shrink-0 cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* ============================================================== */}
       {/* 2. MAIN CLASSROOM WORKSPACE                                    */}
@@ -1195,13 +1279,21 @@ export const StudentLearningPlayer: React.FC = () => {
 
       {/* Course Completion Modal */}
       {showCompletionModal && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-emerald-500/40 rounded-3xl p-6 sm:p-8 max-w-md w-full text-center space-y-4 shadow-2xl">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="course-completion-title"
+          className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4"
+        >
+          <div
+            ref={completionModalRef}
+            className="bg-slate-900 border border-emerald-500/40 rounded-3xl p-6 sm:p-8 max-w-md w-full text-center space-y-4 shadow-2xl outline-none"
+          >
             <div className="w-16 h-16 rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center mx-auto shadow-lg">
               <Award className="w-8 h-8" />
             </div>
             <div className="space-y-1">
-              <h3 className="text-xl font-black text-white">Course Completed! 🎉</h3>
+              <h3 id="course-completion-title" className="text-xl font-black text-white">Course Completed! 🎉</h3>
               <p className="text-xs text-slate-400">
                 Congratulations! You have completed all modules and lectures for <strong className="text-white">{course.title}</strong>. Your certificate has been submitted for administrator accreditation.
               </p>

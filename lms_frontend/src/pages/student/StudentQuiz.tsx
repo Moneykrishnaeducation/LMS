@@ -8,7 +8,9 @@ import {
   RotateCcw, 
   Award,
   ArrowRight,
-  BookOpen
+  BookOpen,
+  AlertCircle,
+  RefreshCw
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { Quiz } from '../../types';
@@ -22,60 +24,83 @@ export const StudentQuiz: React.FC = () => {
   const [score, setScore] = useState(0);
   const [passed, setPassed] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
+    let isMounted = true;
     const load = async () => {
-      const list = await api.getQuizzes();
-      setQuizzes(list);
-      if (quizId) {
-        const found = list.find(q => q.id === Number(quizId));
-        if (found) setSelectedQuiz(found);
+      try {
+        setLoading(true);
+        setLoadError(null);
+        const list = await api.getQuizzes();
+        if (!isMounted) return;
+        setQuizzes(list);
+        if (quizId) {
+          const found = list.find(q => q.id === Number(quizId));
+          if (found) setSelectedQuiz(found);
+        }
+      } catch (err: any) {
+        if (isMounted) {
+          setLoadError(
+            err?.response?.data?.detail ||
+              'Failed to load quizzes. Please check your connection and try again.'
+          );
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
       }
-      setLoading(false);
     };
     load();
-  }, [quizId]);
+    return () => {
+      isMounted = false;
+    };
+  }, [quizId, reloadKey]);
 
   const handleStartQuiz = (q: Quiz) => {
     setSelectedQuiz(q);
     setSelectedAnswers({});
     setSubmitted(false);
     setScore(0);
+    setPassed(false);
+    setSubmitError(null);
   };
 
   const handleSelectOption = (questionId: number, optionId: number) => {
-    if (submitted) return;
+    if (submitted || submitting) return;
+    setSubmitError(null);
     setSelectedAnswers(prev => ({ ...prev, [questionId]: optionId }));
   };
 
   const handleSubmit = async () => {
-    if (!selectedQuiz) return;
-    let earned = 0;
-    const questions = selectedQuiz.questions || [];
-    questions.forEach((q) => {
-      const chosenId = selectedAnswers[q.id];
-      const correctOption = (q.options || []).find(o => o.is_correct);
-      if (chosenId && correctOption && chosenId === correctOption.id) {
-        earned += Number(q.marks) || 0;
-      }
-    });
-
-    const totalPossible = questions.reduce((sum, q) => sum + (Number(q.marks) || 0), 0) || Number(selectedQuiz.total_marks) || 100;
-    const percent = totalPossible > 0 ? Math.round((earned / totalPossible) * 100) : 0;
-    const isPassed = percent >= (Number(selectedQuiz.pass_percentage) || 50);
-
-    setScore(earned);
-    setPassed(isPassed);
-    setSubmitted(true);
+    if (!selectedQuiz || submitting) return;
+    setSubmitting(true);
+    setSubmitError(null);
 
     try {
       const res = await api.submitQuiz(selectedQuiz.id, selectedAnswers);
       if (res && res.success) {
-        setScore(Number(res.score));
+        setScore(Number(res.score) || 0);
         setPassed(Boolean(res.passed));
+        setSubmitted(true);
+      } else {
+        setSubmitError(
+          res?.error ||
+            'Could not submit your quiz answers. Your attempt was not scored—please try again.'
+        );
       }
-    } catch {
-      // Local scoring fallback active
+    } catch (err: any) {
+      setSubmitError(
+        err?.response?.data?.detail ||
+          err?.response?.data?.error ||
+          'Failed to submit quiz answers to the server. Your attempt was not scored—please try again.'
+      );
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -93,7 +118,10 @@ export const StudentQuiz: React.FC = () => {
       <div className="max-w-3xl mx-auto space-y-5 sm:space-y-6 min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-2 pb-3 sm:pb-4 border-b border-slate-200">
           <button
-            onClick={() => setSelectedQuiz(null)}
+            onClick={() => {
+              setSelectedQuiz(null);
+              setSubmitError(null);
+            }}
             className="text-xs font-bold text-slate-500 hover:text-slate-900 cursor-pointer"
           >
             ← Back to Quiz Directory
@@ -103,6 +131,19 @@ export const StudentQuiz: React.FC = () => {
             <span>{selectedQuiz.duration_minutes} Minutes Allowed</span>
           </div>
         </div>
+
+        {submitError && (
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+            <div className="min-w-0">
+              <p className="font-semibold">Quiz submission failed</p>
+              <p className="mt-0.5 text-xs text-rose-700">{submitError}</p>
+            </div>
+          </div>
+        )}
 
         <div className="bg-white p-4 sm:p-8 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-2xs space-y-3">
           <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-md">
@@ -126,7 +167,7 @@ export const StudentQuiz: React.FC = () => {
                 </div>
               </div>
               <button
-                onClick={() => { setSelectedAnswers({}); setSubmitted(false); }}
+                onClick={() => { setSelectedAnswers({}); setSubmitted(false); setSubmitError(null); }}
                 className="w-full sm:w-auto px-4 py-2 bg-white rounded-xl text-xs font-bold text-slate-800 border border-slate-200 shadow-xs flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
@@ -202,10 +243,10 @@ export const StudentQuiz: React.FC = () => {
             </span>
             <button
               onClick={handleSubmit}
-              disabled={answeredCount === 0}
+              disabled={answeredCount === 0 || submitting}
               className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-200 disabled:opacity-50 transition-all text-center cursor-pointer"
             >
-              Submit Quiz Answers
+              {submitting ? 'Submitting...' : 'Submit Quiz Answers'}
             </button>
           </div>
         )}
@@ -228,6 +269,30 @@ export const StudentQuiz: React.FC = () => {
           Assess your theoretical knowledge and reinforce programming principles.
         </p>
       </div>
+
+      {loadError && (
+        <div
+          role="alert"
+          className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+        >
+          <div className="flex items-start gap-2.5 min-w-0">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+            <div className="min-w-0">
+              <p className="font-semibold">Unable to load quizzes</p>
+              <p className="mt-0.5 text-xs text-rose-700">{loadError}</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setReloadKey((k) => k + 1)}
+            disabled={loading}
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-rose-200 hover:bg-rose-100 text-rose-700 text-xs font-bold shrink-0 transition-colors cursor-pointer disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <span>Retry</span>
+          </button>
+        </div>
+      )}
 
       {quizzes.length === 0 ? (
         <div className="bg-white rounded-2xl sm:rounded-3xl p-6 sm:p-12 text-center border border-slate-200 space-y-3">

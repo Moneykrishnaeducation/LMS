@@ -18,7 +18,9 @@ import {
   RotateCcw,
   SlidersHorizontal,
   Flame,
-  Check
+  Check,
+  AlertCircle,
+  RefreshCw
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { Enrollment } from '../../types';
@@ -35,13 +37,16 @@ export const MyCourses: React.FC = () => {
     completed: 0,
   });
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
-  // Active-tab-based API call: triggers whenever filter (active tab) or search changes
+  // Active-tab-based API call: triggers whenever filter (active tab), search, or retry changes
   useEffect(() => {
     let isMounted = true;
     const fetchCoursesByTab = async () => {
       try {
         setLoading(true);
+        setLoadError(null);
         const [courseList, summary] = await Promise.all([
           api.getEnrollments({
             tab: filter,
@@ -54,8 +59,13 @@ export const MyCourses: React.FC = () => {
           setEnrollments(courseList);
           setTabCounts(summary);
         }
-      } catch (err) {
-        console.error('Failed to load courses for active tab:', err);
+      } catch (err: any) {
+        if (isMounted) {
+          setLoadError(
+            err?.response?.data?.detail ||
+              'Failed to load your enrolled courses. Please check your connection and try again.'
+          );
+        }
       } finally {
         if (isMounted) {
           setLoading(false);
@@ -68,7 +78,11 @@ export const MyCourses: React.FC = () => {
     return () => {
       isMounted = false;
     };
-  }, [filter, search]);
+  }, [filter, search, reloadKey]);
+
+  const handleRetry = () => {
+    setReloadKey((k) => k + 1);
+  };
 
   const validEnrollments = useMemo(() => {
     return enrollments.filter((e) => Boolean(e && e.course));
@@ -190,6 +204,30 @@ export const MyCourses: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {loadError && (
+        <div
+          role="alert"
+          className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+        >
+          <div className="flex items-start gap-2.5 min-w-0">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+            <div className="min-w-0">
+              <p className="font-semibold">Unable to load courses</p>
+              <p className="mt-0.5 text-xs text-rose-700">{loadError}</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={handleRetry}
+            disabled={loading}
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-rose-200 hover:bg-rose-100 text-rose-700 text-xs font-bold shrink-0 transition-colors cursor-pointer disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <span>Retry</span>
+          </button>
+        </div>
+      )}
 
       {/* ============================================================== */}
       {/* 2. FILTER, SEARCH & VIEW TOOLBAR                               */}

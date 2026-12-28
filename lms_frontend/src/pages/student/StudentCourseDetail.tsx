@@ -18,7 +18,9 @@ import {
   Download,
   HelpCircle,
   ClipboardList,
-  Radio
+  Radio,
+  AlertCircle,
+  RefreshCw
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { Assignment, Course, Enrollment, LiveClass, Quiz } from '../../types';
@@ -35,6 +37,9 @@ export const StudentCourseDetail: React.FC = () => {
   const [courseAssignments, setCourseAssignments] = useState<Assignment[]>([]);
   const [courseLiveClasses, setCourseLiveClasses] = useState<LiveClass[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [partialError, setPartialError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [enrolling, setEnrolling] = useState(false);
   const [enrollError, setEnrollError] = useState<string | null>(null);
   const [completedLessonIds, setCompletedLessonIds] = useState<Set<number>>(new Set());
@@ -48,18 +53,36 @@ export const StudentCourseDetail: React.FC = () => {
       if (!id) return;
       try {
         setLoading(true);
+        setLoadError(null);
+        setPartialError(null);
+        const failedSections: string[] = [];
         // Fetch course, enrollment check, learning progress, and related assessments concurrently
         const [c, enrollmentCheck, progressData, allQuizzes, allAssignments, allLiveClasses] = await Promise.all([
           api.getCourseById(id),
           api.checkEnrollment(id),
-          api.getLessonProgress().catch(() => []),
-          api.getQuizzes().catch(() => []),
-          api.getAssignments().catch(() => []),
-          api.getLiveClasses().catch(() => [])
+          api.getLessonProgress().catch(() => {
+            failedSections.push('lesson progress');
+            return [];
+          }),
+          api.getQuizzes().catch(() => {
+            failedSections.push('quizzes');
+            return [];
+          }),
+          api.getAssignments().catch(() => {
+            failedSections.push('assignments');
+            return [];
+          }),
+          api.getLiveClasses().catch(() => {
+            failedSections.push('live sessions');
+            return [];
+          })
         ]);
 
         if (isMounted) {
           setCourse(c);
+          if (failedSections.length > 0) {
+            setPartialError(`Some course data (${failedSections.join(', ')}) could not be loaded.`);
+          }
 
           if (c) {
             const cId = Number(c.id);
@@ -104,7 +127,12 @@ export const StudentCourseDetail: React.FC = () => {
           }
         }
       } catch (err: any) {
-        console.error('Failed to load course details:', err);
+        if (isMounted) {
+          setLoadError(
+            err?.response?.data?.detail ||
+              'Failed to load course details. Please check your connection and try again.'
+          );
+        }
       } finally {
         if (isMounted) {
           setLoading(false);
@@ -116,7 +144,7 @@ export const StudentCourseDetail: React.FC = () => {
     return () => {
       isMounted = false;
     };
-  }, [id]);
+  }, [id, reloadKey]);
 
   const handleEnroll = async () => {
     if (!course) return;
@@ -274,6 +302,37 @@ export const StudentCourseDetail: React.FC = () => {
     );
   }
 
+  if (loadError && !course) {
+    return (
+      <div
+        role="alert"
+        className="max-w-2xl mx-auto p-10 text-center bg-white rounded-3xl border border-rose-200 shadow-2xs space-y-4 my-8"
+      >
+        <div className="w-16 h-16 rounded-3xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto border border-rose-100">
+          <AlertCircle className="w-8 h-8" />
+        </div>
+        <h3 className="text-xl font-bold text-slate-900 tracking-tight">Unable to Load Course</h3>
+        <p className="text-xs text-rose-700 max-w-sm mx-auto leading-relaxed">{loadError}</p>
+        <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+          <button
+            type="button"
+            onClick={() => setReloadKey((k) => k + 1)}
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-600 text-white rounded-xl text-xs font-bold hover:bg-emerald-700 transition-colors cursor-pointer"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Retry</span>
+          </button>
+          <Link
+            to="/student/my-courses"
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-slate-100 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-200 transition-colors"
+          >
+            <span>Return to My Courses</span>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   if (!course) {
     return (
       <div className="max-w-2xl mx-auto p-12 text-center bg-white rounded-3xl border border-slate-200 shadow-2xs space-y-4 my-8">
@@ -352,6 +411,29 @@ export const StudentCourseDetail: React.FC = () => {
         </div>
       </div>
 
+      {(loadError || partialError) && (
+        <div
+          role="alert"
+          className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+        >
+          <div className="flex items-start gap-2.5 min-w-0">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+            <div className="min-w-0">
+              <p className="font-semibold">Some course information could not be refreshed</p>
+              <p className="mt-0.5 text-xs text-rose-700">{loadError || partialError}</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setReloadKey((k) => k + 1)}
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-rose-200 hover:bg-rose-100 text-rose-700 text-xs font-bold shrink-0 transition-colors cursor-pointer"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Retry</span>
+          </button>
+        </div>
+      )}
+
       {/* 2. Hero Course Command Card */}
       <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 p-4 sm:p-8 lg:p-10 shadow-2xs relative overflow-hidden">
         
@@ -389,7 +471,7 @@ export const StudentCourseDetail: React.FC = () => {
 
             {/* Title & Subtitle */}
             <div className="space-y-1.5 sm:space-y-2">
-              <h1 className="text-xl sm:text-3xl lg:text-4xl font-black text-slate-900 tracking-tight leading-tight">
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 leading-tight">
                 {course.title}
               </h1>
 
@@ -484,7 +566,9 @@ export const StudentCourseDetail: React.FC = () => {
               )}
 
               {enrollError && (
-                <p className="w-full text-xs text-rose-600 font-semibold">{enrollError}</p>
+                <p role="alert" className="w-full rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs text-rose-700 font-semibold">
+                  {enrollError}
+                </p>
               )}
             </div>
           </div>
