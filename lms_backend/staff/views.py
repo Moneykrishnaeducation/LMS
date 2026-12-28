@@ -1,4 +1,4 @@
-from django.utils import timezone
+from django.utils import timezone\nfrom django.db.models import Q
 from rest_framework import generics, permissions, viewsets
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.exceptions import PermissionDenied
@@ -85,7 +85,7 @@ class StaffQueryViewSet(StaffBaseViewSet):
     serializer_class = StaffQuerySerializer
     http_method_names = ("get", "patch", "head", "options")
     def get_queryset(self):
-        return StudentQuery.objects.filter(course_id__in=assigned_course_ids(self.request.user)).filter(assigned_to__in=(None, self.request.user))
+        return StudentQuery.objects.filter(course_id__in=assigned_course_ids(self.request.user)).filter(Q(assigned_to__isnull=True) | Q(assigned_to=self.request.user))
     def perform_update(self, serializer):
         serializer.save(assigned_to=self.request.user)
 
