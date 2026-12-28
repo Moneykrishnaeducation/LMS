@@ -21,6 +21,7 @@ import {
 import { api } from '../../../services/api';
 import { Quiz, Course } from '../../../types';
 import { AdminSectionHeader, AdminToast, AdminToastMessage } from '../../../components/admin';
+import { useEscapeKey } from '../../../hooks/useEscapeKey';
 
 interface ParsedOption {
   char?: string;
@@ -108,6 +109,14 @@ export const AdminQuizzes: React.FC = () => {
   useEffect(() => {
     loadData();
   }, []);
+
+  useEscapeKey(Boolean(selectedQuiz || showQuizModal || deletingQuiz || activeQuizForQuestions), () => {
+    if (savingQuiz || isDeleting || isSavingQuestions) return;
+    setSelectedQuiz(null);
+    setShowQuizModal(false);
+    setDeletingQuiz(null);
+    setActiveQuizForQuestions(null);
+  });
 
   const openCreateQuizModal = () => {
     setEditingQuiz(null);
@@ -557,7 +566,7 @@ export const AdminQuizzes: React.FC = () => {
 
                         <button
                           onClick={() => openEditQuizModal(quiz)}
-                          className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                          className="p-1.5 rounded-lg text-slate-500 hover:text-teal-700 hover:bg-slate-100 transition-colors cursor-pointer"
                           title="Edit Quiz Settings"
                         >
                           <Edit3 className="w-3.5 h-3.5" />
@@ -583,7 +592,7 @@ export const AdminQuizzes: React.FC = () => {
       {/* Inspect Questions Modal */}
       {selectedQuiz && (
         <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-2xl w-full shadow-2xl border border-slate-100 max-h-[85vh] overflow-y-auto">
+          <div role="dialog" aria-modal="true" aria-label="Preview quiz" className="bg-white rounded-3xl p-6 sm:p-8 max-w-2xl w-full shadow-2xl border border-slate-100 max-h-[85vh] overflow-y-auto lms-scale-in">
             <div className="flex items-center justify-between pb-4 border-b border-slate-100">
               <div>
                 <h3 className="text-lg font-bold text-slate-900">{selectedQuiz.title}</h3>
@@ -666,7 +675,7 @@ export const AdminQuizzes: React.FC = () => {
             role="dialog"
             aria-modal="true"
             aria-labelledby="admin-question-manager-title"
-            className="mx-auto my-2 flex max-h-[calc(100dvh-1rem)] w-full max-w-5xl animate-in fade-in zoom-in-95 flex-col space-y-5 overflow-hidden rounded-[28px] border border-white/60 bg-white p-5 shadow-[0_30px_100px_rgba(0,0,0,0.35)] sm:my-4 sm:max-h-[calc(100dvh-2rem)] sm:space-y-6 sm:p-7"
+            className="mx-auto my-2 flex max-h-[calc(100dvh-1rem)] w-full max-w-5xl lms-scale-in flex-col space-y-5 overflow-hidden rounded-[28px] border border-white/60 bg-white p-5 shadow-[0_30px_100px_rgba(0,0,0,0.35)] sm:my-4 sm:max-h-[calc(100dvh-2rem)] sm:space-y-6 sm:p-7"
           >
             <div className="-mx-5 -mt-5 flex shrink-0 items-start justify-between gap-4 border-b border-emerald-800/30 bg-[#123b2b] px-5 py-5 text-white sm:-mx-7 sm:-mt-7 sm:px-7 sm:py-6">
               <div className="space-y-1">
@@ -1037,7 +1046,7 @@ Marks: 2`}
       {/* Create / Edit Quiz Modal */}
       {showQuizModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 space-y-5 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95">
+          <div role="dialog" aria-modal="true" aria-label={editingQuiz ? 'Edit assessment' : 'Create assessment'} className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 space-y-5 shadow-2xl border border-slate-200 lms-scale-in">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
                 <h3 className="text-lg font-black text-slate-900">
@@ -1155,7 +1164,7 @@ Marks: 2`}
       {/* Delete Quiz Modal */}
       {deletingQuiz && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-slate-200">
+          <div role="dialog" aria-modal="true" aria-label="Delete assessment" className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-slate-200 lms-scale-in">
             <div className="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-100 text-rose-600 flex items-center justify-center mx-auto">
               <Trash2 className="w-6 h-6" />
             </div>

@@ -25,6 +25,7 @@ import {
 import { api } from '../../../services/api';
 import { StudentVerification, VerificationStatus } from '../../../types';
 import { AdminSectionHeader, AdminToast, AdminToastMessage } from '../../../components/admin';
+import { useEscapeKey } from '../../../hooks/useEscapeKey';
 
 export const AdminVerifications: React.FC = () => {
   const [requests, setRequests] = useState<StudentVerification[]>([]);
@@ -76,6 +77,13 @@ export const AdminVerifications: React.FC = () => {
   useEffect(() => {
     loadRequests();
   }, []);
+
+  useEscapeKey(Boolean(previewDoc || approveModal || rejectModal), () => {
+    if (actionLoading !== null) return;
+    setPreviewDoc(null);
+    setApproveModal(null);
+    setRejectModal(null);
+  });
 
   const handleApproveConfirm = async () => {
     if (!approveModal) return;
@@ -227,7 +235,7 @@ export const AdminVerifications: React.FC = () => {
             placeholder="Search name, email, ID, or address..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none"
+            className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none"
           />
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
         </div>
@@ -261,7 +269,7 @@ export const AdminVerifications: React.FC = () => {
       {/* Requests List */}
       {loading ? (
         <div className="p-10 sm:p-16 text-center bg-white rounded-2xl sm:rounded-3xl border border-slate-200 shadow-2xs">
-          <RefreshCw className="w-8 h-8 text-indigo-500 animate-spin mx-auto mb-3" />
+          <RefreshCw className="w-8 h-8 text-teal-600 animate-spin mx-auto mb-3" />
           <p className="text-xs font-bold text-slate-700">Loading student verification queue...</p>
         </div>
       ) : filteredRequests.length === 0 ? (
@@ -297,7 +305,7 @@ export const AdminVerifications: React.FC = () => {
                       className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl object-cover border border-slate-200 shrink-0"
                     />
                   ) : (
-                    <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-indigo-100 text-indigo-700 font-black text-sm flex items-center justify-center shrink-0 border border-indigo-200">
+                    <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-teal-100 text-teal-800 font-black text-sm flex items-center justify-center shrink-0 border border-teal-200">
                       {(req.user_name || req.user_email || 'S').charAt(0).toUpperCase()}
                     </div>
                   )}
@@ -396,14 +404,14 @@ export const AdminVerifications: React.FC = () => {
                   <div>
                     <div className="flex flex-col items-start sm:flex-row sm:items-center sm:justify-between md:flex-col md:items-start xl:flex-row xl:items-center xl:justify-between gap-2 pb-2.5 border-b border-slate-200">
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs shrink-0">
+                        <span className="w-6 h-6 rounded-lg bg-teal-100 text-teal-800 flex items-center justify-center font-bold text-xs shrink-0">
                           1
                         </span>
                         <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wide">
                           ID Proof Document
                         </h4>
                       </div>
-                      <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 uppercase leading-snug max-w-full break-words">
+                      <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200 uppercase leading-snug max-w-full break-words">
                         {req.id_proof_type_display || req.id_proof_type.replace('_', ' ')}
                       </span>
                     </div>
@@ -435,7 +443,7 @@ export const AdminVerifications: React.FC = () => {
                             }}
                           />
                         ) : (
-                          <FileText className="w-5 h-5 text-indigo-500" />
+                          <FileText className="w-5 h-5 text-teal-600" />
                         )}
                       </div>
                       <span className="text-[11px] text-slate-500 font-medium truncate min-w-0" title={req.id_proof_name || ''}>
@@ -451,7 +459,7 @@ export const AdminVerifications: React.FC = () => {
                         filename: req.id_proof_name || '',
                         studentName: req.user_name || req.user_email || '—'
                       })}
-                      className="px-3 py-1.5 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 border border-slate-200 hover:border-indigo-300 text-xs font-bold flex items-center gap-1.5 shrink-0 whitespace-nowrap ml-auto transition-colors cursor-pointer"
+                      className="px-3 py-1.5 rounded-xl bg-white hover:bg-teal-50 text-teal-800 border border-slate-200 hover:border-teal-300 text-xs font-bold flex items-center gap-1.5 shrink-0 whitespace-nowrap ml-auto transition-colors cursor-pointer"
                     >
                       <Eye className="w-3.5 h-3.5" />
                       <span>Inspect Document</span>
@@ -598,7 +606,7 @@ export const AdminVerifications: React.FC = () => {
                 </div>
               ) : (
                 <div className="p-8 sm:p-12 text-center text-slate-400">
-                  <FileText className="w-16 h-16 mx-auto mb-2 text-indigo-500" />
+                  <FileText className="w-16 h-16 mx-auto mb-2 text-teal-600" />
                   <p className="text-xs font-bold text-slate-700 break-all">{previewDoc.filename || 'Document File'}</p>
                   <p className="text-[11px] text-slate-400 mt-1">Uploaded document record on file</p>
                 </div>
@@ -619,7 +627,7 @@ export const AdminVerifications: React.FC = () => {
                 </a>
                 <button
                   onClick={() => setPreviewDoc(null)}
-                  className="px-3.5 sm:px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer"
+                  className="px-3.5 sm:px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold cursor-pointer"
                 >
                   Done Reviewing
                 </button>

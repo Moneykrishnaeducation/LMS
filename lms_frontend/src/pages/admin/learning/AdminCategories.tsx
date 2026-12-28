@@ -16,6 +16,7 @@ import {
 import { api } from '../../../services/api';
 import { CourseCategory } from '../../../types';
 import { AdminSectionHeader } from '../../../components/admin';
+import { useEscapeKey } from '../../../hooks/useEscapeKey';
 
 const PRESET_ICONS = ['💻', '🎨', '📱', '🛡️', '📊', '🚀', '🤖', '🌐', '📚', '⚡', '🔬', '📁'];
 
@@ -69,6 +70,13 @@ export const AdminCategories: React.FC = () => {
   useEffect(() => {
     loadCategories();
   }, []);
+
+  useEscapeKey(Boolean(showAddModal || editingCategory || deletingCategory), () => {
+    if (submitting) return;
+    setShowAddModal(false);
+    setEditingCategory(null);
+    setDeletingCategory(null);
+  });
 
   // Dynamic Metrics
   const totalCategories = categories.length;
@@ -224,7 +232,7 @@ export const AdminCategories: React.FC = () => {
       {/* Toast Notification */}
       {feedback && (
         <div 
-          className={`p-4 rounded-2xl border flex items-center justify-between shadow-lg transition-all animate-in fade-in slide-in-from-top-2 ${
+          className={`p-4 rounded-2xl border flex items-center justify-between shadow-lg transition-all lms-slide-in ${
             feedback.type === 'success' 
               ? 'bg-emerald-50 border-emerald-200 text-emerald-800' 
               : 'bg-rose-50 border-rose-200 text-rose-800'
@@ -281,7 +289,7 @@ export const AdminCategories: React.FC = () => {
         <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs hover:shadow-sm transition-all">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-slate-500">Total Categories</span>
-            <FolderTree className="w-4 h-4 text-indigo-500" />
+            <FolderTree className="w-4 h-4 text-teal-600" />
           </div>
           <p className="text-2xl font-black text-slate-900 mt-1.5">{totalCategories}</p>
           <span className="text-[11px] text-emerald-600 font-semibold mt-1 block">
@@ -293,9 +301,9 @@ export const AdminCategories: React.FC = () => {
         <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs hover:shadow-sm transition-all">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-slate-500">Catalog Courses</span>
-            <BookOpen className="w-4 h-4 text-indigo-500" />
+            <BookOpen className="w-4 h-4 text-teal-600" />
           </div>
-          <p className="text-2xl font-black text-indigo-600 mt-1.5">
+          <p className="text-2xl font-black text-teal-700 mt-1.5">
             {totalCourses}
           </p>
           <span className="text-[11px] text-slate-400 mt-1 block">
@@ -312,7 +320,7 @@ export const AdminCategories: React.FC = () => {
           <p className="text-base font-black text-slate-900 mt-2 truncate" title={topCategory?.name || 'No tracks'}>
             {topCategory ? topCategory.name : 'None yet'}
           </p>
-          <span className="text-[11px] text-indigo-600 font-semibold mt-1 block truncate">
+          <span className="text-[11px] text-teal-700 font-semibold mt-1 block truncate">
             {topCategory && (topCategory.course_count || 0) > 0 
               ? `${topCategory.course_count} courses cataloged` 
               : 'Awaiting courses'}
@@ -348,7 +356,7 @@ export const AdminCategories: React.FC = () => {
             placeholder="Search categories by name, slug, or details..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none transition-all"
+            className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none transition-all"
           />
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
           {search && (
@@ -366,7 +374,7 @@ export const AdminCategories: React.FC = () => {
             onClick={() => setStatusFilter('all')}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
               statusFilter === 'all' 
-                ? 'bg-white text-indigo-600 shadow-xs' 
+                ? 'bg-white text-teal-700 shadow-xs' 
                 : 'text-slate-500 hover:text-slate-800'
             }`}
           >
@@ -398,7 +406,7 @@ export const AdminCategories: React.FC = () => {
       {/* Category Grid */}
       {loading ? (
         <div className="bg-white p-16 rounded-3xl border border-slate-200 text-center flex flex-col items-center justify-center gap-3">
-          <RefreshCw className="w-6 h-6 animate-spin text-indigo-600" />
+          <RefreshCw className="w-6 h-6 animate-spin text-teal-700" />
           <p className="text-xs font-semibold text-slate-500">Loading categories from database...</p>
         </div>
       ) : filtered.length === 0 ? (
@@ -453,7 +461,7 @@ export const AdminCategories: React.FC = () => {
                     <button
                       onClick={() => handleOpenEdit(cat)}
                       title="Edit Category"
-                      className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition-colors cursor-pointer"
+                      className="p-1.5 text-slate-400 hover:text-teal-700 hover:bg-teal-50 rounded-xl transition-colors cursor-pointer"
                     >
                       <Edit2 className="w-3.5 h-3.5" />
                     </button>
@@ -479,7 +487,7 @@ export const AdminCategories: React.FC = () => {
 
               {/* Footer */}
               <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between">
-                <span className="text-xs font-bold text-indigo-600 flex items-center gap-1.5">
+                <span className="text-xs font-bold text-teal-700 flex items-center gap-1.5">
                   <BookOpen className="w-4 h-4" />
                   <span>{cat.course_count || 0} {cat.course_count === 1 ? 'Course' : 'Courses'}</span>
                 </span>
@@ -499,7 +507,7 @@ export const AdminCategories: React.FC = () => {
       {/* Add Category Modal */}
       {showAddModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-slate-100 animate-in fade-in zoom-in-95">
+          <div role="dialog" aria-modal="true" aria-label="Add learning category" className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-slate-100 lms-scale-in">
             <div className="flex items-start justify-between mb-4">
               <div>
                 <h3 className="text-lg font-bold text-slate-900">Add Learning Category</h3>
@@ -531,7 +539,7 @@ export const AdminCategories: React.FC = () => {
                       slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') 
                     }));
                   }}
-                  className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-indigo-500 transition-colors"
+                  className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-teal-600 transition-colors"
                 />
               </div>
 
@@ -543,7 +551,7 @@ export const AdminCategories: React.FC = () => {
                     required
                     value={addForm.slug}
                     onChange={(e) => setAddForm(prev => ({ ...prev, slug: e.target.value }))}
-                    className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-indigo-500 font-mono transition-colors"
+                    className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-teal-600 font-mono transition-colors"
                   />
                 </div>
                 <div>
@@ -553,7 +561,7 @@ export const AdminCategories: React.FC = () => {
                     placeholder="📁"
                     value={addForm.image}
                     onChange={(e) => setAddForm(prev => ({ ...prev, image: e.target.value }))}
-                    className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-indigo-500 text-center text-lg transition-colors"
+                    className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-teal-600 text-center text-lg transition-colors"
                   />
                 </div>
               </div>
@@ -569,7 +577,7 @@ export const AdminCategories: React.FC = () => {
                       onClick={() => setAddForm(prev => ({ ...prev, image: icon }))}
                       className={`w-7 h-7 rounded-lg text-sm flex items-center justify-center border transition-all cursor-pointer ${
                         addForm.image === icon 
-                          ? 'border-indigo-500 bg-indigo-50 shadow-xs' 
+                          ? 'border-teal-600 bg-teal-50 shadow-xs' 
                           : 'border-slate-200 hover:bg-slate-50'
                       }`}
                     >
@@ -586,7 +594,7 @@ export const AdminCategories: React.FC = () => {
                   placeholder="Overview of this domain curriculum..."
                   value={addForm.description}
                   onChange={(e) => setAddForm(prev => ({ ...prev, description: e.target.value }))}
-                  className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-indigo-500 transition-colors"
+                  className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-teal-600 transition-colors"
                 />
               </div>
 
@@ -596,7 +604,7 @@ export const AdminCategories: React.FC = () => {
                   id="add-active"
                   checked={addForm.is_active}
                   onChange={(e) => setAddForm(prev => ({ ...prev, is_active: e.target.checked }))}
-                  className="rounded text-indigo-600 focus:ring-indigo-500 h-4 w-4"
+                  className="rounded text-teal-700 focus:ring-teal-600 h-4 w-4"
                 />
                 <label htmlFor="add-active" className="text-xs font-semibold text-slate-700 select-none cursor-pointer">
                   Activate track immediately for course assignment
@@ -615,7 +623,7 @@ export const AdminCategories: React.FC = () => {
                 <button
                   type="submit"
                   disabled={submitting || !addForm.name.trim()}
-                  className="px-5 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-md shadow-indigo-200 cursor-pointer disabled:opacity-50 transition-all"
+                  className="px-5 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl shadow-md shadow-teal-200 cursor-pointer disabled:opacity-50 transition-all"
                 >
                   {submitting ? 'Creating...' : 'Create Category'}
                 </button>
@@ -628,7 +636,7 @@ export const AdminCategories: React.FC = () => {
       {/* Edit Category Modal */}
       {editingCategory && (
         <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-slate-100 animate-in fade-in zoom-in-95">
+          <div role="dialog" aria-modal="true" aria-label="Edit category" className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-slate-100 lms-scale-in">
             <div className="flex items-start justify-between mb-4">
               <div>
                 <h3 className="text-lg font-bold text-slate-900">Edit Category</h3>
@@ -652,7 +660,7 @@ export const AdminCategories: React.FC = () => {
                   required
                   value={editForm.name}
                   onChange={(e) => setEditForm(prev => ({ ...prev, name: e.target.value }))}
-                  className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-indigo-500 transition-colors"
+                  className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-teal-600 transition-colors"
                 />
               </div>
 
@@ -664,7 +672,7 @@ export const AdminCategories: React.FC = () => {
                     required
                     value={editForm.slug}
                     onChange={(e) => setEditForm(prev => ({ ...prev, slug: e.target.value }))}
-                    className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-indigo-500 font-mono transition-colors"
+                    className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-teal-600 font-mono transition-colors"
                   />
                 </div>
                 <div>
@@ -674,7 +682,7 @@ export const AdminCategories: React.FC = () => {
                     placeholder="📁"
                     value={editForm.image}
                     onChange={(e) => setEditForm(prev => ({ ...prev, image: e.target.value }))}
-                    className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-indigo-500 text-center text-lg transition-colors"
+                    className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-teal-600 text-center text-lg transition-colors"
                   />
                 </div>
               </div>
@@ -690,7 +698,7 @@ export const AdminCategories: React.FC = () => {
                       onClick={() => setEditForm(prev => ({ ...prev, image: icon }))}
                       className={`w-7 h-7 rounded-lg text-sm flex items-center justify-center border transition-all cursor-pointer ${
                         editForm.image === icon 
-                          ? 'border-indigo-500 bg-indigo-50 shadow-xs' 
+                          ? 'border-teal-600 bg-teal-50 shadow-xs' 
                           : 'border-slate-200 hover:bg-slate-50'
                       }`}
                     >
@@ -706,7 +714,7 @@ export const AdminCategories: React.FC = () => {
                   rows={3}
                   value={editForm.description}
                   onChange={(e) => setEditForm(prev => ({ ...prev, description: e.target.value }))}
-                  className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-indigo-500 transition-colors"
+                  className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-teal-600 transition-colors"
                 />
               </div>
 
@@ -716,7 +724,7 @@ export const AdminCategories: React.FC = () => {
                   id="edit-active"
                   checked={editForm.is_active}
                   onChange={(e) => setEditForm(prev => ({ ...prev, is_active: e.target.checked }))}
-                  className="rounded text-indigo-600 focus:ring-indigo-500 h-4 w-4"
+                  className="rounded text-teal-700 focus:ring-teal-600 h-4 w-4"
                 />
                 <label htmlFor="edit-active" className="text-xs font-semibold text-slate-700 select-none cursor-pointer">
                   Active (visible in public catalog and filters)
@@ -735,7 +743,7 @@ export const AdminCategories: React.FC = () => {
                 <button
                   type="submit"
                   disabled={submitting || !editForm.name.trim()}
-                  className="px-5 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-md shadow-indigo-200 cursor-pointer disabled:opacity-50 transition-all"
+                  className="px-5 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl shadow-md shadow-teal-200 cursor-pointer disabled:opacity-50 transition-all"
                 >
                   {submitting ? 'Saving...' : 'Save Changes'}
                 </button>
@@ -748,7 +756,7 @@ export const AdminCategories: React.FC = () => {
       {/* Delete Confirmation Modal */}
       {deletingCategory && (
         <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-slate-100 animate-in fade-in zoom-in-95">
+          <div role="dialog" aria-modal="true" aria-label="Delete category" className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-slate-100 lms-scale-in">
             <div className="flex items-center gap-3 mb-4">
               <div className="p-3 rounded-2xl bg-rose-50 text-rose-600 border border-rose-100">
                 <Trash2 className="w-5 h-5" />

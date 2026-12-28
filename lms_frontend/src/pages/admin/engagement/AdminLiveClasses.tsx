@@ -46,6 +46,7 @@ import { api } from '../../../services/api';
 import { LiveClass, LiveClassesPageStats, Course, User as UserType, LiveClassParticipant, ZoomIntegrationStatus, ZoomWebhookLog, ZoomRecording } from '../../../types';
 import { useAuth } from '../../../context/AuthContext';
 import { AdminSectionHeader } from '../../../components/admin';
+import { useEscapeKey } from '../../../hooks/useEscapeKey';
 
 const mapLiveClassItem = (c: any): LiveClass => ({
   ...c,
@@ -239,6 +240,15 @@ export const AdminLiveClasses: React.FC = () => {
     setFeedback({ type, message });
     setTimeout(() => setFeedback(null), 4500);
   };
+
+  useEscapeKey(Boolean(showCreateModal || editingClass || viewingClass || deletingClass || showZoomModal), () => {
+    if (submitting) return;
+    setShowCreateModal(false);
+    setEditingClass(null);
+    setViewingClass(null);
+    setDeletingClass(null);
+    setShowZoomModal(false);
+  });
 
   // Load Reference Data (Courses, Hosts, Students, Zoom Config)
   const loadReferenceData = async () => {
@@ -913,7 +923,7 @@ export const AdminLiveClasses: React.FC = () => {
     if (status === 'live') {
       return (
         <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-          <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+          <span className="w-2 h-2 rounded-full bg-rose-500" aria-hidden="true"></span>
           Live Streaming
         </span>
       );
@@ -1036,18 +1046,18 @@ export const AdminLiveClasses: React.FC = () => {
       {/* Toast Alert Notification */}
       {feedback && (
         <div 
-          className={`p-4 rounded-2xl border flex items-center justify-between shadow-xl transition-all animate-in fade-in slide-in-from-top-2 ${
+          className={`p-4 rounded-2xl border flex items-center justify-between shadow-xl transition-all lms-slide-in ${
             feedback.type === 'success' 
               ? 'bg-emerald-50/95 border-emerald-200 text-emerald-900 backdrop-blur-md' 
               : feedback.type === 'error'
               ? 'bg-rose-50/95 border-rose-200 text-rose-900 backdrop-blur-md'
-              : 'bg-indigo-50/95 border-indigo-200 text-indigo-900 backdrop-blur-md'
+              : 'bg-teal-50/95 border-teal-200 text-teal-900 backdrop-blur-md'
           }`}
         >
           <div className="flex items-center gap-3">
             {feedback.type === 'success' && <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />}
             {feedback.type === 'error' && <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />}
-            {feedback.type === 'info' && <Info className="w-5 h-5 text-indigo-600 shrink-0" />}
+            {feedback.type === 'info' && <Info className="w-5 h-5 text-teal-700 shrink-0" />}
             <span className="text-xs font-semibold">{feedback.message}</span>
           </div>
           <button 
@@ -1137,7 +1147,7 @@ export const AdminLiveClasses: React.FC = () => {
             <span className={`text-xs font-bold ${liveCount > 0 ? 'text-rose-700' : 'text-slate-500'}`}>
               Streaming Now
             </span>
-            <span className={`w-2.5 h-2.5 rounded-full ${liveCount > 0 ? 'bg-rose-600 animate-ping' : 'bg-slate-300'}`}></span>
+            <span className={`w-2.5 h-2.5 rounded-full ${liveCount > 0 ? 'bg-rose-600' : 'bg-slate-300'}`} aria-hidden="true"></span>
           </div>
           <p className={`text-2xl font-black mt-1 flex items-center gap-2 ${liveCount > 0 ? 'text-rose-600' : 'text-slate-900'}`}>
             {liveCount}
@@ -1570,7 +1580,7 @@ export const AdminLiveClasses: React.FC = () => {
                       <td className="px-6 py-4">
                         {isLive && (
                           <span className="px-3 py-1 rounded-full bg-rose-50 text-rose-700 font-black text-[10px] border border-rose-200 inline-flex items-center gap-1.5 shadow-2xs">
-                            <span className="w-2 h-2 rounded-full bg-rose-600 animate-ping"></span>
+                            <span className="w-2 h-2 rounded-full bg-rose-600" aria-hidden="true"></span>
                             LIVE NOW
                           </span>
                         )}
@@ -1751,8 +1761,8 @@ export const AdminLiveClasses: React.FC = () => {
           POPUP MODAL: ENHANCED ULTRA-PREMIUM DESIGN BASED ON image.png
           ========================================================================= */}
       {viewingClass && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto animate-in fade-in duration-200">
-          <div className="bg-white rounded-[32px] max-w-4xl w-full shadow-[0_25px_70px_rgba(0,0,0,0.35)] border border-white/20 overflow-hidden my-6 relative animate-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto lms-fade-in">
+          <div role="dialog" aria-modal="true" aria-label="Live class details" className="bg-white rounded-[32px] max-w-4xl w-full shadow-[0_25px_70px_rgba(0,0,0,0.35)] border border-white/20 overflow-hidden my-6 relative lms-scale-in">
             
             {/* 1. TOP HERO HEADER (DEEP FOREST GREEN WITH CANDLESTICK LAPTOP GRAPHIC) */}
             <div className="relative isolate overflow-hidden bg-gradient-to-br from-[#012d1f] via-[#044431] to-[#012217] text-white px-6 sm:px-9 pt-8 pb-14 shadow-inner">
@@ -2052,7 +2062,7 @@ export const AdminLiveClasses: React.FC = () => {
 
               {/* Expanded Agenda details if user toggles */}
               {agendaExpanded && viewingClass.description && (
-                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-700 leading-relaxed animate-in fade-in duration-150">
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-700 leading-relaxed lms-fade-in">
                   <h5 className="font-bold text-slate-900 mb-1 text-[11px] uppercase tracking-wider">Detailed Session Outline:</h5>
                   <p className="whitespace-pre-wrap font-medium text-slate-800">{viewingClass.description}</p>
                 </div>
@@ -2063,7 +2073,7 @@ export const AdminLiveClasses: React.FC = () => {
                 {/* Section Header */}
                 <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 border-b border-slate-100 bg-white">
                   <div className="flex items-center gap-2">
-                    <div className="w-6 h-6 rounded-lg bg-indigo-50 flex items-center justify-center text-indigo-600">
+                    <div className="w-6 h-6 rounded-lg bg-teal-50 flex items-center justify-center text-teal-700">
                       <Users className="w-3.5 h-3.5" />
                     </div>
                     <span className="text-xs font-black uppercase tracking-wider text-slate-900">
@@ -2100,7 +2110,7 @@ export const AdminLiveClasses: React.FC = () => {
                         type="button"
                         disabled={syncingZoomData}
                         onClick={() => handleSyncZoomParticipants(viewingClass)}
-                        className="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                        className="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                       >
                         <RefreshCw className={`w-3 h-3 ${syncingZoomData ? 'animate-spin' : ''}`} />
                         Sync Zoom Attendance
@@ -2227,7 +2237,7 @@ export const AdminLiveClasses: React.FC = () => {
                                   p.status === 'attended'
                                     ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                                     : p.status === 'registered'
-                                    ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                                    ? 'bg-teal-50 text-teal-800 border border-teal-200'
                                     : 'bg-slate-100 text-slate-500'
                                 }`}>
                                   {p.status}
@@ -2277,7 +2287,7 @@ export const AdminLiveClasses: React.FC = () => {
               <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3 shadow-2xs">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <div className="flex items-center gap-2">
-                    <PlayCircle className="w-4 h-4 text-indigo-600" />
+                    <PlayCircle className="w-4 h-4 text-teal-700" />
                     <span className="text-xs font-black uppercase tracking-wider text-slate-900">
                       Zoom Cloud Recordings & Session Report
                     </span>
@@ -2287,7 +2297,7 @@ export const AdminLiveClasses: React.FC = () => {
                       type="button"
                       disabled={syncingZoomData}
                       onClick={() => handleSyncZoomRecordings(viewingClass)}
-                      className="px-3 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      className="px-3 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                     >
                       <RefreshCw className={`w-3 h-3 ${syncingZoomData ? 'animate-spin' : ''}`} />
                       Sync Recordings from Zoom
@@ -2302,7 +2312,7 @@ export const AdminLiveClasses: React.FC = () => {
                         href={viewingClass.recording_url}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold"
                       >
                         <PlayCircle className="w-3.5 h-3.5" />
                         Open Primary Recording
@@ -2350,7 +2360,7 @@ export const AdminLiveClasses: React.FC = () => {
                       : 'bg-[#ff1744] hover:bg-[#e00034] text-white shadow-rose-200'
                   }`}
                 >
-                  <span className="w-2.5 h-2.5 rounded-full bg-white animate-ping"></span>
+                  <span className="w-2.5 h-2.5 rounded-full bg-white" aria-hidden="true"></span>
                   <span>{viewingClass.status === 'live' ? 'End Broadcast Session' : 'Broadcast Live Now'}</span>
                 </button>
               </div>
@@ -2392,8 +2402,8 @@ export const AdminLiveClasses: React.FC = () => {
           MODAL 2: SCHEDULE LIVE STREAM (CREATE)
           ========================================================================= */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-200">
-          <div className="bg-white rounded-[32px] max-w-2xl w-full shadow-2xl border border-white/20 overflow-hidden my-8 animate-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto lms-fade-in">
+          <div role="dialog" aria-modal="true" aria-label="Schedule live session" className="bg-white rounded-[32px] max-w-2xl w-full shadow-2xl border border-white/20 overflow-hidden my-8 lms-scale-in">
             {/* Header with Emerald Gradient */}
             <div className="px-6 py-5 bg-gradient-to-r from-[#012d1f] to-[#044431] text-white flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -2721,8 +2731,8 @@ export const AdminLiveClasses: React.FC = () => {
           MODAL 3: EDIT LIVE SESSION MODAL
           ========================================================================= */}
       {editingClass && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-200">
-          <div className="bg-white rounded-[32px] max-w-2xl w-full shadow-2xl border border-white/20 overflow-hidden my-8 animate-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto lms-fade-in">
+          <div role="dialog" aria-modal="true" aria-label="Edit live session" className="bg-white rounded-[32px] max-w-2xl w-full shadow-2xl border border-white/20 overflow-hidden my-8 lms-scale-in">
             {/* Header */}
             <div className="px-6 py-5 bg-gradient-to-r from-[#012d1f] to-[#044431] text-white flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -3021,7 +3031,7 @@ export const AdminLiveClasses: React.FC = () => {
           ========================================================================= */}
       {deletingClass && (
         <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-white rounded-[32px] max-w-md w-full p-6 sm:p-8 shadow-2xl border border-white/20 text-center animate-in fade-in zoom-in-95 duration-150">
+          <div role="dialog" aria-modal="true" aria-label="Delete live session" className="bg-white rounded-[32px] max-w-md w-full p-6 sm:p-8 shadow-2xl border border-white/20 text-center lms-scale-in">
             <div className="w-14 h-14 rounded-2xl bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-600 mx-auto mb-4">
               <Trash2 className="w-7 h-7" />
             </div>
@@ -3057,7 +3067,7 @@ export const AdminLiveClasses: React.FC = () => {
           ========================================================================= */}
       {showZoomModal && (
         <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-[32px] max-w-2xl w-full shadow-2xl border border-white/20 overflow-hidden my-8">
+          <div role="dialog" aria-modal="true" aria-label="Zoom integration setup" className="bg-white rounded-[32px] max-w-2xl w-full shadow-2xl border border-white/20 overflow-hidden my-8 lms-scale-in">
             <div className="px-6 py-5 bg-gradient-to-r from-[#012d1f] to-[#044431] text-white flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-2xl bg-white/10 flex items-center justify-center text-emerald-300">

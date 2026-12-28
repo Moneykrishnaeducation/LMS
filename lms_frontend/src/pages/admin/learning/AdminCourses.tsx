@@ -380,7 +380,7 @@ export const AdminCourses: React.FC = () => {
             <button
               type="button"
               onClick={() => setReloadKey((key) => key + 1)}
-              className="mt-4 inline-flex min-h-10 items-center rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
+              className="mt-4 inline-flex min-h-10 items-center rounded-lg bg-teal-700 px-4 text-sm font-semibold text-white hover:bg-teal-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2"
             >
               Retry
             </button>
@@ -402,7 +402,7 @@ export const AdminCourses: React.FC = () => {
                   nextParams.delete('status');
                   setSearchParams(nextParams, { replace: true });
                 }}
-                className="mt-3 text-sm font-semibold text-indigo-700 underline decoration-indigo-300 underline-offset-2 hover:text-indigo-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+                className="mt-3 text-sm font-semibold text-teal-800 underline decoration-teal-300 underline-offset-2 hover:text-teal-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
               >
                 Clear filters
               </button>
@@ -440,7 +440,7 @@ export const AdminCourses: React.FC = () => {
                         <div className="min-w-0 flex-1">
                           <Link
                             to={`/courses/${course.id}`}
-                            className="font-bold text-slate-900 hover:text-indigo-600 transition-colors line-clamp-1 block"
+                            className="font-bold text-slate-900 hover:text-teal-700 transition-colors line-clamp-1 block"
                           >
                             {course.title}
                           </Link>
@@ -460,7 +460,7 @@ export const AdminCourses: React.FC = () => {
                             className="w-7 h-7 rounded-full object-cover shrink-0 border border-slate-200"
                           />
                         ) : (
-                          <div className="w-7 h-7 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 flex items-center justify-center text-[10px] font-bold shrink-0">
+                          <div className="w-7 h-7 rounded-full bg-teal-50 border border-teal-200 text-teal-800 flex items-center justify-center text-[10px] font-bold shrink-0">
                             {(course.instructor_name || 'I').charAt(0).toUpperCase()}
                           </div>
                         )}
@@ -492,7 +492,7 @@ export const AdminCourses: React.FC = () => {
                             <Mail className="w-3 h-3 text-slate-400 shrink-0" />
                             <a
                               href={`mailto:${course.updated_by_email || course.instructor_email}`}
-                              className="hover:text-indigo-600 transition-colors truncate max-w-[190px]"
+                              className="hover:text-teal-700 transition-colors truncate max-w-[190px]"
                               title={course.updated_by_email || course.instructor_email}
                             >
                               {course.updated_by_email || course.instructor_email}
@@ -619,7 +619,7 @@ export const AdminCourses: React.FC = () => {
                 type="button"
                 onClick={() => setCurrentPage(Math.max(1, safeCurrentPage - 1))}
                 disabled={safeCurrentPage <= 1}
-                className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-indigo-50 disabled:opacity-40 disabled:hover:bg-white text-xs font-bold text-slate-700 flex items-center gap-1 shadow-2xs cursor-pointer disabled:cursor-not-allowed transition-all"
+                className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-teal-50 disabled:opacity-40 disabled:hover:bg-white text-xs font-bold text-slate-700 flex items-center gap-1 shadow-2xs cursor-pointer disabled:cursor-not-allowed transition-all"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
                 <span>Prev</span>
@@ -652,7 +652,7 @@ export const AdminCourses: React.FC = () => {
                 type="button"
                 onClick={() => setCurrentPage(Math.min(totalPages, safeCurrentPage + 1))}
                 disabled={safeCurrentPage >= totalPages}
-                className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-indigo-50 disabled:opacity-40 disabled:hover:bg-white text-xs font-bold text-slate-700 flex items-center gap-1 shadow-2xs cursor-pointer disabled:cursor-not-allowed transition-all"
+                className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-teal-50 disabled:opacity-40 disabled:hover:bg-white text-xs font-bold text-slate-700 flex items-center gap-1 shadow-2xs cursor-pointer disabled:cursor-not-allowed transition-all"
               >
                 <span>Next</span>
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -691,7 +691,7 @@ export const AdminCourses: React.FC = () => {
                 type="button"
                 onClick={closeTool}
                 aria-label="Close course tool"
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2"
               >
                 <X className="h-5 w-5" />
               </button>

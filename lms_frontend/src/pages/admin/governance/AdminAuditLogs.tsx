@@ -24,6 +24,7 @@ import {
 import { api } from '../../../services/api';
 import { AuditLogEntry, AuditLogStats } from '../../../types';
 import { AdminSectionHeader } from '../../../components/admin';
+import { useEscapeKey } from '../../../hooks/useEscapeKey';
 
 // Dynamically formats module identifier into clean readable title without hardcoded dictionaries
 const formatModuleName = (mod: string | undefined): string => {
@@ -188,6 +189,10 @@ export const AdminAuditLogs: React.FC = () => {
   useEffect(() => {
     fetchData();
   }, []);
+
+  useEscapeKey(Boolean(selectedLog), () => {
+    setSelectedLog(null);
+  });
 
   // Compute dynamic module list strictly from database data
   const availableModules = useMemo(() => {
@@ -890,8 +895,11 @@ export const AdminAuditLogs: React.FC = () => {
           className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6"
           onClick={() => setSelectedLog(null)}
         >
-          <div 
-            className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Audit Record ${selectedLog.id}`}
+            className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden lms-scale-in"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}

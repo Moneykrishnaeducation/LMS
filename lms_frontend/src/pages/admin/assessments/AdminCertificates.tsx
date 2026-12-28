@@ -219,7 +219,7 @@ export const AdminCertificates: React.FC = () => {
             placeholder="Search certificate #, student, course..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none"
+            className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none"
           />
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
         </div>
@@ -258,7 +258,7 @@ export const AdminCertificates: React.FC = () => {
 
                   return (
                     <tr key={cert.id} className="hover:bg-slate-50/70 transition-colors">
-                      <td className="px-6 py-4 font-mono font-bold text-indigo-700">
+                      <td className="px-6 py-4 font-mono font-bold text-teal-800">
                         {cert.certificate_number}
                       </td>
 

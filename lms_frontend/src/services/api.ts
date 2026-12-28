@@ -66,6 +66,20 @@ import {
   StaffDashboardResponse,
   AdminDashboardData
 } from '../types';
+import {
+  approvalToCourseStatus,
+  buildAdminDashboardData,
+  fetchAllPages,
+  normalizeAdminAssignment,
+  normalizeAdminCategory,
+  normalizeAdminCertificate,
+  normalizeAdminCourse,
+  normalizeAdminEnrollment,
+  normalizeAdminLiveSession,
+  normalizeAdminQuiz,
+  normalizeAdminSubmission,
+  normalizeAdminUser,
+} from './adminApiAdapter';
 
 const API_BASE = '';
 
@@ -354,8 +368,8 @@ export const api = {
 
   async getUsers(): Promise<User[]> {
     try {
-      const res = await apiClient.get('/api/admin/users/');
-      return safeArray<User>(res.data);
+      const { items } = await fetchAllPages(apiClient, '/api/admin/users/');
+      return items.map(normalizeAdminUser);
     } catch {
       return [];
     }
@@ -369,24 +383,39 @@ export const api = {
     status?: string;
     include_stats?: boolean;
   }): Promise<UsersPage> {
-    const res = await apiClient.get('/api/admin/users/', {
-      params: {
-        page: params?.page || 1,
-        page_size: params?.page_size || 6,
-        search: params?.search || undefined,
-        role: params?.role && params.role !== 'all' ? params.role : undefined,
-        status: params?.status && params.status !== 'all' ? params.status : undefined,
-        include_stats: params?.include_stats ? 1 : undefined,
-      },
+    const { items } = await fetchAllPages(apiClient, '/api/admin/users/');
+    const allUsers = items.map(normalizeAdminUser);
+
+    const search = (params?.search || '').trim().toLowerCase();
+    const roleFilter = params?.role && params.role !== 'all' ? params.role : null;
+    const statusFilter = params?.status && params.status !== 'all' ? params.status : null;
+
+    const filtered = allUsers.filter((u) => {
+      if (roleFilter && u.role !== roleFilter) return false;
+      if (statusFilter === 'active' && !u.is_active) return false;
+      if (statusFilter === 'inactive' && u.is_active) return false;
+      if (search) {
+        const hay = `${u.first_name || ''} ${u.last_name || ''} ${u.username || ''} ${u.email || ''} ${u.phone || ''}`.toLowerCase();
+        if (!hay.includes(search)) return false;
+      }
+      return true;
     });
-    const data = res.data;
-    const rawList = safeArray<User>(data);
+
+    const page = Math.max(1, params?.page || 1);
+    const pageSize = Math.max(1, params?.page_size || 6);
+    const start = (page - 1) * pageSize;
+    const results = filtered.slice(start, start + pageSize);
+
     return {
-      count: typeof data?.count === 'number' ? data.count : rawList.length,
-      next: data?.next ?? null,
-      previous: data?.previous ?? null,
-      results: rawList,
-      stats: data?.stats,
+      count: filtered.length,
+      next: start + pageSize < filtered.length ? String(page + 1) : null,
+      previous: page > 1 ? String(page - 1) : null,
+      results,
+      stats: {
+        total_count: allUsers.length,
+        active_count: allUsers.filter((u) => u.is_active).length,
+        verified_count: allUsers.filter((u) => u.is_verified).length,
+      },
     };
   },
 
@@ -412,7 +441,7 @@ export const api = {
       const user = res.data?.user || res.data;
       if (!user) return null;
       return {
-        ...user,
+        ...normalizeAdminUser(user),
         email_sent: res.data?.email_sent,
         email_error: res.data?.email_error ?? null,
       };
@@ -421,10 +450,12 @@ export const api = {
     }
   },
 
-  async toggleUserActive(userId: number): Promise<any> {
+  async toggleUserActive(userId: number): Promise<User | null> {
     try {
-      const res = await apiClient.post(`/accounts/users/${userId}/toggle-active/`);
-      return res.data;
+      const currentRes = await apiClient.get(`/api/admin/users/${userId}/`);
+      const nextActive = !Boolean(currentRes.data?.is_active);
+      const res = await apiClient.patch(`/api/admin/users/${userId}/`, { is_active: nextActive });
+      return normalizeAdminUser(res.data);
     } catch {
       return null;
     }
@@ -432,8 +463,20 @@ export const api = {
 
   async updateUser(userId: number, data: Partial<User>): Promise<User | null> {
     try {
-      const res = await apiClient.patch(`/accounts/users/${userId}/`, data);
-      return res.data as User;
+      const payload: Record<string, any> = { ...data };
+      if ('phone' in payload) {
+        payload.phone_number = payload.phone ?? '';
+        delete payload.phone;
+      }
+      if ('is_verified' in payload) {
+        payload.is_email_verified = Boolean(payload.is_verified);
+        delete payload.is_verified;
+      }
+      if (payload.role === 'instructor') {
+        payload.role = 'staff';
+      }
+      const res = await apiClient.patch(`/api/admin/users/${userId}/`, payload);
+      return normalizeAdminUser(res.data);
     } catch (err) {
       console.error('Failed to update user:', err);
       return null;
@@ -442,7 +485,7 @@ export const api = {
 
   async deleteUser(userId: number): Promise<{ ok: boolean; error?: string }> {
     try {
-      await apiClient.delete(`/accounts/users/${userId}/`);
+      await apiClient.delete(`/api/admin/users/${userId}/`);
       return { ok: true };
     } catch (err: any) {
       const detail =
@@ -622,8 +665,16 @@ export const api = {
   // Course Categories
   async getCategories(params?: { is_active?: boolean }): Promise<CourseCategory[]> {
     try {
-      const res = await apiClient.get('/api/admin/categories/', { params });
-      return safeArray<CourseCategory>(res.data);
+      const [catsRes, coursesRes] = await Promise.all([
+        fetchAllPages(apiClient, '/api/admin/categories/', params),
+        fetchAllPages(apiClient, '/api/admin/courses/').catch(() => ({ items: [], totalCount: 0 })),
+      ]);
+      const courseCountMap = new Map<number, number>();
+      for (const c of coursesRes.items) {
+        const cid = typeof c.category === 'number' ? c.category : c.category?.id;
+        if (cid) courseCountMap.set(cid, (courseCountMap.get(cid) || 0) + 1);
+      }
+      return catsRes.items.map((cat) => normalizeAdminCategory(cat, courseCountMap));
     } catch {
       return [];
     }
@@ -631,8 +682,17 @@ export const api = {
 
   async createCategory(data: Partial<CourseCategory>): Promise<CourseCategory | null> {
     try {
-      const res = await apiClient.post('/api/admin/categories/', data);
-      return res.data;
+      const payload: Record<string, any> = {
+        name: data.name,
+        slug: data.slug,
+        description: data.description || '',
+        is_active: data.is_active ?? true,
+      };
+      if (data.image && /^https?:\/\//i.test(data.image)) {
+        payload.image_url = data.image;
+      }
+      const res = await apiClient.post('/api/admin/categories/', payload);
+      return normalizeAdminCategory(res.data);
     } catch {
       return null;
     }
@@ -640,8 +700,16 @@ export const api = {
 
   async updateCategory(id: number, data: Partial<CourseCategory>): Promise<CourseCategory | null> {
     try {
-      const res = await apiClient.patch(`/api/admin/categories/${id}/`, data);
-      return res.data;
+      const payload: Record<string, any> = {};
+      if (data.name !== undefined) payload.name = data.name;
+      if (data.slug !== undefined) payload.slug = data.slug;
+      if (data.description !== undefined) payload.description = data.description;
+      if (data.is_active !== undefined) payload.is_active = data.is_active;
+      if (data.image !== undefined) {
+        payload.image_url = /^https?:\/\//i.test(data.image) ? data.image : '';
+      }
+      const res = await apiClient.patch(`/api/admin/categories/${id}/`, payload);
+      return normalizeAdminCategory(res.data);
     } catch {
       return null;
     }
@@ -659,9 +727,28 @@ export const api = {
   // Courses
   async getCourses(params?: { category?: string; level?: string; search?: string; approval_status?: string; instructor?: string | number }): Promise<Course[]> {
     try {
-      const res = await apiClient.get('/api/admin/courses/', { params });
-      const rawList = safeArray<any>(res.data);
-      return rawList.map(normalizeCourse);
+      const [coursesRes, catsRes, usersRes, enrollmentsRes] = await Promise.all([
+        fetchAllPages(apiClient, '/api/admin/courses/'),
+        fetchAllPages(apiClient, '/api/admin/categories/').catch(() => ({ items: [], totalCount: 0 })),
+        fetchAllPages(apiClient, '/api/admin/users/').catch(() => ({ items: [], totalCount: 0 })),
+        fetchAllPages(apiClient, '/api/admin/enrollments/').catch(() => ({ items: [], totalCount: 0 })),
+      ]);
+      const categoryMap = new Map<number, CourseCategory>(catsRes.items.map((cat) => [cat.id, normalizeAdminCategory(cat)]));
+      const userMap = new Map<number, User>(usersRes.items.map((u) => [u.id, normalizeAdminUser(u)]));
+      const enrollmentCountMap = new Map<number, number>();
+      for (const e of enrollmentsRes.items) {
+        const cid = typeof e.course === 'number' ? e.course : e.course?.id;
+        if (cid) enrollmentCountMap.set(cid, (enrollmentCountMap.get(cid) || 0) + 1);
+      }
+      let list = coursesRes.items.map((c) => normalizeAdminCourse(c, categoryMap, userMap, enrollmentCountMap));
+      if (params?.search) {
+        const q = params.search.toLowerCase();
+        list = list.filter((c) => c.title.toLowerCase().includes(q) || (c.instructor_name || '').toLowerCase().includes(q));
+      }
+      if (params?.approval_status && params.approval_status !== 'all') {
+        list = list.filter((c) => c.approval_status === params.approval_status);
+      }
+      return list;
     } catch {
       return [];
     }
@@ -678,27 +765,61 @@ export const api = {
     instructor?: string | number;
     include_stats?: boolean;
   }): Promise<CoursesPage> {
-    const res = await apiClient.get('/api/admin/courses/', {
-      params: {
-        page: params?.page || 1,
-        page_size: params?.page_size || 10,
-        category: params?.category || undefined,
-        level: params?.level || undefined,
-        search: params?.search || undefined,
-        approval_status: params?.approval_status && params.approval_status !== 'all' ? params.approval_status : undefined,
-        status: params?.status && params.status !== 'all' ? params.status : undefined,
-        instructor: params?.instructor || undefined,
-        include_stats: params?.include_stats ? 1 : undefined,
-      },
+    const [coursesRes, catsRes, usersRes, enrollmentsRes] = await Promise.all([
+      fetchAllPages(apiClient, '/api/admin/courses/'),
+      fetchAllPages(apiClient, '/api/admin/categories/').catch(() => ({ items: [], totalCount: 0 })),
+      fetchAllPages(apiClient, '/api/admin/users/').catch(() => ({ items: [], totalCount: 0 })),
+      fetchAllPages(apiClient, '/api/admin/enrollments/').catch(() => ({ items: [], totalCount: 0 })),
+    ]);
+    const categoryMap = new Map<number, CourseCategory>(catsRes.items.map((cat) => [cat.id, normalizeAdminCategory(cat)]));
+    const userMap = new Map<number, User>(usersRes.items.map((u) => [u.id, normalizeAdminUser(u)]));
+    const enrollmentCountMap = new Map<number, number>();
+    for (const e of enrollmentsRes.items) {
+      const cid = typeof e.course === 'number' ? e.course : e.course?.id;
+      if (cid) enrollmentCountMap.set(cid, (enrollmentCountMap.get(cid) || 0) + 1);
+    }
+
+    const allCourses = coursesRes.items.map((c) => normalizeAdminCourse(c, categoryMap, userMap, enrollmentCountMap));
+    const search = (params?.search || '').trim().toLowerCase();
+    const filtered = allCourses.filter((c) => {
+      if (params?.approval_status && params.approval_status !== 'all' && c.approval_status !== params.approval_status) {
+        return false;
+      }
+      if (params?.status && params.status !== 'all' && c.status !== params.status) {
+        return false;
+      }
+      if (params?.category && String(c.category?.id) !== String(params.category) && c.category?.slug !== params.category) {
+        return false;
+      }
+      if (search) {
+        const hay = `${c.title || ''} ${c.instructor_name || ''} ${c.updated_by_name || ''} ${c.category?.name || ''}`.toLowerCase();
+        if (!hay.includes(search)) return false;
+      }
+      return true;
     });
-    const data = res.data;
-    const rawList = safeArray<any>(data);
+
+    const page = Math.max(1, params?.page || 1);
+    const pageSize = Math.max(1, params?.page_size || 10);
+    const start = (page - 1) * pageSize;
+    const totalEnrollments = enrollmentsRes.totalCount;
+    const ratedCourses = allCourses.filter((c) => c.rating > 0);
+    const avgRating = ratedCourses.length > 0
+      ? ratedCourses.reduce((sum, c) => sum + c.rating, 0) / ratedCourses.length
+      : 0;
+
     return {
-      count: typeof data?.count === 'number' ? data.count : rawList.length,
-      next: data?.next ?? null,
-      previous: data?.previous ?? null,
-      results: rawList.map(normalizeCourse),
-      stats: data?.stats,
+      count: filtered.length,
+      next: start + pageSize < filtered.length ? String(page + 1) : null,
+      previous: page > 1 ? String(page - 1) : null,
+      results: filtered.slice(start, start + pageSize),
+      stats: {
+        total_courses: allCourses.length,
+        published_count: allCourses.filter((c) => c.status === 'published').length,
+        pending_count: allCourses.filter((c) => c.approval_status === 'pending').length,
+        total_enrollments: totalEnrollments,
+        avg_rating: avgRating,
+        verified_reviews_count: allCourses.reduce((sum, c) => sum + (c.reviews_count || 0), 0),
+      },
     };
   },
 
@@ -707,25 +828,42 @@ export const api = {
       const res = await apiClient.get(`/api/admin/courses/${id}/`);
       const c = res.data;
       if (!c) return null;
-      return normalizeCourse(c);
+      return normalizeAdminCourse(c);
     } catch {
       return null;
     }
   },
 
   async createCourse(courseData: Partial<Course>): Promise<Course> {
-    const res = await apiClient.post('/staff/courses/courses/', courseData);
-    return res.data;
+    const payload: Record<string, any> = {
+      ...courseData,
+      thumbnail_url: courseData.thumbnail || (courseData as any).thumbnail_url || '',
+    };
+    if (courseData.approval_status) {
+      payload.status = approvalToCourseStatus(courseData.approval_status) || payload.status;
+    }
+    const res = await apiClient.post('/api/admin/courses/', payload);
+    return normalizeAdminCourse(res.data);
   },
 
   async updateCourse(id: number, updates: Partial<Course>): Promise<Course> {
-    const res = await apiClient.patch(`/staff/courses/courses/${id}/`, updates);
-    return res.data;
+    const payload: Record<string, any> = { ...updates };
+    if (updates.approval_status && !updates.status) {
+      const mappedStatus = approvalToCourseStatus(updates.approval_status);
+      if (mappedStatus) payload.status = mappedStatus;
+      delete payload.approval_status;
+    }
+    if ('thumbnail' in payload) {
+      payload.thumbnail_url = payload.thumbnail || '';
+      delete payload.thumbnail;
+    }
+    const res = await apiClient.patch(`/api/admin/courses/${id}/`, payload);
+    return normalizeAdminCourse(res.data);
   },
 
   async deleteCourse(id: number): Promise<boolean> {
     try {
-      await apiClient.delete(`/staff/courses/courses/${id}/`);
+      await apiClient.delete(`/api/admin/courses/${id}/`);
       return true;
     } catch {
       return false;
@@ -1014,17 +1152,23 @@ export const api = {
   },
 
   // Enrollments
-  async getEnrollments(params?: { 
+  async getEnrollments(params?: {
     tab?: 'all' | 'in_progress' | 'completed' | string;
-    course?: number | string; 
-    course_id?: number | string; 
+    course?: number | string;
+    course_id?: number | string;
     status?: string;
     search?: string;
   }): Promise<Enrollment[]> {
     try {
-      const res = await apiClient.get('/api/student/enrollments/', { params });
-      const list = safeArray<Enrollment>(res.data);
-      return list.map(normalizeEnrollment);
+      const page = await api.getEnrollmentsPaginated({
+        page: 1,
+        page_size: 200,
+        tab: params?.tab,
+        course_id: params?.course_id ?? params?.course,
+        status: params?.status,
+        search: params?.search,
+      });
+      return page.results;
     } catch {
       return [];
     }
@@ -1040,26 +1184,71 @@ export const api = {
     sort_by?: string;
     include_stats?: boolean;
   }): Promise<EnrollmentsPage> {
-    const res = await apiClient.get('/api/student/enrollments/', {
-      params: {
-        page: params?.page || 1,
-        page_size: params?.page_size || 10,
-        tab: params?.tab && params.tab !== 'all' ? params.tab : undefined,
-        course_id: params?.course_id && String(params.course_id) !== 'all' ? params.course_id : undefined,
-        status: params?.status && params.status !== 'all' ? params.status : undefined,
-        search: params?.search || undefined,
-        sort_by: params?.sort_by || undefined,
-        include_stats: params?.include_stats ? 1 : undefined,
-      },
+    const [enrollRes, usersRes, coursesRes, progressRes] = await Promise.all([
+      fetchAllPages(apiClient, '/api/admin/enrollments/'),
+      fetchAllPages(apiClient, '/api/admin/users/').catch(() => ({ items: [], totalCount: 0 })),
+      fetchAllPages(apiClient, '/api/admin/courses/').catch(() => ({ items: [], totalCount: 0 })),
+      fetchAllPages(apiClient, '/api/admin/course-progress/').catch(() => ({ items: [], totalCount: 0 })),
+    ]);
+
+    const userMap = new Map<number, User>(usersRes.items.map((u) => [u.id, normalizeAdminUser(u)]));
+    const courseMap = new Map<number, Course>(coursesRes.items.map((c) => [c.id, normalizeAdminCourse(c, undefined, userMap)]));
+    const progressMap = new Map<string, number>();
+    for (const p of progressRes.items) {
+      progressMap.set(`${p.student}:${p.course}`, Number(p.progress_percent) || 0);
+    }
+
+    const allEnrollments = enrollRes.items.map((item) =>
+      normalizeAdminEnrollment(item, userMap, courseMap, progressMap)
+    );
+
+    const search = (params?.search || '').trim().toLowerCase();
+    let filtered = allEnrollments.filter((e) => {
+      if (params?.status && params.status !== 'all' && e.status !== params.status) return false;
+      if (params?.course_id && String(params.course_id) !== 'all' && String(e.course?.id) !== String(params.course_id)) {
+        return false;
+      }
+      if (params?.tab === 'completed' && e.status !== 'completed') return false;
+      if (params?.tab === 'in_progress' && e.status !== 'active') return false;
+      if (search) {
+        const hay = `${e.student_name || ''} ${e.student_email || ''} ${e.course?.title || ''} ${e.student_id || ''}`.toLowerCase();
+        if (!hay.includes(search)) return false;
+      }
+      return true;
     });
-    const data = res.data;
-    const list = safeArray<Enrollment>(data);
+
+    if (params?.sort_by === 'oldest') {
+      filtered = [...filtered].sort((a, b) => new Date(a.enrolled_at || 0).getTime() - new Date(b.enrolled_at || 0).getTime());
+    } else if (params?.sort_by === 'progress-high') {
+      filtered = [...filtered].sort((a, b) => (b.progress_percentage || 0) - (a.progress_percentage || 0));
+    } else if (params?.sort_by === 'progress-low') {
+      filtered = [...filtered].sort((a, b) => (a.progress_percentage || 0) - (b.progress_percentage || 0));
+    } else if (params?.sort_by === 'student') {
+      filtered = [...filtered].sort((a, b) => (a.student_name || '').localeCompare(b.student_name || ''));
+    } else {
+      filtered = [...filtered].sort((a, b) => new Date(b.enrolled_at || 0).getTime() - new Date(a.enrolled_at || 0).getTime());
+    }
+
+    const page = Math.max(1, params?.page || 1);
+    const pageSize = Math.max(1, params?.page_size || 10);
+    const start = (page - 1) * pageSize;
+    const avgProgress =
+      allEnrollments.length > 0
+        ? Math.round(allEnrollments.reduce((sum, e) => sum + (e.progress_percentage || 0), 0) / allEnrollments.length)
+        : 0;
+
     return {
-      count: typeof data?.count === 'number' ? data.count : list.length,
-      next: data?.next ?? null,
-      previous: data?.previous ?? null,
-      results: list.map(normalizeEnrollment),
-      stats: data?.stats,
+      count: filtered.length,
+      next: start + pageSize < filtered.length ? String(page + 1) : null,
+      previous: page > 1 ? String(page - 1) : null,
+      results: filtered.slice(start, start + pageSize),
+      stats: {
+        total_count: allEnrollments.length,
+        active_count: allEnrollments.filter((e) => e.status === 'active').length,
+        completed_count: allEnrollments.filter((e) => e.status === 'completed').length,
+        cancelled_count: allEnrollments.filter((e) => e.status === 'cancelled').length,
+        avg_progress: avgProgress,
+      },
     };
   },
 
@@ -1099,18 +1288,23 @@ export const api = {
   },
 
   async enroll(courseId: number, studentId?: number): Promise<Enrollment> {
-    const payload: { course: number; student_id?: number } = { course: courseId };
-    if (studentId) {
-      payload.student_id = studentId;
-    }
-    const res = await apiClient.post('/student/enrollments/enrollments/', payload);
-    return res.data;
+    const currentUser = getStoredUser<User>();
+    const payload: { course: number; student: number } = {
+      course: courseId,
+      student: studentId || currentUser?.id || 0,
+    };
+    const res = await apiClient.post('/api/admin/enrollments/', payload);
+    return normalizeAdminEnrollment(res.data);
   },
 
   async getLessonProgress(): Promise<Array<{ id: number; lesson: number; is_completed: boolean }>> {
     try {
-      const res = await apiClient.get('/student/learning-progress/progress/');
-      return safeArray(res.data);
+      const res = await apiClient.get('/api/admin/lesson-progress/');
+      return safeArray(res.data).map((p: any) => ({
+        id: p.id,
+        lesson: p.lesson,
+        is_completed: p.status === 'completed' || Boolean(p.is_completed),
+      }));
     } catch {
       return [];
     }
@@ -1127,49 +1321,34 @@ export const api = {
 
   async revokeEnrollment(id: number): Promise<boolean> {
     try {
-      const res = await apiClient.post(`/student/enrollments/enrollments/${id}/revoke/`);
-      return !!res.data;
+      await apiClient.patch(`/api/admin/enrollments/${id}/`, { status: 'cancelled' });
+      return true;
     } catch {
-      try {
-        await apiClient.patch(`/student/enrollments/enrollments/${id}/`, { status: 'cancelled' });
-        return true;
-      } catch {
-        return false;
-      }
+      return false;
     }
   },
 
   async resetEnrollmentProgress(id: number): Promise<boolean> {
     try {
-      const res = await apiClient.post(`/student/enrollments/enrollments/${id}/reset-progress/`);
-      return !!res.data;
+      await apiClient.patch(`/api/admin/enrollments/${id}/`, { status: 'active', completed_at: null });
+      return true;
     } catch {
-      try {
-        await apiClient.patch(`/student/enrollments/enrollments/${id}/`, { progress_percentage: 0, status: 'active' });
-        return true;
-      } catch {
-        return false;
-      }
+      return false;
     }
   },
 
   async reactivateEnrollment(id: number): Promise<boolean> {
     try {
-      const res = await apiClient.post(`/student/enrollments/enrollments/${id}/reactivate/`);
-      return !!res.data;
+      await apiClient.patch(`/api/admin/enrollments/${id}/`, { status: 'active' });
+      return true;
     } catch {
-      try {
-        await apiClient.patch(`/student/enrollments/enrollments/${id}/`, { status: 'active' });
-        return true;
-      } catch {
-        return false;
-      }
+      return false;
     }
   },
 
   async deleteEnrollment(id: number): Promise<boolean> {
     try {
-      await apiClient.delete(`/student/enrollments/enrollments/${id}/`);
+      await apiClient.delete(`/api/admin/enrollments/${id}/`);
       return true;
     } catch {
       return false;
@@ -1179,15 +1358,30 @@ export const api = {
   // Quizzes
   async getQuizzes(): Promise<Quiz[]> {
     try {
-      const res = await apiClient.get('/staff/quizzes/quizzes/');
-      const raw = safeArray<any>(res.data);
-      return raw.map((q: any) => ({
-        ...q,
-        total_marks: Number(q.total_marks) || 100,
-        pass_percentage: Number(q.pass_percentage) || 50,
-        duration_minutes: Number(q.duration_minutes) || 30,
-        questions: Array.isArray(q.questions) ? q.questions : [],
-      }));
+      const [quizRes, coursesRes, qRes, optRes] = await Promise.all([
+        fetchAllPages(apiClient, '/api/admin/quizzes/'),
+        fetchAllPages(apiClient, '/api/admin/courses/').catch(() => ({ items: [], totalCount: 0 })),
+        fetchAllPages(apiClient, '/api/admin/quiz-questions/').catch(() => ({ items: [], totalCount: 0 })),
+        fetchAllPages(apiClient, '/api/admin/quiz-options/').catch(() => ({ items: [], totalCount: 0 })),
+      ]);
+      const courseMap = new Map<number, Course>(coursesRes.items.map((c) => [c.id, normalizeAdminCourse(c)]));
+      const optsByQ = new Map<number, any[]>();
+      for (const o of optRes.items) {
+        const list = optsByQ.get(o.question) || [];
+        list.push(o);
+        optsByQ.set(o.question, list);
+      }
+      const qsByQuiz = new Map<number, any[]>();
+      for (const q of qRes.items) {
+        const list = qsByQuiz.get(q.quiz) || [];
+        list.push({
+          ...q,
+          marks: Number(q.points ?? q.marks) || 1,
+          options: optsByQ.get(q.id) || [],
+        });
+        qsByQuiz.set(q.quiz, list);
+      }
+      return quizRes.items.map((q) => normalizeAdminQuiz(q, courseMap, qsByQuiz));
     } catch {
       return [];
     }
@@ -1195,15 +1389,9 @@ export const api = {
 
   async getQuiz(id: number): Promise<Quiz | null> {
     try {
-      const res = await apiClient.get(`/staff/quizzes/quizzes/${id}/`);
+      const res = await apiClient.get(`/api/admin/quizzes/${id}/`);
       if (!res.data) return null;
-      return {
-        ...res.data,
-        total_marks: Number(res.data.total_marks) || 100,
-        pass_percentage: Number(res.data.pass_percentage) || 50,
-        duration_minutes: Number(res.data.duration_minutes) || 30,
-        questions: Array.isArray(res.data.questions) ? res.data.questions : [],
-      };
+      return normalizeAdminQuiz(res.data);
     } catch {
       return null;
     }
@@ -1211,9 +1399,19 @@ export const api = {
 
   async createQuiz(data: Partial<Quiz> & { course?: number }): Promise<Quiz | null> {
     try {
-      const payload = { ...data, course: data.course ?? data.course_id };
-      const res = await apiClient.post('/staff/quizzes/quizzes/', payload);
-      return res.data;
+      const currentUser = getStoredUser<User>();
+      const payload: Record<string, any> = {
+        course: data.course ?? data.course_id,
+        title: data.title,
+        description: data.description || '',
+        pass_percentage: data.pass_percentage ?? 50,
+        time_limit_seconds: (Number(data.duration_minutes) || 30) * 60,
+        max_attempts: Number(data.attempts_allowed) || 0,
+        is_published: true,
+        created_by: currentUser?.id,
+      };
+      const res = await apiClient.post('/api/admin/quizzes/', payload);
+      return normalizeAdminQuiz(res.data);
     } catch {
       return null;
     }
@@ -1221,12 +1419,15 @@ export const api = {
 
   async updateQuiz(id: number, data: Partial<Quiz> & { course?: number }): Promise<Quiz | null> {
     try {
-      const payload = { ...data };
-      if (payload.course === undefined && payload.course_id !== undefined) {
-        payload.course = payload.course_id;
-      }
-      const res = await apiClient.patch(`/staff/quizzes/quizzes/${id}/`, payload);
-      return res.data;
+      const payload: Record<string, any> = {};
+      if (data.course !== undefined || data.course_id !== undefined) payload.course = data.course ?? data.course_id;
+      if (data.title !== undefined) payload.title = data.title;
+      if (data.description !== undefined) payload.description = data.description;
+      if (data.pass_percentage !== undefined) payload.pass_percentage = data.pass_percentage;
+      if (data.duration_minutes !== undefined) payload.time_limit_seconds = Number(data.duration_minutes) * 60;
+      if (data.attempts_allowed !== undefined) payload.max_attempts = Number(data.attempts_allowed) || 0;
+      const res = await apiClient.patch(`/api/admin/quizzes/${id}/`, payload);
+      return normalizeAdminQuiz(res.data);
     } catch {
       return null;
     }
@@ -1234,7 +1435,7 @@ export const api = {
 
   async deleteQuiz(id: number): Promise<boolean> {
     try {
-      await apiClient.delete(`/staff/quizzes/quizzes/${id}/`);
+      await apiClient.delete(`/api/admin/quizzes/${id}/`);
       return true;
     } catch {
       return false;
@@ -1313,8 +1514,14 @@ export const api = {
 
   async getLiveClasses(params?: { status?: string; provider?: string; course?: string | number }): Promise<LiveClass[]> {
     try {
-      const res = await apiClient.get('/staff/live-classes/live-classes/', { params });
-      return safeArray<LiveClass>(res.data);
+      const page = await api.getLiveClassesPaginated({
+        page: 1,
+        page_size: 200,
+        status: params?.status,
+        provider: params?.provider,
+        course: params?.course,
+      });
+      return page.results;
     } catch {
       return [];
     }
@@ -1330,26 +1537,62 @@ export const api = {
     sort_by?: string;
     include_stats?: boolean;
   }): Promise<LiveClassesPage> {
-    const res = await apiClient.get('/staff/live-classes/live-classes/', {
-      params: {
-        page: params?.page || 1,
-        page_size: params?.page_size || 8,
-        status: params?.status && params.status !== 'all' ? params.status : undefined,
-        provider: params?.provider && params.provider !== 'all' ? params.provider : undefined,
-        course: params?.course && String(params.course) !== 'all' ? params.course : undefined,
-        search: params?.search || undefined,
-        sort_by: params?.sort_by || undefined,
-        include_stats: params?.include_stats ? 1 : undefined,
-      },
+    const [sessionsRes, coursesRes, usersRes, regsRes] = await Promise.all([
+      fetchAllPages(apiClient, '/api/admin/live-sessions/'),
+      fetchAllPages(apiClient, '/api/admin/courses/').catch(() => ({ items: [], totalCount: 0 })),
+      fetchAllPages(apiClient, '/api/admin/users/').catch(() => ({ items: [], totalCount: 0 })),
+      fetchAllPages(apiClient, '/api/admin/live-registrations/').catch(() => ({ items: [], totalCount: 0 })),
+    ]);
+
+    const userMap = new Map<number, User>(usersRes.items.map((u) => [u.id, normalizeAdminUser(u)]));
+    const courseMap = new Map<number, Course>(coursesRes.items.map((c) => [c.id, normalizeAdminCourse(c, undefined, userMap)]));
+    const regCountMap = new Map<number, number>();
+    for (const r of regsRes.items) {
+      regCountMap.set(r.session, (regCountMap.get(r.session) || 0) + 1);
+    }
+
+    const allSessions = sessionsRes.items.map((s) => normalizeAdminLiveSession(s, courseMap, userMap, regCountMap));
+    const search = (params?.search || '').trim().toLowerCase();
+    let filtered = allSessions.filter((s) => {
+      if (params?.status && params.status !== 'all' && s.status !== params.status) return false;
+      if (params?.provider && params.provider !== 'all' && s.meeting_provider !== params.provider) return false;
+      if (params?.course && String(params.course) !== 'all' && String(s.course_id) !== String(params.course)) return false;
+      if (search) {
+        const hay = `${s.title} ${s.course_title || ''} ${s.instructor_name || ''}`.toLowerCase();
+        if (!hay.includes(search)) return false;
+      }
+      return true;
     });
-    const data = res.data;
-    const list = safeArray<LiveClass>(data);
+
+    if (params?.sort_by === 'start_desc') {
+      filtered = [...filtered].sort((a, b) => new Date(b.scheduled_start).getTime() - new Date(a.scheduled_start).getTime());
+    } else if (params?.sort_by === 'attendees_desc') {
+      filtered = [...filtered].sort((a, b) => (b.participants_count || 0) - (a.participants_count || 0));
+    } else if (params?.sort_by === 'title_asc') {
+      filtered = [...filtered].sort((a, b) => a.title.localeCompare(b.title));
+    } else {
+      filtered = [...filtered].sort((a, b) => new Date(a.scheduled_start).getTime() - new Date(b.scheduled_start).getTime());
+    }
+
+    const page = Math.max(1, params?.page || 1);
+    const pageSize = Math.max(1, params?.page_size || 8);
+    const start = (page - 1) * pageSize;
+    const completedCount = allSessions.filter((s) => s.status === 'completed').length;
+
     return {
-      count: typeof data?.count === 'number' ? data.count : list.length,
-      next: data?.next ?? null,
-      previous: data?.previous ?? null,
-      results: list,
-      stats: data?.stats,
+      count: filtered.length,
+      next: start + pageSize < filtered.length ? String(page + 1) : null,
+      previous: page > 1 ? String(page - 1) : null,
+      results: filtered.slice(start, start + pageSize),
+      stats: {
+        total_count: allSessions.length,
+        live_count: allSessions.filter((s) => s.status === 'live').length,
+        upcoming_count: allSessions.filter((s) => s.status === 'scheduled').length,
+        completed_count: completedCount,
+        cancelled_count: allSessions.filter((s) => s.status === 'cancelled').length,
+        total_attendees: allSessions.reduce((sum, s) => sum + (s.participants_count || 0), 0),
+        completion_rate: allSessions.length > 0 ? Math.round((completedCount / allSessions.length) * 100) : 100,
+      },
     };
   },
 
@@ -1367,8 +1610,21 @@ export const api = {
     data: Partial<LiveClass> & { course?: number; instructor?: number; auto_create_zoom?: boolean }
   ): Promise<LiveClass | null> {
     try {
-      const res = await apiClient.post('/staff/live-classes/live-classes/', data);
-      return res.data;
+      const currentUser = getStoredUser<User>();
+      const payload: Record<string, any> = {
+        course: data.course ?? data.course_id ?? null,
+        title: data.title,
+        description: data.description || '',
+        host: data.instructor ?? data.instructor_id ?? currentUser?.id,
+        join_url: data.meeting_url || '',
+        starts_at: data.scheduled_start,
+        ends_at: data.scheduled_end || data.scheduled_start,
+        timezone_name: (data as any).timezone || 'UTC',
+        recording_url: data.recording_url || '',
+        status: data.status || 'scheduled',
+      };
+      const res = await apiClient.post('/api/admin/live-sessions/', payload);
+      return normalizeAdminLiveSession(res.data);
     } catch (err: any) {
       if (err?.response?.data?.detail) {
         throw new Error(err.response.data.detail);
@@ -1379,8 +1635,18 @@ export const api = {
 
   async updateLiveClass(id: number, data: Partial<LiveClass> & { course?: number; instructor?: number }): Promise<LiveClass | null> {
     try {
-      const res = await apiClient.patch(`/staff/live-classes/live-classes/${id}/`, data);
-      return res.data;
+      const payload: Record<string, any> = {};
+      if (data.course !== undefined || data.course_id !== undefined) payload.course = data.course ?? data.course_id ?? null;
+      if (data.title !== undefined) payload.title = data.title;
+      if (data.description !== undefined) payload.description = data.description;
+      if (data.instructor !== undefined || data.instructor_id !== undefined) payload.host = data.instructor ?? data.instructor_id;
+      if (data.meeting_url !== undefined) payload.join_url = data.meeting_url;
+      if (data.scheduled_start !== undefined) payload.starts_at = data.scheduled_start;
+      if (data.scheduled_end !== undefined) payload.ends_at = data.scheduled_end;
+      if (data.recording_url !== undefined) payload.recording_url = data.recording_url;
+      if (data.status !== undefined) payload.status = data.status;
+      const res = await apiClient.patch(`/api/admin/live-sessions/${id}/`, payload);
+      return normalizeAdminLiveSession(res.data);
     } catch {
       return null;
     }
@@ -1388,7 +1654,7 @@ export const api = {
 
   async deleteLiveClass(id: number): Promise<boolean> {
     try {
-      await apiClient.delete(`/staff/live-classes/live-classes/${id}/`);
+      await apiClient.delete(`/api/admin/live-sessions/${id}/`);
       return true;
     } catch {
       return false;
@@ -1524,8 +1790,14 @@ export const api = {
   // Certificates
   async getCertificates(): Promise<Certificate[]> {
     try {
-      const res = await apiClient.get('/staff/certificates/certificates/');
-      return safeArray<Certificate>(res.data);
+      const [certsRes, usersRes, coursesRes] = await Promise.all([
+        fetchAllPages(apiClient, '/api/admin/certificates/'),
+        fetchAllPages(apiClient, '/api/admin/users/').catch(() => ({ items: [], totalCount: 0 })),
+        fetchAllPages(apiClient, '/api/admin/courses/').catch(() => ({ items: [], totalCount: 0 })),
+      ]);
+      const userMap = new Map<number, User>(usersRes.items.map((u) => [u.id, normalizeAdminUser(u)]));
+      const courseMap = new Map<number, Course>(coursesRes.items.map((c) => [c.id, normalizeAdminCourse(c, undefined, userMap)]));
+      return certsRes.items.map((c) => normalizeAdminCertificate(c, userMap, courseMap));
     } catch {
       return [];
     }
@@ -1551,29 +1823,19 @@ export const api = {
 
   async approveCertificate(id: number): Promise<Certificate | null> {
     try {
-      const res = await apiClient.post(`/staff/certificates/certificates/${id}/approve/`);
-      return res.data;
+      const res = await apiClient.patch(`/api/admin/certificates/${id}/`, { revoked_at: null, revoked_reason: '' });
+      return normalizeAdminCertificate(res.data);
     } catch {
-      try {
-        const patchRes = await apiClient.patch(`/staff/certificates/certificates/${id}/`, { status: 'approved' });
-        return patchRes.data;
-      } catch {
-        return null;
-      }
+      return null;
     }
   },
 
   async rejectCertificate(id: number): Promise<Certificate | null> {
     try {
-      const res = await apiClient.post(`/staff/certificates/certificates/${id}/reject/`);
-      return res.data;
+      const res = await apiClient.patch(`/api/admin/certificates/${id}/`, { revoked_at: new Date().toISOString() });
+      return normalizeAdminCertificate(res.data);
     } catch {
-      try {
-        const patchRes = await apiClient.patch(`/staff/certificates/certificates/${id}/`, { status: 'rejected' });
-        return patchRes.data;
-      } catch {
-        return null;
-      }
+      return null;
     }
   },
 
@@ -1585,8 +1847,15 @@ export const api = {
     status?: string;
   }): Promise<Assignment[]> {
     try {
-      const res = await apiClient.get('/staff/assignments/assignments/', { params });
-      return safeArray<Assignment>(res.data);
+      const page = await api.getAssignmentsPaginated({
+        page: 1,
+        page_size: 200,
+        course: params?.course,
+        instructor: params?.instructor,
+        search: params?.search,
+        status: params?.status,
+      });
+      return page.results;
     } catch {
       return [];
     }
@@ -1602,33 +1871,82 @@ export const api = {
     sort_by?: string;
     include_stats?: boolean;
   }): Promise<AssignmentsPage> {
-    const res = await apiClient.get('/staff/assignments/assignments/', {
-      params: {
-        page: params?.page || 1,
-        page_size: params?.page_size || 10,
-        course: params?.course && String(params.course) !== 'all' ? params.course : undefined,
-        instructor: params?.instructor && String(params.instructor) !== 'all' ? params.instructor : undefined,
-        search: params?.search || undefined,
-        status: params?.status && params.status !== 'all' ? params.status : undefined,
-        sort_by: params?.sort_by || undefined,
-        include_stats: params?.include_stats ? 1 : undefined,
-      },
+    const [assignRes, coursesRes, usersRes, subsRes] = await Promise.all([
+      fetchAllPages(apiClient, '/api/admin/assignments/'),
+      fetchAllPages(apiClient, '/api/admin/courses/').catch(() => ({ items: [], totalCount: 0 })),
+      fetchAllPages(apiClient, '/api/admin/users/').catch(() => ({ items: [], totalCount: 0 })),
+      fetchAllPages(apiClient, '/api/admin/submissions/').catch(() => ({ items: [], totalCount: 0 })),
+    ]);
+
+    const userMap = new Map<number, User>(usersRes.items.map((u) => [u.id, normalizeAdminUser(u)]));
+    const courseMap = new Map<number, Course>(coursesRes.items.map((c) => [c.id, normalizeAdminCourse(c, undefined, userMap)]));
+    const subStatsMap = new Map<number, { total: number; graded: number }>();
+    for (const s of subsRes.items) {
+      const cur = subStatsMap.get(s.assignment) || { total: 0, graded: 0 };
+      cur.total += 1;
+      if (s.status === 'graded') cur.graded += 1;
+      subStatsMap.set(s.assignment, cur);
+    }
+
+    const allAssignments = assignRes.items.map((a) =>
+      normalizeAdminAssignment(a, courseMap, userMap, subStatsMap)
+    );
+    const search = (params?.search || '').trim().toLowerCase();
+    let filtered = allAssignments.filter((a) => {
+      if (params?.course && String(params.course) !== 'all' && String(a.course_id) !== String(params.course)) return false;
+      if (params?.instructor && String(params.instructor) !== 'all' && String(a.instructor_id) !== String(params.instructor)) return false;
+      if (params?.status && params.status !== 'all' && a.status !== params.status) return false;
+      if (search) {
+        const hay = `${a.title} ${a.course_title || ''} ${a.instructor_name || ''}`.toLowerCase();
+        if (!hay.includes(search)) return false;
+      }
+      return true;
     });
-    const data = res.data;
-    const list = safeArray<Assignment>(data);
+
+    if (params?.sort_by === 'due_date') {
+      filtered = [...filtered].sort((a, b) => new Date(a.due_date || 0).getTime() - new Date(b.due_date || 0).getTime());
+    } else if (params?.sort_by === 'submissions') {
+      filtered = [...filtered].sort((a, b) => (b.submissions_count || 0) - (a.submissions_count || 0));
+    } else if (params?.sort_by === 'points') {
+      filtered = [...filtered].sort((a, b) => (b.total_marks || 0) - (a.total_marks || 0));
+    }
+
+    const page = Math.max(1, params?.page || 1);
+    const pageSize = Math.max(1, params?.page_size || 10);
+    const start = (page - 1) * pageSize;
+    const totalSubs = subsRes.items.length;
+    const gradedSubs = subsRes.items.filter((s) => s.status === 'graded').length;
+    const activeStaff = new Set(allAssignments.map((a) => a.instructor_id).filter(Boolean)).size;
+
     return {
-      count: typeof data?.count === 'number' ? data.count : list.length,
-      next: data?.next ?? null,
-      previous: data?.previous ?? null,
-      results: list,
-      stats: data?.stats,
+      count: filtered.length,
+      next: start + pageSize < filtered.length ? String(page + 1) : null,
+      previous: page > 1 ? String(page - 1) : null,
+      results: filtered.slice(start, start + pageSize),
+      stats: {
+        total_count: allAssignments.length,
+        submissions_count: totalSubs,
+        graded_count: gradedSubs,
+        pending_count: Math.max(0, totalSubs - gradedSubs),
+        active_staff_count: activeStaff,
+      },
     };
   },
 
   async createAssignment(data: Partial<Assignment> & { course?: number; instructor?: number; instructor_id?: number }): Promise<Assignment | null> {
     try {
-      const res = await apiClient.post('/staff/assignments/assignments/', data);
-      return res.data;
+      const currentUser = getStoredUser<User>();
+      const payload: Record<string, any> = {
+        course: data.course ?? data.course_id,
+        title: data.title,
+        instructions: data.description || 'Complete the assignment requirements.',
+        assigned_by: data.instructor ?? data.instructor_id ?? currentUser?.id,
+        due_at: data.due_date || null,
+        max_score: data.total_marks ?? data.total_points ?? 100,
+        is_published: (data.status || 'published') === 'published',
+      };
+      const res = await apiClient.post('/api/admin/assignments/', payload);
+      return normalizeAdminAssignment(res.data);
     } catch {
       return null;
     }
@@ -1636,8 +1954,16 @@ export const api = {
 
   async updateAssignment(id: number, data: Partial<Assignment> & { course?: number; instructor?: number; instructor_id?: number }): Promise<Assignment | null> {
     try {
-      const res = await apiClient.patch(`/staff/assignments/assignments/${id}/`, data);
-      return res.data;
+      const payload: Record<string, any> = {};
+      if (data.course !== undefined || data.course_id !== undefined) payload.course = data.course ?? data.course_id;
+      if (data.title !== undefined) payload.title = data.title;
+      if (data.description !== undefined) payload.instructions = data.description;
+      if (data.instructor !== undefined || data.instructor_id !== undefined) payload.assigned_by = data.instructor ?? data.instructor_id;
+      if (data.due_date !== undefined) payload.due_at = data.due_date || null;
+      if (data.total_marks !== undefined || data.total_points !== undefined) payload.max_score = data.total_marks ?? data.total_points;
+      if (data.status !== undefined) payload.is_published = data.status === 'published';
+      const res = await apiClient.patch(`/api/admin/assignments/${id}/`, payload);
+      return normalizeAdminAssignment(res.data);
     } catch {
       return null;
     }
@@ -1645,7 +1971,7 @@ export const api = {
 
   async deleteAssignment(id: number): Promise<boolean> {
     try {
-      await apiClient.delete(`/staff/assignments/assignments/${id}/`);
+      await apiClient.delete(`/api/admin/assignments/${id}/`);
       return true;
     } catch {
       return false;
@@ -1724,8 +2050,14 @@ export const api = {
   async getAssignmentSubmissions(assignmentId?: number): Promise<AssignmentSubmission[]> {
     try {
       const params = assignmentId ? { assignment: assignmentId } : undefined;
-      const res = await apiClient.get('/staff/assignments/assignment-submissions/', { params });
-      return safeArray<AssignmentSubmission>(res.data);
+      const [subsRes, usersRes, gradesRes] = await Promise.all([
+        fetchAllPages(apiClient, '/api/admin/submissions/', params),
+        fetchAllPages(apiClient, '/api/admin/users/').catch(() => ({ items: [], totalCount: 0 })),
+        fetchAllPages(apiClient, '/api/admin/grades/').catch(() => ({ items: [], totalCount: 0 })),
+      ]);
+      const userMap = new Map<number, User>(usersRes.items.map((u) => [u.id, normalizeAdminUser(u)]));
+      const gradeMap = new Map<number, any>(gradesRes.items.map((g) => [g.submission, g]));
+      return subsRes.items.map((s) => normalizeAdminSubmission(s, userMap, gradeMap));
     } catch {
       return [];
     }
@@ -1733,7 +2065,27 @@ export const api = {
 
   async gradeAssignmentSubmission(id: number, data: { marks_obtained?: number | null; feedback: string; status?: string }): Promise<any> {
     try {
-      const res = await apiClient.patch(`/staff/assignments/assignment-submissions/${id}/`, data);
+      const currentUser = getStoredUser<User>();
+      if (data.marks_obtained !== undefined && data.marks_obtained !== null) {
+        const gradesRes = await fetchAllPages(apiClient, '/api/admin/grades/', { submission: id }).catch(() => ({ items: [] }));
+        const existing = gradesRes.items.find((g) => g.submission === id);
+        if (existing) {
+          await apiClient.patch(`/api/admin/grades/${existing.id}/`, {
+            score: data.marks_obtained,
+            feedback: data.feedback || '',
+          });
+        } else {
+          await apiClient.post('/api/admin/grades/', {
+            submission: id,
+            graded_by: currentUser?.id,
+            score: data.marks_obtained,
+            feedback: data.feedback || '',
+          });
+        }
+      }
+      const res = await apiClient.patch(`/api/admin/submissions/${id}/`, {
+        status: data.status || 'graded',
+      });
       return res.data;
     } catch {
       return null;
@@ -1746,7 +2098,11 @@ export const api = {
       const res = await apiClient.get('/api/admin/dashboard/', {
         params: { time_range: timeRange }
       });
-      return res.data;
+      const raw = res.data;
+      if (raw && raw.kpi && raw.revenue_chart && raw.platform_stats) {
+        return raw as AdminDashboardData;
+      }
+      return await buildAdminDashboardData(apiClient, raw || {}, timeRange);
     } catch (err) {
       console.error('Failed to load admin dashboard telemetry:', err);
       return null;
@@ -1756,17 +2112,22 @@ export const api = {
   async getPlatformStats(): Promise<PlatformStats> {
     try {
       const res = await apiClient.get('/api/admin/dashboard/');
-      const data = res.data?.overview || res.data || {};
-      return {
-        totalRevenue: Number(data.total_revenue) || 0,
-        monthlyRevenue: Number(data.monthly_revenue) || 0,
-        totalStudents: Number(data.total_users || data.total_students) || 0,
-        totalInstructors: Number(data.total_instructors) || 0,
-        totalCourses: Number(data.total_courses) || 0,
-        activeEnrollments: Number(data.total_enrollments || data.active_enrollments) || 0,
-        completionRate: Number(data.completion_rate) || 0,
-        pendingApprovals: Number(data.pending_approvals) || 0,
-      };
+      const raw = res.data || {};
+      if (raw.overview) {
+        const data = raw.overview;
+        return {
+          totalRevenue: Number(data.total_revenue) || 0,
+          monthlyRevenue: Number(data.monthly_revenue) || 0,
+          totalStudents: Number(data.total_users || data.total_students) || 0,
+          totalInstructors: Number(data.total_instructors) || 0,
+          totalCourses: Number(data.total_courses) || 0,
+          activeEnrollments: Number(data.total_enrollments || data.active_enrollments) || 0,
+          completionRate: Number(data.completion_rate) || 0,
+          pendingApprovals: Number(data.pending_approvals) || 0,
+        };
+      }
+      const dashboard = await buildAdminDashboardData(apiClient, raw);
+      return dashboard.overview!;
     } catch {
       return {
         totalRevenue: 0,

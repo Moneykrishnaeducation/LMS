@@ -29,6 +29,7 @@ import {
 import { api } from '../../../services/api';
 import { Enrollment, EnrollmentsPageStats, Course, User } from '../../../types';
 import { AdminSectionHeader } from '../../../components/admin';
+import { useEscapeKey } from '../../../hooks/useEscapeKey';
 
 interface ConfirmAction {
   type: 'reset' | 'revoke' | 'reactivate' | 'delete';
@@ -106,6 +107,13 @@ export const AdminEnrollments: React.FC = () => {
   useEffect(() => {
     loadReferenceData();
   }, [loadReferenceData]);
+
+  useEscapeKey(Boolean(viewDetailsEnrollment || confirmModal || showManualModal), () => {
+    if (submittingAction) return;
+    setViewDetailsEnrollment(null);
+    setConfirmModal(null);
+    setShowManualModal(false);
+  });
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -307,7 +315,7 @@ export const AdminEnrollments: React.FC = () => {
       {/* Toast Notification */}
       {feedback && (
         <div 
-          className={`p-4 rounded-2xl border flex items-center justify-between shadow-xl transition-all animate-in fade-in slide-in-from-top-2 ${
+          className={`p-4 rounded-2xl border flex items-center justify-between shadow-xl transition-all lms-slide-in ${
             feedback.type === 'success' 
               ? 'bg-emerald-50 border-emerald-200 text-emerald-800' 
               : 'bg-rose-50 border-rose-200 text-rose-800'
@@ -379,14 +387,14 @@ export const AdminEnrollments: React.FC = () => {
         <div className="p-4 bg-white rounded-3xl border border-slate-200 shadow-2xs hover:shadow-md transition-all">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500">Avg Completion</span>
-            <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center border border-indigo-100">
+            <div className="w-8 h-8 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center border border-teal-100">
               <TrendingUp className="w-4 h-4" />
             </div>
           </div>
-          <p className="text-2xl font-black text-indigo-600 mt-2">{avgProgress}%</p>
+          <p className="text-2xl font-black text-teal-700 mt-2">{avgProgress}%</p>
           <div className="w-full bg-slate-100 h-1.5 rounded-full mt-2 overflow-hidden">
             <div 
-              className="bg-indigo-600 h-full rounded-full transition-all duration-500" 
+              className="bg-teal-700 h-full rounded-full transition-all duration-500" 
               style={{ width: `${avgProgress}%` }}
             />
           </div>
@@ -434,7 +442,7 @@ export const AdminEnrollments: React.FC = () => {
                 setSearch(e.target.value);
                 setCurrentPage(1);
               }}
-              className="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none transition-all placeholder:text-slate-400"
+              className="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none transition-all placeholder:text-slate-400"
             />
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
             {search && (
@@ -458,7 +466,7 @@ export const AdminEnrollments: React.FC = () => {
                 setCourseFilter(e.target.value);
                 setCurrentPage(1);
               }}
-              className="flex-1 sm:flex-none text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-slate-700 outline-none focus:border-indigo-500 max-w-full sm:max-w-[200px] truncate"
+              className="flex-1 sm:flex-none text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-slate-700 outline-none focus:border-teal-600 max-w-full sm:max-w-[200px] truncate"
             >
               <option value="all">All Courses ({courses.length})</option>
               {courses.map(c => (
@@ -475,7 +483,7 @@ export const AdminEnrollments: React.FC = () => {
                 setSortBy(e.target.value as any);
                 setCurrentPage(1);
               }}
-              className="flex-1 sm:flex-none text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-slate-700 outline-none focus:border-indigo-500"
+              className="flex-1 sm:flex-none text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-slate-700 outline-none focus:border-teal-600"
             >
               <option value="newest">Sort: Newest First</option>
               <option value="oldest">Sort: Oldest First</option>
@@ -523,8 +531,8 @@ export const AdminEnrollments: React.FC = () => {
               }}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
                 statusFilter === 'completed' 
-                  ? 'bg-indigo-600 text-white shadow-xs' 
-                  : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
+                  ? 'bg-teal-700 text-white shadow-xs' 
+                  : 'bg-teal-50 text-teal-800 hover:bg-teal-100'
               }`}
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
@@ -571,7 +579,7 @@ export const AdminEnrollments: React.FC = () => {
                 <tr>
                   <td colSpan={6} className="px-6 py-16 text-center text-slate-400">
                     <div className="flex flex-col items-center justify-center gap-3">
-                      <RefreshCw className="w-6 h-6 animate-spin text-indigo-600" />
+                      <RefreshCw className="w-6 h-6 animate-spin text-teal-700" />
                       <span className="text-xs font-semibold">Synchronizing enrollments ledger from database...</span>
                     </div>
                   </td>
@@ -616,7 +624,7 @@ export const AdminEnrollments: React.FC = () => {
                             className="w-10 h-10 rounded-full object-cover shrink-0 border border-slate-200 shadow-2xs"
                           />
                         ) : (
-                          <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-indigo-500 to-violet-600 flex items-center justify-center text-white text-xs font-bold shrink-0 shadow-2xs">
+                          <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-teal-600 to-violet-600 flex items-center justify-center text-white text-xs font-bold shrink-0 shadow-2xs">
                             {(enrollment.student_name || 'U').charAt(0).toUpperCase()}
                           </div>
                         )}
@@ -633,7 +641,7 @@ export const AdminEnrollments: React.FC = () => {
                             <Mail className="w-3 h-3 text-slate-400 shrink-0" />
                             <a 
                               href={`mailto:${enrollment.student_email}`} 
-                              className="hover:text-indigo-600 truncate transition-colors"
+                              className="hover:text-teal-700 truncate transition-colors"
                               title={enrollment.student_email}
                             >
                               {enrollment.student_email || 'No email registered'}
@@ -653,7 +661,7 @@ export const AdminEnrollments: React.FC = () => {
                             className="w-14 h-9 rounded-xl object-cover shrink-0 border border-slate-200 shadow-2xs"
                           />
                         ) : (
-                          <div className="w-14 h-9 rounded-xl bg-slate-900 flex items-center justify-center shrink-0 border border-slate-800 text-indigo-400">
+                          <div className="w-14 h-9 rounded-xl bg-slate-900 flex items-center justify-center shrink-0 border border-slate-800 text-teal-400">
                             <BookOpen className="w-4 h-4" />
                           </div>
                         )}
@@ -707,7 +715,7 @@ export const AdminEnrollments: React.FC = () => {
                             className={`h-full rounded-full transition-all duration-300 ${
                               Math.round(enrollment.progress_percentage || 0) >= 100 
                                 ? 'bg-gradient-to-r from-emerald-500 to-teal-500' 
-                                : 'bg-gradient-to-r from-indigo-500 to-indigo-600'
+                                : 'bg-gradient-to-r from-teal-600 to-teal-700'
                             }`}
                             style={{ width: `${Math.min(100, enrollment.progress_percentage || 0)}%` }}
                           />
@@ -724,8 +732,8 @@ export const AdminEnrollments: React.FC = () => {
                         </span>
                       )}
                       {enrollment.status === 'completed' && (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 shadow-2xs">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-indigo-600" />
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-teal-50 text-teal-800 border border-teal-200 shadow-2xs">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-teal-700" />
                           Completed
                         </span>
                       )}
@@ -749,7 +757,7 @@ export const AdminEnrollments: React.FC = () => {
                         {/* View Details Button */}
                         <button
                           onClick={() => setViewDetailsEnrollment(enrollment)}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors cursor-pointer"
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-teal-700 hover:bg-teal-50 transition-colors cursor-pointer"
                           title="View Complete Enrollment Details"
                         >
                           <Eye className="w-4 h-4" />
@@ -856,7 +864,7 @@ export const AdminEnrollments: React.FC = () => {
                 type="button"
                 disabled={safeCurrentPage <= 1}
                 onClick={() => setCurrentPage(Math.max(1, safeCurrentPage - 1))}
-                className="px-3 py-1.5 text-xs font-bold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-indigo-50 disabled:opacity-40 disabled:hover:bg-white disabled:cursor-not-allowed transition-all cursor-pointer flex items-center gap-1 shadow-2xs"
+                className="px-3 py-1.5 text-xs font-bold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-teal-50 disabled:opacity-40 disabled:hover:bg-white disabled:cursor-not-allowed transition-all cursor-pointer flex items-center gap-1 shadow-2xs"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
                 <span>Prev</span>
@@ -875,8 +883,8 @@ export const AdminEnrollments: React.FC = () => {
                       onClick={() => setCurrentPage(pageNum)}
                       className={`w-7 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                         safeCurrentPage === pageNum
-                          ? 'bg-indigo-600 text-white shadow-2xs'
-                          : 'bg-white hover:bg-indigo-50 text-slate-700 border border-slate-200'
+                          ? 'bg-teal-700 text-white shadow-2xs'
+                          : 'bg-white hover:bg-teal-50 text-slate-700 border border-slate-200'
                       }`}
                     >
                       {pageNum}
@@ -889,7 +897,7 @@ export const AdminEnrollments: React.FC = () => {
                 type="button"
                 disabled={safeCurrentPage >= totalPages}
                 onClick={() => setCurrentPage(Math.min(totalPages, safeCurrentPage + 1))}
-                className="px-3 py-1.5 text-xs font-bold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-indigo-50 disabled:opacity-40 disabled:hover:bg-white disabled:cursor-not-allowed transition-all cursor-pointer flex items-center gap-1 shadow-2xs"
+                className="px-3 py-1.5 text-xs font-bold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-teal-50 disabled:opacity-40 disabled:hover:bg-white disabled:cursor-not-allowed transition-all cursor-pointer flex items-center gap-1 shadow-2xs"
               >
                 <span>Next</span>
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -902,7 +910,7 @@ export const AdminEnrollments: React.FC = () => {
       {/* View Enrollment Details Modal */}
       {viewDetailsEnrollment && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-[26px] max-w-lg w-full shadow-2xl overflow-hidden relative border border-slate-100 animate-in fade-in zoom-in-95">
+          <div role="dialog" aria-modal="true" aria-label="Enrollment details" className="bg-white rounded-[26px] max-w-lg w-full shadow-2xl overflow-hidden relative border border-slate-100 lms-scale-in">
             {/* Top Wavy Header */}
             <div className="relative px-6 py-5 bg-gradient-to-r from-[#0f172a] via-[#1e1b4b] to-[#312e81] text-white overflow-hidden flex items-center justify-between">
               <svg 
@@ -916,9 +924,9 @@ export const AdminEnrollments: React.FC = () => {
 
               <div className="relative z-10 flex items-center gap-3.5 min-w-0">
                 <div className="relative flex items-center justify-center shrink-0">
-                  <div className="absolute inset-0 rounded-full bg-indigo-400/30 blur-md scale-125" />
-                  <div className="w-12 h-12 rounded-full bg-indigo-500/20 border-2 border-indigo-400/50 p-1 flex items-center justify-center shadow-[0_0_20px_rgba(99,102,241,0.5)]">
-                    <div className="w-full h-full rounded-full bg-indigo-600/70 border border-white/40 flex items-center justify-center text-white">
+                  <div className="absolute inset-0 rounded-full bg-teal-400/30 blur-md scale-125" />
+                  <div className="w-12 h-12 rounded-full bg-teal-600/20 border-2 border-teal-400/50 p-1 flex items-center justify-center shadow-[0_0_20px_rgba(99,102,241,0.5)]">
+                    <div className="w-full h-full rounded-full bg-teal-700/70 border border-white/40 flex items-center justify-center text-white">
                       <BookOpen className="w-5 h-5 text-white" />
                     </div>
                   </div>
@@ -930,7 +938,7 @@ export const AdminEnrollments: React.FC = () => {
                   <h3 className="text-lg font-bold text-white tracking-tight leading-tight truncate">
                     Enrollment Dossier #{viewDetailsEnrollment.id}
                   </h3>
-                  <p className="text-xs text-indigo-200/80 font-normal mt-0.5 truncate">
+                  <p className="text-xs text-teal-200/80 font-normal mt-0.5 truncate">
                     Complete learner seat audit details
                   </p>
                 </div>
@@ -955,7 +963,7 @@ export const AdminEnrollments: React.FC = () => {
                     className="w-12 h-12 rounded-full object-cover border border-slate-200 shadow-xs"
                   />
                 ) : (
-                  <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-indigo-500 to-violet-600 flex items-center justify-center text-white text-base font-bold shadow-xs">
+                  <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-teal-600 to-violet-600 flex items-center justify-center text-white text-base font-bold shadow-xs">
                     {(viewDetailsEnrollment.student_name || 'U').charAt(0).toUpperCase()}
                   </div>
                 )}
@@ -981,7 +989,7 @@ export const AdminEnrollments: React.FC = () => {
                     className="w-16 h-11 rounded-xl object-cover border border-slate-200 shrink-0 shadow-2xs"
                   />
                 ) : (
-                  <div className="w-16 h-11 rounded-xl bg-slate-900 text-indigo-400 flex items-center justify-center shrink-0">
+                  <div className="w-16 h-11 rounded-xl bg-slate-900 text-teal-400 flex items-center justify-center shrink-0">
                     <BookOpen className="w-5 h-5" />
                   </div>
                 )}
@@ -996,16 +1004,16 @@ export const AdminEnrollments: React.FC = () => {
               </div>
 
               {/* Progress & Milestones */}
-              <div className="space-y-2 p-4 rounded-2xl bg-indigo-50/40 border border-indigo-100/60">
+              <div className="space-y-2 p-4 rounded-2xl bg-teal-50/40 border border-teal-100/60">
                 <div className="flex justify-between items-center text-xs">
-                  <span className="font-bold text-indigo-900">Curriculum Progress</span>
-                  <span className="font-black text-indigo-600">
+                  <span className="font-bold text-teal-900">Curriculum Progress</span>
+                  <span className="font-black text-teal-700">
                     {Math.round(viewDetailsEnrollment.progress_percentage || 0)}% Completed
                   </span>
                 </div>
                 <div className="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden">
                   <div
-                    className="bg-gradient-to-r from-indigo-500 to-indigo-600 h-full rounded-full transition-all duration-300"
+                    className="bg-gradient-to-r from-teal-600 to-teal-700 h-full rounded-full transition-all duration-300"
                     style={{ width: `${Math.min(100, viewDetailsEnrollment.progress_percentage || 0)}%` }}
                   />
                 </div>
@@ -1088,7 +1096,7 @@ export const AdminEnrollments: React.FC = () => {
       {/* Confirmation Modal - Exact Match to image.png UI */}
       {confirmModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-[26px] max-w-xl w-full shadow-2xl overflow-hidden relative border border-slate-100 animate-in fade-in zoom-in-95">
+          <div role="dialog" aria-modal="true" aria-label={confirmModal.title} className="bg-white rounded-[26px] max-w-xl w-full shadow-2xl overflow-hidden relative border border-slate-100 lms-scale-in">
             {/* Top Wavy Gradient Header */}
             <div 
               className={`relative px-6 py-5 overflow-hidden flex items-center justify-between ${
@@ -1334,7 +1342,7 @@ export const AdminEnrollments: React.FC = () => {
       {/* Enhanced Manual Student Enrollment Modal */}
       {showManualModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-[26px] max-w-lg w-full shadow-2xl overflow-hidden relative border border-slate-100 animate-in fade-in zoom-in-95">
+          <div role="dialog" aria-modal="true" aria-label="Manual student enrollment" className="bg-white rounded-[26px] max-w-lg w-full shadow-2xl overflow-hidden relative border border-slate-100 lms-scale-in">
             {/* Top Wavy Header */}
             <div className="relative px-6 py-5 bg-gradient-to-r from-[#1e1b4b] via-[#312e81] to-[#4338ca] text-white overflow-hidden flex items-center justify-between">
               <svg 
@@ -1348,9 +1356,9 @@ export const AdminEnrollments: React.FC = () => {
 
               <div className="relative z-10 flex items-center gap-3.5 min-w-0">
                 <div className="relative flex items-center justify-center shrink-0">
-                  <div className="absolute inset-0 rounded-full bg-indigo-400/30 blur-md scale-125" />
-                  <div className="w-13 h-13 rounded-full bg-indigo-500/20 border-2 border-indigo-400/50 p-1 flex items-center justify-center shadow-[0_0_20px_rgba(99,102,241,0.5)]">
-                    <div className="w-full h-full rounded-full bg-indigo-600/70 border border-white/40 flex items-center justify-center text-white">
+                  <div className="absolute inset-0 rounded-full bg-teal-400/30 blur-md scale-125" />
+                  <div className="w-13 h-13 rounded-full bg-teal-600/20 border-2 border-teal-400/50 p-1 flex items-center justify-center shadow-[0_0_20px_rgba(99,102,241,0.5)]">
+                    <div className="w-full h-full rounded-full bg-teal-700/70 border border-white/40 flex items-center justify-center text-white">
                       <UserCheck className="w-6 h-6 text-white" />
                     </div>
                   </div>
@@ -1362,7 +1370,7 @@ export const AdminEnrollments: React.FC = () => {
                   <h3 className="text-xl font-bold text-white tracking-tight leading-tight truncate">
                     Manual Student Admission
                   </h3>
-                  <p className="text-xs text-indigo-200/80 font-normal mt-0.5 truncate">
+                  <p className="text-xs text-teal-200/80 font-normal mt-0.5 truncate">
                     Administrative catalog seat bypass
                   </p>
                 </div>
@@ -1379,14 +1387,14 @@ export const AdminEnrollments: React.FC = () => {
             <form onSubmit={handleManualEnroll} className="p-6 sm:p-7 space-y-4 bg-white relative">
               <div>
                 <label className="text-[11px] font-bold text-slate-700 uppercase flex items-center gap-1.5">
-                  <UserIcon className="w-3.5 h-3.5 text-indigo-600" />
+                  <UserIcon className="w-3.5 h-3.5 text-teal-700" />
                   <span>Select Student / Client</span>
                 </label>
                 <select
                   value={selectedStudent}
                   onChange={(e) => setSelectedStudent(Number(e.target.value))}
                   required
-                  className="w-full mt-1.5 px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-indigo-500 font-semibold text-slate-700 transition-colors shadow-2xs"
+                  className="w-full mt-1.5 px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-teal-600 font-semibold text-slate-700 transition-colors shadow-2xs"
                 >
                   {students.map(u => (
                     <option key={u.id} value={u.id}>
@@ -1398,14 +1406,14 @@ export const AdminEnrollments: React.FC = () => {
 
               <div>
                 <label className="text-[11px] font-bold text-slate-700 uppercase flex items-center gap-1.5">
-                  <BookOpen className="w-3.5 h-3.5 text-indigo-600" />
+                  <BookOpen className="w-3.5 h-3.5 text-teal-700" />
                   <span>Select Target Course Track</span>
                 </label>
                 <select
                   value={selectedCourse}
                   onChange={(e) => setSelectedCourse(Number(e.target.value))}
                   required
-                  className="w-full mt-1.5 px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-indigo-500 font-semibold text-slate-700 transition-colors shadow-2xs"
+                  className="w-full mt-1.5 px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-teal-600 font-semibold text-slate-700 transition-colors shadow-2xs"
                 >
                   {courses.map(c => (
                     <option key={c.id} value={c.id}>
@@ -1415,9 +1423,9 @@ export const AdminEnrollments: React.FC = () => {
                 </select>
               </div>
 
-              <div className="p-3.5 bg-indigo-50/70 rounded-2xl border border-indigo-100 flex items-start gap-2.5">
-                <Sparkles className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
-                <p className="text-[11px] text-indigo-950 leading-relaxed font-medium">
+              <div className="p-3.5 bg-teal-50/70 rounded-2xl border border-teal-100 flex items-start gap-2.5">
+                <Sparkles className="w-4 h-4 text-teal-700 shrink-0 mt-0.5" />
+                <p className="text-[11px] text-teal-950 leading-relaxed font-medium">
                   Direct admission immediately activates curriculum learning modules, allows progress logging, and provisions diploma verification upon 100% completion.
                 </p>
               </div>
@@ -1435,9 +1443,9 @@ export const AdminEnrollments: React.FC = () => {
                 <button
                   type="submit"
                   disabled={submittingAction || !selectedCourse || !selectedStudent}
-                  className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-2.5 rounded-2xl flex items-center gap-2.5 shadow-lg shadow-indigo-600/30 transition-all cursor-pointer text-xs sm:text-sm disabled:opacity-50"
+                  className="bg-teal-700 hover:bg-teal-800 text-white font-bold px-6 py-2.5 rounded-2xl flex items-center gap-2.5 shadow-lg shadow-teal-700/30 transition-all cursor-pointer text-xs sm:text-sm disabled:opacity-50"
                 >
-                  <div className="w-4 h-4 rounded-full bg-white flex items-center justify-center text-[10px] font-black shrink-0 text-indigo-800">
+                  <div className="w-4 h-4 rounded-full bg-white flex items-center justify-center text-[10px] font-black shrink-0 text-teal-900">
                     ✓
                   </div>
                   <span>{submittingAction ? 'Enrolling...' : 'Grant Course Access'}</span>

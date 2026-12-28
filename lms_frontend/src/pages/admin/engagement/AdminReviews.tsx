@@ -201,7 +201,7 @@ export const AdminReviews: React.FC = () => {
               placeholder="Search by student, course, comment..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 outline-none"
+              className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none"
             />
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
           </div>
@@ -224,7 +224,7 @@ export const AdminReviews: React.FC = () => {
       {/* Reviews List */}
       {loading ? (
         <div className="p-16 text-center text-slate-400 bg-white rounded-3xl border border-slate-200 text-xs">
-          <Loader2 className="w-6 h-6 animate-spin text-indigo-600 mx-auto mb-2" />
+          <Loader2 className="w-6 h-6 animate-spin text-teal-700 mx-auto mb-2" />
           <span>Loading reviews from database...</span>
         </div>
       ) : filtered.length === 0 ? (
@@ -258,7 +258,7 @@ export const AdminReviews: React.FC = () => {
                         className="w-11 h-11 rounded-2xl object-cover shrink-0 ring-2 ring-slate-100"
                       />
                     ) : (
-                      <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 to-indigo-700 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                      <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-teal-600 to-teal-800 text-white font-bold text-xs flex items-center justify-center shrink-0">
                         {(review.student_name || 'S').charAt(0).toUpperCase()}
                       </div>
                     )}
