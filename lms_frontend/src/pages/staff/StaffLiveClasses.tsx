@@ -277,7 +277,7 @@ export const StaffLiveClasses: React.FC = () => {
   const zoomApiActive = Boolean(zoomStatus?.configured);
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 pb-12">
+    <div className=" space-y-6 pb-12">
       <section className="relative isolate overflow-hidden rounded-[30px] bg-[#102e24] px-5 py-6 text-white shadow-xl shadow-emerald-950/10 sm:px-8 sm:py-8">
         <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_84%_12%,rgba(74,222,128,0.22),transparent_38%),radial-gradient(ellipse_at_8%_100%,rgba(132,204,22,0.12),transparent_34%)]" />
         <div className="absolute -right-10 top-1/2 hidden h-64 w-64 -translate-y-1/2 rounded-full border border-emerald-200/10 lg:block" />

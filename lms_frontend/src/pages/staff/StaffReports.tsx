@@ -102,7 +102,7 @@ export const StaffReports: React.FC = () => {
   };
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 pb-12">
+    <div className=" space-y-6 pb-12">
       {loading ? (
         <div className="space-y-5">
           <div className="h-52 animate-pulse rounded-[30px] bg-emerald-950/10" />

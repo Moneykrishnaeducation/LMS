@@ -172,7 +172,7 @@ export const StaffLessons: React.FC = () => {
   );
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6 pb-12">
+    <div className="space-y-6 pb-12">
       <section className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-slate-950 via-teal-950 to-teal-900 px-5 py-6 sm:px-8 sm:py-8 text-white shadow-xl shadow-teal-950/10">
         <div className="absolute -right-16 -top-24 h-72 w-72 rounded-full bg-teal-400/15 blur-3xl" />
         <div className="absolute bottom-[-9rem] left-1/3 h-64 w-64 rounded-full bg-teal-300/10 blur-3xl" />

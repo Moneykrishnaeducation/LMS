@@ -350,7 +350,7 @@ export const StaffQuizManagement: React.FC = () => {
   const readyQuizzesCount = quizzes.filter(q => (q.questions?.length || 0) > 0).length;
 
   return (
-    <div className="mx-auto max-w-[1400px] space-y-7 pb-16 font-sans">
+    <div className=" space-y-7 pb-16 font-sans">
       <AdminToast toast={toast} onDismiss={() => setToast(null)} />
       
       <section className="relative isolate overflow-hidden rounded-[30px] bg-[#102e24] px-5 py-6 text-white shadow-xl shadow-emerald-950/10 sm:px-8 sm:py-8">
