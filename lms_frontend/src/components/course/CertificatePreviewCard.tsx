@@ -43,7 +43,7 @@ export const CertificatePreviewCard: React.FC<CertificatePreviewCardProps> = ({
 
   return (
     <div
-      className="certificate-artwork relative flex min-h-[520px] w-full flex-col justify-center overflow-hidden rounded-2xl border-[5px] bg-white p-4 text-center shadow-lg sm:min-h-[560px] sm:p-7 print:min-h-0 print:aspect-[1.414] print:rounded-none print:border-[5px] print:p-5 print:shadow-none"
+      className="certificate-artwork relative flex min-h-[520px] w-full flex-col justify-center overflow-hidden rounded-2xl border-[5px] bg-white p-4 text-center shadow-lg sm:min-h-[560px] sm:p-7 print:min-h-0 print:aspect-auto print:rounded-none print:border-[5px] print:p-5 print:shadow-none"
       style={{
         borderColor: accent,
         backgroundImage: template?.background_url ? `url(${template.background_url})` : undefined,
@@ -51,7 +51,7 @@ export const CertificatePreviewCard: React.FC<CertificatePreviewCardProps> = ({
         backgroundPosition: 'center',
       }}
     >
-      <div className="relative z-10 flex h-full flex-col justify-center rounded-xl border border-slate-200/80 bg-white/95 px-4 py-5 backdrop-blur-[2px] space-y-4 sm:px-8 sm:py-7 sm:space-y-5 print:px-8 print:py-5 print:space-y-3">
+      <div className="relative z-10 flex h-full flex-col justify-center rounded-xl border border-slate-200/80 bg-white/95 px-4 py-5 backdrop-blur-[2px] space-y-4 sm:px-8 sm:py-7 sm:space-y-5 print:px-10 print:py-6 print:space-y-4">
         <div className="flex items-center justify-center gap-2">
           <div
             className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl text-white shadow-sm print:h-10 print:w-10"
@@ -63,12 +63,12 @@ export const CertificatePreviewCard: React.FC<CertificatePreviewCardProps> = ({
 
         <div>
           <p
-            className="text-xs font-extrabold uppercase tracking-[0.22em]"
+            className="text-xs font-extrabold uppercase tracking-[0.22em] print:tracking-[0.3em]"
             style={{ color: accent }}
           >
             {template?.name || 'Official Credential'}
           </p>
-          <h2 className="mt-1 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl print:text-3xl">
+          <h2 className="mt-2 text-3xl font-black tracking-tight text-slate-900 sm:text-4xl print:text-4xl">
             {subtitle}
           </h2>
         </div>
@@ -77,12 +77,12 @@ export const CertificatePreviewCard: React.FC<CertificatePreviewCardProps> = ({
           <p className="text-xs uppercase tracking-widest text-slate-400 font-semibold">
             Awarded To
           </p>
-          <p className="mt-1 break-words text-2xl font-extrabold text-slate-900 sm:text-3xl print:text-3xl">
+          <p className="mt-2 break-words text-3xl font-extrabold text-slate-900 sm:text-4xl print:text-4xl">
             {studentName}
           </p>
         </div>
 
-        <p className="mx-auto max-w-2xl text-sm leading-relaxed text-slate-600 print:text-sm">
+        <p className="mx-auto max-w-2xl text-sm leading-relaxed text-slate-600 print:text-base">
           {renderedBody}
         </p>
 
