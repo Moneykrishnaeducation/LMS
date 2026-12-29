@@ -69,10 +69,10 @@ export const CertificatePreviewCard: React.FC<CertificatePreviewCardProps> = ({
           </linearGradient>
         </defs>
         <rect width="1200" height="848" fill="#fff" />
-        <path d="M610 0H1200V848H700C948 590 947 255 610 0Z" fill="url(#certificate-green-sweep)" />
-        <path d="M565 0H615C952 255 953 590 705 848H655C900 590 900 255 565 0Z" fill="url(#certificate-gold-sweep)" />
-        <path d="M0 0H565C900 255 900 590 655 848H0Z" fill="#fff" />
-        <path d="M565 0C900 255 900 590 655 848" fill="none" stroke="#f4e6b1" strokeWidth="3" opacity=".75" />
+        <path d="M675 0H1200V848H825C1040 610 1015 270 675 0Z" fill="url(#certificate-green-sweep)" />
+        <path d="M625 0H680C1020 270 1045 610 830 848H775C985 610 960 270 625 0Z" fill="url(#certificate-gold-sweep)" />
+        <path d="M0 0H625C960 270 985 610 775 848H0Z" fill="#fff" />
+        <path d="M625 0C960 270 985 610 775 848" fill="none" stroke="#fff0b5" strokeWidth="3" opacity=".8" />
       </svg>
 
       <div className="relative z-10 flex h-full w-[78%] flex-col items-center px-[5.5%] pb-[5%] pt-[7%] text-center text-[#29484a]">
@@ -131,7 +131,7 @@ export const CertificatePreviewCard: React.FC<CertificatePreviewCardProps> = ({
           <p className="text-[clamp(5px,.7vw,9px)] font-bold uppercase tracking-[0.18em] text-[#29484a]">Money Krishna Education</p>
           <p className="text-[clamp(5px,.6vw,8px)] text-[#647779]">Enterprise Learning Management</p>
         </div>
-        <div className="absolute bottom-[2.5%] right-[3%] max-w-[28%] text-right">
+        <div className="absolute bottom-[2.2%] left-[28%] z-20 w-[38%] text-center">
           <p className="break-all font-mono text-[clamp(5px,.65vw,8px)] text-[#526769]">Credential ID: {certificateNumber}</p>
           {verificationCode && <p className="break-all font-mono text-[clamp(4px,.55vw,7px)] text-[#879393]">Verification: {verificationCode}</p>}
         </div>
