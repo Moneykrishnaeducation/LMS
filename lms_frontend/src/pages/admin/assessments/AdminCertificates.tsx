@@ -12,10 +12,7 @@ import {
   Plus,
   Layers,
   Trash2,
-  Edit3,
-  BookOpen,
-  ChevronDown,
-  ChevronRight
+  Edit3
 } from 'lucide-react';
 import { api } from '../../../services/api';
 import { Certificate, CertificateTemplate, Course } from '../../../types';
@@ -27,7 +24,6 @@ export const AdminCertificates: React.FC = () => {
   const [templates, setTemplates] = useState<CertificateTemplate[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
   const [activeTab, setActiveTab] = useState<'certificates' | 'templates'>('certificates');
-  const [expandedCourseTitle, setExpandedCourseTitle] = useState<string | null>(null);
   const [previewCert, setPreviewCert] = useState<Certificate | null>(null);
   const [previewTemplate, setPreviewTemplate] = useState<CertificateTemplate | null>(null);
   const [showTemplateModal, setShowTemplateModal] = useState(false);
@@ -416,172 +412,151 @@ export const AdminCertificates: React.FC = () => {
           )}
         </div>
 
-        {/* Desktop Table: Course-grouped Dropdown List */}
+        {/* Desktop Table */}
         <div className="hidden overflow-x-auto lg:block">
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-100">
               <tr>
-                <th className="px-6 py-3.5">Course Program</th>
-                <th className="px-6 py-3.5">Certificates</th>
-                <th className="px-6 py-3.5">Approved</th>
-                <th className="px-6 py-3.5">Pending</th>
-                <th className="px-6 py-3.5 text-right">View Recipients</th>
+                <th className="px-6 py-3.5">Certificate Serial</th>
+                <th className="px-6 py-3.5">Graduate Recipient</th>
+                <th className="px-6 py-3.5">Curriculum Completed</th>
+                <th className="px-6 py-3.5">Score</th>
+                <th className="px-6 py-3.5">Approval Status</th>
+                <th className="px-6 py-3.5">Submission Date</th>
+                <th className="px-6 py-3.5 text-right">Admin Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
               {loading ? (
                 <tr>
-                  <td colSpan={5} className="px-6 py-8 text-center text-slate-400">Loading certificate records from database...</td>
+                  <td colSpan={7} className="px-6 py-8 text-center text-slate-400">Loading certificate records from database...</td>
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-6 py-8 text-center text-slate-400">No certificates found matching criteria.</td>
+                  <td colSpan={7} className="px-6 py-8 text-center text-slate-400">No certificates found matching criteria.</td>
                 </tr>
               ) : (
-                Array.from(
-                  filtered.reduce((acc, cert) => {
-                    const key = cert.course_title || 'Untitled Course';
-                    if (!acc.has(key)) acc.set(key, []);
-                    acc.get(key)!.push(cert);
-                    return acc;
-                  }, new Map<string, Certificate[]>())
-                ).map(([courseTitle, groupCerts]) => {
-                  const isExpanded = expandedCourseTitle === courseTitle;
-                  const approvedInGroup = groupCerts.filter((c) => c.status === 'approved' || c.status === 'issued').length;
-                  const pendingInGroup = groupCerts.filter((c) => c.status === 'pending').length;
-                  const courseObj = courses.find((c) => c.title === courseTitle);
+                filtered.map((cert) => {
+                  const isPending = cert.status === 'pending';
+                  const isApproved = cert.status === 'approved' || cert.status === 'issued';
+                  const isRejected = cert.status === 'rejected';
+                  const isProcessing = processingId === cert.id;
+
                   return (
-                    <React.Fragment key={courseTitle}>
-                      <tr
-                        onClick={() => setExpandedCourseTitle(isExpanded ? null : courseTitle)}
-                        className={`transition-colors cursor-pointer ${isExpanded ? 'bg-teal-50/40' : 'hover:bg-slate-50/70'}`}
-                      >
-                        <td className="px-6 py-4">
-                          <div className="flex items-center gap-3">
-                            {courseObj?.thumbnail ? (
-                              <img src={courseObj.thumbnail} alt={courseTitle} className="h-10 w-16 shrink-0 rounded-lg border border-slate-200 object-cover" />
-                            ) : (
-                              <div className="flex h-10 w-16 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-100 text-slate-400">
-                                <BookOpen className="h-4 w-4" />
-                              </div>
-                            )}
-                            <div>
-                              <p className="font-bold text-slate-900">{courseTitle}</p>
-                              <p className="text-[11px] text-slate-400 font-normal">Click to {isExpanded ? 'collapse' : 'expand'} recipients</p>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 font-bold text-slate-900">{groupCerts.length} Issued</td>
-                        <td className="px-6 py-4 font-bold text-emerald-700">{approvedInGroup} Approved</td>
-                        <td className="px-6 py-4 font-bold text-amber-700">{pendingInGroup} Pending</td>
-                        <td className="px-6 py-4 text-right">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setExpandedCourseTitle(isExpanded ? null : courseTitle);
-                            }}
-                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
-                          >
-                            <span>{isExpanded ? 'Hide' : `Certificates (${groupCerts.length})`}</span>
-                            {isExpanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-                          </button>
-                        </td>
-                      </tr>
-                      {isExpanded && (
-                        <tr>
-                          <td colSpan={5} className="bg-slate-50/90 px-5 py-4 border-t border-slate-200/80">
-                            <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
-                              <table className="w-full text-left text-xs">
-                                <thead className="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-100">
-                                  <tr>
-                                    <th className="px-4 py-3">Certificate Serial</th>
-                                    <th className="px-4 py-3">Graduate Recipient</th>
-                                    <th className="px-4 py-3">Score</th>
-                                    <th className="px-4 py-3">Approval Status</th>
-                                    <th className="px-4 py-3">Issued Date</th>
-                                    <th className="px-4 py-3 text-right">Admin Actions</th>
-                                  </tr>
-                                </thead>
-                                <tbody className="divide-y divide-slate-100">
-                                  {groupCerts.map((cert) => {
-                                    const isPending = cert.status === 'pending';
-                                    const isApproved = cert.status === 'approved' || cert.status === 'issued';
-                                    const isRejected = cert.status === 'rejected';
-                                    const isProcessing = processingId === cert.id;
-                                    return (
-                                      <tr key={cert.id} className="hover:bg-slate-50/70 transition-colors">
-                                        <td className="px-4 py-3 font-mono font-bold text-teal-800">{cert.certificate_number}</td>
-                                        <td className="px-4 py-3">
-                                          <p className="font-bold text-slate-900">{cert.student_name}</p>
-                                          <p className="text-[11px] text-slate-400">{cert.instructor_name}</p>
-                                        </td>
-                                        <td className="px-4 py-3 font-bold text-emerald-600">{cert.grade_percentage || 100}%</td>
-                                        <td className="px-4 py-3">
-                                          {isPending && (
-                                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                                              <Clock className="w-3 h-3 text-amber-600" />
-                                              <span>Pending Review</span>
-                                            </span>
-                                          )}
-                                          {isApproved && (
-                                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                                              <CheckCircle className="w-3 h-3 text-emerald-600" />
-                                              <span>Approved & Issued</span>
-                                            </span>
-                                          )}
-                                          {isRejected && (
-                                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-50 text-rose-800 border border-rose-200">
-                                              <XCircle className="w-3 h-3 text-rose-600" />
-                                              <span>Rejected</span>
-                                            </span>
-                                          )}
-                                        </td>
-                                        <td className="px-4 py-3 text-slate-500 text-[11px]">
-                                          {cert.issue_date ? new Date(cert.issue_date).toLocaleDateString() : '—'}
-                                        </td>
-                                        <td className="px-4 py-3 text-right">
-                                          <div className="flex items-center justify-end gap-2">
-                                            {isPending && (
-                                              <>
-                                                <button onClick={() => handleApprove(cert.id)} disabled={isProcessing} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs cursor-pointer disabled:opacity-50">
-                                                  <Check className="w-3.5 h-3.5" /><span>Approve</span>
-                                                </button>
-                                                <button type="button" onClick={() => setRejectTarget(cert)} disabled={isProcessing} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs cursor-pointer disabled:opacity-50">
-                                                  <X className="w-3.5 h-3.5" /><span>Reject</span>
-                                                </button>
-                                              </>
-                                            )}
-                                            {isApproved && (
-                                              <>
-                                                <button type="button" onClick={() => setPreviewCert(cert)} className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer">
-                                                  <Eye className="w-3 h-3" /><span>Preview</span>
-                                                </button>
-                                                <button type="button" onClick={() => setRejectTarget(cert)} disabled={isProcessing} className="px-2 py-1 rounded-lg text-rose-600 hover:bg-rose-50 border border-rose-200 text-[11px] font-semibold cursor-pointer disabled:opacity-50">
-                                                  Revoke
-                                                </button>
-                                                <a href={cert.verification_url || `/certificates/verify/${cert.certificate_number}`} target="_blank" rel="noopener noreferrer" className="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 font-bold text-[11px] inline-flex items-center gap-1">
-                                                  <ExternalLink className="w-3 h-3" /><span>Verify</span>
-                                                </a>
-                                              </>
-                                            )}
-                                            {isRejected && (
-                                              <button onClick={() => handleApprove(cert.id)} disabled={isProcessing} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold text-xs cursor-pointer disabled:opacity-50">
-                                                <Check className="w-3.5 h-3.5" /><span>Re-Approve</span>
-                                              </button>
-                                            )}
-                                          </div>
-                                        </td>
-                                      </tr>
-                                    );
-                                  })}
-                                </tbody>
-                              </table>
-                            </div>
-                          </td>
-                        </tr>
-                      )}
-                    </React.Fragment>
+                    <tr key={cert.id} className="hover:bg-slate-50/70 transition-colors">
+                      <td className="px-6 py-4 font-mono font-bold text-teal-800">
+                        {cert.certificate_number}
+                      </td>
+
+                      <td className="px-6 py-4">
+                        <p className="font-bold text-slate-900">{cert.student_name}</p>
+                        <p className="text-[11px] text-slate-400">{cert.instructor_name}</p>
+                      </td>
+
+                      <td className="px-6 py-4 font-bold text-slate-800 max-w-xs truncate">
+                        {cert.course_title}
+                      </td>
+
+                      <td className="px-6 py-4 font-bold text-emerald-600">
+                        {cert.grade_percentage || 100}%
+                      </td>
+
+                      <td className="px-6 py-4">
+                        {isPending && (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                            <Clock className="w-3 h-3 text-amber-600" />
+                            <span>Pending Review</span>
+                          </span>
+                        )}
+                        {isApproved && (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                            <CheckCircle className="w-3 h-3 text-emerald-600" />
+                            <span>Approved & Issued</span>
+                          </span>
+                        )}
+                        {isRejected && (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-50 text-rose-800 border border-rose-200">
+                            <XCircle className="w-3 h-3 text-rose-600" />
+                            <span>Rejected</span>
+                          </span>
+                        )}
+                      </td>
+
+                      <td className="px-6 py-4 text-slate-500 text-[11px]">
+                        {cert.issue_date ? new Date(cert.issue_date).toLocaleDateString() : '—'}
+                      </td>
+
+                      <td className="px-6 py-4 text-right">
+                        <div className="flex items-center justify-end gap-2">
+                          {isPending && (
+                            <>
+                              <button
+                                onClick={() => handleApprove(cert.id)}
+                                disabled={isProcessing}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
+                                title="Approve & Publish to Student"
+                              >
+                                <Check className="w-3.5 h-3.5" />
+                                <span>Approve</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setRejectTarget(cert)}
+                                disabled={isProcessing}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs transition-colors cursor-pointer disabled:opacity-50"
+                                title="Reject Certificate"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                                <span>Reject</span>
+                              </button>
+                            </>
+                          )}
+
+                          {isApproved && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => setPreviewCert(cert)}
+                                className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] inline-flex items-center gap-1 transition-colors cursor-pointer"
+                              >
+                                <Eye className="w-3 h-3" />
+                                <span>Preview</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setRejectTarget(cert)}
+                                disabled={isProcessing}
+                                className="px-2 py-1 rounded-lg text-rose-600 hover:bg-rose-50 border border-rose-200 text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                                title="Revoke / Reject Certificate"
+                              >
+                                Revoke
+                              </button>
+                              <a
+                                href={cert.verification_url || `/certificates/verify/${cert.certificate_number}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 font-bold text-[11px] inline-flex items-center gap-1 transition-colors"
+                              >
+                                <ExternalLink className="w-3 h-3" />
+                                <span>Verify</span>
+                              </a>
+                            </>
+                          )}
+
+                          {isRejected && (
+                            <button
+                              onClick={() => handleApprove(cert.id)}
+                              disabled={isProcessing}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold text-xs transition-colors cursor-pointer disabled:opacity-50"
+                              title="Re-approve Certificate"
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                              <span>Re-Approve</span>
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
                   );
                 })
               )}

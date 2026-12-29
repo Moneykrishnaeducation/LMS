@@ -131,7 +131,6 @@ export const AdminAssignments: React.FC = () => {
   const [deletingAssignment, setDeletingAssignment] = useState<Assignment | null>(null);
   const [inspectAssignment, setInspectAssignment] = useState<Assignment | null>(null);
 
-  const [expandedCourseId, setExpandedCourseId] = useState<number | null>(null);
   // Submissions inspection state
   const [submissions, setSubmissions] = useState<AssignmentSubmission[]>([]);
   const [loadingSubmissions, setLoadingSubmissions] = useState(false);
@@ -848,156 +847,189 @@ export const AdminAssignments: React.FC = () => {
               })}
             </div>
 
-            {/* Desktop Table: Course-grouped Dropdown List */}
+            {/* Desktop Table */}
             <div className="hidden overflow-x-auto lg:block">
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-100">
                   <tr>
-                    <th className="px-6 py-4">Course Program</th>
-                    <th className="px-6 py-4">Assignments</th>
-                    <th className="px-6 py-4">Total Submissions</th>
-                    <th className="px-6 py-4">Graded</th>
-                    <th className="px-6 py-4 text-right">View Assignments</th>
+                    <th className="px-6 py-4">Assignment & Topic</th>
+                    <th className="px-6 py-4">Parent Course</th>
+                    <th className="px-6 py-4">Assigned Staff Coordinator</th>
+                    <th className="px-6 py-4">Due Deadline</th>
+                    <th className="px-6 py-4">Rubric / Marks</th>
+                    <th className="px-6 py-4">Submissions Progress</th>
+                    <th className="px-6 py-4">Status</th>
+                    <th className="px-6 py-4 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-                  {Array.from(
-                    assignments.reduce((acc, item) => {
-                      const cid = Number(item.course_id || 0);
-                      if (!acc.has(cid)) {
-                        acc.set(cid, {
-                          courseId: cid,
-                          courseTitle: item.course_title || courses.find((c) => c.id === cid)?.title || 'General Course',
-                          items: [],
-                        });
+                  {assignments.map((item) => {
+                    const totalSubmissions = item.submissions_count || 0;
+                    const graded = item.graded_count || 0;
+                    const pending = item.pending_count || 0;
+                    const percentGraded = totalSubmissions > 0 ? Math.round((graded / totalSubmissions) * 100) : 0;
+
+                    // Deadline check
+                    let isOverdue = false;
+                    let formattedDate = 'Flexible';
+                    if (item.due_date) {
+                      const dueDateObj = new Date(item.due_date);
+                      if (!isNaN(dueDateObj.getTime())) {
+                        formattedDate = dueDateObj.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+                        isOverdue = dueDateObj.getTime() < Date.now();
                       }
-                      acc.get(cid)!.items.push(item);
-                      return acc;
-                    }, new Map<number, { courseId: number; courseTitle: string; items: Assignment[] }>())
-                  ).map(([cid, group]) => {
-                    const isExpanded = expandedCourseId === cid;
-                    const totalSubs = group.items.reduce((s, a) => s + (a.submissions_count || 0), 0);
-                    const totalGraded = group.items.reduce((s, a) => s + (a.graded_count || 0), 0);
-                    const courseObj = courses.find((c) => c.id === cid);
+                    }
+
+                    // Staff name & initials
+                    const staffName = item.instructor_name || 'Unassigned Staff';
+                    const initials = staffName
+                      .split(' ')
+                      .map(n => n[0])
+                      .join('')
+                      .toUpperCase()
+                      .slice(0, 2) || 'ST';
+
                     return (
-                      <React.Fragment key={cid}>
-                        <tr
-                          onClick={() => setExpandedCourseId(isExpanded ? null : cid)}
-                          className={`transition-colors cursor-pointer ${isExpanded ? 'bg-teal-50/40' : 'hover:bg-slate-50/70'}`}
-                        >
-                          <td className="px-6 py-4">
-                            <div className="flex items-center gap-3">
-                              {courseObj?.thumbnail ? (
-                                <img src={courseObj.thumbnail} alt={group.courseTitle} className="h-10 w-16 shrink-0 rounded-lg border border-slate-200 object-cover" />
-                              ) : (
-                                <div className="flex h-10 w-16 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-100 text-slate-400">
-                                  <BookOpen className="h-4 w-4" />
-                                </div>
-                              )}
-                              <div>
-                                <p className="font-bold text-slate-900">{group.courseTitle}</p>
-                                <p className="text-[11px] text-slate-400 font-normal">Click to {isExpanded ? 'collapse' : 'expand'} assignments</p>
-                              </div>
+                      <tr key={item.id} className="hover:bg-slate-50/70 transition-colors">
+                        {/* Title & Description */}
+                        <td className="px-6 py-4 max-w-xs">
+                          <div className="space-y-1">
+                            <p className="font-bold text-slate-900 line-clamp-1">{item.title}</p>
+                            <p className="text-[11px] text-slate-500 font-normal line-clamp-2">
+                              {item.description || 'No detailed instructions provided.'}
+                            </p>
+                            {item.attachment_url && (
+                              <a
+                                href={item.attachment_url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 text-[10px] text-teal-700 hover:text-teal-900 font-semibold"
+                              >
+                                <span>Starter Spec Link</span>
+                                <ExternalLink className="w-2.5 h-2.5" />
+                              </a>
+                            )}
+                          </div>
+                        </td>
+
+                        {/* Course */}
+                        <td className="px-6 py-4">
+                          <span className="inline-block px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800 font-bold text-[11px] border border-teal-100 max-w-[160px] truncate">
+                            {item.course_title || 'General Course'}
+                          </span>
+                        </td>
+
+                        {/* Assigned Staff Coordinator */}
+                        <td className="px-6 py-4">
+                          <div className="flex items-center gap-2.5">
+                            <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-teal-600 to-purple-600 text-white font-bold text-[10px] flex items-center justify-center shrink-0">
+                              {initials}
                             </div>
-                          </td>
-                          <td className="px-6 py-4 font-bold text-slate-900">{group.items.length} Assignments</td>
-                          <td className="px-6 py-4 font-bold text-teal-800">{totalSubs} Turned In</td>
-                          <td className="px-6 py-4 font-bold text-emerald-700">{totalGraded} Graded</td>
-                          <td className="px-6 py-4 text-right">
+                            <div className="min-w-0">
+                              <p className="font-bold text-slate-800 text-xs truncate">{staffName}</p>
+                              <p className="text-[10px] text-slate-400 truncate">{item.instructor_email || 'Staff Coordinator'}</p>
+                            </div>
+                          </div>
+                        </td>
+
+                        {/* Due Date */}
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="flex flex-col gap-0.5">
+                            <span className="flex items-center gap-1.5 text-slate-700 font-medium">
+                              <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                              {formattedDate}
+                            </span>
+                            {item.due_date && (
+                              <span className={`text-[10px] font-bold ${isOverdue ? 'text-rose-600' : 'text-emerald-600'}`}>
+                                {isOverdue ? 'Past Deadline' : 'Active Window'}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+
+                        {/* Rubric / Marks */}
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="font-mono text-xs">
+                            <span className="font-bold text-slate-900">{item.total_points ?? item.total_marks ?? 100} pts</span>
+                            <span className="text-[10px] text-slate-400 block font-sans">
+                              Pass: {item.passing_marks ?? 40} pts
+                            </span>
+                          </div>
+                        </td>
+
+                        {/* Submissions Progress */}
+                        <td className="px-6 py-4 min-w-[170px]">
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between text-[10px] font-bold">
+                              <span className="text-slate-700">{totalSubmissions} turned in</span>
+                              <span className="text-emerald-700">{graded} graded</span>
+                            </div>
+                            {/* Progress bar */}
+                            <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden flex">
+                              <div
+                                style={{ width: `${percentGraded}%` }}
+                                className="h-full bg-emerald-500 rounded-full transition-all"
+                              />
+                            </div>
+                            {pending > 0 && (
+                              <span className="inline-block px-1.5 py-0.2 rounded bg-amber-50 text-amber-700 text-[9px] font-bold border border-amber-200">
+                                {pending} pending staff grading
+                              </span>
+                            )}
+                          </div>
+                        </td>
+
+                        {/* Status */}
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <span
+                            className={`px-2.5 py-1 rounded-full font-bold text-[10px] border ${
+                              item.status === 'published'
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                : item.status === 'draft'
+                                ? 'bg-amber-50 text-amber-700 border-amber-200'
+                                : 'bg-slate-50 text-slate-600 border-slate-200'
+                            }`}
+                          >
+                            {(item.status || 'published').toUpperCase()}
+                          </span>
+                        </td>
+
+                        {/* Actions */}
+                        <td className="px-6 py-4 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1.5">
                             <button
                               type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setExpandedCourseId(isExpanded ? null : cid);
-                              }}
-                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                              onClick={() => openInspectModal(item)}
+                              title="Inspect Student Deliverables & Gradebook"
+                              aria-label={`Inspect submissions for ${item.title}`}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-teal-50 hover:text-teal-800 text-slate-700 transition-colors cursor-pointer"
                             >
-                              <span>{isExpanded ? 'Hide' : `Assignments (${group.items.length})`}</span>
-                              {isExpanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+                              <Eye className="w-3.5 h-3.5" />
+                              <span>Inspect ({totalSubmissions})</span>
                             </button>
-                          </td>
-                        </tr>
-                        {isExpanded && (
-                          <tr>
-                            <td colSpan={5} className="bg-slate-50/90 px-5 py-4 border-t border-slate-200/80">
-                              <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
-                                <table className="w-full text-left text-xs">
-                                  <thead className="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-100">
-                                    <tr>
-                                      <th className="px-4 py-3">Assignment & Topic</th>
-                                      <th className="px-4 py-3">Assigned Staff</th>
-                                      <th className="px-4 py-3">Due Deadline</th>
-                                      <th className="px-4 py-3">Rubric</th>
-                                      <th className="px-4 py-3">Submissions</th>
-                                      <th className="px-4 py-3">Status</th>
-                                      <th className="px-4 py-3 text-right">Actions</th>
-                                    </tr>
-                                  </thead>
-                                  <tbody className="divide-y divide-slate-100">
-                                    {group.items.map((item) => {
-                                      const totalSubmissions = item.submissions_count || 0;
-                                      const graded = item.graded_count || 0;
-                                      const staffName = item.instructor_name || 'Unassigned Staff';
-                                      let formattedDate = 'Flexible';
-                                      if (item.due_date) {
-                                        const d = new Date(item.due_date);
-                                        if (!isNaN(d.getTime())) formattedDate = d.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
-                                      }
-                                      return (
-                                        <tr key={item.id} className="hover:bg-slate-50/70 transition-colors">
-                                          <td className="px-4 py-3 max-w-xs">
-                                            <p className="font-bold text-slate-900 line-clamp-1">{item.title}</p>
-                                            <p className="text-[11px] text-slate-500 font-normal line-clamp-1">{item.description || 'No instructions.'}</p>
-                                          </td>
-                                          <td className="px-4 py-3 font-semibold text-slate-700">{staffName}</td>
-                                          <td className="px-4 py-3 text-slate-600">{formattedDate}</td>
-                                          <td className="px-4 py-3 font-mono font-bold text-slate-900">{item.total_points ?? item.total_marks ?? 100} pts</td>
-                                          <td className="px-4 py-3 font-bold text-teal-800">{totalSubmissions} ({graded} graded)</td>
-                                          <td className="px-4 py-3">
-                                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${item.status === 'published' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'}`}>
-                                              {(item.status || 'published').toUpperCase()}
-                                            </span>
-                                          </td>
-                                          <td className="px-4 py-3 text-right whitespace-nowrap">
-                                            <div className="inline-flex items-center gap-1.5">
-                                              <button
-                                                type="button"
-                                                onClick={() => openInspectModal(item)}
-                                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-teal-50 hover:text-teal-800 text-slate-700 transition-colors cursor-pointer"
-                                              >
-                                                <Eye className="w-3.5 h-3.5" />
-                                                <span>Inspect ({totalSubmissions})</span>
-                                              </button>
-                                              <button
-                                                type="button"
-                                                onClick={() => openEditModal(item)}
-                                                title="Edit Assignment"
-                                                aria-label={`Edit assignment ${item.title}`}
-                                                className="p-1.5 rounded-lg text-slate-500 hover:text-teal-700 hover:bg-slate-100 transition-colors cursor-pointer"
-                                              >
-                                                <Edit3 className="w-3.5 h-3.5" />
-                                              </button>
-                                              <button
-                                                type="button"
-                                                onClick={() => setDeletingAssignment(item)}
-                                                title="Delete Assignment"
-                                                aria-label={`Delete assignment ${item.title}`}
-                                                className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                                              >
-                                                <Trash2 className="w-3.5 h-3.5" />
-                                              </button>
-                                            </div>
-                                          </td>
-                                        </tr>
-                                      );
-                                    })}
-                                  </tbody>
-                                </table>
-                              </div>
-                            </td>
-                          </tr>
-                        )}
-                      </React.Fragment>
+
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(item)}
+                              title="Edit Assignment & Reassign Staff"
+                              aria-label={`Edit assignment ${item.title}`}
+                              className="p-1.5 rounded-lg text-slate-500 hover:text-teal-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                            >
+                              <Edit3 className="w-3.5 h-3.5" />
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => setDeletingAssignment(item)}
+                              title="Delete Assignment"
+                              aria-label={`Delete assignment ${item.title}`}
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
                     );
                   })}
                 </tbody>
