@@ -52,9 +52,11 @@ export const StudentLiveClasses: React.FC = () => {
   const visible = useMemo(() => classes
     .filter((item) => filter === 'all' || isUpcoming(item, now))
     .sort((a, b) => {
-      if (a.status === 'live' && b.status !== 'live') return -1;
-      if (b.status === 'live' && a.status !== 'live') return 1;
-      return new Date(a.scheduled_start).getTime() - new Date(b.scheduled_start).getTime();
+      const rank = (item: LiveClass) => item.status === 'live' ? 0 : isUpcoming(item, now) ? 1 : 2;
+      const rankDifference = rank(a) - rank(b);
+      if (rankDifference !== 0) return rankDifference;
+      const timeDifference = new Date(a.scheduled_start).getTime() - new Date(b.scheduled_start).getTime();
+      return rank(a) === 2 ? -timeDifference : timeDifference;
     }), [classes, filter, now]);
 
   return (
@@ -100,13 +102,17 @@ export const StudentLiveClasses: React.FC = () => {
             <h2 className="text-xl font-bold tracking-tight text-slate-950">Your class schedule</h2>
             <p className="mt-1 text-sm text-slate-500">Sessions assigned to your enrolled courses.</p>
           </div>
-          <div className="inline-flex w-fit rounded-xl border border-slate-200 bg-slate-100 p-1" aria-label="Filter sessions">
-            {(['upcoming', 'all'] as const).map((value) => (
-              <button key={value} aria-pressed={filter === value} onClick={() => setFilter(value)}
-                className={`min-h-10 rounded-lg px-4 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-teal-600 focus:ring-offset-1 ${filter === value ? 'bg-white text-slate-950 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}>
-                {value === 'upcoming' ? 'Upcoming' : 'All sessions'}
-              </button>
-            ))}
+          <div role="tablist" aria-label="Class session views" className="grid w-full grid-cols-2 gap-1 rounded-2xl border border-slate-200 bg-slate-100 p-1.5 sm:w-auto sm:min-w-[330px]">
+            <button type="button" role="tab" aria-selected={filter === 'upcoming'} onClick={() => setFilter('upcoming')}
+              className={`flex min-h-[62px] items-center justify-between gap-3 rounded-xl px-3.5 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 ${filter === 'upcoming' ? 'bg-white text-slate-950 shadow-sm ring-1 ring-slate-200' : 'text-slate-600 hover:bg-white/60 hover:text-slate-900'}`}>
+              <span className="min-w-0"><span className="block text-sm font-bold">Upcoming</span><span className="mt-0.5 block text-[11px] font-medium text-slate-500">Live & scheduled</span></span>
+              <span className={`grid h-7 min-w-7 place-items-center rounded-lg px-2 text-xs font-bold tabular-nums ${filter === 'upcoming' ? 'bg-teal-50 text-teal-800' : 'bg-slate-200/70 text-slate-600'}`}>{stats.live + stats.upcoming}</span>
+            </button>
+            <button type="button" role="tab" aria-selected={filter === 'all'} onClick={() => setFilter('all')}
+              className={`flex min-h-[62px] items-center justify-between gap-3 rounded-xl px-3.5 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 ${filter === 'all' ? 'bg-white text-slate-950 shadow-sm ring-1 ring-slate-200' : 'text-slate-600 hover:bg-white/60 hover:text-slate-900'}`}>
+              <span className="min-w-0"><span className="block text-sm font-bold">All sessions</span><span className="mt-0.5 block text-[11px] font-medium text-slate-500">Past & upcoming</span></span>
+              <span className={`grid h-7 min-w-7 place-items-center rounded-lg px-2 text-xs font-bold tabular-nums ${filter === 'all' ? 'bg-teal-50 text-teal-800' : 'bg-slate-200/70 text-slate-600'}`}>{classes.length}</span>
+            </button>
           </div>
         </div>
 
@@ -127,7 +133,12 @@ export const StudentLiveClasses: React.FC = () => {
             {filter === 'upcoming' && classes.length > 0 && <button onClick={() => setFilter('all')} className="mt-5 inline-flex min-h-10 items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50">View all sessions</button>}
           </div>
         ) : (
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+              <p className="text-sm font-semibold text-slate-700">{filter === 'upcoming' ? 'Your next sessions' : 'Session history'}</p>
+              <p className="text-xs font-medium text-slate-500">{visible.length} {visible.length === 1 ? 'session' : 'sessions'} {filter === 'upcoming' ? 'to attend' : 'found'}</p>
+            </div>
+            <div className="grid gap-4 lg:grid-cols-2">
             {visible.map((item) => {
               const url = safeHttpsUrl(item.meeting_url);
               const recording = safeHttpsUrl(item.recording_url);
@@ -162,6 +173,7 @@ export const StudentLiveClasses: React.FC = () => {
                 </article>
               );
             })}
+            </div>
           </div>
         )}
       </section>
