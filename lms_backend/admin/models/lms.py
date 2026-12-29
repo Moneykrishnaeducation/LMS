@@ -468,9 +468,15 @@ class AssignmentGrade(TimestampedModel):
 
 
 class CertificateTemplate(TimestampedModel):
+    course = models.ForeignKey(Course, null=True, blank=True, on_delete=models.SET_NULL, related_name="certificate_templates")
     name = models.CharField(max_length=180)
     template_url = models.URLField(max_length=2000, blank=True)
     background_url = models.URLField(max_length=2000, blank=True)
+    subtitle = models.CharField(max_length=240, blank=True, default="Certificate of Completion")
+    body_text = models.TextField(blank=True, default="This is to certify that {student_name} has successfully completed {course_title}.")
+    accent_color = models.CharField(max_length=32, blank=True, default="#0f766e")
+    signatory_name = models.CharField(max_length=160, blank=True, default="Program Director")
+    signatory_title = models.CharField(max_length=160, blank=True, default="MoneyKrishna Education")
     is_active = models.BooleanField(default=True)
 
     class Meta:

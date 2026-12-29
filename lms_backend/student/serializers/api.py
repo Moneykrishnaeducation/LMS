@@ -1,8 +1,8 @@
 from django.db import transaction
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
-from admin.models import Assignment, AssignmentSubmission, Certificate, CourseEnrollment, Lesson, LessonProgress, LiveSession, QuizAnswer, QuizAttempt, Referral, RewardTransaction, StudentCourseProgress, StudentQuery, User
-from admin.serializers.api import StudentCourseSerializer, StudentLessonSerializer, StudentQuizSerializer, StudentQuizAnswerSerializer
+from admin.models import Assignment, AssignmentSubmission, Certificate, CertificateTemplate, CourseEnrollment, Lesson, LessonProgress, LiveSession, QuizAnswer, QuizAttempt, Referral, RewardTransaction, StudentCourseProgress, StudentQuery, User
+from admin.serializers.api import CertificateTemplateSerializer, StudentCourseSerializer, StudentLessonSerializer, StudentQuizSerializer, StudentQuizAnswerSerializer
 
 class StudentProfileSerializer(serializers.ModelSerializer):
     class Meta:
@@ -56,10 +56,11 @@ class CertificateSerializer(serializers.ModelSerializer):
     student_name = serializers.SerializerMethodField()
     course_title = serializers.SerializerMethodField()
     status = serializers.SerializerMethodField()
+    template_details = serializers.SerializerMethodField()
 
     class Meta:
         model = Certificate
-        fields = ("id", "student", "student_name", "course", "course_title", "certificate_number", "verification_code", "issued_at", "file_url", "status")
+        fields = ("id", "student", "student_name", "course", "course_title", "template", "template_details", "certificate_number", "verification_code", "issued_at", "file_url", "status")
         read_only_fields = fields
 
     def get_student_name(self, obj):
@@ -73,6 +74,14 @@ class CertificateSerializer(serializers.ModelSerializer):
 
     def get_status(self, obj):
         return "rejected" if obj.revoked_at else "approved"
+
+    def get_template_details(self, obj):
+        tpl = obj.template
+        if not tpl and obj.course_id:
+            tpl = CertificateTemplate.objects.filter(course_id=obj.course_id, is_active=True).first()
+        if not tpl:
+            tpl = CertificateTemplate.objects.filter(course__isnull=True, is_active=True).first()
+        return CertificateTemplateSerializer(tpl).data if tpl else None
 
 class LiveSessionSerializer(serializers.ModelSerializer):
     class Meta:

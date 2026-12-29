@@ -262,15 +262,22 @@ class CommunityPostViewSet(viewsets.ModelViewSet):
 
 
 def issue_certificate_for_completed_course(student, course):
+    tpl = (
+        CertificateTemplate.objects.filter(course=course, is_active=True).first()
+        or CertificateTemplate.objects.filter(course__isnull=True, is_active=True).first()
+    )
     cert, _ = Certificate.objects.get_or_create(
         student=student,
         course=course,
         defaults={
-            "template": CertificateTemplate.objects.filter(is_active=True).first(),
+            "template": tpl,
             "certificate_number": f"CERT-{course.id}-{student.id}-{uuid.uuid4().hex[:6].upper()}",
             "verification_code": uuid.uuid4(),
         },
     )
+    if not cert.template and tpl:
+        cert.template = tpl
+        cert.save(update_fields=["template", "updated_at"])
     return cert
 
 

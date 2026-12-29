@@ -403,9 +403,26 @@ export interface LiveClassParticipant {
   registered_at?: string;
 }
 
+export interface CertificateTemplate {
+  id: number;
+  course?: number | null;
+  course_title?: string;
+  name: string;
+  template_url?: string;
+  background_url?: string;
+  subtitle?: string;
+  body_text?: string;
+  accent_color?: string;
+  signatory_name?: string;
+  signatory_title?: string;
+  is_active: boolean;
+  created_at?: string;
+}
+
 export interface Certificate {
   id: number;
   certificate_number: string;
+  verification_code?: string;
   course_title: string;
   student_name: string;
   issue_date: string;
@@ -415,6 +432,8 @@ export interface Certificate {
   status: 'pending' | 'approved' | 'rejected' | 'issued';
   is_revoked?: boolean;
   course_id?: number;
+  template?: number | null;
+  template_details?: CertificateTemplate | null;
 }
 
 export interface Assignment {

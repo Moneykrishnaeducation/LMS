@@ -265,8 +265,31 @@ class AssignmentSerializer(serializers.ModelSerializer):
         return (value or "").strip()
 class AssignmentSubmissionSerializer(serializer_for(AssignmentSubmission)): pass
 class AssignmentGradeSerializer(serializer_for(AssignmentGrade)): pass
-class CertificateTemplateSerializer(serializer_for(CertificateTemplate)): pass
-class CertificateSerializer(serializer_for(Certificate)): pass
+class CertificateTemplateSerializer(serializers.ModelSerializer):
+    course_title = serializers.SerializerMethodField()
+
+    class Meta:
+        model = CertificateTemplate
+        fields = "__all__"
+
+    def get_course_title(self, obj):
+        return obj.course.title if obj.course else "All Courses (Default)"
+
+
+class CertificateSerializer(serializers.ModelSerializer):
+    template_details = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Certificate
+        fields = "__all__"
+
+    def get_template_details(self, obj):
+        tpl = obj.template
+        if not tpl and obj.course_id:
+            tpl = CertificateTemplate.objects.filter(course_id=obj.course_id, is_active=True).first()
+        if not tpl:
+            tpl = CertificateTemplate.objects.filter(course__isnull=True, is_active=True).first()
+        return CertificateTemplateSerializer(tpl).data if tpl else None
 class RequestTypeSerializer(serializer_for(RequestType)): pass
 class RequestSerializer(serializer_for(Request)): pass
 class RequestStatusHistorySerializer(serializer_for(RequestStatusHistory)): pass

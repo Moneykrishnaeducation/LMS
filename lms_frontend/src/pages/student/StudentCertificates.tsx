@@ -18,6 +18,7 @@ import { api } from '../../services/api';
 import { Certificate } from '../../types';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
+import { CertificatePreviewCard } from '../../components/course/CertificatePreviewCard';
 
 export const StudentCertificates: React.FC = () => {
   const [certificates, setCertificates] = useState<Certificate[]>([]);
@@ -212,56 +213,14 @@ export const StudentCertificates: React.FC = () => {
               key={cert.id}
               className="bg-white rounded-2xl sm:rounded-3xl border-2 border-amber-200 shadow-xl overflow-hidden p-3.5 sm:p-10 relative print:p-0 print:border-none print:shadow-none"
             >
-              <div className="border-4 border-double border-amber-100 p-4 sm:p-10 rounded-xl sm:rounded-2xl text-center space-y-5 sm:space-y-6 relative bg-gradient-to-b from-amber-50/20 via-white to-amber-50/20 print:border-2">
-                
-                <div className="space-y-2">
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-100 text-teal-900 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider sm:tracking-widest max-w-full">
-                    <ShieldCheck className="w-3.5 h-3.5 text-teal-800 shrink-0" />
-                    <span>Official Certification of Achievement &bull; Approved</span>
-                  </div>
-                  <h2 className="text-xl sm:text-4xl font-serif font-black text-slate-900 tracking-tight">
-                    Certificate of Mastery
-                  </h2>
-                  <p className="text-xs text-slate-500 italic">This is proudly presented to</p>
-                </div>
-
-                <div className="py-2 border-b-2 border-slate-200 max-w-md mx-auto">
-                  <span className="text-xl sm:text-3xl font-bold text-teal-950 font-serif break-words">
-                    {cert.student_name || 'Graduate Student'}
-                  </span>
-                </div>
-
-                <div className="max-w-xl mx-auto space-y-2 text-xs text-slate-600 leading-relaxed">
-                  <p>For successfully fulfilling all program requirements, assignments, and curriculum evaluations for:</p>
-                  <p className="text-sm sm:text-lg font-black text-slate-900 break-words">{cert.course_title}</p>
-                </div>
-
-                <div className="pt-5 sm:pt-8 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4 sm:gap-6 text-xs text-slate-600">
-                  <div className="text-center sm:text-left">
-                    <p className="font-serif italic text-sm text-slate-800">{cert.instructor_name || 'Course Instructor'}</p>
-                    <p className="text-[10px] text-slate-400 mt-0.5">Instructor &amp; Lead Architect</p>
-                  </div>
-
-                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-tr from-amber-400 to-amber-600 text-white flex items-center justify-center shadow-lg shadow-amber-200 ring-4 ring-amber-100 shrink-0">
-                    <Award className="w-7 h-7 sm:w-8 sm:h-8" />
-                  </div>
-
-                  <div className="text-center sm:text-right">
-                    <p className="font-bold text-slate-800">{formatDate(cert.issue_date)}</p>
-                    <p className="text-[10px] text-slate-400 mt-0.5">Issue Date</p>
-                  </div>
-                </div>
-
-                <div className="text-[10px] text-slate-400 pt-2 flex items-center justify-center gap-1.5 flex-wrap">
-                  <span>Certificate ID:</span>
-                  <span className="font-mono font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded border border-slate-200 break-all">
-                    {cert.certificate_number}
-                  </span>
-                  <span className="font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 text-[9px] uppercase">
-                    ✓ Verified Active
-                  </span>
-                </div>
-              </div>
+              <CertificatePreviewCard
+                studentName={cert.student_name || 'Graduate Student'}
+                courseTitle={cert.course_title}
+                certificateNumber={cert.certificate_number}
+                verificationCode={cert.verification_code}
+                issueDate={cert.issue_date}
+                template={cert.template_details}
+              />
 
               <div className="mt-4 sm:mt-6 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-end gap-2.5 sm:gap-3 print:hidden">
                 <button

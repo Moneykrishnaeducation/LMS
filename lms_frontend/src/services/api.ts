@@ -1958,6 +1958,42 @@ export const api = {
     }
   },
 
+  async getCertificateTemplates(): Promise<any[]> {
+    try {
+      const { items } = await fetchAllPages(apiClient, '/api/admin/certificate-templates/');
+      return items;
+    } catch {
+      return [];
+    }
+  },
+
+  async createCertificateTemplate(data: Record<string, any>): Promise<any | null> {
+    try {
+      const res = await apiClient.post('/api/admin/certificate-templates/', data);
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
+  async updateCertificateTemplate(id: number, data: Record<string, any>): Promise<any | null> {
+    try {
+      const res = await apiClient.patch(`/api/admin/certificate-templates/${id}/`, data);
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
+  async deleteCertificateTemplate(id: number): Promise<boolean> {
+    try {
+      await apiClient.delete(`/api/admin/certificate-templates/${id}/`);
+      return true;
+    } catch {
+      return false;
+    }
+  },
+
   async approveCertificate(id: number): Promise<Certificate | null> {
     try {
       const res = await apiClient.patch(`/api/admin/certificates/${id}/`, { revoked_at: null, revoked_reason: '' });

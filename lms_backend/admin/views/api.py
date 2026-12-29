@@ -167,7 +167,9 @@ RewardTransactionViewSet = admin_viewset(RewardTransaction, RewardTransactionSer
 AssignmentViewSet = admin_viewset(Assignment, AssignmentSerializer)
 AssignmentSubmissionViewSet = admin_viewset(AssignmentSubmission, AssignmentSubmissionSerializer)
 AssignmentGradeViewSet = admin_viewset(AssignmentGrade, AssignmentGradeSerializer)
-CertificateTemplateViewSet = admin_viewset(CertificateTemplate, CertificateTemplateSerializer)
+class CertificateTemplateViewSet(AdminModelViewSet):
+    queryset = CertificateTemplate.objects.select_related("course").all().order_by("-id")
+    serializer_class = CertificateTemplateSerializer
 class CertificateViewSet(CertificateActionMixin, AdminModelViewSet):
     queryset = Certificate.objects.all().order_by("-id")
     serializer_class = CertificateSerializer
