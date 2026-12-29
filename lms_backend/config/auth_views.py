@@ -54,6 +54,12 @@ def _normalize_media_url(raw_url: str) -> str:
 def serialize_user_payload(user) -> dict:
     role = resolve_user_role(user)
     normalized_avatar = _normalize_media_url(getattr(user, "avatar_url", "") or "")
+    creator = getattr(user, "created_by", None)
+    creator_name = (
+        ((creator.get_full_name() or "").strip() or creator.username or creator.email)
+        if creator
+        else ""
+    )
     return {
         "id": user.id,
         "email": user.email,
@@ -69,6 +75,10 @@ def serialize_user_payload(user) -> dict:
         "is_superuser": bool(user.is_superuser),
         "role": role,
         "roles": [role.upper()],
+        "created_by": user.created_by_id,
+        "created_by_name": creator_name,
+        "created_by_email": creator.email if creator else "",
+        "created_at": user.date_joined.isoformat() if getattr(user, "date_joined", None) else None,
     }
 
 
@@ -341,6 +351,7 @@ class AccountRegisterView(APIView):
             role=requested_role,
             is_staff=requested_role in ("admin", "staff"),
             is_superuser=requested_role == "admin",
+            created_by=request.user,
         )
         return Response(
             {

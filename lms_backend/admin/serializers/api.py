@@ -15,9 +15,24 @@ from admin.models import (
 
 
 class UserSerializer(serializers.ModelSerializer):
+    created_by = serializers.PrimaryKeyRelatedField(read_only=True)
+
     class Meta:
         model = User
         exclude = ("password", "groups", "user_permissions")
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        creator = getattr(instance, "created_by", None)
+        if creator:
+            creator_name = (creator.get_full_name() or "").strip() or creator.username or creator.email
+            creator_email = creator.email or ""
+        else:
+            creator_name = ""
+            creator_email = ""
+        data["created_by_name"] = creator_name
+        data["created_by_email"] = creator_email
+        return data
 
 
 class AdminSerializer(serializers.ModelSerializer):

@@ -657,7 +657,16 @@ export const AdminUsers: React.FC = () => {
                             <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Phone</dt>
                             <dd className="mt-1 break-all text-slate-700">{user.phone || '—'}</dd>
                           </div>
-                          <div className="col-span-2">
+                          <div>
+                            <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Created by</dt>
+                            <dd className="mt-1 text-slate-700">
+                              <span className="font-semibold text-slate-800">{user.created_by_name || 'Self / System'}</span>
+                              {user.created_by_email && (
+                                <span className="block truncate text-[10px] text-slate-500">{user.created_by_email}</span>
+                              )}
+                            </dd>
+                          </div>
+                          <div>
                             <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Registered</dt>
                             <dd className="mt-1 text-slate-700">{user.created_at ? new Date(user.created_at).toLocaleDateString() : '—'}</dd>
                           </div>
@@ -692,6 +701,7 @@ export const AdminUsers: React.FC = () => {
                       <th className="whitespace-nowrap px-4 py-3">Role</th>
                       <th className="whitespace-nowrap px-4 py-3">Status</th>
                       <th className="whitespace-nowrap px-4 py-3">Email verification</th>
+                      <th className="whitespace-nowrap px-4 py-3">Created by</th>
                       <th className="whitespace-nowrap px-4 py-3">Registered</th>
                       <th className="whitespace-nowrap px-4 py-3 text-right">Actions</th>
                     </tr>
@@ -780,6 +790,20 @@ export const AdminUsers: React.FC = () => {
 
                           <td className="whitespace-nowrap px-4 py-3">
                             {renderVerificationStatus(user)}
+                          </td>
+
+                          {/* CREATED BY */}
+                          <td className="px-4 py-3">
+                            <div className="min-w-[130px]">
+                              <p className="max-w-[150px] truncate text-xs font-semibold text-slate-800">
+                                {user.created_by_name || 'Self / System'}
+                              </p>
+                              {user.created_by_email && (
+                                <p className="mt-0.5 max-w-[150px] truncate text-[10px] text-slate-500" title={user.created_by_email}>
+                                  {user.created_by_email}
+                                </p>
+                              )}
+                            </div>
                           </td>
 
                           {/* REGISTERED */}

@@ -184,12 +184,15 @@ SignupRequestViewSet = admin_viewset(SignupRequest, SignupRequestSerializer)
 
 
 class UserViewSet(viewsets.ModelViewSet):
-    queryset = User.objects.all()
+    queryset = User.objects.select_related("created_by").all().order_by("-id")
     serializer_class = UserSerializer
     permission_classes = (IsAuthenticated, IsAdminRole)
     filterset_fields = ("role", "is_active", "is_staff", "is_email_verified")
     search_fields = ("username", "email", "first_name", "last_name", "phone_number")
     ordering_fields = ("id", "date_joined", "last_login")
+
+    def perform_create(self, serializer):
+        serializer.save(created_by=self.request.user)
 
 
 def _format_time_ago(dt):

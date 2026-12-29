@@ -96,6 +96,9 @@ export function normalizeAdminUser(u: any): User {
     is_verified: Boolean(u.is_verified ?? u.is_email_verified),
     is_staff: Boolean(u.is_staff),
     is_superuser: Boolean(u.is_superuser),
+    created_by: u.created_by ?? null,
+    created_by_name: u.created_by_name || undefined,
+    created_by_email: u.created_by_email || undefined,
     created_at: u.created_at || u.date_joined || undefined,
   } as User;
 }

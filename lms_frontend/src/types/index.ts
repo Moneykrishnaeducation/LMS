@@ -17,6 +17,9 @@ export interface User {
   is_superuser: boolean;
   student_code?: string;
   profile?: Partial<UserProfile>;
+  created_by?: number | null;
+  created_by_name?: string;
+  created_by_email?: string;
   created_at?: string;
 }
 
