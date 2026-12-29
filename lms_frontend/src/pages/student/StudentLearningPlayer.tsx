@@ -1111,7 +1111,17 @@ export const StudentLearningPlayer: React.FC = () => {
 
             {/* Sections Accordion List */}
             <div className="p-4 sm:p-5 space-y-3">
-              {course.sections?.map((section, sIdx) => {
+              <label className="relative block">
+                <span className="sr-only">Search course curriculum</span>
+                <input
+                  type="search"
+                  value={curriculumSearch}
+                  onChange={(event) => setCurriculumSearch(event.target.value)}
+                  placeholder="Find a lesson or section..."
+                  className="w-full rounded-xl border border-white/[0.08] bg-[#070d18] px-4 py-3 text-xs text-white placeholder:text-slate-500 outline-none transition focus:border-teal-500/60 focus:ring-2 focus:ring-teal-500/10"
+                />
+              </label>
+              {course.sections?.filter((section) => !curriculumSearch.trim() || section.title.toLowerCase().includes(curriculumSearch.toLowerCase()) || (section.lessons || []).some((lesson) => lesson.title.toLowerCase().includes(curriculumSearch.toLowerCase()))).map((section, sIdx) => {
                 const isSectionOpen = openSections[section.id] ?? true;
                 const secLessons = section.lessons || [];
                 const secCompletedCount = secLessons.filter(l => completedLessons.has(l.id)).length;
