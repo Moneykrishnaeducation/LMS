@@ -139,7 +139,7 @@ LessonViewSet = admin_viewset(Lesson, LessonSerializer)
 StudentCourseProgressViewSet = admin_viewset(StudentCourseProgress, StudentCourseProgressSerializer)
 LessonProgressViewSet = admin_viewset(LessonProgress, LessonProgressSerializer)
 class QuizViewSet(QuizQuestionsActionMixin, AdminModelViewSet):
-    queryset = Quiz.objects.all()
+    queryset = Quiz.objects.all().order_by("-id")
     serializer_class = QuizSerializer
 QuizQuestionViewSet = admin_viewset(QuizQuestion, QuizQuestionSerializer)
 QuizOptionViewSet = admin_viewset(QuizOption, QuizOptionSerializer)
@@ -148,7 +148,7 @@ QuizAnswerViewSet = admin_viewset(QuizAnswer, QuizAnswerSerializer)
 GameViewSet = admin_viewset(Game, GameSerializer)
 GameSessionViewSet = admin_viewset(GameSession, GameSessionSerializer)
 class LiveSessionViewSet(ZoomLiveSessionActionMixin, AdminModelViewSet):
-    queryset = LiveSession.objects.all()
+    queryset = LiveSession.objects.all().order_by("-starts_at", "-id")
     serializer_class = LiveSessionSerializer
 
     def perform_create(self, serializer):
@@ -169,7 +169,7 @@ AssignmentSubmissionViewSet = admin_viewset(AssignmentSubmission, AssignmentSubm
 AssignmentGradeViewSet = admin_viewset(AssignmentGrade, AssignmentGradeSerializer)
 CertificateTemplateViewSet = admin_viewset(CertificateTemplate, CertificateTemplateSerializer)
 class CertificateViewSet(CertificateActionMixin, AdminModelViewSet):
-    queryset = Certificate.objects.all()
+    queryset = Certificate.objects.all().order_by("-id")
     serializer_class = CertificateSerializer
 RequestTypeViewSet = admin_viewset(RequestType, RequestTypeSerializer)
 RequestViewSet = admin_viewset(Request, RequestSerializer)

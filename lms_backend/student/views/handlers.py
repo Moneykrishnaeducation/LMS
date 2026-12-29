@@ -11,6 +11,13 @@ from admin.serializers.api import StudentCourseSerializer, StudentLessonSerializ
 from admin.views.governance_engagement import CertificateActionMixin
 from ..serializers import AssignmentSerializer, CertificateSerializer, EnrollmentSerializer, LiveSessionSerializer, ProgressSerializer, QuerySerializer, ReferralSerializer, RewardSerializer, StudentProfileSerializer, SubmissionSerializer, QuizAttemptSerializer
 
+def enrolled_course_ids(user):
+    return CourseEnrollment.objects.filter(
+        student=user,
+        status__in=[CourseEnrollment.Status.ACTIVE, CourseEnrollment.Status.COMPLETED],
+    ).values_list("course_id", flat=True)
+
+
 class StudentBaseViewSet(viewsets.ModelViewSet):
     permission_classes = (permissions.IsAuthenticated, IsStudentRole)
 
@@ -24,7 +31,7 @@ class CourseCatalogView(generics.ListAPIView):
     serializer_class = StudentCourseSerializer
     permission_classes = (permissions.IsAuthenticated, IsStudentRole)
     def get_queryset(self):
-        return Course.objects.filter(status=Course.Status.PUBLISHED)
+        return Course.objects.filter(status=Course.Status.PUBLISHED).order_by("-id")
 
 class EnrollmentViewSet(StudentBaseViewSet):
     serializer_class = EnrollmentSerializer
@@ -39,8 +46,8 @@ class LessonViewSet(StudentBaseViewSet):
     serializer_class = StudentLessonSerializer
     http_method_names = ("get", "head", "options")
     def get_queryset(self):
-        enrolled = CourseEnrollment.objects.filter(student=self.request.user, status=CourseEnrollment.Status.ACTIVE).values_list("course_id", flat=True)
-        return Lesson.objects.filter(section__course_id__in=enrolled, is_published=True, section__is_published=True, section__course__status=Course.Status.PUBLISHED).distinct()
+        enrolled = enrolled_course_ids(self.request.user)
+        return Lesson.objects.filter(section__course_id__in=enrolled, is_published=True, section__is_published=True, section__course__status=Course.Status.PUBLISHED).distinct().order_by("section_id", "position", "id")
 
 class ProgressViewSet(StudentBaseViewSet):
     serializer_class = ProgressSerializer
@@ -57,7 +64,7 @@ class ProgressViewSet(StudentBaseViewSet):
             raise PermissionDenied("You are not enrolled in this course or the lesson is unavailable.")
         serializer.save()
     def accessible_lesson_ids(self):
-        enrolled = CourseEnrollment.objects.filter(student=self.request.user, status=CourseEnrollment.Status.ACTIVE).values_list("course_id", flat=True)
+        enrolled = enrolled_course_ids(self.request.user)
         return set(Lesson.objects.filter(section__course_id__in=enrolled, is_published=True, section__is_published=True).values_list("id", flat=True))
 
     @action(detail=False, methods=["post"], url_path="toggle")
@@ -108,17 +115,17 @@ class QuizView(generics.ListAPIView):
     serializer_class = StudentQuizSerializer
     permission_classes = (permissions.IsAuthenticated, IsStudentRole)
     def get_queryset(self):
-        enrolled = CourseEnrollment.objects.filter(student=self.request.user, status=CourseEnrollment.Status.ACTIVE).values_list("course_id", flat=True)
-        return Quiz.objects.filter(course_id__in=enrolled, is_published=True)
+        enrolled = enrolled_course_ids(self.request.user)
+        return Quiz.objects.filter(course_id__in=enrolled, is_published=True).order_by("-id")
 
 class QuizAttemptViewSet(StudentBaseViewSet):
     serializer_class = QuizAttemptSerializer
     http_method_names = ("get", "post", "head", "options")
     def get_queryset(self):
-        return QuizAttempt.objects.filter(student=self.request.user).prefetch_related("answers")
+        return QuizAttempt.objects.filter(student=self.request.user).prefetch_related("answers").order_by("-id")
     def perform_create(self, serializer):
         quiz = serializer.validated_data["quiz"]
-        if not quiz.is_published or not CourseEnrollment.objects.filter(student=self.request.user, course=quiz.course, status=CourseEnrollment.Status.ACTIVE).exists():
+        if not quiz.is_published or not CourseEnrollment.objects.filter(student=self.request.user, course=quiz.course, status__in=[CourseEnrollment.Status.ACTIVE, CourseEnrollment.Status.COMPLETED]).exists():
             raise PermissionDenied("An active course enrollment is required.")
         previous = QuizAttempt.objects.filter(quiz=quiz, student=self.request.user).count()
         if quiz.max_attempts and previous >= quiz.max_attempts:
@@ -129,8 +136,8 @@ class AssignmentView(generics.ListAPIView):
     serializer_class = AssignmentSerializer
     permission_classes = (permissions.IsAuthenticated, IsStudentRole)
     def get_queryset(self):
-        enrolled = CourseEnrollment.objects.filter(student=self.request.user, status=CourseEnrollment.Status.ACTIVE).values_list("course_id", flat=True)
-        return Assignment.objects.filter(course_id__in=enrolled, is_published=True)
+        enrolled = enrolled_course_ids(self.request.user)
+        return Assignment.objects.filter(course_id__in=enrolled, is_published=True).order_by("-id")
 
 class SubmissionViewSet(StudentBaseViewSet):
     serializer_class = SubmissionSerializer
@@ -138,7 +145,7 @@ class SubmissionViewSet(StudentBaseViewSet):
         return AssignmentSubmission.objects.filter(student=self.request.user).order_by("-id")
     def perform_create(self, serializer):
         assignment = serializer.validated_data["assignment"]
-        if not assignment.is_published or not CourseEnrollment.objects.filter(student=self.request.user, course=assignment.course, status=CourseEnrollment.Status.ACTIVE).exists():
+        if not assignment.is_published or not CourseEnrollment.objects.filter(student=self.request.user, course=assignment.course, status__in=[CourseEnrollment.Status.ACTIVE, CourseEnrollment.Status.COMPLETED]).exists():
             raise PermissionDenied("You do not have access to this assignment.")
         if assignment.due_at and timezone.now() > assignment.due_at and not assignment.allow_late_submission:
             raise ValidationError("The submission deadline has passed.")
@@ -158,34 +165,34 @@ class CertificateViewSet(CertificateActionMixin, StudentBaseViewSet):
     serializer_class = CertificateSerializer
     http_method_names = ("get", "post", "head", "options")
     def get_queryset(self):
-        return Certificate.objects.filter(student=self.request.user, revoked_at__isnull=True)
+        return Certificate.objects.filter(student=self.request.user, revoked_at__isnull=True).order_by("-issued_at", "-id")
 
 class LiveSessionView(generics.ListAPIView):
     serializer_class = LiveSessionSerializer
     permission_classes = (permissions.IsAuthenticated, IsStudentRole)
     def get_queryset(self):
-        enrolled = CourseEnrollment.objects.filter(student=self.request.user, status=CourseEnrollment.Status.ACTIVE).values_list("course_id", flat=True)
-        return LiveSession.objects.filter(course_id__in=enrolled).exclude(status=LiveSession.Status.CANCELLED)
+        enrolled = enrolled_course_ids(self.request.user)
+        return LiveSession.objects.filter(course_id__in=enrolled).exclude(status=LiveSession.Status.CANCELLED).order_by("-starts_at", "-id")
 
 class ReferralViewSet(StudentBaseViewSet):
     serializer_class = ReferralSerializer
     http_method_names = ("get", "head", "options")
     def get_queryset(self):
-        return Referral.objects.filter(referrer=self.request.user)
+        return Referral.objects.filter(referrer=self.request.user).order_by("-id")
 
 class RewardView(generics.ListAPIView):
     serializer_class = RewardSerializer
     permission_classes = (permissions.IsAuthenticated, IsStudentRole)
     def get_queryset(self):
-        return RewardTransaction.objects.filter(user=self.request.user)
+        return RewardTransaction.objects.filter(user=self.request.user).order_by("-id")
 
 class QueryViewSet(StudentBaseViewSet):
     serializer_class = QuerySerializer
     def get_queryset(self):
-        return StudentQuery.objects.filter(student=self.request.user)
+        return StudentQuery.objects.filter(student=self.request.user).order_by("-id")
     def perform_create(self, serializer):
         course = serializer.validated_data.get("course")
-        if course and not CourseEnrollment.objects.filter(student=self.request.user, course=course, status=CourseEnrollment.Status.ACTIVE).exists():
+        if course and not CourseEnrollment.objects.filter(student=self.request.user, course=course, status__in=[CourseEnrollment.Status.ACTIVE, CourseEnrollment.Status.COMPLETED]).exists():
             raise PermissionDenied("You are not enrolled in this course.")
         serializer.save(student=self.request.user)
 
@@ -316,7 +323,7 @@ def dashboard(request):
 @permission_classes((permissions.IsAuthenticated, IsStudentRole))
 def submit_quiz(request, quiz_id):
     quiz = Quiz.objects.filter(pk=quiz_id, is_published=True).first()
-    if not quiz or not CourseEnrollment.objects.filter(student=request.user, course=quiz.course, status=CourseEnrollment.Status.ACTIVE).exists():
+    if not quiz or not CourseEnrollment.objects.filter(student=request.user, course=quiz.course, status__in=[CourseEnrollment.Status.ACTIVE, CourseEnrollment.Status.COMPLETED]).exists():
         raise PermissionDenied("An active course enrollment is required.")
 
     previous = QuizAttempt.objects.filter(quiz=quiz, student=request.user).count()
