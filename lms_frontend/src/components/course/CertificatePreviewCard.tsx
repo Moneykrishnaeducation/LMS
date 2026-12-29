@@ -57,13 +57,22 @@ export const CertificatePreviewCard: React.FC<CertificatePreviewCardProps> = ({
         viewBox="0 0 1200 848"
         preserveAspectRatio="none"
       >
-        <path d="M0 0H1200V848H770C1025 610 1030 255 640 0Z" fill="#004b37" />
-        <path d="M0 0H1200V848H746C1004 605 1000 260 615 0Z" fill="#006b50" />
-        <path d="M0 0H1200V848H720C978 600 975 260 590 0Z" fill="#004b37" />
-        <path d="M0 0H1200V848H700C955 600 950 265 565 0Z" fill="#d7ad39" />
-        <path d="M0 0H1200V848H680C930 595 925 270 545 0Z" fill="#f6df82" />
-        <path d="M0 0H1200V848H650C900 590 900 275 515 0Z" fill="#fff" />
-        <path d="M0 0H1200V848H685C930 590 925 275 545 0Z" fill="none" stroke="#e7d9ad" strokeWidth="3" opacity=".7" />
+        <defs>
+          <linearGradient id="certificate-gold-sweep" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#f8e88a" />
+            <stop offset=".48" stopColor="#c99a24" />
+            <stop offset="1" stopColor="#f5d96b" />
+          </linearGradient>
+          <linearGradient id="certificate-green-sweep" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#005b42" />
+            <stop offset="1" stopColor="#003d2d" />
+          </linearGradient>
+        </defs>
+        <rect width="1200" height="848" fill="#fff" />
+        <path d="M610 0H1200V848H700C948 590 947 255 610 0Z" fill="url(#certificate-green-sweep)" />
+        <path d="M565 0H615C952 255 953 590 705 848H655C900 590 900 255 565 0Z" fill="url(#certificate-gold-sweep)" />
+        <path d="M0 0H565C900 255 900 590 655 848H0Z" fill="#fff" />
+        <path d="M565 0C900 255 900 590 655 848" fill="none" stroke="#f4e6b1" strokeWidth="3" opacity=".75" />
       </svg>
 
       <div className="relative z-10 flex h-full w-[78%] flex-col items-center px-[5.5%] pb-[5%] pt-[7%] text-center text-[#29484a]">
