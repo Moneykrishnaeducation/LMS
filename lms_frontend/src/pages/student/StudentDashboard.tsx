@@ -129,9 +129,6 @@ export const StudentDashboard: React.FC = () => {
                 : 'Explore courses, build practical skills, and start your learning journey.'}
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
-              <Link to="/courses" className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-teal-200 hover:bg-teal-50 hover:text-teal-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2">
-                Browse course catalog <ArrowRight className="h-4 w-4" />
-              </Link>
             </div>
           </div>
           <div className="relative flex min-w-0 items-center gap-4 rounded-xl border border-white bg-white/85 p-4 shadow-sm lg:min-w-[250px]">
@@ -220,9 +217,6 @@ export const StudentDashboard: React.FC = () => {
             <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-50 text-teal-800"><BookOpen className="h-6 w-6" /></span>
             <h3 className="mt-4 text-base font-semibold text-slate-900">Your learning journey starts here</h3>
             <p className="mt-1.5 max-w-md text-sm leading-6 text-slate-500">You do not have any enrolled courses yet. Explore the course catalog to find a subject you want to learn.</p>
-            <Link to="/courses" className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-xl bg-teal-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-900">
-              Explore courses <ArrowRight className="h-4 w-4" />
-            </Link>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
