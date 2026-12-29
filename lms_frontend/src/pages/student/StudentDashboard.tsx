@@ -12,7 +12,6 @@ import {
   GraduationCap,
   ExternalLink,
   AlertCircle,
-  Compass,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
@@ -130,13 +129,8 @@ export const StudentDashboard: React.FC = () => {
                 : 'Explore courses, build practical skills, and start your learning journey.'}
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
-              {recentCourse?.course && (
-                <Link to={recentLessonUrl} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-teal-800 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2">
-                  <PlayCircle className="h-4 w-4" /> Resume learning
-                </Link>
-              )}
               <Link to="/courses" className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-teal-200 hover:bg-teal-50 hover:text-teal-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2">
-                Explore courses <ArrowRight className="h-4 w-4" />
+                Browse course catalog <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
           </div>
@@ -166,14 +160,15 @@ export const StudentDashboard: React.FC = () => {
       )}
 
       <section aria-label="Learning summary" className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
-        {statCards.map(({ label, value, icon: Icon, iconStyle }) => (
+        {statCards.map(({ label, value, helper, icon: Icon, iconStyle }) => (
           <article key={label} className="flex min-w-0 items-center gap-3 rounded-xl border border-slate-200/90 bg-white px-3 py-3.5 shadow-sm transition hover:border-teal-200 hover:shadow-md sm:px-4">
             <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${iconStyle}`}>
               <Icon className="h-[17px] w-[17px]" />
             </span>
             <div className="min-w-0">
               <p className="text-xl font-bold leading-tight tracking-tight text-slate-950">{loading ? '—' : value}</p>
-              <p className="mt-0.5 truncate text-[11px] font-medium text-slate-500 sm:text-xs">{label}</p>
+              <p className="mt-0.5 truncate text-[11px] font-semibold text-slate-600 sm:text-xs">{label}</p>
+              <p className="mt-0.5 hidden truncate text-[10px] text-slate-400 sm:block">{helper}</p>
             </div>
           </article>
         ))}
@@ -209,7 +204,7 @@ export const StudentDashboard: React.FC = () => {
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-teal-800">Your learning</p>
             <h2 className="mt-1 text-xl font-bold tracking-tight text-slate-900">My courses</h2>
-            
+            <p className="mt-1 text-sm text-slate-500">Pick up a lesson or explore what’s next.</p>
           </div>
           <Link to="/student/my-courses" className="inline-flex items-center gap-1.5 text-sm font-semibold text-teal-800 transition hover:text-teal-900">
             View all courses <ArrowRight className="h-4 w-4" />
@@ -248,7 +243,7 @@ export const StudentDashboard: React.FC = () => {
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-teal-800">Learn together</p>
             <h2 className="mt-1 text-xl font-bold tracking-tight text-slate-900">Upcoming live sessions</h2>
-            
+            <p className="mt-1 text-sm text-slate-500">Learn directly with your instructors.</p>
           </div>
           <Link to="/student/live-classes" className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-teal-200 bg-white px-3.5 py-2 text-sm font-semibold text-teal-800 shadow-sm transition hover:border-teal-300 hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2">
             Full schedule <ArrowRight className="h-4 w-4" />
