@@ -391,7 +391,7 @@ export const StudentLearningPlayer: React.FC = () => {
     return (
       <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-4 font-sans">
         <div className="max-w-md w-full bg-slate-900 border border-slate-800 rounded-3xl p-8 text-center space-y-6 shadow-2xl">
-          <div className="w-16 h-16 rounded-2xl bg-teal-600/10 text-teal-400 border border-teal-600/20 flex items-center justify-center mx-auto">
+          <div className="w-16 h-16 rounded-2xl bg-teal-50 text-teal-700 border border-teal-100 flex items-center justify-center mx-auto">
             <Lock className="w-8 h-8" />
           </div>
           <div className="space-y-2">
@@ -557,7 +557,7 @@ export const StudentLearningPlayer: React.FC = () => {
             <span className="hidden sm:inline">My Courses</span>
           </Link>
 
-          <div className="h-4 w-px bg-slate-800 hidden sm:block shrink-0" />
+          <div className="h-4 w-px bg-slate-200 hidden sm:block shrink-0" />
 
           <div className="flex items-center gap-2 min-w-0 flex-1">
             <h1 className="text-xs sm:text-sm font-bold text-slate-900 truncate">
@@ -606,10 +606,12 @@ export const StudentLearningPlayer: React.FC = () => {
           {/* Syllabus Drawer Toggle Button */}
           <button
             type="button"
+            aria-expanded={sidebarOpen}
+            aria-controls="course-curriculum-panel"
             onClick={() => setSidebarOpen(!sidebarOpen)}
             className={`p-2 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 text-xs font-bold shrink-0 ${
               sidebarOpen
-                ? 'bg-teal-700/20 text-teal-300 border border-teal-600/30'
+                ? 'bg-teal-50 text-teal-700 border border-teal-200'
                 : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200'
             }`}
             title="Toggle Course Syllabus Drawer"
@@ -625,7 +627,7 @@ export const StudentLearningPlayer: React.FC = () => {
       {syncError && (
         <div
           role="alert"
-          className="bg-rose-950/90 border-b border-rose-500/40 px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3 text-xs text-rose-100 shrink-0"
+          className="bg-rose-50 border-b border-rose-200 px-4 sm:px-6 py-3 flex items-center justify-between gap-3 text-xs text-rose-800 shrink-0"
         >
           <div className="flex items-center gap-2 min-w-0">
             <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
@@ -645,13 +647,13 @@ export const StudentLearningPlayer: React.FC = () => {
       {/* ============================================================== */}
       {/* 2. MAIN CLASSROOM WORKSPACE                                    */}
       {/* ============================================================== */}
-      <div className="flex-1 flex flex-col lg:flex-row overflow-hidden relative min-w-0 max-w-[1920px] w-full mx-auto">
+      <div className="flex-1 flex flex-col lg:flex-row relative min-w-0 max-w-[1920px] w-full mx-auto">
         
         {/* Left Column: Video Theater & Lecture Workspace */}
-        <div className="flex-1 min-w-0 flex flex-col overflow-y-auto bg-[#f3f6fb]">
+        <div className="flex-1 min-w-0 flex flex-col bg-[#f3f6fb]">
           
           {/* Cinema Theater Stage */}
-          <div className="w-auto mx-4 mt-4 sm:mx-7 lg:mx-10 rounded-2xl bg-[#030711] flex items-center justify-center aspect-video max-h-[min(68vh,780px)] min-h-[240px] sm:min-h-[320px] lg:min-h-[420px] relative overflow-hidden border border-slate-300 shadow-[0_18px_48px_rgba(15,23,42,0.16)]">
+          <div className="w-auto mx-3 mt-3 sm:mx-6 sm:mt-5 lg:mx-9 rounded-2xl bg-[#030711] flex items-center justify-center aspect-video max-h-[min(68vh,780px)] min-h-[220px] sm:min-h-[320px] lg:min-h-[420px] relative overflow-hidden border border-slate-300 shadow-[0_18px_48px_rgba(15,23,42,0.16)]">
             
             {/* Ambient Background Glow behind Video */}
             <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_100%,rgba(13,148,136,0.13),transparent_58%)] pointer-events-none" />
@@ -880,7 +882,7 @@ export const StudentLearningPlayer: React.FC = () => {
                   <span>Classroom playback</span>
                 </span>
                 {isCurrentCompleted && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
                     <CheckCircle2 className="w-3 h-3" />
                     <span>Completed</span>
                   </span>
@@ -957,7 +959,7 @@ export const StudentLearningPlayer: React.FC = () => {
                 role="tab" aria-selected={activeTab === 'overview'} tabIndex={activeTab === 'overview' ? 0 : -1} onClick={() => setActiveTab('overview')}
                 className={`pb-3 transition-colors cursor-pointer shrink-0 ${
                   activeTab === 'overview'
-                    ? 'text-teal-400 border-b-2 border-teal-600 font-bold'
+                    ? 'text-teal-700 border-b-2 border-teal-600 font-bold'
                     : 'text-slate-500 hover:text-slate-900'
                 }`}
               >
@@ -967,7 +969,7 @@ export const StudentLearningPlayer: React.FC = () => {
                 role="tab" aria-selected={activeTab === 'notes'} tabIndex={activeTab === 'notes' ? 0 : -1} onClick={() => setActiveTab('notes')}
                 className={`pb-3 transition-colors cursor-pointer shrink-0 ${
                   activeTab === 'notes'
-                    ? 'text-teal-400 border-b-2 border-teal-600 font-bold'
+                    ? 'text-teal-700 border-b-2 border-teal-600 font-bold'
                     : 'text-slate-500 hover:text-slate-900'
                 }`}
               >
@@ -977,7 +979,7 @@ export const StudentLearningPlayer: React.FC = () => {
                 role="tab" aria-selected={activeTab === 'discussion'} tabIndex={activeTab === 'discussion' ? 0 : -1} onClick={() => setActiveTab('discussion')}
                 className={`pb-3 transition-colors cursor-pointer shrink-0 ${
                   activeTab === 'discussion'
-                    ? 'text-teal-400 border-b-2 border-teal-600 font-bold'
+                    ? 'text-teal-700 border-b-2 border-teal-600 font-bold'
                     : 'text-slate-500 hover:text-slate-900'
                 }`}
               >
@@ -1030,8 +1032,8 @@ export const StudentLearningPlayer: React.FC = () => {
                   </div>
                 )}
 
-                <div className="p-4 rounded-2xl bg-teal-50 border border-teal-100 flex items-center gap-3">
-                  <div className="p-2 rounded-xl bg-teal-600/10 text-teal-400 border border-teal-600/20 shrink-0">
+                <div className="p-4 rounded-2xl bg-teal-50 border border-teal-200 flex items-center gap-3">
+                  <div className="p-2 rounded-xl bg-teal-50 text-teal-700 border border-teal-100 shrink-0">
                     <ShieldCheck className="w-4 h-4" />
                   </div>
                   <div>
@@ -1072,16 +1074,16 @@ export const StudentLearningPlayer: React.FC = () => {
               onClick={() => setSidebarOpen(false)}
               aria-hidden="true"
             />
-            <aside aria-label="Course curriculum" className="fixed inset-y-0 right-0 top-14 sm:top-16 z-40 w-[90vw] max-w-[410px] lg:static lg:inset-auto lg:top-auto lg:z-20 lg:w-[360px] xl:w-[390px] 2xl:w-[420px] bg-white border-l border-slate-200 flex flex-col shrink-0 overflow-y-auto shadow-2xl lg:shadow-none">
+            <aside id="course-curriculum-panel" aria-label="Course curriculum" className="fixed inset-y-0 right-0 top-14 sm:top-16 z-40 w-[90vw] max-w-[410px] lg:static lg:inset-auto lg:top-auto lg:z-20 lg:w-[360px] xl:w-[390px] 2xl:w-[420px] bg-white border-l border-slate-200 flex flex-col shrink-0 overflow-y-auto shadow-2xl lg:shadow-none">
               
               {/* Header with Accurate Course Progress */}
-              <div className="p-5 sm:p-6 border-b border-slate-200 space-y-3">
+              <div className="p-4 sm:p-6 border-b border-slate-200 space-y-4 bg-white">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-xs font-black uppercase tracking-wider text-slate-900">
                     Course Curriculum
                   </h3>
                   <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-600/10 text-teal-400 border border-teal-600/20">
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-100">
                       {completedCount} / {totalCount} Done
                     </span>
                     <button
@@ -1110,7 +1112,7 @@ export const StudentLearningPlayer: React.FC = () => {
             </div>
 
             {/* Sections Accordion List */}
-            <div className="p-4 sm:p-5 space-y-3">
+            <div className="p-3 sm:p-5 space-y-3">
               <label className="relative block">
                 <span className="sr-only">Search course curriculum</span>
                 <input
@@ -1128,12 +1130,12 @@ export const StudentLearningPlayer: React.FC = () => {
                 const isSecComplete = secLessons.length > 0 && secCompletedCount === secLessons.length;
 
                 return (
-                  <div key={section.id} className="border border-slate-200 rounded-2xl overflow-hidden bg-white shadow-sm">
+                  <div key={section.id} className="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-sm">
                     
                     {/* Section Accordion Trigger */}
                     <button
                       onClick={() => setOpenSections(prev => ({ ...prev, [section.id]: !isSectionOpen }))}
-                      className="w-full flex items-center justify-between p-4 bg-slate-50 hover:bg-slate-100 transition-colors text-left cursor-pointer"
+                      className="w-full flex items-center justify-between p-4 bg-slate-50/80 hover:bg-slate-100 transition-colors text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-600"
                     >
                       <div className="pr-2 min-w-0">
                         <div className="flex items-center gap-1.5 mb-0.5">
@@ -1141,7 +1143,7 @@ export const StudentLearningPlayer: React.FC = () => {
                             Section {sIdx + 1}
                           </span>
                           {isSecComplete && (
-                            <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">
+                            <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">
                               Completed
                             </span>
                           )}
@@ -1172,7 +1174,7 @@ export const StudentLearningPlayer: React.FC = () => {
                             <button
                               key={lesson.id}
                               onClick={() => handleLessonSelect(lesson)}
-                              className={`w-full flex items-center justify-between p-3 rounded-xl text-xs text-left transition-all cursor-pointer ${
+                              className={`w-full flex items-center justify-between p-3 rounded-xl text-xs text-left transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-600 ${
                                 isActive
                                   ? 'bg-teal-700 text-white font-bold shadow-lg shadow-teal-700/30 ring-1 ring-teal-400/50'
                                   : isDone
@@ -1202,7 +1204,7 @@ export const StudentLearningPlayer: React.FC = () => {
 
                               <div className="flex items-center gap-1.5 shrink-0">
                                 {lesson.is_preview && (
-                                  <span className="text-[9px] px-1.5 py-0.5 rounded-md bg-teal-600/20 text-teal-300 font-bold border border-teal-600/30">
+                                  <span className="text-[9px] px-1.5 py-0.5 rounded-md bg-teal-50 text-teal-700 font-bold border border-teal-200">
                                     Preview
                                   </span>
                                 )}
