@@ -26,7 +26,7 @@ export const StudentReports: React.FC = () => {
     if (!data) return;
     const cell = (value: unknown) => {
       const text = String(value ?? '');
-      const safe = /^[\\s]*[=+\\-@\\t\\r]/.test(text) ? "'" + text : text;
+      const safe = /^[\s]*[=+\-@\t\r]/.test(text) ? "'" + text : text;
       return '"' + safe.replace(/"/g, '""') + '"';
     };
     const rows = [
