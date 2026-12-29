@@ -595,10 +595,13 @@ export const StudentProfile: React.FC = () => {
 
       {/* 3. Tab Workspace Navigation Bar */}
       <div className="flex items-center justify-between border-b border-slate-200/80 pb-2">
-        <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto scrollbar-none py-1 w-full">
+        <div role="tablist" aria-label="Student profile sections" className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto scrollbar-none py-1 w-full rounded-2xl bg-slate-100/80 p-1.5">
           <button
             onClick={() => setActiveTab('overview')}
-            className={`px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap shrink-0 ${
+            role="tab"
+            aria-selected={activeTab === 'overview'}
+            tabIndex={activeTab === 'overview' ? 0 : -1}
+            className={`px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 ${
               activeTab === 'overview'
                 ? 'bg-teal-700 text-white shadow-sm shadow-teal-700/25'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
@@ -610,7 +613,10 @@ export const StudentProfile: React.FC = () => {
 
           <button
             onClick={() => setActiveTab('courses')}
-            className={`px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap shrink-0 ${
+            role="tab"
+            aria-selected={activeTab === 'courses'}
+            tabIndex={activeTab === 'courses' ? 0 : -1}
+            className={`px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 ${
               activeTab === 'courses'
                 ? 'bg-teal-700 text-white shadow-sm shadow-teal-700/25'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
@@ -627,7 +633,10 @@ export const StudentProfile: React.FC = () => {
 
           <button
             onClick={() => setActiveTab('certificates')}
-            className={`px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap shrink-0 ${
+            role="tab"
+            aria-selected={activeTab === 'certificates'}
+            tabIndex={activeTab === 'certificates' ? 0 : -1}
+            className={`px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 ${
               activeTab === 'certificates'
                 ? 'bg-teal-700 text-white shadow-sm shadow-teal-700/25'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
@@ -644,7 +653,10 @@ export const StudentProfile: React.FC = () => {
 
           <button
             onClick={() => setActiveTab('about')}
-            className={`px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap shrink-0 ${
+            role="tab"
+            aria-selected={activeTab === 'about'}
+            tabIndex={activeTab === 'about' ? 0 : -1}
+            className={`px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 ${
               activeTab === 'about'
                 ? 'bg-teal-700 text-white shadow-sm shadow-teal-700/25'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
