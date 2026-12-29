@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { MainLayout } from './components/layout/MainLayout';
 import { DashboardLayout } from './components/layout/DashboardLayout';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
+import { StudentFeatureUnavailable } from './components/student/StudentFeatureUnavailable';
 
 // Eagerly loaded entry pages
 import { LandingPage } from './pages/public/LandingPage';
@@ -22,7 +23,6 @@ const CommunityReviews = lazyNamed(() => import('./pages/public/CommunityReviews
 
 // Student Panel pages (16 routes, lazy-loaded)
 const StudentDashboard = lazyNamed(() => import('./pages/student/StudentDashboard'), 'StudentDashboard');
-const StudentCourseRequests = lazyNamed(() => import('./pages/student/StudentCourseRequests'), 'StudentCourseRequests');
 const StudentRewards = lazyNamed(() => import('./pages/student/StudentRewards'), 'StudentRewards');
 const MyCourses = lazyNamed(() => import('./pages/student/MyCourses'), 'MyCourses');
 const StudentCourseDetail = lazyNamed(() => import('./pages/student/StudentCourseDetail'), 'StudentCourseDetail');
@@ -32,9 +32,6 @@ const StudentAssignments = lazyNamed(() => import('./pages/student/StudentAssign
 const StudentQuiz = lazyNamed(() => import('./pages/student/StudentQuiz'), 'StudentQuiz');
 const StudentCertificates = lazyNamed(() => import('./pages/student/StudentCertificates'), 'StudentCertificates');
 const StudentLiveClasses = lazyNamed(() => import('./pages/student/StudentLiveClasses'), 'StudentLiveClasses');
-const StudentCommunity = lazyNamed(() => import('./pages/student/StudentCommunity'), 'StudentCommunity');
-const StudentMessages = lazyNamed(() => import('./pages/student/StudentMessages'), 'StudentMessages');
-const StudentWishlist = lazyNamed(() => import('./pages/student/StudentWishlist'), 'StudentWishlist');
 const StudentProfile = lazyNamed(() => import('./pages/student/StudentProfile'), 'StudentProfile');
 const StudentSettings = lazyNamed(() => import('./pages/student/StudentSettings'), 'StudentSettings');
 
@@ -113,7 +110,7 @@ const AppRoutes: React.FC = () => {
           <Route path="/student" element={<ProtectedRoute allowedRoles={['student']}><DashboardLayout /></ProtectedRoute>}>
             <Route index element={<Navigate to="/student/dashboard" replace />} />
             <Route path="dashboard" element={<StudentDashboard />} />
-            <Route path="course-requests" element={<StudentCourseRequests />} />
+            <Route path="course-requests" element={<StudentFeatureUnavailable title="Course access requests" description="Online course access requests are currently unavailable. Contact your course coordinator to request enrollment." />} />
             <Route path="rewards" element={<StudentRewards />} />
             <Route path="my-courses" element={<MyCourses />} />
             <Route path="courses/:id" element={<CourseDetail />} />
@@ -124,9 +121,9 @@ const AppRoutes: React.FC = () => {
             <Route path="quiz/:quizId" element={<StudentQuiz />} />
             <Route path="certificates" element={<StudentCertificates />} />
             <Route path="live-classes" element={<StudentLiveClasses />} />
-            <Route path="community" element={<StudentCommunity />} />
-            <Route path="messages" element={<StudentMessages />} />
-            <Route path="wishlist" element={<StudentWishlist />} />
+            <Route path="community" element={<StudentFeatureUnavailable title="Community" description="The student discussion forum is currently unavailable." />} />
+            <Route path="messages" element={<StudentFeatureUnavailable title="Messages" description="Direct messaging is currently unavailable." />} />
+            <Route path="wishlist" element={<StudentFeatureUnavailable title="Saved courses" description="Saving courses to a personal wishlist is currently unavailable." />} />
             <Route path="profile" element={<StudentProfile />} />
             <Route path="settings" element={<StudentSettings />} />
           </Route>

@@ -67,7 +67,7 @@ export const StudentProfile: React.FC = () => {
     try {
       setLoading(true);
       setLoadError(null);
-      const dash = await api.getStudentDashboard();
+      const dash = await api.getStudentDashboard({ throwOnError: true });
 
       if (reqId !== requestIdRef.current) return;
 

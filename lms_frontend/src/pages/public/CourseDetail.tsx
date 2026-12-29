@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState, useMemo } from 'react';
-import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { AUTH_COOKIE_KEYS, getCookie } from '../../utils/cookies';
 import { 
   Star, 
@@ -45,7 +45,6 @@ const getErrorStatus = (err: unknown): number | undefined =>
 export const CourseDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
   const { user } = useAuth();
   const [course, setCourse] = useState<Course | null>(null);
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
@@ -55,14 +54,11 @@ export const CourseDetail: React.FC = () => {
   const [courseLiveClasses, setCourseLiveClasses] = useState<LiveClass[]>([]);
   const [completedLessonIds, setCompletedLessonIds] = useState<Set<number>>(new Set());
   const [probedDurations, setProbedDurations] = useState<Record<number, number>>({});
-  const [isWishlisted, setIsWishlisted] = useState(false);
-  const [wishlistBusy, setWishlistBusy] = useState(false);
   const [showTrailerModal, setShowTrailerModal] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [enrolling, setEnrolling] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [copiedShare, setCopiedShare] = useState(false);
   const [reviewModalOpen, setReviewModalOpen] = useState(false);
@@ -162,7 +158,6 @@ export const CourseDetail: React.FC = () => {
           allLiveClasses,
           enrollments,
           progressList,
-          wishlistItems,
         ] = await Promise.all([
           api.getReviews().catch(() => []),
           api.getQuizzes({ throwOnError: true }).catch(() => []),
@@ -170,7 +165,6 @@ export const CourseDetail: React.FC = () => {
           api.getLiveClasses(undefined, { throwOnError: true }).catch(() => []),
           isLoggedIn ? api.getEnrollments().catch(() => []) : Promise.resolve([]),
           isLoggedIn ? api.getLessonProgress().catch(() => []) : Promise.resolve([]),
-          isLoggedIn ? api.getWishlist().catch(() => []) : Promise.resolve([]),
         ]);
 
         if (!isMounted) return;
@@ -205,14 +199,9 @@ export const CourseDetail: React.FC = () => {
           });
           setCompletedLessonIds(completedSet);
 
-          const inWishlist = wishlistItems.some(
-            (w: any) => Number(w.course?.id ?? w.course_id ?? w.course) === courseIdNum
-          );
-          setIsWishlisted(inWishlist);
         } else {
           setEnrollment(null);
           setCompletedLessonIds(new Set());
-          setIsWishlisted(false);
         }
       } finally {
         if (isMounted) setLoading(false);
@@ -224,28 +213,6 @@ export const CourseDetail: React.FC = () => {
     };
   }, [id, isLoggedIn, retryCount]);
 
-  const handleToggleWishlist = async () => {
-    if (!course) return;
-    if (!isLoggedIn) {
-      setShowAuthModal(true);
-      return;
-    }
-    setActionError(null);
-    setWishlistBusy(true);
-    try {
-      const res = await api.toggleWishlist(course.id);
-      if (res && typeof res.wishlisted === 'boolean') {
-        setIsWishlisted(res.wishlisted);
-      } else {
-        setIsWishlisted(prev => !prev);
-      }
-    } catch {
-      setActionError('Could not update your saved courses. Please try again.');
-    } finally {
-      setWishlistBusy(false);
-    }
-  };
-
   const handleEnroll = async () => {
     if (!course) return;
 
@@ -255,29 +222,8 @@ export const CourseDetail: React.FC = () => {
       return;
     }
 
-    setActionError(null);
-    setEnrolling(true);
-    try {
-      const newEnr = await api.enroll(course.id);
-      setEnrollment(newEnr);
-      const targetLesson = course.sections?.[0]?.lessons?.[0]?.id;
-      if (targetLesson) {
-        navigate(`/learn/${course.id}/lesson/${targetLesson}`);
-      }
-    } catch (err) {
-      console.error('Enrollment error:', err);
-      setActionError('Enrollment failed. Please try again.');
-    } finally {
-      setEnrolling(false);
-    }
+    setActionError('Contact your course coordinator to request enrollment.');
   };
-
-  // If redirected back from Login/Register with autoEnroll query parameter
-  useEffect(() => {
-    if (searchParams.get('autoEnroll') === 'true' && isLoggedIn && course && !enrollment && !enrolling) {
-      handleEnroll();
-    }
-  }, [isLoggedIn, course, enrollment, searchParams]);
 
   const handleShare = () => {
     navigator.clipboard?.writeText(window.location.href);
@@ -864,27 +810,22 @@ export const CourseDetail: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleEnroll}
-                    disabled={enrolling}
                     className="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-indigo-600 via-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-bold text-sm flex items-center justify-center gap-2.5 shadow-lg shadow-indigo-600/25 transition-all hover:-translate-y-0.5 active:scale-98 disabled:opacity-50 cursor-pointer"
                   >
                     <Zap className="w-4 h-4 fill-white" />
-                    <span>{enrolling ? 'Enrolling...' : 'Enroll in Course'}</span>
+                    <span>Request enrollment information</span>
                   </button>
                 )}
 
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
-                    onClick={handleToggleWishlist}
-                    disabled={wishlistBusy}
-                    className={`py-2.5 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
-                      isWishlisted
-                        ? 'border-rose-200 bg-rose-50 text-rose-700'
-                        : 'border-slate-200 hover:bg-slate-50 text-slate-600'
-                    }`}
+                    disabled
+                    title="Saved courses are currently unavailable"
+                    className="py-2.5 px-3 rounded-xl border border-slate-200 text-xs font-semibold text-slate-500 opacity-70 flex items-center justify-center gap-1.5 cursor-not-allowed"
                   >
-                    <Heart className={`w-3.5 h-3.5 ${isWishlisted ? 'fill-rose-500 text-rose-500' : 'text-slate-400'}`} />
-                    <span>{isWishlisted ? 'Saved' : 'Save Course'}</span>
+                    <Heart className="w-3.5 h-3.5" />
+                    <span>Save unavailable</span>
                   </button>
 
                   <button
@@ -1628,13 +1569,13 @@ export const CourseDetail: React.FC = () => {
                 Sign In to Access This Course
               </h3>
               <p className="text-xs text-slate-500 leading-relaxed max-w-sm mx-auto">
-                Please sign in with your student account to enroll in <strong className="text-slate-800">{course.title}</strong> and unlock the course videos.
+                Sign in with your student account to view enrollment information for <strong className="text-slate-800">{course.title}</strong>.
               </p>
             </div>
 
             <div className="space-y-2.5 pt-2">
               <Link
-                to={`/login?redirect=${encodeURIComponent(`/courses/${course.id}?autoEnroll=true`)}`}
+                to={`/login?redirect=${encodeURIComponent(`/courses/${course.id}`)}`}
                 className="w-full py-3.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-md shadow-indigo-200 transition-all cursor-pointer"
               >
                 <span>Sign In (Login)</span>
@@ -1643,7 +1584,7 @@ export const CourseDetail: React.FC = () => {
             </div>
 
             <p className="text-[11px] text-slate-400 pt-1">
-              After signing in, you'll be automatically enrolled into the course. Contact staff if you need a student account.
+              Contact your course coordinator to request enrollment.
             </p>
           </div>
         </div>

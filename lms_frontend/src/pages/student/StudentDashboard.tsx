@@ -16,12 +16,12 @@ import {
   AlertCircle,
   Compass,
   Star,
-  MessageSquare,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
 import { StudentDashboardData } from '../../types';
 import { CourseCard } from '../../components/course/CourseCard';
+import { safeHttpsUrl } from '../../utils/externalUrl';
 
 export const StudentDashboard: React.FC = () => {
   const { user } = useAuth();
@@ -35,7 +35,7 @@ export const StudentDashboard: React.FC = () => {
       try {
         setLoading(true);
         setError(null);
-        const dashboardData = await api.getStudentDashboard();
+        const dashboardData = await api.getStudentDashboard({ throwOnError: true });
         if (isMounted) setData(dashboardData);
       } catch (err: any) {
         if (isMounted) setError(err?.message || 'Unable to load your dashboard right now.');
@@ -78,10 +78,10 @@ export const StudentDashboard: React.FC = () => {
     recentCourse?.status === 'completed' || Number(recentCourse?.progress_percentage) >= 100
       ? 100
       : Math.min(100, Math.max(0, Number(recentCourse?.progress_percentage) || 0));
-  const recentLessonId =
-    recentCourse?.last_lesson_id || recentCourse?.course?.sections?.[0]?.lessons?.[0]?.id || 1;
-  const recentLessonUrl = recentCourse?.course
+  const recentLessonId = recentCourse?.course?.sections?.[0]?.lessons?.[0]?.id;
+  const recentLessonUrl = recentCourse?.course && recentLessonId
     ? `/learn/${recentCourse.course.id}/lesson/${recentLessonId}`
+    : recentCourse?.course ? `/student/course/${recentCourse.course.id}`
     : '/courses';
 
   const statCards = [
@@ -146,7 +146,7 @@ export const StudentDashboard: React.FC = () => {
                 </Link>
               )}
               <Link
-                to="/student/course-requests"
+                to="/courses"
                 className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >
                 <Compass className="h-4 w-4" />
@@ -189,20 +189,20 @@ export const StudentDashboard: React.FC = () => {
           <p className="mt-3 text-sm font-semibold text-slate-900">My learning</p>
           <p className="mt-1 text-xs text-slate-500">{loading ? 'Loading courses…' : `${stats.in_progress} in progress · ${stats.completed} completed`}</p>
         </Link>
-        <Link to="/student/course-requests" className="group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-teal-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700">
+        <Link to="/courses" className="group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-teal-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-50 text-sky-700"><Compass className="h-4 w-4" /></span>
-          <p className="mt-3 text-sm font-semibold text-slate-900">Course access</p>
-          <p className="mt-1 text-xs text-slate-500">{loading ? 'Loading requests…' : `${data?.pending_course_requests || 0} requests awaiting review`}</p>
+          <p className="mt-3 text-sm font-semibold text-slate-900">Course catalog</p>
+          <p className="mt-1 text-xs text-slate-500">Explore published courses</p>
         </Link>
         <Link to="/student/rewards" className="group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-teal-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-700"><Star className="h-4 w-4" /></span>
           <p className="mt-3 text-sm font-semibold text-slate-900">Rewards</p>
-          <p className="mt-1 text-xs text-slate-500">{loading ? 'Loading rewards…' : `${data?.star_balance || 0} stars · ${data?.reward_tier?.name || 'Standard tier'}`}</p>
+          <p className="mt-1 text-xs text-slate-500">{loading ? 'Loading rewards…' : `${data?.star_balance || 0} stars`}</p>
         </Link>
-        <Link to="/student/messages" className="group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-teal-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-50 text-violet-700"><MessageSquare className="h-4 w-4" /></span>
-          <p className="mt-3 text-sm font-semibold text-slate-900">Stay connected</p>
-          <p className="mt-1 text-xs text-slate-500">{loading ? 'Loading updates…' : `${data?.unread_notifications || 0} unread notifications`}</p>
+        <Link to="/student/my-progress" className="group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-teal-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-50 text-violet-700"><TrendingUp className="h-4 w-4" /></span>
+          <p className="mt-3 text-sm font-semibold text-slate-900">My progress</p>
+          <p className="mt-1 text-xs text-slate-500">Review your learning activity</p>
         </Link>
       </section>
 
@@ -270,7 +270,7 @@ export const StudentDashboard: React.FC = () => {
             <h2 className="mt-1 text-xl font-bold tracking-tight text-slate-900">My courses</h2>
             <p className="mt-1 text-sm text-slate-500">Your enrolled courses and learning progress.</p>
           </div>
-          <Link to="/student/course-requests" className="inline-flex items-center gap-1.5 text-sm font-semibold text-teal-800 transition hover:text-teal-900">
+          <Link to="/courses" className="inline-flex items-center gap-1.5 text-sm font-semibold text-teal-800 transition hover:text-teal-900">
             Browse catalog <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
@@ -284,7 +284,7 @@ export const StudentDashboard: React.FC = () => {
             <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-50 text-teal-800"><BookOpen className="h-6 w-6" /></span>
             <h3 className="mt-4 text-base font-semibold text-slate-900">Your learning journey starts here</h3>
             <p className="mt-1.5 max-w-md text-sm leading-6 text-slate-500">You do not have any enrolled courses yet. Explore the course catalog to find a subject you want to learn.</p>
-            <Link to="/student/course-requests" className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-xl bg-teal-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-900">
+            <Link to="/courses" className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-xl bg-teal-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-900">
               Explore courses <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
@@ -318,7 +318,7 @@ export const StudentDashboard: React.FC = () => {
           <div className="flex flex-col items-center rounded-2xl border border-slate-200 bg-white px-5 py-8 text-center">
             <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-50 text-violet-700"><Video className="h-5 w-5" /></span>
             <p className="mt-3 text-sm font-semibold text-slate-900">No upcoming registered sessions</p>
-            <p className="mt-1 text-xs text-slate-500">When you register for a live class, it will appear here.</p>
+            <p className="mt-1 text-xs text-slate-500">Sessions for your enrolled courses will appear here.</p>
             <Link to="/student/live-classes" className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-teal-800 hover:text-teal-900">Explore live classes <ArrowRight className="h-4 w-4" /></Link>
           </div>
         ) : (
@@ -334,21 +334,14 @@ export const StudentDashboard: React.FC = () => {
                     {new Date(liveClass.scheduled_start).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    try {
-                      const response = await api.joinLiveClass(liveClass.id);
-                      const url = response?.join_url || liveClass.meeting_url;
-                      if (url) window.open(url, '_blank', 'noopener,noreferrer');
-                    } catch {
-                      if (liveClass.meeting_url) window.open(liveClass.meeting_url, '_blank', 'noopener,noreferrer');
-                    }
-                  }}
+                {safeHttpsUrl(liveClass.meeting_url) && <a
+                  href={safeHttpsUrl(liveClass.meeting_url)!}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-teal-800 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-teal-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2"
                 >
                   <Video className="h-4 w-4" /> Join session
-                </button>
+                </a>}
               </article>
             ))}
           </div>

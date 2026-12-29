@@ -253,7 +253,7 @@ export function normalizeAdminQuiz(
     pass_percentage: Number(q.pass_percentage) || 50,
     duration_minutes: durationMinutes,
     attempts_allowed: Number(q.attempts_allowed ?? q.max_attempts) || 0,
-    questions,
+    questions: questions.map((question: any) => ({ ...question, marks: Number(question.marks ?? question.points) || 0 })),
   } as Quiz;
 }
 

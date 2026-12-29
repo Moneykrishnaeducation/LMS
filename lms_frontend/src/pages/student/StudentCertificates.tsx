@@ -272,14 +272,14 @@ export const StudentCertificates: React.FC = () => {
                   className="px-4 py-2.5 sm:py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition-colors flex items-center justify-center gap-2 shadow-xs cursor-pointer"
                 >
                   <Download className="w-4 h-4" />
-                  <span>Download / Print PDF</span>
+                  <span>Print page</span>
                 </button>
                 <button
                   onClick={() => setSelectedVerifyCert(cert)}
                   className="px-4 py-2.5 sm:py-2 rounded-xl bg-teal-50 text-teal-800 hover:bg-teal-100 text-xs font-bold transition-colors flex items-center justify-center gap-2 border border-teal-200 cursor-pointer"
                 >
                   <ShieldCheck className="w-4 h-4 text-teal-700" />
-                  <span>Verify Online</span>
+                  <span>Certificate details</span>
                 </button>
               </div>
             </div>
@@ -300,6 +300,7 @@ export const StudentCertificates: React.FC = () => {
           >
             <button
               onClick={() => setSelectedVerifyCert(null)}
+              aria-label="Close certificate details"
               className="absolute top-4 right-4 p-1.5 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 transition-colors cursor-pointer"
             >
               <X className="w-5 h-5" />
@@ -309,9 +310,9 @@ export const StudentCertificates: React.FC = () => {
               <div className="w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto ring-6 ring-emerald-50/50">
                 <CheckCircle2 className="w-6 h-6" />
               </div>
-              <h3 className="text-lg font-black text-slate-900">Digital Certificate Verified</h3>
+              <h3 className="text-lg font-black text-slate-900">Certificate details</h3>
               <p className="text-xs text-slate-500">
-                Official credential authenticated via Money Krishna Education Ledger.
+                Details of your issued certificate.
               </p>
             </div>
 
@@ -332,7 +333,7 @@ export const StudentCertificates: React.FC = () => {
                 <span className="text-slate-500 shrink-0">Approval Status:</span>
                 <span className="inline-flex items-center gap-1 font-bold text-emerald-700 bg-emerald-100/70 px-2 py-0.5 rounded-full text-[10px]">
                   <CheckCircle2 className="w-3 h-3" />
-                  APPROVED &amp; AUTHENTICATED
+                  ISSUED
                 </span>
               </div>
               <div className="space-y-1 pt-1">

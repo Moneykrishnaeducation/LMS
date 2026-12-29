@@ -78,6 +78,7 @@ export const StudentLearningPlayer: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'overview' | 'notes' | 'discussion'>('overview');
   const [loading, setLoading] = useState(true);
   const [completedLessons, setCompletedLessons] = useState<Set<number>>(new Set());
+  const pendingCompletions = useRef(new Set<number>());
   const [openSections, setOpenSections] = useState<Record<number, boolean>>({});
   const [autoPlayNext, setAutoPlayNext] = useState<boolean>(() => {
     return getCookie(AUTOPLAY_COOKIE_KEY) !== 'false';
@@ -183,16 +184,7 @@ export const StudentLearningPlayer: React.FC = () => {
           } else {
             const allEnr = await api.getEnrollments();
             const foundEnr = allEnr.find(e => e.course_id === Number(targetCourseId) || e.course?.id === Number(targetCourseId));
-            if (foundEnr) {
-              setEnrollment(foundEnr);
-            } else {
-              try {
-                const autoEnr = await api.enroll(Number(targetCourseId));
-                setEnrollment(autoEnr);
-              } catch {
-                setEnrollment(null);
-              }
-            }
+            setEnrollment(foundEnr || null);
           }
         } else {
           const [courses, enrollments] = await Promise.all([
@@ -213,13 +205,9 @@ export const StudentLearningPlayer: React.FC = () => {
             }
           }
 
-          if (!matchedCourse && courses.length > 0) {
-            matchedCourse = courses[0];
-          }
-
           if (matchedCourse) {
             const foundEnr = enrollments.find(e => e.course_id === matchedCourse?.id || e.course?.id === matchedCourse?.id);
-            setEnrollment(foundEnr || enrollments[0] || null);
+            setEnrollment(foundEnr || null);
           }
         }
 
@@ -253,7 +241,7 @@ export const StudentLearningPlayer: React.FC = () => {
           });
           setOpenSections(sectionsOpenMap);
 
-          if (!matchedLesson && matchedCourse.sections.length > 0 && matchedCourse.sections[0].lessons.length > 0) {
+          if (!targetLessonId && !matchedLesson && matchedCourse.sections.length > 0 && matchedCourse.sections[0].lessons.length > 0) {
             matchedLesson = matchedCourse.sections[0].lessons[0];
           }
         }
@@ -262,7 +250,7 @@ export const StudentLearningPlayer: React.FC = () => {
           setCourse(matchedCourse);
           setCurrentLesson(matchedLesson);
           setCompletedLessons(initialCompleted);
-          if (!matchedCourse) {
+          if (!matchedCourse || !matchedLesson) {
             setLoadError('Course details could not be loaded. It may be unavailable or your connection may have dropped.');
           }
         }
@@ -329,75 +317,52 @@ export const StudentLearningPlayer: React.FC = () => {
     }
   };
 
-  // Mark current video as complete and advance to next
-  const handleMarkComplete = async (shouldAdvance = true) => {
-    if (!currentLesson) return;
+  // The server toggles completion, so avoid sending a second request for a completed lesson.
+  const saveCompletion = async (): Promise<boolean> => {
+    if (!currentLesson) return false;
+    const lessonId = currentLesson.id;
+    if (completedLessons.has(lessonId)) return true;
+    if (pendingCompletions.current.has(lessonId)) return false;
+    pendingCompletions.current.add(lessonId);
+    try {
+      setSyncError(null);
+      const result = await api.toggleLessonComplete(enrollment?.id || null, lessonId);
+      if (!result.completed) {
+        setSyncError('The lesson could not be marked complete. Please try again.');
+        return false;
+      }
+      const nextCompleted = new Set(completedLessons);
+      nextCompleted.add(lessonId);
+      setCompletedLessons(nextCompleted);
+      if (course) {
+        try { setCookieJSON(`course_progress_${course.id}`, Array.from(nextCompleted)); } catch {}
+      }
+      if (enrollment) setEnrollment({ ...enrollment, progress_percentage: result.newProgress });
+      if (allLessons.length && allLessons.every((lesson) => nextCompleted.has(lesson.id))) {
+        setShowCompletionModal(true);
+      }
+      return true;
+    } catch {
+      setSyncError('Could not save lesson completion. Please try again.');
+      return false;
+    } finally {
+      pendingCompletions.current.delete(lessonId);
+    }
+  };
 
+  const handleMarkComplete = async (shouldAdvance = true) => {
     if (countdownTimerRef.current) {
       clearInterval(countdownTimerRef.current);
       countdownTimerRef.current = null;
     }
     setAutoAdvanceCountdown(null);
-
-    const nextCompleted = new Set(completedLessons);
-    nextCompleted.add(currentLesson.id);
-    setCompletedLessons(nextCompleted);
-
-    // Persist to cookies
-    if (course) {
-      try {
-        setCookieJSON(`course_progress_${course.id}`, Array.from(nextCompleted));
-      } catch (e) {}
-    }
-
-    // Call backend API
-    try {
-      setSyncError(null);
-      const res = await api.toggleLessonComplete(enrollment?.id || null, currentLesson.id);
-      if (enrollment && res?.newProgress !== undefined) {
-        setEnrollment({
-          ...enrollment,
-          progress_percentage: res.newProgress
-        });
-      }
-    } catch {
-      setSyncError('Could not sync lesson completion with the server. Your progress is cached locally.');
-    }
-
-    // Navigate to next video if available
-    if (shouldAdvance && nextLesson) {
-      handleLessonSelect(nextLesson);
-    } else if (!nextLesson) {
-      const courseDoneCount = allLessons.filter(l => nextCompleted.has(l.id)).length;
-      if (courseDoneCount >= allLessons.length) {
-        setShowCompletionModal(true);
-        if (course?.id) {
-          api.claimCertificate(course.id).catch(() => {
-            setSyncError('Course completed, but certificate submission failed. Please visit Certificates to check your status.');
-          });
-        }
-      }
+    if (await saveCompletion()) {
+      if (shouldAdvance && nextLesson) handleLessonSelect(nextLesson);
     }
   };
 
-  // Video Ended Handler
-  const handleVideoEnded = () => {
-    if (!currentLesson) return;
-
-    const nextCompleted = new Set(completedLessons);
-    nextCompleted.add(currentLesson.id);
-    setCompletedLessons(nextCompleted);
-
-    if (course) {
-      try {
-        setCookieJSON(`course_progress_${course.id}`, Array.from(nextCompleted));
-      } catch (e) {}
-    }
-
-    api.toggleLessonComplete(enrollment?.id || null, currentLesson.id).catch(() => {
-      setSyncError('Could not sync lesson completion with the server. Your progress is cached locally.');
-    });
-
+  const handleVideoEnded = async () => {
+    if (!(await saveCompletion())) return;
     if (nextLesson && autoPlayNext) {
       let counter = 3;
       setAutoAdvanceCountdown(counter);
@@ -415,16 +380,6 @@ export const StudentLearningPlayer: React.FC = () => {
           setAutoAdvanceCountdown(counter);
         }
       }, 1000);
-    } else if (!nextLesson) {
-      const courseDoneCount = allLessons.filter(l => nextCompleted.has(l.id)).length;
-      if (courseDoneCount >= allLessons.length) {
-        setShowCompletionModal(true);
-        if (course?.id) {
-          api.claimCertificate(course.id).catch(() => {
-            setSyncError('Course completed, but certificate submission failed. Please visit Certificates to check your status.');
-          });
-        }
-      }
     }
   };
 

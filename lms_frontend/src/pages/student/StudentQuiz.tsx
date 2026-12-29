@@ -19,7 +19,7 @@ export const StudentQuiz: React.FC = () => {
   const { quizId } = useParams<{ quizId?: string }>();
   const [quizzes, setQuizzes] = useState<Quiz[]>([]);
   const [selectedQuiz, setSelectedQuiz] = useState<Quiz | null>(null);
-  const [selectedAnswers, setSelectedAnswers] = useState<Record<number, number>>({});
+  const [selectedAnswers, setSelectedAnswers] = useState<Record<number, number | number[]>>({});
   const [submitted, setSubmitted] = useState(false);
   const [score, setScore] = useState(0);
   const [passed, setPassed] = useState(false);
@@ -70,10 +70,18 @@ export const StudentQuiz: React.FC = () => {
     setSubmitError(null);
   };
 
-  const handleSelectOption = (questionId: number, optionId: number) => {
+  const handleSelectOption = (questionId: number, optionId: number, multiple: boolean) => {
     if (submitted || submitting) return;
     setSubmitError(null);
-    setSelectedAnswers(prev => ({ ...prev, [questionId]: optionId }));
+    setSelectedAnswers(prev => {
+      if (!multiple) return { ...prev, [questionId]: optionId };
+      const current = Array.isArray(prev[questionId]) ? prev[questionId] as number[] : [];
+      const next = current.includes(optionId) ? current.filter(id => id !== optionId) : [...current, optionId];
+      const updated = { ...prev };
+      if (next.length) updated[questionId] = next;
+      else delete updated[questionId];
+      return updated;
+    });
   };
 
   const handleSubmit = async () => {
@@ -111,6 +119,7 @@ export const StudentQuiz: React.FC = () => {
   // If a quiz is selected for taking
   if (selectedQuiz) {
     const answeredCount = Object.keys(selectedAnswers).length;
+    const hasUnsupportedQuestions = selectedQuiz.questions.some(q => q.question_type === 'short_answer' || !q.options.length);
     const totalPossibleMarks = (selectedQuiz.questions || []).reduce((sum, q) => sum + (Number(q.marks) || 0), 0) || Number(selectedQuiz.total_marks) || 100;
     const percentage = totalPossibleMarks > 0 ? Math.round((score / totalPossibleMarks) * 100) : 0;
 
@@ -198,20 +207,20 @@ export const StudentQuiz: React.FC = () => {
 
                 <div className="space-y-2.5 pt-1 sm:pt-2">
                   {question.options.map((opt) => {
-                    const isSelected = chosenOptionId === opt.id;
+                    const isSelected = Array.isArray(chosenOptionId) ? chosenOptionId.includes(opt.id) : chosenOptionId === opt.id;
                     let optStyle = 'border-slate-200 hover:border-slate-300';
-                    if (submitted) {
-                      if (opt.is_correct) optStyle = 'border-emerald-500 bg-emerald-50 text-emerald-900 font-semibold';
-                      else if (isSelected) optStyle = 'border-rose-400 bg-rose-50 text-rose-900';
-                    } else if (isSelected) {
+                    if (isSelected) {
                       optStyle = 'border-teal-700 bg-teal-50 text-teal-950 font-semibold';
                     }
 
                     return (
-                      <div
+                      <button
+                        type="button"
                         key={opt.id}
-                        onClick={() => handleSelectOption(question.id, opt.id)}
-                        className={`p-3 sm:p-3.5 rounded-xl border text-xs cursor-pointer transition-all flex items-center justify-between gap-2.5 ${optStyle}`}
+                        aria-pressed={isSelected}
+                        disabled={submitted || submitting}
+                        onClick={() => handleSelectOption(question.id, opt.id, question.question_type === 'multiple_select')}
+                        className={`w-full p-3 sm:p-3.5 rounded-xl border text-left text-xs transition-all flex items-center justify-between gap-2.5 focus-visible:ring-2 focus-visible:ring-teal-600 ${optStyle}`}
                       >
                         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
                           <div className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${isSelected ? 'border-teal-700 bg-teal-700' : 'border-slate-300'}`}>
@@ -219,8 +228,7 @@ export const StudentQuiz: React.FC = () => {
                           </div>
                           <span className="break-words">{opt.option_text}</span>
                         </div>
-                        {submitted && opt.is_correct && <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />}
-                      </div>
+                      </button>
                     );
                   })}
                 </div>
@@ -243,13 +251,14 @@ export const StudentQuiz: React.FC = () => {
             </span>
             <button
               onClick={handleSubmit}
-              disabled={answeredCount === 0 || submitting}
+              disabled={answeredCount === 0 || submitting || hasUnsupportedQuestions}
               className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-md shadow-teal-200 disabled:opacity-50 transition-all text-center cursor-pointer"
             >
               {submitting ? 'Submitting...' : 'Submit Quiz Answers'}
             </button>
           </div>
         )}
+        {hasUnsupportedQuestions && !submitted && <p role="alert" className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">This quiz contains a question type that cannot be submitted here. Contact your instructor.</p>}
       </div>
     );
   }

@@ -9,7 +9,6 @@ import {
   Star, 
   BookOpen, 
   ArrowRight, 
-  PlusCircle, 
   Sparkles,
   Layers,
   Share2,
@@ -40,8 +39,6 @@ export const StudentCourseDetail: React.FC = () => {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [partialError, setPartialError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
-  const [enrolling, setEnrolling] = useState(false);
-  const [enrollError, setEnrollError] = useState<string | null>(null);
   const [completedLessonIds, setCompletedLessonIds] = useState<Set<number>>(new Set());
   const [probedDurations, setProbedDurations] = useState<Record<number, number>>({});
   const [copiedShare, setCopiedShare] = useState(false);
@@ -145,24 +142,6 @@ export const StudentCourseDetail: React.FC = () => {
       isMounted = false;
     };
   }, [id, reloadKey]);
-
-  const handleEnroll = async () => {
-    if (!course) return;
-    try {
-      setEnrolling(true);
-      setEnrollError(null);
-      const newEnr = await api.enroll(course.id);
-      setEnrollment({
-        ...newEnr,
-        course: course,
-        progress_percentage: Number(newEnr.progress_percentage) || 0
-      });
-    } catch (err: any) {
-      setEnrollError(err?.response?.data?.detail || 'Failed to complete enrollment. Please try again.');
-    } finally {
-      setEnrolling(false);
-    }
-  };
 
   const handleShare = () => {
     navigator.clipboard?.writeText(window.location.href);
@@ -555,19 +534,8 @@ export const StudentCourseDetail: React.FC = () => {
                   )}
                 </>
               ) : (
-                <button
-                  onClick={handleEnroll}
-                  disabled={enrolling}
-                  className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-teal-700 hover:bg-teal-800 disabled:opacity-50 text-white font-bold text-xs shadow-lg shadow-teal-700/30 flex items-center justify-center gap-2.5 transition-all hover:scale-[1.02] active:scale-98 cursor-pointer"
-                >
-                  <PlusCircle className="w-4 h-4 shrink-0" />
-                  <span>{enrolling ? 'Enrolling...' : 'Enroll in This Course'}</span>
-                </button>
-              )}
-
-              {enrollError && (
-                <p role="alert" className="w-full rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs text-rose-700 font-semibold">
-                  {enrollError}
+                <p className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
+                  Contact your course coordinator to request enrollment.
                 </p>
               )}
             </div>

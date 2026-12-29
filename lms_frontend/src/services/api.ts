@@ -847,8 +847,9 @@ export const api = {
     try {
       const scope = getCurrentRoleScope();
       if (scope === 'student') {
-        const list = await this.getCourses();
-        return list.find((c) => String(c.id) === String(id)) || null;
+        const { items } = await fetchAllPages(apiClient, '/api/student/courses/');
+        const course = items.find((c) => String(c.id) === String(id) || c.slug === String(id));
+        return course ? normalizeAdminCourse(course) : null;
       }
       const endpoint = scope === 'staff' ? `/api/staff/courses/${id}/` : `/api/admin/courses/${id}/`;
       const res = await apiClient.get(endpoint);
@@ -1017,10 +1018,17 @@ export const api = {
   },
 
   // Student Dashboard
-  async getStudentDashboard(): Promise<StudentDashboardData> {
+  async getStudentDashboard(options: { throwOnError?: boolean } = {}): Promise<StudentDashboardData> {
     try {
       const res = await apiClient.get('/api/student/dashboard/');
       const data = res.data;
+      const courseMap = new Map<number, Course>();
+      for (const enrollment of safeArray<any>(data.enrollments)) {
+        if (enrollment.course_details) {
+          const course = normalizeAdminCourse(enrollment.course_details);
+          courseMap.set(course.id, course);
+        }
+      }
       return {
         user: data.user || null,
         stats: {
@@ -1037,13 +1045,13 @@ export const api = {
         },
         weekly_activity: safeArray<WeeklyActivityDay>(data.weekly_activity),
         recent_course: data.recent_course
-          ? normalizeAdminEnrollment(data.recent_course)
+          ? normalizeAdminEnrollment(data.recent_course, undefined, courseMap)
           : null,
         enrollments: safeArray<Enrollment>(data.enrollments).map((item: any) =>
-          normalizeAdminEnrollment(item)
+          normalizeAdminEnrollment(item, undefined, courseMap)
         ),
-        upcoming_live_classes: safeArray<LiveClass>(data.upcoming_live_classes),
-        certificates: safeArray<Certificate>(data.certificates),
+        upcoming_live_classes: safeArray<any>(data.upcoming_live_classes).map((item) => normalizeAdminLiveSession(item, courseMap)),
+        certificates: safeArray<any>(data.certificates).map((item) => normalizeAdminCertificate(item, undefined, courseMap)),
         pending_course_requests: Number(data.pending_course_requests) || 0,
         referrals_count: Number(data.referrals_count) || 0,
         star_balance: Number(data.star_balance) || 0,
@@ -1052,7 +1060,8 @@ export const api = {
         next_reward_tier: data.next_reward_tier || null,
         stars_to_next_tier: Number(data.stars_to_next_tier) || 0,
       };
-    } catch {
+    } catch (err) {
+      if (options.throwOnError) throw err;
       // Graceful fallback to individual endpoints
       const [enrList, lcList, certList] = await Promise.all([
         api.getEnrollments(),
@@ -1113,82 +1122,63 @@ export const api = {
   },
 
   async getStudentStarHistory(): Promise<{ balance: number; transactions: Array<{ id: number; points_delta: number; transaction_type: string; source: string; description: string; created_at: string }> }> {
-    try {
-      const res = await apiClient.get('/api/student/rewards/');
-      return { balance: Number(res.data?.star_balance) || 0, transactions: safeArray(res.data?.transactions) };
-    } catch {
-      return { balance: 0, transactions: [] };
-    }
+    const [history, dashboard] = await Promise.all([
+      fetchAllPages(apiClient, '/api/student/rewards/'),
+      api.getStudentDashboard({ throwOnError: true }),
+    ]);
+    return {
+      balance: dashboard.star_balance || 0,
+      transactions: history.items.map((item) => ({
+        id: item.id,
+        points_delta: Number(item.points) || 0,
+        transaction_type: item.transaction_type,
+        source: '',
+        description: item.description || '',
+        created_at: item.created_at,
+      })).sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()),
+    };
   },
 
   // Student Progress Telemetry
   async getStudentProgress(options: { throwOnError?: boolean } = {}): Promise<StudentProgressData> {
     try {
-      const res = await apiClient.get('/api/student/progress/');
-      const data = res.data;
+      const [dashboard, lessonProgress] = await Promise.all([
+        api.getStudentDashboard({ throwOnError: true }),
+        api.getLessonProgress({ throwOnError: true }),
+      ]);
+      const completedIds = new Set(lessonProgress.filter((p) => p.is_completed).map((p) => Number(p.lesson)));
+      const activity = dashboard.weekly_activity || [];
+      const maxHours = Math.max(1, ...activity.map((day) => Number(day.hours) || 0));
       return {
-        stats: {
-          total_enrolled: Number(data.stats?.total_enrolled) || 0,
-          in_progress: Number(data.stats?.in_progress) || 0,
-          completed: Number(data.stats?.completed) || 0,
-          average_progress: Number(data.stats?.average_progress) || 0,
-          completed_lessons_count: Number(data.stats?.completed_lessons_count) || 0,
-          study_hours: Number(data.stats?.study_hours) || 0,
-          streak_days: Number(data.stats?.streak_days) || 0,
-          weekly_study_hours: Number(data.stats?.weekly_study_hours) || 0,
-        },
-        weekly_activity: safeArray<WeeklyActivityDay>(data.weekly_activity),
-        course_progress: safeArray<StudentCourseProgressItem>(data.course_progress).map((item: any) => ({
-          ...item,
-          progress_percentage: Number(item.progress_percentage) || 0,
-          total_lessons: Number(item.total_lessons) || 0,
-          completed_lessons: Number(item.completed_lessons) || 0,
+        stats: { ...dashboard.stats, streak_days: dashboard.stats.streak_days || 0, weekly_study_hours: dashboard.stats.weekly_study_hours || 0 },
+        weekly_activity: activity.map((day) => ({
+          ...day,
+          hours: Number(day.hours) || 0,
+          height: `${Math.max(4, (Number(day.hours) || 0) / maxHours * 100)}%`,
         })),
+        course_progress: dashboard.enrollments.filter((e) => Boolean(e.course)).map((e) => {
+          const lessons = (e.course.sections || []).flatMap((section) => section.lessons || []);
+          return {
+            enrollment_id: e.id,
+            course_id: e.course.id,
+            course_title: e.course.title,
+            course_slug: e.course.slug || '',
+            course_thumbnail: e.course.thumbnail || '',
+            category_name: e.course.category?.name || 'General',
+            enrolled_at: e.enrolled_at,
+            progress_percentage: Number(e.progress_percentage) || 0,
+            status: e.status,
+            total_lessons: lessons.length,
+            completed_lessons: lessons.filter((lesson) => completedIds.has(lesson.id)).length,
+            first_lesson_id: lessons.find((lesson) => !completedIds.has(lesson.id))?.id || lessons[0]?.id || null,
+            last_accessed_at: null,
+            has_certificate: dashboard.certificates.some((c) => Number((c as any).course_id ?? (c as any).course) === e.course.id),
+          };
+        }),
       };
     } catch (err) {
       if (options.throwOnError) throw err;
-      // Fallback using getEnrollments
-      const enrList = await api.getEnrollments();
-      const completed = enrList.filter((e) => e.progress_percentage >= 100).length;
-      const inProg = enrList.length - completed;
-      const avgProg =
-        enrList.length > 0
-          ? Math.round(
-              enrList.reduce((acc, e) => acc + (Number(e.progress_percentage) || 0), 0) /
-                enrList.length
-            )
-          : 0;
-
-      const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-      return {
-        stats: {
-          total_enrolled: enrList.length,
-          in_progress: inProg,
-          completed,
-          average_progress: avgProg,
-          completed_lessons_count: 0,
-          study_hours: 0,
-          streak_days: 0,
-          weekly_study_hours: 0,
-        },
-        weekly_activity: days.map((d) => ({ day: d, hours: 0, height: '4%' })),
-        course_progress: enrList.map((e) => ({
-          enrollment_id: e.id,
-          course_id: e.course?.id || e.course_id,
-          course_title: e.course?.title || 'Course',
-          course_slug: e.course?.slug || '',
-          course_thumbnail: e.course?.thumbnail || '',
-          category_name: (e.course as any)?.category_name || (typeof e.course?.category === 'object' ? (e.course?.category as any)?.name : '') || 'General',
-          enrolled_at: e.enrolled_at,
-          progress_percentage: Number(e.progress_percentage) || 0,
-          status: e.status || 'active',
-          total_lessons: 0,
-          completed_lessons: 0,
-          first_lesson_id: null,
-          last_accessed_at: null,
-          has_certificate: e.progress_percentage >= 100,
-        })),
-      };
+      throw err;
     }
   },
 
@@ -1321,9 +1311,10 @@ export const api = {
       const { items } = await fetchAllPages(apiClient, endpoint);
       const match = items.find((e: any) => String(typeof e.course === 'number' ? e.course : e.course?.id) === String(courseId) && e.status !== 'cancelled');
       if (match) {
+        const course = await api.getCourseById(courseId).catch(() => null);
         return {
           is_enrolled: true,
-          enrollment: normalizeAdminEnrollment(match),
+          enrollment: normalizeAdminEnrollment({ ...match, course_details: course }),
         };
       }
       return { is_enrolled: false, enrollment: null };
@@ -1343,7 +1334,7 @@ export const api = {
     return normalizeAdminEnrollment(res.data);
   },
 
-  async getLessonProgress(): Promise<Array<{ id: number; lesson: number; is_completed: boolean }>> {
+  async getLessonProgress(options: { throwOnError?: boolean } = {}): Promise<Array<{ id: number; lesson: number; is_completed: boolean }>> {
     try {
       const endpoint = getCurrentRoleScope() === 'student' ? '/api/student/progress/' : '/api/admin/lesson-progress/';
       const { items } = await fetchAllPages(apiClient, endpoint);
@@ -1352,7 +1343,8 @@ export const api = {
         lesson: p.lesson,
         is_completed: p.status === 'completed' || Boolean(p.is_completed),
       }));
-    } catch {
+    } catch (err) {
+      if (options.throwOnError) throw err;
       return [];
     }
   },
@@ -1361,8 +1353,8 @@ export const api = {
     try {
       const res = await apiClient.post(`/api/student/progress/toggle/`, { enrollment_id: enrollmentId, lesson_id: lessonId });
       return res.data;
-    } catch {
-      return { completed: true, newProgress: 100 };
+    } catch (err) {
+      throw err;
     }
   },
 
@@ -1416,7 +1408,18 @@ export const api = {
           fetchAllPages(apiClient, '/api/student/courses/').catch(() => ({ items: [], totalCount: 0 })),
         ]);
         const courseMap = new Map<number, Course>(coursesRes.items.map((c) => [c.id, normalizeAdminCourse(c)]));
-        return quizRes.items.map((q) => normalizeAdminQuiz(q, courseMap));
+        return quizRes.items.map((q) => {
+          const quiz = normalizeAdminQuiz(q, courseMap);
+          return {
+            ...quiz,
+            questions: quiz.questions.map((question) => ({
+              ...question,
+              question_type: (question.question_type as string) === 'multiple' ? 'multiple_select'
+                : (question.question_type as string) === 'short' ? 'short_answer'
+                : (question.question_type as string) === 'single' ? 'mcq' : question.question_type,
+            })),
+          };
+        });
       }
       const isStaff = scope === 'staff';
       const [quizRes, coursesRes, qRes, optRes] = await Promise.all([
@@ -1550,7 +1553,7 @@ export const api = {
     }
   },
 
-  async submitQuiz(quizId: number, answers: Record<number, number>): Promise<any> {
+  async submitQuiz(quizId: number, answers: Record<number, number | number[]>): Promise<any> {
     try {
       const scope = getCurrentRoleScope();
       const endpoint = scope === 'student'
