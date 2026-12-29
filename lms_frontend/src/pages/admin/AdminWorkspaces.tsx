@@ -72,6 +72,8 @@ const AdminAssignments = lazyNamed(() => import('./assessments/AdminAssignments'
 const AdminQuizzes = lazyNamed(() => import('./assessments/AdminQuizzes'), 'AdminQuizzes');
 const AdminCertificates = lazyNamed(() => import('./assessments/AdminCertificates'), 'AdminCertificates');
 const AdminLiveClasses = lazyNamed(() => import('./engagement/AdminLiveClasses'), 'AdminLiveClasses');
+const AdminCommunity = lazyNamed(() => import('./engagement/AdminCommunity'), 'AdminCommunity');
+const AdminReviews = lazyNamed(() => import('./engagement/AdminReviews'), 'AdminReviews');
 const AdminStudentQueries = lazyNamed(() => import('./engagement/AdminStudentQueries'), 'AdminStudentQueries');
 const AdminReportsAnalytics = lazyNamed(() => import('./dashboard/AdminReportsAnalytics'), 'AdminReportsAnalytics');
 const AdminEmailMarketing = lazyNamed(() => import('./governance/AdminEmailMarketing'), 'AdminEmailMarketing');
@@ -131,8 +133,8 @@ export const AdminEngagementWorkspace: React.FC = () => (
     subtitle="Coordinate live sessions, community discussions, course reviews, and student queries."
     tabs={[
       { id: 'live-classes', label: 'Live Classes', icon: Video, render: () => renderLazyTab(AdminLiveClasses) },
-      { id: 'community', label: 'Community', icon: MessageSquare, render: () => <FeatureUnavailable title="Community moderation unavailable" description="The current API does not expose community discussions. Student support queries are available separately." link="/admin/engagement?tab=student-queries" linkLabel="Open student queries" /> },
-      { id: 'reviews', label: 'Reviews', icon: Star, render: () => <FeatureUnavailable title="Review moderation unavailable" description="Course review moderation is not connected to the current API." /> },
+      { id: 'community', label: 'Community', icon: MessageSquare, render: () => renderLazyTab(AdminCommunity) },
+      { id: 'reviews', label: 'Reviews', icon: Star, render: () => renderLazyTab(AdminReviews) },
       { id: 'student-queries', label: 'Student Queries', icon: LifeBuoy, render: () => renderLazyTab(AdminStudentQueries) },
     ]}
   />
