@@ -226,3 +226,4 @@ lms_backend/apps/**/migrations/*.py
 lms_backend/media/
 docs/LMS_CODEBASE_AUDIT.md
 lms_backend/static/
+lms_backend/admin/migrations/

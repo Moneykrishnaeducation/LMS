@@ -14,6 +14,7 @@ from rest_framework.views import APIView
 from admin.models import *
 from admin.permissions.roles import IsAdminRole
 from admin.serializers.api import *
+from admin.views.governance_engagement import AuditLogViewSet, CertificateActionMixin, CommunityPostViewSet, CourseReviewViewSet
 from admin.views.quiz_questions import QuizQuestionsActionMixin
 from admin.views.zoom import ZoomLiveSessionActionMixin, create_zoom_meeting_for_session, is_zoom_configured
 
@@ -167,7 +168,9 @@ AssignmentViewSet = admin_viewset(Assignment, AssignmentSerializer)
 AssignmentSubmissionViewSet = admin_viewset(AssignmentSubmission, AssignmentSubmissionSerializer)
 AssignmentGradeViewSet = admin_viewset(AssignmentGrade, AssignmentGradeSerializer)
 CertificateTemplateViewSet = admin_viewset(CertificateTemplate, CertificateTemplateSerializer)
-CertificateViewSet = admin_viewset(Certificate, CertificateSerializer)
+class CertificateViewSet(CertificateActionMixin, AdminModelViewSet):
+    queryset = Certificate.objects.all()
+    serializer_class = CertificateSerializer
 RequestTypeViewSet = admin_viewset(RequestType, RequestTypeSerializer)
 RequestViewSet = admin_viewset(Request, RequestSerializer)
 RequestStatusHistoryViewSet = admin_viewset(RequestStatusHistory, RequestStatusHistorySerializer)

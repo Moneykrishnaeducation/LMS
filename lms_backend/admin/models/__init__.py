@@ -1,13 +1,14 @@
 from .user import User
 from .lms import (
-    Assignment, AssignmentGrade, AssignmentSubmission, Certificate,
-    CertificateTemplate, Course, CourseCategory, CourseEnrollment,
-    CourseSection, CourseStaff, EmailLog, EmailTemplate, Game, GameSession,
-    Lesson, LessonProgress, LiveSession, LiveSessionAttendance,
-    LiveSessionRegistration, QueryReply, Quiz, QuizAnswer, QuizAttempt,
-    QuizOption, QuizQuestion, Referral, ReferralCode, ReferralReward,
-    Request, RequestStatusHistory, RequestType, RewardTransaction,
-    SignupRequest, StudentCourseProgress, StudentQuery, VideoAsset,
+    Assignment, AssignmentGrade, AssignmentSubmission, AuditLog, Certificate,
+    CertificateTemplate, CommunityComment, CommunityPost, Course, CourseCategory,
+    CourseEnrollment, CourseReview, CourseSection, CourseStaff, EmailLog,
+    EmailTemplate, Game, GameSession, Lesson, LessonProgress, LiveSession,
+    LiveSessionAttendance, LiveSessionRegistration, QueryReply, Quiz,
+    QuizAnswer, QuizAttempt, QuizOption, QuizQuestion, Referral, ReferralCode,
+    ReferralReward, Request, RequestStatusHistory, RequestType,
+    RewardTransaction, SignupRequest, StudentCourseProgress, StudentQuery,
+    VideoAsset,
 )
 
 __all__ = [
@@ -20,5 +21,5 @@ __all__ = [
     "Assignment", "AssignmentSubmission", "AssignmentGrade",
     "CertificateTemplate", "Certificate", "RequestType", "Request",
     "RequestStatusHistory", "StudentQuery", "QueryReply", "EmailTemplate",
-    "EmailLog",
+    "EmailLog", "AuditLog", "CourseReview", "CommunityPost", "CommunityComment",
 ]

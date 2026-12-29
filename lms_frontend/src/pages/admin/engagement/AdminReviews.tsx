@@ -50,7 +50,7 @@ export const AdminReviews: React.FC = () => {
     setLoading(true);
     setEndpointUnavailable(false);
     try {
-      const res = await apiClient.get('/student/reviews/course-reviews/');
+      const res = await apiClient.get('/api/admin/reviews/');
       if (isHtmlFallbackResponse(res)) {
         setReviews([]);
         setEndpointUnavailable(true);

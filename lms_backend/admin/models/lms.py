@@ -607,3 +607,68 @@ class EmailLog(TimestampedModel):
     class Meta:
         db_table = "email_logs"
         indexes = [models.Index(fields=["status", "created_at"])]
+
+
+class AuditLog(TimestampedModel):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="audit_logs")
+    user_email = models.EmailField(blank=True, db_index=True)
+    user_name = models.CharField(max_length=180, blank=True)
+    user_role = models.CharField(max_length=32, blank=True, db_index=True)
+    action = models.CharField(max_length=64, db_index=True)
+    module = models.CharField(max_length=64, db_index=True)
+    method = models.CharField(max_length=12, blank=True, db_index=True)
+    path = models.CharField(max_length=500, blank=True, db_index=True)
+    status_code = models.PositiveIntegerField(default=200)
+    duration_ms = models.PositiveIntegerField(default=0)
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    user_agent = models.CharField(max_length=500, blank=True)
+    description = models.TextField(blank=True)
+    payload = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        db_table = "audit_logs"
+        ordering = ("-created_at", "-id")
+        indexes = [
+            models.Index(fields=["user_role", "created_at"]),
+            models.Index(fields=["module", "action"]),
+        ]
+
+
+class CourseReview(TimestampedModel):
+    course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name="reviews")
+    student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="course_reviews")
+    rating = models.PositiveSmallIntegerField(default=5, validators=[MinValueValidator(1), MaxValueValidator(5)])
+    review_title = models.CharField(max_length=220, blank=True)
+    comment = models.TextField(blank=True)
+    is_approved = models.BooleanField(default=True, db_index=True)
+    response = models.TextField(blank=True)
+    responded_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="review_responses")
+
+    class Meta:
+        db_table = "course_reviews"
+        ordering = ("-created_at", "-id")
+
+
+class CommunityPost(TimestampedModel):
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="community_posts")
+    course = models.ForeignKey(Course, null=True, blank=True, on_delete=models.SET_NULL, related_name="community_posts")
+    title = models.CharField(max_length=240)
+    content = models.TextField()
+    category = models.CharField(max_length=120, default="General Discussion")
+    tags = models.JSONField(default=list, blank=True)
+    upvotes = models.PositiveIntegerField(default=0)
+    is_pinned = models.BooleanField(default=False, db_index=True)
+
+    class Meta:
+        db_table = "community_posts"
+        ordering = ("-is_pinned", "-created_at", "-id")
+
+
+class CommunityComment(TimestampedModel):
+    post = models.ForeignKey(CommunityPost, on_delete=models.CASCADE, related_name="comments")
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="community_comments")
+    comment = models.TextField()
+
+    class Meta:
+        db_table = "community_comments"
+        ordering = ("created_at", "id")

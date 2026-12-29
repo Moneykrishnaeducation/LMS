@@ -8,6 +8,7 @@ from rest_framework.response import Response
 from admin.models import Assignment, AssignmentSubmission, Certificate, Course, CourseEnrollment, Lesson, LessonProgress, LiveSession, Quiz, QuizAnswer, QuizAttempt, QuizOption, Referral, RewardTransaction, StudentCourseProgress, StudentQuery
 from admin.permissions.roles import IsStudentRole
 from admin.serializers.api import StudentCourseSerializer, StudentLessonSerializer, StudentQuizSerializer
+from admin.views.governance_engagement import CertificateActionMixin
 from ..serializers import AssignmentSerializer, CertificateSerializer, EnrollmentSerializer, LiveSessionSerializer, ProgressSerializer, QuerySerializer, ReferralSerializer, RewardSerializer, StudentProfileSerializer, SubmissionSerializer, QuizAttemptSerializer
 
 class StudentBaseViewSet(viewsets.ModelViewSet):
@@ -153,9 +154,9 @@ class SubmissionViewSet(StudentBaseViewSet):
             raise ValidationError("The submission deadline has passed.")
         serializer.save()
 
-class CertificateViewSet(StudentBaseViewSet):
+class CertificateViewSet(CertificateActionMixin, StudentBaseViewSet):
     serializer_class = CertificateSerializer
-    http_method_names = ("get", "head", "options")
+    http_method_names = ("get", "post", "head", "options")
     def get_queryset(self):
         return Certificate.objects.filter(student=self.request.user, revoked_at__isnull=True)
 

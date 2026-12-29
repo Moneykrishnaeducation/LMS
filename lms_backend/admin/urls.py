@@ -11,7 +11,8 @@ from admin.views.api import (
     ReferralCodeViewSet, ReferralRewardViewSet, ReferralViewSet, RequestStatusHistoryViewSet,
     RequestTypeViewSet, RequestViewSet, RewardTransactionViewSet, SignupRequestViewSet,
     StudentCourseProgressViewSet, StudentQueryViewSet, QueryReplyViewSet,
-    UserViewSet, VideoAssetViewSet, AdminFileUploadView, dashboard,
+    UserViewSet, VideoAssetViewSet, AdminFileUploadView, AuditLogViewSet,
+    CommunityPostViewSet, CourseReviewViewSet, dashboard,
 )
 router = DefaultRouter()
 routes = [
@@ -34,6 +35,9 @@ routes = [
     ("request-history", RequestStatusHistoryViewSet, "request-history"), ("student-queries", StudentQueryViewSet, "student-queries"),
     ("query-replies", QueryReplyViewSet, "query-replies"), ("email-templates", EmailTemplateViewSet, "email-templates"),
     ("email-logs", EmailLogViewSet, "email-logs"),
+    ("audit-logs", AuditLogViewSet, "audit-logs"),
+    ("reviews", CourseReviewViewSet, "reviews"),
+    ("community", CommunityPostViewSet, "community"),
 ]
 for prefix, viewset, basename in routes:
     router.register(prefix, viewset, basename=basename)

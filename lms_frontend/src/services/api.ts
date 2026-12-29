@@ -1941,7 +1941,7 @@ export const api = {
 
   async claimCertificate(courseId: number): Promise<Certificate | null> {
     try {
-      const res = await apiClient.post('/staff/certificates/certificates/claim/', { course_id: courseId });
+      const res = await apiClient.post('/api/student/certificates/claim/', { course_id: courseId });
       return res.data;
     } catch {
       return null;
@@ -1950,7 +1950,8 @@ export const api = {
 
   async verifyCertificate(code: string): Promise<Certificate | null> {
     try {
-      const res = await apiClient.get(`/staff/certificates/certificates/verify/${encodeURIComponent(code)}/`);
+      const base = getCurrentRoleScope() === 'student' ? '/api/student/certificates' : '/api/admin/certificates';
+      const res = await apiClient.get(`${base}/verify/${encodeURIComponent(code)}/`);
       return res.data;
     } catch {
       return null;
@@ -2338,16 +2339,16 @@ export const api = {
     }
   },
 
-  // Community Posts (backed by role-scoped StudentQuery / QueryReply endpoints)
+  // Community Posts
   async getCommunityPosts(options: { throwOnError?: boolean } = {}): Promise<CommunityPost[]> {
     try {
       const scope = getCurrentRoleScope();
-      const endpoint = scope === 'staff' ? '/api/staff/queries/' : scope === 'student' ? '/api/student/queries/' : '/api/admin/student-queries/';
+      const endpoint = scope === 'staff' ? '/api/staff/community/' : scope === 'student' ? '/api/student/community/' : '/api/admin/community/';
       const { items } = await fetchAllPages(apiClient, endpoint);
       return items.map((p: any) => ({
         ...p,
-        title: p.title || p.subject || 'Discussion Topic',
-        content: p.content || p.description || '',
+        title: p.title || 'Discussion Topic',
+        content: p.content || '',
         author_name: p.author_name || p.user_name || 'Community Member',
         author_avatar: p.author_avatar || '',
         author_role: p.author_role || 'Student',
@@ -2356,7 +2357,7 @@ export const api = {
         upvotes: Number(p.upvotes) || 0,
         replies_count: Number(p.replies_count) || (Array.isArray(p.comments) ? p.comments.length : 0),
         comments: Array.isArray(p.comments) ? p.comments : [],
-        is_pinned: Boolean(p.is_pinned || p.priority === 'high'),
+        is_pinned: Boolean(p.is_pinned),
         created_at: p.created_at || new Date().toISOString(),
       }));
     } catch (error) {
@@ -2370,38 +2371,34 @@ export const api = {
   async createCommunityPost(data: { title: string; content: string; group?: number; category?: string }): Promise<CommunityPost | null> {
     try {
       const scope = getCurrentRoleScope();
-      const endpoint = scope === 'staff' ? '/api/staff/queries/' : scope === 'student' ? '/api/student/queries/' : '/api/admin/student-queries/';
+      const endpoint = scope === 'staff' ? '/api/staff/community/' : scope === 'student' ? '/api/student/community/' : '/api/admin/community/';
       const res = await apiClient.post(endpoint, {
-        subject: data.title,
-        description: data.content,
+        title: data.title,
+        content: data.content,
+        category: data.category || 'General Discussion',
       });
-      const p = res.data;
-      if (!p || typeof p !== 'object') return null;
-      return {
-        ...p,
-        title: p.title || p.subject || data.title,
-        content: p.content || p.description || data.content,
-        author_name: p.author_name || 'Instructor',
-        author_role: p.author_role || 'Instructor',
-        comments: Array.isArray(p.comments) ? p.comments : [],
-        replies_count: Array.isArray(p.comments) ? p.comments.length : 0,
-        is_pinned: Boolean(p.is_pinned || p.priority === 'high'),
-        created_at: p.created_at || new Date().toISOString(),
-      };
+      return res.data || null;
     } catch {
       return null;
     }
   },
 
-  async upvoteCommunityPost(_id: number): Promise<boolean> {
-    return true;
+  async upvoteCommunityPost(id: number): Promise<boolean> {
+    try {
+      const scope = getCurrentRoleScope();
+      const base = scope === 'staff' ? '/api/staff/community' : scope === 'student' ? '/api/student/community' : '/api/admin/community';
+      await apiClient.post(`${base}/${id}/upvote/`);
+      return true;
+    } catch {
+      return false;
+    }
   },
 
   async togglePinPost(id: number, isPinned: boolean): Promise<boolean> {
     try {
       const scope = getCurrentRoleScope();
-      const base = scope === 'staff' ? '/api/staff/queries' : scope === 'student' ? '/api/student/queries' : '/api/admin/student-queries';
-      await apiClient.patch(`${base}/${id}/`, { priority: isPinned ? 'high' : 'normal' });
+      const base = scope === 'staff' ? '/api/staff/community' : scope === 'student' ? '/api/student/community' : '/api/admin/community';
+      await apiClient.patch(`${base}/${id}/`, { is_pinned: isPinned });
       return true;
     } catch {
       return false;
@@ -2411,11 +2408,8 @@ export const api = {
   async replyToCommunityPost(id: number, comment: string): Promise<CommunityComment | null> {
     try {
       const scope = getCurrentRoleScope();
-      if (scope === 'staff') {
-        const res = await apiClient.post(`/api/staff/queries/${id}/reply/`, { comment });
-        return res.data;
-      }
-      const res = await apiClient.post('/api/admin/query-replies/', { query: id, message: comment });
+      const base = scope === 'staff' ? '/api/staff/community' : scope === 'student' ? '/api/student/community' : '/api/admin/community';
+      const res = await apiClient.post(`${base}/${id}/reply/`, { comment });
       return res.data;
     } catch {
       return null;
@@ -2425,7 +2419,7 @@ export const api = {
   async deleteCommunityPost(id: number): Promise<boolean> {
     try {
       const scope = getCurrentRoleScope();
-      const base = scope === 'staff' ? '/api/staff/queries' : scope === 'student' ? '/api/student/queries' : '/api/admin/student-queries';
+      const base = scope === 'staff' ? '/api/staff/community' : scope === 'student' ? '/api/student/community' : '/api/admin/community';
       await apiClient.delete(`${base}/${id}/`);
       return true;
     } catch {
@@ -2519,20 +2513,21 @@ export const api = {
   // Reviews
   async getReviews(params?: { is_approved?: boolean; course?: number }): Promise<Review[]> {
     try {
-      const res = await apiClient.get('/student/reviews/course-reviews/', { params });
-      const raw = safeArray<any>(res.data);
-      return raw.map((r: any) => ({
+      const scope = getCurrentRoleScope();
+      const endpoint = scope === 'staff' ? '/api/staff/reviews/' : scope === 'student' ? '/api/student/reviews/' : '/api/admin/reviews/';
+      const { items } = await fetchAllPages(apiClient, endpoint, params as any);
+      return items.map((r: any) => ({
         id: r.id,
         course_id: r.course_id || (typeof r.course === 'object' ? r.course?.id : r.course) || 0,
         course_title: r.course_title || (typeof r.course === 'object' ? r.course?.title : '') || 'Curriculum Course',
-        course_category: r.course_category || (typeof r.course === 'object' ? r.course?.category?.name : '') || 'Software Engineering',
+        course_category: r.course_category || (typeof r.course === 'object' ? r.course?.category?.name : '') || 'General',
         student_id: r.student_id || (typeof r.student === 'object' ? r.student?.id : r.student) || 0,
-        student_name: r.student_name || (r.student?.first_name ? `${r.student.first_name} ${r.student.last_name || ''}`.trim() : (r.student?.email || 'Verified Scholar')),
-        student_avatar: r.student_avatar || r.student?.profile_image || '',
+        student_name: r.student_name || 'Verified Scholar',
+        student_avatar: r.student_avatar || '',
         rating: Number(r.rating) || 5,
-        review_title: r.review_title || 'Outstanding learning experience',
+        review_title: r.review_title || 'Course Review',
         comment: r.comment || r.review_text || '',
-        is_approved: r.is_approved !== undefined ? Boolean(r.is_approved) : false,
+        is_approved: r.is_approved !== undefined ? Boolean(r.is_approved) : true,
         created_at: r.created_at || new Date().toISOString(),
         response: r.response,
       }));
@@ -2543,7 +2538,14 @@ export const api = {
 
   async createReview(data: { course: number; rating: number; review_title?: string; review_text: string }): Promise<Review | null> {
     try {
-      const res = await apiClient.post('/student/reviews/course-reviews/', data);
+      const scope = getCurrentRoleScope();
+      const endpoint = scope === 'staff' ? '/api/staff/reviews/' : scope === 'student' ? '/api/student/reviews/' : '/api/admin/reviews/';
+      const res = await apiClient.post(endpoint, {
+        course: data.course,
+        rating: data.rating,
+        review_title: data.review_title || '',
+        comment: data.review_text,
+      });
       const r = res.data;
       return {
         id: r.id,
@@ -2555,7 +2557,7 @@ export const api = {
         student_avatar: r.student_avatar || '',
         rating: Number(r.rating) || data.rating,
         review_title: r.review_title || data.review_title,
-        comment: r.comment || r.review_text || data.review_text,
+        comment: r.comment || data.review_text,
         is_approved: Boolean(r.is_approved),
         created_at: r.created_at || new Date().toISOString(),
       };
@@ -2567,35 +2569,28 @@ export const api = {
 
   async approveReview(id: number): Promise<boolean> {
     try {
-      await apiClient.post(`/student/reviews/course-reviews/${id}/approve/`);
+      const base = getCurrentRoleScope() === 'staff' ? '/api/staff/reviews' : '/api/admin/reviews';
+      await apiClient.post(`${base}/${id}/approve/`);
       return true;
     } catch {
-      try {
-        await apiClient.patch(`/student/reviews/course-reviews/${id}/`, { is_approved: true });
-        return true;
-      } catch {
-        return false;
-      }
+      return false;
     }
   },
 
   async rejectReview(id: number): Promise<boolean> {
     try {
-      await apiClient.post(`/student/reviews/course-reviews/${id}/reject/`);
+      const base = getCurrentRoleScope() === 'staff' ? '/api/staff/reviews' : '/api/admin/reviews';
+      await apiClient.post(`${base}/${id}/reject/`);
       return true;
     } catch {
-      try {
-        await apiClient.patch(`/student/reviews/course-reviews/${id}/`, { is_approved: false });
-        return true;
-      } catch {
-        return false;
-      }
+      return false;
     }
   },
 
   async deleteReview(id: number): Promise<boolean> {
     try {
-      await apiClient.delete(`/student/reviews/course-reviews/${id}/`);
+      const base = getCurrentRoleScope() === 'staff' ? '/api/staff/reviews' : '/api/admin/reviews';
+      await apiClient.delete(`${base}/${id}/`);
       return true;
     } catch {
       return false;
@@ -2604,8 +2599,7 @@ export const api = {
 
   async getStaffReviews(options: { throwOnError?: boolean } = {}): Promise<Review[]> {
     try {
-      const res = await apiClient.get('/student/reviews/course-reviews/');
-      return safeArray<Review>(res.data);
+      return await api.getReviews();
     } catch (err) {
       if (options.throwOnError) throw err;
       return [];
@@ -2614,7 +2608,8 @@ export const api = {
 
   async respondToReview(id: number, response: string): Promise<any> {
     try {
-      const res = await apiClient.post(`/student/reviews/course-reviews/${id}/respond/`, { response });
+      const base = getCurrentRoleScope() === 'staff' ? '/api/staff/reviews' : '/api/admin/reviews';
+      const res = await apiClient.post(`${base}/${id}/respond/`, { response });
       return res.data;
     } catch {
       return null;
@@ -2750,7 +2745,7 @@ export const api = {
       if (params?.search) query.append('search', params.search);
 
       const qs = query.toString();
-      const res = await apiClient.get(`/admin/audit-logs/audit-logs/${qs ? `?${qs}` : ''}`);
+      const res = await apiClient.get(`/api/admin/audit-logs/${qs ? `?${qs}` : ''}`);
       return safeArray<AuditLogEntry>(res.data);
     } catch {
       return [];
@@ -2759,7 +2754,7 @@ export const api = {
 
   async getAuditLogStats(): Promise<AuditLogStats | null> {
     try {
-      const res = await apiClient.get('/admin/audit-logs/audit-logs/stats/');
+      const res = await apiClient.get('/api/admin/audit-logs/stats/');
       return res.data;
     } catch {
       return null;
@@ -2773,7 +2768,7 @@ export const api = {
       if (params?.module && params.module !== 'all') query.append('module', params.module);
       if (params?.search) query.append('search', params.search);
       const qs = query.toString();
-      const res = await apiClient.get(`/admin/audit-logs/audit-logs/export_csv/${qs ? `?${qs}` : ''}`, {
+      const res = await apiClient.get(`/api/admin/audit-logs/export_csv/${qs ? `?${qs}` : ''}`, {
         responseType: 'blob'
       });
       return res.data;

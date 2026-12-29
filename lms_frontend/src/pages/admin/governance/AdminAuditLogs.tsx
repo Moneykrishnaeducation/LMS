@@ -161,8 +161,8 @@ export const AdminAuditLogs: React.FC = () => {
     setEndpointUnavailable(false);
     try {
       const [logsResult, statsResult] = await Promise.allSettled([
-        apiClient.get('/admin/audit-logs/audit-logs/?all=true'),
-        apiClient.get('/admin/audit-logs/audit-logs/stats/'),
+        apiClient.get('/api/admin/audit-logs/?all=true'),
+        apiClient.get('/api/admin/audit-logs/stats/'),
       ]);
 
       if (logsResult.status === 'rejected') {

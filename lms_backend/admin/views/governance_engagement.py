@@ -1,0 +1,321 @@
+"""ViewSets and serializers for Audit Logs, Course Reviews, Community Posts, and Certificates."""
+
+import csv
+import uuid
+
+from django.db.models import Avg, Count, Q
+from django.http import HttpResponse
+from django.utils import timezone
+from rest_framework import permissions, serializers, status, viewsets
+from rest_framework.decorators import action
+from rest_framework.response import Response
+
+from admin.models import (
+    AuditLog,
+    Certificate,
+    CertificateTemplate,
+    CommunityComment,
+    CommunityPost,
+    Course,
+    CourseEnrollment,
+    CourseReview,
+    Lesson,
+    LessonProgress,
+)
+from admin.permissions.roles import IsAdminOrStaff, IsAdminRole
+
+
+class AuditLogSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = AuditLog
+        fields = "__all__"
+
+
+class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
+    permission_classes = (permissions.IsAuthenticated, IsAdminRole)
+    serializer_class = AuditLogSerializer
+
+    def get_queryset(self):
+        qs = AuditLog.objects.select_related("user").order_by("-created_at", "-id")
+        role = (self.request.query_params.get("role") or "").strip().lower()
+        module = (self.request.query_params.get("module") or "").strip().lower()
+        act = (self.request.query_params.get("action") or "").strip().upper()
+        method = (self.request.query_params.get("method") or "").strip().upper()
+        user_id = self.request.query_params.get("user")
+        search = (self.request.query_params.get("search") or "").strip()
+        if role and role != "all":
+            qs = qs.filter(user_role__iexact=role)
+        if module and module != "all":
+            qs = qs.filter(module__iexact=module)
+        if act and act != "all":
+            qs = qs.filter(action__iexact=act)
+        if method and method != "all":
+            qs = qs.filter(method__iexact=method)
+        if user_id:
+            qs = qs.filter(user_id=user_id)
+        if search:
+            qs = qs.filter(
+                Q(user_email__icontains=search)
+                | Q(user_name__icontains=search)
+                | Q(path__icontains=search)
+                | Q(module__icontains=search)
+                | Q(action__icontains=search)
+                | Q(description__icontains=search)
+            )
+        return qs
+
+    def list(self, request, *args, **kwargs):
+        qs = self.get_queryset()
+        if str(request.query_params.get("all", "")).lower() == "true":
+            serializer = self.get_serializer(qs[:500], many=True)
+            return Response(serializer.data)
+        return super().list(request, *args, **kwargs)
+
+    @action(detail=False, methods=["get"], url_path="stats")
+    def stats(self, request):
+        qs = self.get_queryset()
+        today = timezone.now().date()
+        return Response(
+            {
+                "total": qs.count(),
+                "today": qs.filter(created_at__date=today).count(),
+                "errors": qs.filter(status_code__gte=400).count(),
+                "by_role": list(qs.values("user_role").annotate(count=Count("id")).order_by("-count")),
+                "by_module": list(qs.values("module").annotate(count=Count("id")).order_by("-count")[:10]),
+                "by_action": list(qs.values("action").annotate(count=Count("id")).order_by("-count")[:10]),
+            }
+        )
+
+    @action(detail=False, methods=["get"], url_path="export_csv")
+    def export_csv(self, request):
+        qs = self.get_queryset()[:1000]
+        response = HttpResponse(content_type="text/csv")
+        response["Content-Disposition"] = 'attachment; filename="api_audit_logs.csv"'
+        writer = csv.writer(response)
+        writer.writerow(["ID", "Timestamp", "User", "Email", "Role", "Method", "Path", "Action", "Module", "Status", "Duration (ms)", "IP"])
+        for row in qs:
+            writer.writerow([
+                row.id,
+                row.created_at.isoformat() if row.created_at else "",
+                row.user_name,
+                row.user_email,
+                row.user_role,
+                row.method,
+                row.path,
+                row.action,
+                row.module,
+                row.status_code,
+                row.duration_ms,
+                row.ip_address or "",
+            ])
+        return response
+
+
+class CourseReviewSerializer(serializers.ModelSerializer):
+    course_title = serializers.SerializerMethodField()
+    course_category = serializers.SerializerMethodField()
+    student_name = serializers.SerializerMethodField()
+    student_email = serializers.SerializerMethodField()
+    student_avatar = serializers.SerializerMethodField()
+
+    class Meta:
+        model = CourseReview
+        fields = "__all__"
+        read_only_fields = ("id", "student", "responded_by", "created_at", "updated_at")
+
+    def get_course_title(self, obj):
+        return obj.course.title if obj.course else "Curriculum Course"
+
+    def get_course_category(self, obj):
+        return obj.course.category.name if (obj.course and obj.course.category) else "General"
+
+    def get_student_name(self, obj):
+        u = obj.student
+        if not u:
+            return "Verified Scholar"
+        return (u.get_full_name() or "").strip() or u.username or u.email
+
+    def get_student_email(self, obj):
+        return obj.student.email if obj.student else ""
+
+    def get_student_avatar(self, obj):
+        return obj.student.avatar_url if obj.student else ""
+
+
+class CourseReviewViewSet(viewsets.ModelViewSet):
+    permission_classes = (permissions.IsAuthenticated,)
+    serializer_class = CourseReviewSerializer
+
+    def get_queryset(self):
+        qs = CourseReview.objects.select_related("course__category", "student", "responded_by").order_by("-created_at", "-id")
+        course_id = self.request.query_params.get("course")
+        is_approved = self.request.query_params.get("is_approved")
+        if course_id:
+            qs = qs.filter(course_id=course_id)
+        if is_approved is not None:
+            qs = qs.filter(is_approved=str(is_approved).lower() in ("true", "1"))
+        return qs
+
+    def perform_create(self, serializer):
+        serializer.save(student=self.request.user)
+
+    @action(detail=True, methods=["post"], url_path="approve", permission_classes=[permissions.IsAuthenticated, IsAdminOrStaff])
+    def approve(self, request, pk=None):
+        review = self.get_object()
+        review.is_approved = True
+        review.save(update_fields=["is_approved", "updated_at"])
+        return Response(self.get_serializer(review).data)
+
+    @action(detail=True, methods=["post"], url_path="reject", permission_classes=[permissions.IsAuthenticated, IsAdminOrStaff])
+    def reject(self, request, pk=None):
+        review = self.get_object()
+        review.is_approved = False
+        review.save(update_fields=["is_approved", "updated_at"])
+        return Response(self.get_serializer(review).data)
+
+    @action(detail=True, methods=["post"], url_path="respond", permission_classes=[permissions.IsAuthenticated, IsAdminOrStaff])
+    def respond(self, request, pk=None):
+        review = self.get_object()
+        text = (request.data.get("response") or "").strip()
+        if not text:
+            return Response({"error": "Response text is required."}, status=status.HTTP_400_BAD_REQUEST)
+        review.response = text
+        review.responded_by = request.user
+        review.save(update_fields=["response", "responded_by", "updated_at"])
+        return Response(self.get_serializer(review).data)
+
+
+class CommunityCommentSerializer(serializers.ModelSerializer):
+    author_name = serializers.SerializerMethodField()
+    author_role = serializers.SerializerMethodField()
+
+    class Meta:
+        model = CommunityComment
+        fields = ("id", "post", "author", "author_name", "author_role", "comment", "created_at")
+        read_only_fields = fields
+
+    def get_author_name(self, obj):
+        u = obj.author
+        return ((u.get_full_name() or "").strip() or u.username or u.email) if u else "Member"
+
+    def get_author_role(self, obj):
+        u = obj.author
+        return (getattr(u, "role", "student") or "student").capitalize() if u else "Student"
+
+
+class CommunityPostSerializer(serializers.ModelSerializer):
+    author_name = serializers.SerializerMethodField()
+    author_avatar = serializers.SerializerMethodField()
+    author_role = serializers.SerializerMethodField()
+    comments = CommunityCommentSerializer(many=True, read_only=True)
+    replies_count = serializers.SerializerMethodField()
+
+    class Meta:
+        model = CommunityPost
+        fields = "__all__"
+        read_only_fields = ("id", "author", "upvotes", "created_at", "updated_at")
+
+    def get_author_name(self, obj):
+        u = obj.author
+        return ((u.get_full_name() or "").strip() or u.username or u.email) if u else "Community Member"
+
+    def get_author_avatar(self, obj):
+        return obj.author.avatar_url if obj.author else ""
+
+    def get_author_role(self, obj):
+        u = obj.author
+        if not u:
+            return "Student"
+        role = (getattr(u, "role", "") or "").lower()
+        return "Instructor" if role in ("staff", "admin") else "Student"
+
+    def get_replies_count(self, obj):
+        return obj.comments.count()
+
+
+class CommunityPostViewSet(viewsets.ModelViewSet):
+    permission_classes = (permissions.IsAuthenticated,)
+    serializer_class = CommunityPostSerializer
+
+    def get_queryset(self):
+        return CommunityPost.objects.select_related("author", "course").prefetch_related("comments__author").order_by("-is_pinned", "-created_at", "-id")
+
+    def perform_create(self, serializer):
+        serializer.save(author=self.request.user)
+
+    @action(detail=True, methods=["post"], url_path="upvote")
+    def upvote(self, request, pk=None):
+        post = self.get_object()
+        post.upvotes += 1
+        post.save(update_fields=["upvotes", "updated_at"])
+        return Response({"upvotes": post.upvotes})
+
+    @action(detail=True, methods=["post"], url_path="reply")
+    def reply(self, request, pk=None):
+        post = self.get_object()
+        comment_text = (request.data.get("comment") or request.data.get("message") or "").strip()
+        if not comment_text:
+            return Response({"error": "Comment cannot be empty."}, status=status.HTTP_400_BAD_REQUEST)
+        comment_obj = CommunityComment.objects.create(post=post, author=request.user, comment=comment_text)
+        return Response(CommunityCommentSerializer(comment_obj).data, status=status.HTTP_201_CREATED)
+
+
+class CertificateActionMixin:
+    """Adds claim and verify actions to Certificate viewsets."""
+
+    @action(detail=False, methods=["post"], url_path="claim")
+    def claim(self, request):
+        course_id = request.data.get("course_id") or request.data.get("course")
+        if not course_id:
+            return Response({"error": "course_id is required."}, status=status.HTTP_400_BAD_REQUEST)
+        course = Course.objects.filter(pk=course_id).first()
+        if not course:
+            return Response({"error": "Course not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        enr = CourseEnrollment.objects.filter(student=request.user, course=course).exclude(status=CourseEnrollment.Status.CANCELLED).first()
+        if not enr:
+            return Response({"error": "You are not enrolled in this course."}, status=status.HTTP_403_FORBIDDEN)
+
+        total_lessons = Lesson.objects.filter(section__course=course, is_published=True, section__is_published=True).count()
+        completed_lessons = LessonProgress.objects.filter(
+            student=request.user, lesson__section__course=course, status=LessonProgress.Status.COMPLETED
+        ).count()
+        if total_lessons > 0 and completed_lessons < total_lessons and enr.status != CourseEnrollment.Status.COMPLETED:
+            return Response({"error": "Complete all lessons before claiming your certificate."}, status=status.HTTP_400_BAD_REQUEST)
+
+        cert, _ = Certificate.objects.get_or_create(
+            student=request.user,
+            course=course,
+            defaults={
+                "template": CertificateTemplate.objects.filter(is_active=True).first(),
+                "certificate_number": f"CERT-{course.id}-{request.user.id}-{uuid.uuid4().hex[:6].upper()}",
+                "verification_code": uuid.uuid4(),
+            },
+        )
+        return Response(self.get_serializer(cert).data, status=status.HTTP_201_CREATED)
+
+    @action(detail=False, methods=["get"], url_path=r"verify/(?P<code>[^/.]+)", permission_classes=[permissions.AllowAny])
+    def verify(self, request, code=None):
+        query_filter = Q(certificate_number__iexact=code)
+        try:
+            parsed_uuid = uuid.UUID(str(code))
+            query_filter = query_filter | Q(verification_code=parsed_uuid)
+        except ValueError:
+            pass
+        cert = Certificate.objects.select_related("student", "course").filter(
+            query_filter,
+            revoked_at__isnull=True,
+        ).first()
+        if not cert:
+            return Response({"valid": False, "error": "Certificate not found or revoked."}, status=status.HTTP_404_NOT_FOUND)
+        student_name = (cert.student.get_full_name() or "").strip() or cert.student.username or cert.student.email
+        return Response(
+            {
+                "valid": True,
+                "certificate_number": cert.certificate_number,
+                "verification_code": cert.verification_code,
+                "student_name": student_name,
+                "course_title": cert.course.title if cert.course else "Course",
+                "issued_at": cert.issued_at.isoformat() if cert.issued_at else None,
+            }
+        )

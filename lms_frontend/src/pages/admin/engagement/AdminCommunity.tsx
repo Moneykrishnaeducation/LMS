@@ -46,7 +46,7 @@ export const AdminCommunity: React.FC = () => {
     setEndpointUnavailable(false);
     setLoadError(false);
     try {
-      const res = await apiClient.get('/student/community/community-posts/');
+      const res = await apiClient.get('/api/admin/community/');
       if (isHtmlFallbackResponse(res)) {
         setPosts([]);
         setEndpointUnavailable(true);

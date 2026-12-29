@@ -1,6 +1,7 @@
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 from .views import CertificateViewSet, EnrollmentViewSet, LessonViewSet, ProgressViewSet, QueryViewSet, QuizAttemptViewSet, ReferralViewSet, SubmissionViewSet, dashboard, submit_quiz, CourseCatalogView, QuizView, AssignmentView, LiveSessionView, ProfileView, RewardView
+from admin.views.governance_engagement import CommunityPostViewSet, CourseReviewViewSet
 router = DefaultRouter()
 router.register("enrollments", EnrollmentViewSet, basename="student-enrollments")
 router.register("lessons", LessonViewSet, basename="student-lessons")
@@ -10,6 +11,8 @@ router.register("submissions", SubmissionViewSet, basename="student-submissions"
 router.register("certificates", CertificateViewSet, basename="student-certificates")
 router.register("referrals", ReferralViewSet, basename="student-referrals")
 router.register("queries", QueryViewSet, basename="student-queries")
+router.register("reviews", CourseReviewViewSet, basename="student-reviews")
+router.register("community", CommunityPostViewSet, basename="student-community")
 urlpatterns = [
     path("dashboard/", dashboard, name="dashboard"),
     path("profile/", ProfileView.as_view(), name="profile"),
