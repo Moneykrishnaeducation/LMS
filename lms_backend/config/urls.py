@@ -15,6 +15,7 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from admin.views.api import AdminFileUploadView
+from admin.views.zoom import ZoomWebhookView
 from config.auth_views import (
     AccountRegisterView,
     CookieLoginView,
@@ -84,6 +85,7 @@ urlpatterns = [
     path("api/admin/", include("admin.urls")),
     path("api/staff/", include("staff.urls")),
     path("api/student/", include("student.urls")),
+    path("api/webhooks/zoom/", ZoomWebhookView.as_view(), name="zoom-webhook"),
     path("staff/lessons/upload/", AdminFileUploadView.as_view(), name="legacy-lesson-upload"),
 ]
 

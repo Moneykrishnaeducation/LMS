@@ -15,6 +15,7 @@ from admin.models import *
 from admin.permissions.roles import IsAdminRole
 from admin.serializers.api import *
 from admin.views.quiz_questions import QuizQuestionsActionMixin
+from admin.views.zoom import ZoomLiveSessionActionMixin, create_zoom_meeting_for_session, is_zoom_configured
 
 
 class AdminModelViewSet(viewsets.ModelViewSet):
@@ -145,7 +146,17 @@ QuizAttemptViewSet = admin_viewset(QuizAttempt, QuizAttemptSerializer)
 QuizAnswerViewSet = admin_viewset(QuizAnswer, QuizAnswerSerializer)
 GameViewSet = admin_viewset(Game, GameSerializer)
 GameSessionViewSet = admin_viewset(GameSession, GameSessionSerializer)
-LiveSessionViewSet = admin_viewset(LiveSession, LiveSessionSerializer)
+class LiveSessionViewSet(ZoomLiveSessionActionMixin, AdminModelViewSet):
+    queryset = LiveSession.objects.all()
+    serializer_class = LiveSessionSerializer
+
+    def perform_create(self, serializer):
+        session = serializer.save()
+        if not session.join_url and is_zoom_configured():
+            try:
+                create_zoom_meeting_for_session(session)
+            except Exception:
+                pass
 LiveSessionRegistrationViewSet = admin_viewset(LiveSessionRegistration, LiveSessionRegistrationSerializer)
 LiveSessionAttendanceViewSet = admin_viewset(LiveSessionAttendance, LiveSessionAttendanceSerializer)
 ReferralCodeViewSet = admin_viewset(ReferralCode, ReferralCodeSerializer)

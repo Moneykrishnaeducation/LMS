@@ -1,0 +1,201 @@
+"""Zoom Server-to-Server OAuth, meeting lifecycle, and webhook integration."""
+
+import base64
+import hashlib
+import hmac
+import json
+import urllib.error
+import urllib.parse
+import urllib.request
+
+from django.conf import settings
+from django.utils import timezone
+from rest_framework import status
+from rest_framework.decorators import action
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from admin.models import LiveSession
+
+
+def is_zoom_configured():
+    return bool(
+        getattr(settings, "ZOOM_ACCOUNT_ID", "")
+        and getattr(settings, "ZOOM_CLIENT_ID", "")
+        and getattr(settings, "ZOOM_CLIENT_SECRET", "")
+    )
+
+
+def get_zoom_access_token():
+    if not is_zoom_configured():
+        raise ValueError("Zoom Server-to-Server OAuth credentials are not configured.")
+
+    creds = f"{settings.ZOOM_CLIENT_ID}:{settings.ZOOM_CLIENT_SECRET}".encode("utf-8")
+    auth_header = base64.b64encode(creds).decode("ascii")
+    query = urllib.parse.urlencode(
+        {"grant_type": "account_credentials", "account_id": settings.ZOOM_ACCOUNT_ID}
+    )
+    url = f"{settings.ZOOM_OAUTH_TOKEN_URL}?{query}"
+    req = urllib.request.Request(
+        url,
+        data=b"",
+        method="POST",
+        headers={"Authorization": f"Basic {auth_header}"},
+    )
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+        token = data.get("access_token")
+        if not token:
+            raise ValueError("Zoom OAuth response did not include an access_token.")
+        return token
+
+
+def _zoom_api_request(method, path, payload=None):
+    token = get_zoom_access_token()
+    base = settings.ZOOM_API_BASE_URL.rstrip("/")
+    url = f"{base}/{path.lstrip('/')}"
+    body = json.dumps(payload).encode("utf-8") if payload is not None else None
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Content-Type": "application/json",
+    }
+    req = urllib.request.Request(url, data=body, method=method, headers=headers)
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        raw = resp.read().decode("utf-8")
+        return json.loads(raw) if raw else {}
+
+
+def create_zoom_meeting_for_session(session):
+    host_user = getattr(settings, "ZOOM_HOST_USER_ID", "me") or "me"
+    duration_minutes = 60
+    if session.starts_at and session.ends_at:
+        diff = int((session.ends_at - session.starts_at).total_seconds() // 60)
+        if diff > 0:
+            duration_minutes = diff
+
+    payload = {
+        "topic": session.title,
+        "type": 2,
+        "start_time": session.starts_at.strftime("%Y-%m-%dT%H:%M:%SZ") if session.starts_at else None,
+        "duration": duration_minutes,
+        "timezone": session.timezone_name or getattr(settings, "ZOOM_DEFAULT_TIMEZONE", "Asia/Kolkata"),
+        "agenda": (session.description or "")[:2000],
+        "settings": {
+            "host_video": True,
+            "participant_video": True,
+            "join_before_host": True,
+            "waiting_room": False,
+        },
+    }
+    result = _zoom_api_request("POST", f"/users/{urllib.parse.quote(host_user)}/meetings", payload)
+    session.zoom_meeting_id = str(result.get("id") or "")
+    session.join_url = result.get("join_url") or session.join_url
+    session.start_url = result.get("start_url") or session.start_url
+    session.save(update_fields=["zoom_meeting_id", "join_url", "start_url", "updated_at"])
+    return result
+
+
+def end_zoom_meeting(zoom_meeting_id):
+    if not zoom_meeting_id or not is_zoom_configured():
+        return False
+    try:
+        _zoom_api_request("PUT", f"/meetings/{zoom_meeting_id}/status", {"action": "end"})
+        return True
+    except Exception:
+        return False
+
+
+class ZoomLiveSessionActionMixin:
+    """Adds Zoom status, start, end, and join actions to LiveSession viewsets."""
+
+    @action(detail=False, methods=["get"], url_path="zoom-status")
+    def zoom_status(self, request):
+        return Response(
+            {
+                "configured": is_zoom_configured(),
+                "webhook_configured": bool(getattr(settings, "ZOOM_WEBHOOK_SECRET_TOKEN", "")),
+                "host_user_id": getattr(settings, "ZOOM_HOST_USER_ID", "me") or "me",
+                "default_timezone": getattr(settings, "ZOOM_DEFAULT_TIMEZONE", "Asia/Kolkata"),
+                "join_window_minutes_before": getattr(settings, "ZOOM_JOIN_WINDOW_MINUTES_BEFORE", 15),
+            }
+        )
+
+    @action(detail=True, methods=["post"], url_path="start")
+    def start(self, request, pk=None):
+        session = self.get_object()
+        mark_live = bool(request.data.get("mark_live", True))
+        if not session.zoom_meeting_id and is_zoom_configured():
+            try:
+                create_zoom_meeting_for_session(session)
+            except Exception:
+                pass
+        if mark_live and session.status == LiveSession.Status.SCHEDULED:
+            session.status = LiveSession.Status.LIVE
+            session.save(update_fields=["status", "updated_at"])
+        return Response(
+            {
+                "id": session.id,
+                "zoom_meeting_id": session.zoom_meeting_id or None,
+                "start_url": session.start_url or session.join_url or "",
+                "join_url": session.join_url or "",
+                "status": session.status,
+            }
+        )
+
+    @action(detail=True, methods=["post"], url_path="end")
+    def end(self, request, pk=None):
+        session = self.get_object()
+        zoom_ended = end_zoom_meeting(session.zoom_meeting_id)
+        session.status = LiveSession.Status.COMPLETED
+        session.save(update_fields=["status", "updated_at"])
+        return Response(
+            {
+                "id": session.id,
+                "status": session.status,
+                "zoom_ended": zoom_ended,
+                "zoom_message": "Zoom meeting ended." if zoom_ended else "Session marked completed.",
+            }
+        )
+
+    @action(detail=True, methods=["post"], url_path="join")
+    def join(self, request, pk=None):
+        session = self.get_object()
+        return Response(
+            {
+                "id": session.id,
+                "zoom_meeting_id": session.zoom_meeting_id or None,
+                "join_url": session.join_url or "",
+                "status": session.status,
+                "can_join": session.status in (LiveSession.Status.SCHEDULED, LiveSession.Status.LIVE),
+            }
+        )
+
+
+class ZoomWebhookView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        event = request.data.get("event")
+        payload = request.data.get("payload") or {}
+
+        if event == "endpoint.url_validation":
+            plain_token = payload.get("plainToken", "")
+            secret = (getattr(settings, "ZOOM_WEBHOOK_SECRET_TOKEN", "") or "").encode("utf-8")
+            encrypted = hmac.new(secret, plain_token.encode("utf-8"), hashlib.sha256).hexdigest()
+            return Response({"plainToken": plain_token, "encryptedToken": encrypted})
+
+        obj = payload.get("object") or {}
+        meeting_id = str(obj.get("id") or "").strip()
+        if meeting_id:
+            if event == "meeting.started":
+                LiveSession.objects.filter(zoom_meeting_id=meeting_id).update(
+                    status=LiveSession.Status.LIVE, updated_at=timezone.now()
+                )
+            elif event == "meeting.ended":
+                LiveSession.objects.filter(zoom_meeting_id=meeting_id).update(
+                    status=LiveSession.Status.COMPLETED, updated_at=timezone.now()
+                )
+
+        return Response({"received": True}, status=status.HTTP_200_OK)

@@ -1583,7 +1583,15 @@ export const api = {
 
   // Live Classes & Zoom Meeting API Integration
   async getZoomIntegrationStatus(): Promise<ZoomIntegrationStatus | null> {
-    return null;
+    try {
+      const endpoint = getCurrentRoleScope() === 'staff'
+        ? '/api/staff/live-sessions/zoom-status/'
+        : '/api/admin/live-sessions/zoom-status/';
+      const res = await apiClient.get(endpoint);
+      return res.data;
+    } catch {
+      return null;
+    }
   },
 
   async getLiveClasses(
@@ -1756,7 +1764,10 @@ export const api = {
     markLive = true
   ): Promise<{ id: number; zoom_meeting_id?: string | null; start_url: string; join_url: string; meeting_password?: string; status: string } | null> {
     try {
-      const res = await apiClient.post(`/staff/live-classes/live-classes/${id}/start/`, { mark_live: markLive });
+      const endpoint = getCurrentRoleScope() === 'staff'
+        ? `/api/staff/live-sessions/${id}/start/`
+        : `/api/admin/live-sessions/${id}/start/`;
+      const res = await apiClient.post(endpoint, { mark_live: markLive });
       return res.data;
     } catch {
       return null;
@@ -1765,7 +1776,10 @@ export const api = {
 
   async endLiveClass(id: number): Promise<(LiveClass & { zoom_ended?: boolean; zoom_message?: string }) | null> {
     try {
-      const res = await apiClient.post(`/staff/live-classes/live-classes/${id}/end/`);
+      const endpoint = getCurrentRoleScope() === 'staff'
+        ? `/api/staff/live-sessions/${id}/end/`
+        : `/api/admin/live-sessions/${id}/end/`;
+      const res = await apiClient.post(endpoint);
       return res.data;
     } catch {
       return null;
@@ -1775,7 +1789,24 @@ export const api = {
   async joinLiveClass(
     id: number
   ): Promise<{ id: number; zoom_meeting_id?: string | null; join_url: string; meeting_password?: string; status: string; can_join: boolean }> {
-    const res = await apiClient.post(`/staff/live-classes/live-classes/${id}/join/`);
+    const scope = getCurrentRoleScope();
+    const endpoint = scope === 'staff'
+      ? `/api/staff/live-sessions/${id}/join/`
+      : scope === 'admin'
+        ? `/api/admin/live-sessions/${id}/join/`
+        : `/api/student/live-sessions/`;
+    if (scope === 'student') {
+      const { items } = await fetchAllPages(apiClient, endpoint);
+      const match = items.find((s: any) => String(s.id) === String(id));
+      return {
+        id,
+        zoom_meeting_id: match?.zoom_meeting_id || null,
+        join_url: match?.join_url || '',
+        status: match?.status || 'scheduled',
+        can_join: Boolean(match?.join_url),
+      };
+    }
+    const res = await apiClient.post(endpoint);
     return res.data;
   },
 

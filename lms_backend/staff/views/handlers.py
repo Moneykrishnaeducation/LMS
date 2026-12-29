@@ -10,6 +10,7 @@ from admin.models import Assignment, AssignmentGrade, AssignmentSubmission, Cour
 from admin.permissions.roles import IsAdminOrStaff, IsAdminRole, IsStaffRole
 from admin.serializers.api import CourseEnrollmentSerializer, CourseSerializer, QuizOptionSerializer, QuizQuestionSerializer
 from admin.views.quiz_questions import QuizQuestionsActionMixin
+from admin.views.zoom import ZoomLiveSessionActionMixin, create_zoom_meeting_for_session, is_zoom_configured
 from ..serializers import StaffAssignmentSerializer, StaffCourseSerializer, StaffGradeSerializer, StaffLessonSerializer, StaffLiveSessionSerializer, StaffQuerySerializer, StaffQuizSerializer, StaffStudentSerializer, StaffSubmissionSerializer
 
 def assigned_course_ids(user):
@@ -255,12 +256,17 @@ class StaffStudentProfileViewSet(viewsets.ViewSet):
             status=status.HTTP_201_CREATED,
         )
 
-class StaffLiveSessionViewSet(StaffBaseViewSet):
+class StaffLiveSessionViewSet(ZoomLiveSessionActionMixin, StaffBaseViewSet):
     serializer_class = StaffLiveSessionSerializer
     def get_queryset(self):
         return LiveSession.objects.all().order_by("-starts_at", "-id")
     def perform_create(self, serializer):
-        serializer.save(host=self.request.user)
+        session = serializer.save(host=self.request.user)
+        if not session.join_url and is_zoom_configured():
+            try:
+                create_zoom_meeting_for_session(session)
+            except Exception:
+                pass
 
 class StaffQueryViewSet(StaffBaseViewSet):
     serializer_class = StaffQuerySerializer
