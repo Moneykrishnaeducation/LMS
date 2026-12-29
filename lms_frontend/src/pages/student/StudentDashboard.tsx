@@ -116,59 +116,44 @@ export const StudentDashboard: React.FC = () => {
   ];
 
   return (
-    <div className="mx-auto w-full max-w-[1440px] space-y-5 pb-6 sm:space-y-6">
-      <section className="relative isolate overflow-hidden rounded-[28px] bg-gradient-to-br from-teal-950 via-teal-900 to-teal-700 px-5 py-5 text-white shadow-lg shadow-teal-950/10 sm:px-7 sm:py-6 lg:px-8">
-        <div className="pointer-events-none absolute -right-20 -top-28 h-80 w-80 rounded-full border-[44px] border-white/[0.06]" />
-        <div className="pointer-events-none absolute -bottom-32 right-[22%] h-72 w-72 rounded-full bg-teal-300/10 blur-3xl" />
-        <div className="relative z-10 flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
-          <div className="max-w-2xl">
-            <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[11px] font-semibold tracking-wide text-teal-50 backdrop-blur">
-              <Sparkles className="h-3.5 w-3.5" />
-              YOUR LEARNING SPACE
+    <div className="mx-auto w-full max-w-[1440px] space-y-6 pb-8 sm:space-y-7">
+      <section className="relative overflow-hidden rounded-2xl border border-teal-100 bg-gradient-to-br from-[#f0fdfa] via-white to-[#f8fafc] px-5 py-5 shadow-sm sm:px-7 sm:py-6">
+        <div className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full border-[36px] border-teal-900/[0.035]" />
+        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0">
+            <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-teal-100/80 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-teal-800">
+              <Sparkles className="h-3 w-3" /> Student dashboard
             </div>
-            <p className="mb-2 text-sm font-medium text-teal-100">Your next milestone starts here</p>
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl lg:text-[2.15rem]">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
               Welcome back, {displayName}
             </h1>
-            <p className="mt-2 max-w-xl text-sm leading-5 text-teal-50/90">
+            <p className="mt-1.5 max-w-xl text-sm leading-5 text-slate-600">
               {stats.total_enrolled > 0
-                ? `You have ${stats.total_enrolled} enrolled ${stats.total_enrolled === 1 ? 'course' : 'courses'}. Keep your momentum going and make progress towards your learning goals.`
-                : 'Discover courses, build practical skills, and keep all your learning activity in one place.'}
+                ? `You’re enrolled in ${stats.total_enrolled} ${stats.total_enrolled === 1 ? 'course' : 'courses'}. Keep building your learning momentum.`
+                : 'Explore courses, build practical skills, and start your learning journey.'}
             </p>
-            <div className="mt-4 flex flex-wrap gap-2.5">
+            <div className="mt-4 flex flex-wrap gap-2">
               {recentCourse?.course && (
-                <Link
-                  to={recentLessonUrl}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-teal-900 shadow-sm transition hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-teal-900"
-                >
-                  <PlayCircle className="h-4 w-4" />
-                  Resume learning
+                <Link to={recentLessonUrl} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-teal-800 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2">
+                  <PlayCircle className="h-4 w-4" /> Resume learning
                 </Link>
               )}
-              <Link
-                to="/courses"
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-              >
-                <Compass className="h-4 w-4" />
-                Explore courses
-                <ArrowRight className="h-4 w-4" />
+              <Link to="/courses" className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-teal-200 hover:bg-teal-50 hover:text-teal-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2">
+                Explore courses <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
           </div>
-
-          <div className="relative hidden min-w-[190px] rounded-xl border border-white/15 bg-white/[0.09] p-4 backdrop-blur-sm lg:block">
-            <div className="flex items-center gap-2 text-xs font-medium text-teal-100">
-              <TrendingUp className="h-4 w-4" />
-              Overall course progress
+          <div className="relative flex min-w-0 items-center gap-4 rounded-xl border border-white bg-white/85 p-4 shadow-sm lg:min-w-[250px]">
+            <div className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-full" style={{ background: `conic-gradient(#0f766e ${Math.min(100, Math.max(0, Number(stats.average_progress) || 0))}%, #e2e8f0 0)` }}>
+              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-sm font-bold text-teal-900">{Math.round(stats.average_progress || 0)}%</div>
             </div>
-            <p className="mt-3 text-3xl font-bold tracking-tight">{Math.round(stats.average_progress || 0)}<span className="ml-1 text-xl text-teal-100">%</span></p>
-            <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/20">
-              <div
-                className="h-full rounded-full bg-white transition-all"
-                style={{ width: `${Math.min(100, Math.max(0, Number(stats.average_progress) || 0))}%` }}
-              />
+            <div className="min-w-0">
+              <p className="text-sm font-bold text-slate-900">Overall progress</p>
+              <p className="mt-0.5 text-xs leading-5 text-slate-500">Across your enrolled courses</p>
+              <div className="mt-2 h-1.5 w-36 max-w-full overflow-hidden rounded-full bg-slate-100">
+                <div className="h-full rounded-full bg-teal-700 transition-all" style={{ width: `${Math.min(100, Math.max(0, Number(stats.average_progress) || 0))}%` }} />
+              </div>
             </div>
-            <p className="mt-2 text-[11px] text-teal-100">Across your enrolled courses</p>
           </div>
         </div>
       </section>
@@ -185,7 +170,7 @@ export const StudentDashboard: React.FC = () => {
 
       <section aria-label="Learning summary" className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
         {statCards.map(({ label, value, icon: Icon, iconStyle }) => (
-          <article key={label} className="flex min-w-0 items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-3 shadow-sm sm:px-4">
+          <article key={label} className="flex min-w-0 items-center gap-3 rounded-xl border border-slate-200/90 bg-white px-3 py-3.5 shadow-sm transition hover:border-teal-200 hover:shadow-md sm:px-4">
             <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${iconStyle}`}>
               <Icon className="h-[17px] w-[17px]" />
             </span>
