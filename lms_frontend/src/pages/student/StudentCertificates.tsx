@@ -96,8 +96,7 @@ export const StudentCertificates: React.FC = () => {
           .certificate-print-root, .certificate-print-root * { visibility: visible !important; }
           .certificate-print-root { position: fixed !important; inset: 10mm !important; width: 277mm !important; height: 190mm !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important; }
           .certificate-print-sheet { display: block !important; width: 277mm !important; height: 190mm !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; break-before: avoid !important; break-after: avoid !important; break-inside: avoid !important; page-break-before: avoid !important; page-break-after: avoid !important; page-break-inside: avoid !important; }
-          .certificate-artwork { display: flex !important; width: 277mm !important; height: 190mm !important; min-height: 0 !important; max-height: 190mm !important; aspect-ratio: auto !important; overflow: hidden !important; border-radius: 0 !important; padding: 7mm !important; box-shadow: none !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-          .certificate-artwork > div { min-height: 0 !important; height: 100% !important; }
+          .certificate-artwork { display: block !important; width: 277mm !important; height: 190mm !important; min-height: 0 !important; max-height: 190mm !important; aspect-ratio: auto !important; overflow: hidden !important; border-radius: 0 !important; padding: 0 !important; box-shadow: none !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
         }
       `}</style>
       {selectedCertificate ? (

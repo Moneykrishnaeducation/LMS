@@ -1,6 +1,7 @@
-import React from 'react';
-import { Award } from 'lucide-react';
+import React, { useId } from 'react';
 import { CertificateTemplate } from '../../types';
+import emeraldArtwork from '../../assets/certificate-emerald-artwork.png';
+import './CertificatePreviewCard.css';
 
 interface CertificatePreviewCardProps {
   studentName: string;
@@ -11,6 +12,21 @@ interface CertificatePreviewCardProps {
   template?: CertificateTemplate | null;
 }
 
+function shade(hex: string, target: number, amount: number) {
+  const value = /^#[0-9a-f]{6}$/i.test(hex) ? hex.slice(1) : '00583d';
+  return '#' + [0, 2, 4].map((offset) => {
+    const channel = parseInt(value.slice(offset, offset + 2), 16);
+    return Math.round(channel + (target - channel) * amount).toString(16).padStart(2, '0');
+  }).join('');
+}
+
+// The scalloped edge stays crisp at preview and print sizes.
+const sealOutline = Array.from({ length: 320 }, (_, index) => {
+  const angle = index * Math.PI * 2 / 320 - Math.PI / 2;
+  const radius = 63 + 3.2 * Math.cos(16 * angle);
+  return `${index ? 'L' : 'M'}${(90 + radius * Math.cos(angle)).toFixed(2)} ${(76 + radius * Math.sin(angle)).toFixed(2)}`;
+}).join(' ') + ' Z';
+
 export const CertificatePreviewCard: React.FC<CertificatePreviewCardProps> = ({
   studentName,
   courseTitle,
@@ -19,123 +35,121 @@ export const CertificatePreviewCard: React.FC<CertificatePreviewCardProps> = ({
   issueDate,
   template,
 }) => {
-  const accent = template?.accent_color || '#0f766e';
+  const id = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const accent = template?.accent_color;
+  const green = !accent || accent.toLowerCase() === '#0f766e' ? '#00583d' : accent;
+  const useReferenceArtwork = !template?.background_url &&
+    (!accent || ['#0f766e', '#00583d'].includes(accent.toLowerCase()));
   const subtitle = template?.subtitle || 'Certificate of Completion';
-  const bodyTemplate =
-    template?.body_text ||
-    'This is to certify that {student_name} has successfully completed {course_title}.';
-  const renderedBody = bodyTemplate
+  const renderedBody = (template?.body_text ||
+    'This is to certify that {student_name} has successfully completed {course_title}.')
     .replace(/\{student_name\}/gi, studentName)
     .replace(/\{course_title\}/gi, courseTitle);
-  const signatoryName = template?.signatory_name || 'Program Director';
-  const signatoryTitle = template?.signatory_title || 'MoneyKrishna Education';
-  const formattedDate = issueDate
-    ? new Date(issueDate).toLocaleDateString('en-US', {
-        month: 'long',
-        day: 'numeric',
-        year: 'numeric',
-      })
-    : new Date().toLocaleDateString('en-US', {
-        month: 'long',
-        day: 'numeric',
-        year: 'numeric',
-      });
+  const date = issueDate ? new Date(issueDate) : new Date();
+  const formattedDate = Number.isNaN(date.getTime()) ? issueDate : date.toLocaleDateString('en-US', {
+    month: 'long', day: 'numeric', year: 'numeric',
+  });
+  const nameSize = Math.min(7.2, 105 / Math.max(studentName.length, 1));
+  const bodySize = renderedBody.length > 240 ? 1.15 : renderedBody.length > 140 ? 1.4 : 1.65;
 
   return (
-    <div
-      className="certificate-artwork relative isolate aspect-[1.414/1] w-full overflow-hidden bg-white shadow-xl print:h-[180mm] print:aspect-auto print:w-full print:shadow-none"
-      style={{
-        border: '1px solid #e7e5e4',
-        backgroundImage: template?.background_url ? `url(${template.background_url})` : undefined,
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
-      }}
-    >
-      <svg
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 h-full w-full"
-        viewBox="0 0 1200 848"
-        preserveAspectRatio="none"
-      >
+    <div className="certificate-artwork">
+      {useReferenceArtwork ? (
+        <img className="certificate-reference-artwork" src={emeraldArtwork} alt="" />
+      ) : template?.background_url ? (
+        <img className="certificate-custom-background" src={template.background_url} alt="" />
+      ) : (
+        <svg className="certificate-background" viewBox="0 0 1200 848" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id={`${id}-gold`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#a87512" />
+              <stop offset="20%" stopColor="#f6dc72" />
+              <stop offset="40%" stopColor="#fff1a2" />
+              <stop offset="63%" stopColor="#bd8b1d" />
+              <stop offset="82%" stopColor="#efd160" />
+              <stop offset="100%" stopColor="#a97713" />
+            </linearGradient>
+            <linearGradient id={`${id}-green`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor={shade(green, 0, .32)} />
+              <stop offset="48%" stopColor={green} />
+              <stop offset="100%" stopColor={shade(green, 0, .48)} />
+            </linearGradient>
+            <linearGradient id={`${id}-ivory`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#ffffff" />
+              <stop offset="100%" stopColor="#f0ece4" />
+            </linearGradient>
+          </defs>
+          <rect width="1200" height="848" fill={`url(#${id}-green)`} />
+          <path d="M780 0H825C1000 138 1130 300 1200 485V565C1120 330 984 145 780 0Z"
+            fill={shade(green, 0, .22)} opacity=".75" />
+          <path d="M1090 0H1114C1170 315 1060 622 823 848H790C1025 603 1140 300 1090 0Z"
+            fill={shade(green, 255, .12)} opacity=".6" />
+          <path d="M620 0H735C860 85 965 190 1040 302L1000 355C900 195 770 82 620 0Z"
+            fill={`url(#${id}-gold)`} />
+          <path d="M0 0H620C805 86 961 247 1002 425C1002 591 864 752 742 848H0Z"
+            fill={`url(#${id}-ivory)`} />
+          <path d="M0 0H620C795 87 928 250 932 426C944 590 813 755 680 848H0Z" fill="#fdfdfc" />
+          <path d="M1020 0H1074C1134 311 1003 620 770 848H716C953 603 1080 308 1020 0Z"
+            fill={`url(#${id}-gold)`} />
+          <path d="M1020 0C1080 308 953 603 716 848" fill="none" stroke="#fff1ad" strokeWidth="2" opacity=".8" />
+        </svg>
+      )}
+
+      {!useReferenceArtwork && <div className="certificate-brand">
+        <strong>Money Krishna Education</strong>
+        <span>Enterprise Learning Management</span>
+      </div>}
+
+      <div className="certificate-heading">
+        <h2>Certificate</h2>
+        <p>{subtitle}</p>
+      </div>
+      <p className="certificate-presentation">This certificate is proudly presented<br />to</p>
+      <div className="certificate-recipient" style={{ fontSize: `${Math.max(2.1, nameSize)}cqw` }}>
+        {studentName}
+      </div>
+      <p className="certificate-body" style={{ fontSize: `${bodySize}cqw` }}>{renderedBody}</p>
+
+      <div className="certificate-date">
+        <strong>Date</strong>
+        <span>{formattedDate}</span>
+      </div>
+      {!useReferenceArtwork && <svg className="certificate-seal" viewBox="0 0 180 230" aria-hidden="true">
         <defs>
-          <linearGradient id="certificate-gold-sweep" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#f8e88a" />
-            <stop offset=".48" stopColor="#c99a24" />
-            <stop offset="1" stopColor="#f5d96b" />
+          <linearGradient id={`${id}-seal-gold`} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#95630d" />
+            <stop offset="30%" stopColor="#f8df78" />
+            <stop offset="53%" stopColor="#bd8d20" />
+            <stop offset="75%" stopColor="#ffe78a" />
+            <stop offset="100%" stopColor="#a57512" />
           </linearGradient>
-          <linearGradient id="certificate-green-sweep" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#005b42" />
-            <stop offset="1" stopColor="#003d2d" />
-          </linearGradient>
+          <radialGradient id={`${id}-seal-green`} cx="32%" cy="22%" r="85%">
+            <stop offset="0%" stopColor={shade(green, 255, .28)} />
+            <stop offset="100%" stopColor={shade(green, 0, .38)} />
+          </radialGradient>
         </defs>
-        <rect width="1200" height="848" fill="#fff" />
-        <path d="M680 0H1200V848H825C1080 610 1050 270 680 0Z" fill="url(#certificate-green-sweep)" />
-        <path d="M625 0H680C1050 270 1080 610 825 848H770C1020 610 990 270 625 0Z" fill="url(#certificate-gold-sweep)" />
-        <path d="M0 0H625C990 270 1020 610 770 848H0Z" fill="#fff" />
-        <path d="M625 0C990 270 1020 610 770 848" fill="none" stroke="#fff4c8" strokeWidth="3" opacity=".9" />
-        <rect x="8" y="8" width="1184" height="832" fill="none" stroke="#d8c77e" strokeWidth="2" opacity=".72" />
-      </svg>
-
-      <div className="relative z-10 flex h-full w-[74%] flex-col items-center px-[5.5%] pb-[5%] pt-[13%] text-center text-[#29484a]">
-        <div className="w-full">
-          <h2 className="text-[clamp(20px,4.2vw,58px)] font-black uppercase leading-none tracking-[0.045em] text-[#d7b548]">
-            Certificate
-          </h2>
-          <p className="mt-[1.5%] text-[clamp(10px,2vw,29px)] font-bold uppercase leading-tight tracking-[0.04em] text-[#29484a]">
-            {subtitle}
-          </p>
-          <p className="mt-[3.5%] text-[clamp(8px,1.45vw,19px)] font-bold uppercase leading-snug tracking-[0.025em] text-[#29484a]">
-            This certificate is proudly presented
-            <br />
-            to
-          </p>
-          <div className="mx-auto mt-[1.5%] w-[78%] border-b border-[#718080] pb-[0.5%]">
-            <p className="break-words font-serif text-[clamp(24px,4.4vw,60px)] italic leading-none text-[#29484a]">
-              {studentName}
-            </p>
-          </div>
-          <p className="mx-auto mt-[2.5%] max-w-[92%] font-serif text-[clamp(8px,1.2vw,16px)] font-semibold italic leading-[1.35] text-[#40595a]">
-            {renderedBody}
-          </p>
-        </div>
-
-        <div className="mt-auto flex w-full items-end justify-between px-[5%] pb-[1%]">
-          <div className="w-[27%] text-center">
-            <div className="mb-1 border-t border-[#849293]" />
-            <p className="text-[clamp(7px,1.1vw,14px)] font-bold uppercase tracking-wide text-[#d5b34e]">Date</p>
-            <p className="mt-1 text-[clamp(7px,1vw,13px)] font-semibold text-[#29484a]">{formattedDate}</p>
-          </div>
-
-          <div className="relative -mb-[2%] flex w-[22%] flex-col items-center">
-            <div className="relative flex h-[clamp(42px,8vw,104px)] w-[clamp(42px,8vw,104px)] flex-col items-center justify-center rounded-full border-[clamp(3px,.55vw,7px)] border-[#d3a72f] bg-[radial-gradient(circle_at_35%_25%,#18765d,#004b37_72%)] text-center text-[#f8e7a2] shadow-lg ring-2 ring-[#f0d98a]">
-              <div className="absolute inset-[9%] rounded-full border border-[#e8cb68]/80" />
-              <Award className="h-[24%] w-[24%]" strokeWidth={1.8} />
-              <span className="mt-0.5 text-[clamp(5px,.72vw,9px)] font-black uppercase leading-none tracking-wide">Best</span>
-              <span className="text-[clamp(5px,.72vw,9px)] font-black uppercase leading-none tracking-wide">Award</span>
-              <span className="mt-0.5 text-[clamp(5px,.7vw,8px)] leading-none">✦ ✦ ✦</span>
-            </div>
-            <div aria-hidden="true" className="flex -mt-[1px]">
-              <span className="h-[clamp(12px,2.2vw,28px)] w-[clamp(13px,2.4vw,31px)] -rotate-[18deg] bg-gradient-to-b from-[#f4dc78] to-[#c99a22]" />
-              <span className="h-[clamp(12px,2.2vw,28px)] w-[clamp(13px,2.4vw,31px)] rotate-[18deg] bg-gradient-to-b from-[#f4dc78] to-[#c99a22]" />
-            </div>
-          </div>
-
-          <div className="w-[27%] text-center">
-            <div className="mb-1 border-t border-[#849293]" />
-            <p className="text-[clamp(7px,1.1vw,14px)] font-bold uppercase tracking-wide text-[#d5b34e]">Signature</p>
-            <p className="mt-1 text-[clamp(7px,1vw,13px)] font-semibold text-[#29484a]">{signatoryName}</p>
-            <p className="text-[clamp(6px,.8vw,10px)] text-[#647779]">{signatoryTitle}</p>
-          </div>
-        </div>
-
-        <div className="absolute left-[3%] top-[3.5%] text-left opacity-70">
-          <p className="text-[clamp(5px,.7vw,9px)] font-bold uppercase tracking-[0.18em] text-[#29484a]">Money Krishna Education</p>
-          <p className="text-[clamp(5px,.6vw,8px)] text-[#647779]">Enterprise Learning Management</p>
-        </div>
-        <div className="absolute bottom-[2.2%] left-[28%] z-20 w-[38%] text-center">
-          <p className="break-all font-mono text-[clamp(5px,.65vw,8px)] text-[#526769]">Credential ID: {certificateNumber}</p>
-          {verificationCode && <p className="break-all font-mono text-[clamp(4px,.55vw,7px)] text-[#879393]">Verification: {verificationCode}</p>}
-        </div>
+        <g fill={`url(#${id}-seal-gold)`}>
+          <path d="M62 112L20 205L45 198L56 219L99 139Z" />
+          <path d="M118 112L160 205L135 198L124 219L81 139Z" />
+          <path d={sealOutline} />
+        </g>
+        <circle cx="90" cy="76" r="55" fill={`url(#${id}-seal-green)`} stroke="#91640f" strokeWidth="2" />
+        <circle cx="90" cy="76" r="49" fill="none" stroke="#f1d477" strokeWidth="1.6" />
+        <g fill="#f5da79" textAnchor="middle" fontFamily="Arial, sans-serif" fontWeight="bold">
+          <text x="90" y="55" fontSize="17">★ ★ ★</text>
+          <text x="90" y="77" fontSize="13">OFFICIAL</text>
+          <text x="90" y="92" fontSize="13">SEAL</text>
+          <text x="90" y="109" fontSize="13">★ ★ ★</text>
+        </g>
+      </svg>}
+      <div className="certificate-signature">
+        <strong>Signature</strong>
+        <span>{template?.signatory_name || 'Program Director'}</span>
+        <small>{template?.signatory_title || 'Money Krishna Education'}</small>
+      </div>
+      <div className="certificate-credential">
+        <span>Credential ID: {certificateNumber}</span>
+        {verificationCode && <span>Verification: {verificationCode}</span>}
       </div>
     </div>
   );

@@ -16,6 +16,7 @@ const CourseCatalog = lazyNamed(() => import('./pages/public/CourseCatalog'), 'C
 const CourseDetail = lazyNamed(() => import('./pages/public/CourseDetail'), 'CourseDetail');
 const LiveClassesCatalog = lazyNamed(() => import('./pages/public/LiveClassesCatalog'), 'LiveClassesCatalog');
 const CommunityReviews = lazyNamed(() => import('./pages/public/CommunityReviews'), 'CommunityReviews');
+const CertificateVerification = lazyNamed(() => import('./pages/public/CertificateVerification'), 'CertificateVerification');
 
 // Student Panel pages (16 routes, lazy-loaded)
 const StudentDashboard = lazyNamed(() => import('./pages/student/StudentDashboard'), 'StudentDashboard');
@@ -98,6 +99,8 @@ const AppRoutes: React.FC = () => {
             <Route path="/courses/:id" element={<StudentOnlyCourseRedirect />} />
             <Route path="/live-classes" element={<LiveClassesCatalog />} />
             <Route path="/reviews" element={<CommunityReviews />} />
+            <Route path="/certificates/verify" element={<CertificateVerification />} />
+            <Route path="/certificates/verify/:code" element={<CertificateVerification />} />
             <Route path="/community-reviews" element={<Navigate to="/reviews" replace />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Navigate to="/login" replace />} />

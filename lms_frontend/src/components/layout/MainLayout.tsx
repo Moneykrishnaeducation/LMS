@@ -9,6 +9,7 @@ export const MainLayout: React.FC = () => {
   const { isAuthenticated, isLoading } = useAuth();
   const hideHeader = pathname === '/login';
   const hideFooter = pathname === '/login';
+  const isCertificateVerification = pathname === '/certificates/verify' || pathname.startsWith('/certificates/verify/');
 
   if (isLoading) {
     return (
@@ -16,7 +17,7 @@ export const MainLayout: React.FC = () => {
     );
   }
 
-  if (!isAuthenticated && pathname !== '/' && pathname !== '/login') {
+  if (!isAuthenticated && pathname !== '/' && pathname !== '/login' && !isCertificateVerification) {
     return <Navigate to="/" replace />;
   }
 
