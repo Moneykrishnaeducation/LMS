@@ -45,7 +45,7 @@ export const MyProgress: React.FC = () => {
     } catch (err: any) {
       setLoadError(
         err?.response?.data?.detail ||
-          'We couldn't load your learning progress. Please check your connection and try again.'
+          "We couldn't load your learning progress. Please check your connection and try again."
       );
     } finally {
       setLoading(false);
