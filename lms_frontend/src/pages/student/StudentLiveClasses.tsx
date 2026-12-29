@@ -8,7 +8,7 @@ export const StudentLiveClasses: React.FC = () => {
   const [classes, setClasses] = useState<LiveClass[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [filter, setFilter] = useState<'upcoming' | 'all'>('upcoming');
+  const [filter, setFilter] = useState<'upcoming' | 'all'>('all');
   const load = useCallback(async () => {
     setLoading(true);
     setError(false);

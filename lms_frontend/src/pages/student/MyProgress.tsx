@@ -117,7 +117,7 @@ export const MyProgress: React.FC = () => {
 
   // Compute active days this week
   const activeDaysThisWeek = useMemo(() => {
-    return weeklyActivity.filter(d => d.hours > 0).length;
+    return weeklyActivity.filter(d => d.hours > 0 || (d.lessons_completed || 0) > 0).length;
   }, [weeklyActivity]);
 
   // Daily average hours
@@ -378,7 +378,8 @@ export const MyProgress: React.FC = () => {
           <div className="relative z-10 flex items-end justify-between h-48 sm:h-56 pt-6 px-0.5 sm:px-6 gap-1.5 sm:gap-6 border-b border-slate-200/80">
             {weeklyActivity.map((day, idx) => {
               const isToday = day.date === todayDateStr;
-              const hasActivity = day.hours > 0;
+              const lessonsDone = Number(day.lessons_completed) || 0;
+              const hasActivity = day.hours > 0 || lessonsDone > 0;
               const formattedDate = day.date 
                 ? new Date(day.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) 
                 : '';
@@ -396,7 +397,9 @@ export const MyProgress: React.FC = () => {
                     <div className="hidden sm:block absolute -top-10 left-1/2 -translate-x-1/2 z-30 bg-slate-900 text-white text-[11px] font-semibold py-1 px-2.5 rounded-xl shadow-xl whitespace-nowrap lms-scale-in pointer-events-none">
                       <span>{day.day} {formattedDate}: </span>
                       <strong className="text-teal-300 font-bold">
-                        {hasActivity ? `${day.hours}h (${Math.round(day.hours * 60)}m)` : 'No sessions'}
+                        {hasActivity
+                          ? `${day.hours}h (${Math.round(day.hours * 60)}m)${lessonsDone > 0 ? ` · ${lessonsDone} lesson${lessonsDone > 1 ? 's' : ''}` : ''}`
+                          : 'No sessions'}
                       </strong>
                     </div>
                   )}

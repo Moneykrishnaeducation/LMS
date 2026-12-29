@@ -647,6 +647,7 @@ export interface WeeklyActivityDay {
   day: string;
   date?: string;
   hours: number;
+  lessons_completed?: number;
   height: string;
 }
 

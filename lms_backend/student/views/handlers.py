@@ -229,9 +229,19 @@ def dashboard(request):
         else 0
     )
 
-    completed_lessons_qs = LessonProgress.objects.filter(student=user, status=LessonProgress.Status.COMPLETED)
-    completed_lessons_count = completed_lessons_qs.count()
-    watched_seconds = LessonProgress.objects.filter(student=user).aggregate(total=Sum("watched_seconds")).get("total") or 0
+    all_progress = list(LessonProgress.objects.filter(student=user).select_related("lesson"))
+    completed_lessons_list = [lp for lp in all_progress if lp.status == LessonProgress.Status.COMPLETED]
+    completed_lessons_count = len(completed_lessons_list)
+
+    def _effective_seconds(lp):
+        if lp.watched_seconds and lp.watched_seconds > 0:
+            return lp.watched_seconds
+        if lp.status == LessonProgress.Status.COMPLETED:
+            dur = getattr(lp.lesson, "duration_seconds", 0) or 0
+            return dur if dur > 0 else 1800
+        return 0
+
+    watched_seconds = sum(_effective_seconds(lp) for lp in all_progress)
     study_hours = round(watched_seconds / 3600, 1)
 
     today = timezone.now().date()
@@ -239,12 +249,14 @@ def dashboard(request):
     weekly_seconds = 0
     for offset in range(6, -1, -1):
         day_dt = today - timedelta(days=offset)
-        day_completed = completed_lessons_qs.filter(completed_at__date=day_dt).count()
-        day_watched = (
-            LessonProgress.objects.filter(student=user, updated_at__date=day_dt)
-            .aggregate(total=Sum("watched_seconds"))
-            .get("total")
-            or 0
+        day_completed = sum(
+            1 for lp in completed_lessons_list
+            if lp.completed_at and lp.completed_at.date() == day_dt
+        )
+        day_watched = sum(
+            _effective_seconds(lp)
+            for lp in all_progress
+            if (lp.completed_at or lp.updated_at) and (lp.completed_at or lp.updated_at).date() == day_dt
         )
         weekly_seconds += day_watched
         weekly_activity.append({

@@ -1,5 +1,6 @@
 import uuid
 from django.db import transaction
+from django.db.models import Avg, Count
 from django.utils.text import slugify
 from rest_framework import serializers
 from admin.models import (
@@ -179,6 +180,12 @@ class CourseSerializer(serializers.ModelSerializer):
             sec_dict["lessons"] = LessonSerializer(sec.lessons.all().order_by("position", "id"), many=True).data
             sections_out.append(sec_dict)
         data["sections"] = sections_out
+        from admin.models import CourseReview
+        agg = CourseReview.objects.filter(course=instance, is_approved=True).aggregate(
+            avg_rating=Avg("rating"), total_reviews=Count("id")
+        )
+        data["rating"] = round(float(agg["avg_rating"]), 2) if agg["avg_rating"] is not None else 0
+        data["reviews_count"] = int(agg["total_reviews"] or 0)
         return data
 
 
@@ -327,13 +334,25 @@ class SignupRequestSerializer(serializer_for(SignupRequest)): pass
 
 class StudentCourseSerializer(serializers.ModelSerializer):
     sections = serializers.SerializerMethodField()
+    rating = serializers.SerializerMethodField()
+    reviews_count = serializers.SerializerMethodField()
 
     class Meta:
         model = Course
         fields = ("id", "category", "title", "slug", "short_description",
                   "description", "thumbnail_url", "status", "access_type",
-                  "estimated_duration_minutes", "published_at", "sections")
+                  "estimated_duration_minutes", "published_at", "sections",
+                  "rating", "reviews_count")
         read_only_fields = fields
+
+    def get_rating(self, obj):
+        from admin.models import CourseReview
+        avg = CourseReview.objects.filter(course=obj, is_approved=True).aggregate(avg=Avg("rating")).get("avg")
+        return round(float(avg), 2) if avg is not None else 0
+
+    def get_reviews_count(self, obj):
+        from admin.models import CourseReview
+        return CourseReview.objects.filter(course=obj, is_approved=True).count()
 
     def get_sections(self, obj):
         sections_out = []
