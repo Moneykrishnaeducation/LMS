@@ -22,7 +22,7 @@ import {
   Layers
 } from 'lucide-react';
 import { api } from '../../../services/api';
-import { Course, CoursesPageStats } from '../../../types';
+import { Course, CoursesPageStats, User } from '../../../types';
 import { useAuth } from '../../../context/AuthContext';
 import { StaffCourseCreate, StaffLessons } from '../../staff';
 
@@ -143,6 +143,69 @@ export const AdminCourses: React.FC<{ readOnly?: boolean }> = ({ readOnly = fals
   const [inspectCourse, setInspectCourse] = useState<Course | null>(null);
   const [inspectLoading, setInspectLoading] = useState(false);
   const [inspectVideoUrl, setInspectVideoUrl] = useState<string>('');
+
+  const [assignCourse, setAssignCourse] = useState<Course | null>(null);
+  const [assignStudents, setAssignStudents] = useState<User[]>([]);
+  const [assignEnrolledIds, setAssignEnrolledIds] = useState<number[]>([]);
+  const [selectedAssignStudentId, setSelectedAssignStudentId] = useState<number>(0);
+  const [assignLoading, setAssignLoading] = useState(false);
+  const [assignSaving, setAssignSaving] = useState(false);
+  const [assignError, setAssignError] = useState<string>('');
+  const [assignBanner, setAssignBanner] = useState<string>('');
+
+  const openAssignModal = async (course: Course) => {
+    setAssignCourse(course);
+    setAssignLoading(true);
+    setAssignError('');
+    setSelectedAssignStudentId(0);
+    try {
+      const [userPage, enrollments] = await Promise.all([
+        api.getUsersPaginated({ page: 1, page_size: 100, role: 'student' }),
+        api.getEnrollments({ course_id: course.id }).catch(() => []),
+      ]);
+      const studentList = (userPage.results || []).filter(
+        (u) => !u.is_superuser && !u.is_staff && String(u.role || 'student').toLowerCase() === 'student'
+      );
+      const enrolledIds = enrollments
+        .filter((e) => e.status !== 'cancelled')
+        .map((e) => (typeof e.student === 'object' ? (e.student as User)?.id : Number(e.student)))
+        .filter((id): id is number => Boolean(id));
+      setAssignStudents(studentList);
+      setAssignEnrolledIds(enrolledIds);
+      const firstAvailable = studentList.find((s) => !enrolledIds.includes(s.id));
+      setSelectedAssignStudentId(firstAvailable ? firstAvailable.id : 0);
+    } catch {
+      setAssignError('Failed to load students.');
+    } finally {
+      setAssignLoading(false);
+    }
+  };
+
+  const handleAssignStudentSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!assignCourse || !selectedAssignStudentId) return;
+    setAssignSaving(true);
+    setAssignError('');
+    try {
+      const created = await api.enroll(assignCourse.id, selectedAssignStudentId);
+      if (!created) {
+        setAssignError('Unable to assign student to this course.');
+        return;
+      }
+      const assignedStudent = assignStudents.find((s) => s.id === selectedAssignStudentId);
+      const studentLabel = assignedStudent
+        ? `${assignedStudent.first_name || ''} ${assignedStudent.last_name || ''}`.trim() || assignedStudent.email
+        : 'Student';
+      setAssignBanner(`${studentLabel} assigned to ${assignCourse.title}.`);
+      setTimeout(() => setAssignBanner(''), 4000);
+      setAssignCourse(null);
+      setReloadKey((k) => k + 1);
+    } catch {
+      setAssignError('Failed to assign student to course.');
+    } finally {
+      setAssignSaving(false);
+    }
+  };
 
   const closeInspectCourse = () => {
     setInspectCourse(null);
@@ -547,6 +610,13 @@ export const AdminCourses: React.FC<{ readOnly?: boolean }> = ({ readOnly = fals
                     )}
                     <button
                       type="button"
+                      onClick={() => openAssignModal(course)}
+                      className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-teal-50 px-3 text-xs font-semibold text-teal-800 hover:bg-teal-100 cursor-pointer"
+                    >
+                      <UserCheck className="h-3.5 w-3.5" aria-hidden="true" /> Assign Student
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => openInspectCourse(course)}
                       className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-slate-100 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-200 cursor-pointer"
                     >
@@ -691,6 +761,16 @@ export const AdminCourses: React.FC<{ readOnly?: boolean }> = ({ readOnly = fals
                             <span>Edit & Upload Videos</span>
                           </Link>
                         )}
+
+                        <button
+                          type="button"
+                          onClick={() => openAssignModal(course)}
+                          className="px-2.5 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 font-bold inline-flex items-center gap-1 transition-colors whitespace-nowrap cursor-pointer"
+                          title="Assign Student to Course"
+                        >
+                          <UserCheck className="w-3.5 h-3.5" />
+                          <span>Assign Student</span>
+                        </button>
 
                         <button
                           type="button"
@@ -1089,6 +1169,100 @@ export const AdminCourses: React.FC<{ readOnly?: boolean }> = ({ readOnly = fals
           </div>
         </div>
       ), document.body)}
+
+      {assignCourse && typeof document !== 'undefined' && createPortal((
+        <div
+          className="fixed inset-0 z-110 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => !assignSaving && setAssignCourse(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="assign-student-title"
+            className="w-full max-w-md rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 bg-slate-50/70">
+              <div>
+                <h3 id="assign-student-title" className="text-base font-bold text-slate-900">
+                  Assign Student to Course
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5 truncate max-w-[320px]">
+                  {assignCourse.title}
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close assign student modal"
+                disabled={assignSaving}
+                onClick={() => setAssignCourse(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleAssignStudentSubmit} className="p-5 space-y-4">
+              {assignError && (
+                <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
+                  {assignError}
+                </div>
+              )}
+              <div>
+                <label htmlFor="course-assign-student" className="block text-xs font-bold text-slate-700 uppercase mb-1.5">
+                  Select Student
+                </label>
+                {assignLoading ? (
+                  <p className="text-xs text-slate-500 py-2">Loading students...</p>
+                ) : assignStudents.length === 0 ? (
+                  <p className="text-xs text-slate-500 py-2">No students available to assign.</p>
+                ) : (
+                  <select
+                    id="course-assign-student"
+                    value={selectedAssignStudentId || ''}
+                    onChange={(e) => setSelectedAssignStudentId(Number(e.target.value))}
+                    required
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-800 outline-none focus:border-teal-600 focus:bg-white"
+                  >
+                    <option value="" disabled>Choose a student...</option>
+                    {assignStudents.map((s) => {
+                      const already = assignEnrolledIds.includes(s.id);
+                      const label = `${s.first_name || ''} ${s.last_name || ''}`.trim() || s.username || s.email;
+                      return (
+                        <option key={s.id} value={s.id} disabled={already}>
+                          {label} — {s.email}{already ? ' (Already Enrolled)' : ''}
+                        </option>
+                      );
+                    })}
+                  </select>
+                )}
+              </div>
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  disabled={assignSaving}
+                  onClick={() => setAssignCourse(null)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={assignSaving || assignLoading || !selectedAssignStudentId}
+                  className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 disabled:opacity-50 text-xs font-bold text-white cursor-pointer"
+                >
+                  {assignSaving ? 'Assigning...' : 'Assign Student'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      ), document.body)}
+
+      {assignBanner && (
+        <div className="fixed bottom-5 right-5 z-120 rounded-xl bg-teal-800 px-4 py-2.5 text-xs font-semibold text-white shadow-lg">
+          {assignBanner}
+        </div>
+      )}
     </div>
   );
 };
