@@ -145,9 +145,17 @@ export const AdminCourses: React.FC<{ readOnly?: boolean }> = ({ readOnly = fals
   const [inspectVideoUrl, setInspectVideoUrl] = useState<string>('');
 
   const [assignCourse, setAssignCourse] = useState<Course | null>(null);
+  const [assignMode, setAssignMode] = useState<'existing' | 'new'>('existing');
   const [assignStudents, setAssignStudents] = useState<User[]>([]);
   const [assignEnrolledIds, setAssignEnrolledIds] = useState<number[]>([]);
   const [selectedAssignStudentId, setSelectedAssignStudentId] = useState<number>(0);
+  const [newAssignStudent, setNewAssignStudent] = useState({
+    first_name: '',
+    last_name: '',
+    email: '',
+    phone: '',
+    password: '',
+  });
   const [assignLoading, setAssignLoading] = useState(false);
   const [assignSaving, setAssignSaving] = useState(false);
   const [assignError, setAssignError] = useState<string>('');
@@ -155,9 +163,11 @@ export const AdminCourses: React.FC<{ readOnly?: boolean }> = ({ readOnly = fals
 
   const openAssignModal = async (course: Course) => {
     setAssignCourse(course);
+    setAssignMode('existing');
     setAssignLoading(true);
     setAssignError('');
     setSelectedAssignStudentId(0);
+    setNewAssignStudent({ first_name: '', last_name: '', email: '', phone: '', password: '' });
     try {
       const [userPage, enrollments] = await Promise.all([
         api.getUsersPaginated({ page: 1, page_size: 100, role: 'student' }),
@@ -174,6 +184,9 @@ export const AdminCourses: React.FC<{ readOnly?: boolean }> = ({ readOnly = fals
       setAssignEnrolledIds(enrolledIds);
       const firstAvailable = studentList.find((s) => !enrolledIds.includes(s.id));
       setSelectedAssignStudentId(firstAvailable ? firstAvailable.id : 0);
+      if (studentList.length === 0) {
+        setAssignMode('new');
+      }
     } catch {
       setAssignError('Failed to load students.');
     } finally {
@@ -183,19 +196,54 @@ export const AdminCourses: React.FC<{ readOnly?: boolean }> = ({ readOnly = fals
 
   const handleAssignStudentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!assignCourse || !selectedAssignStudentId) return;
+    if (!assignCourse) return;
     setAssignSaving(true);
     setAssignError('');
     try {
-      const created = await api.enroll(assignCourse.id, selectedAssignStudentId);
+      let targetStudentId = selectedAssignStudentId;
+      let studentLabel = 'Student';
+
+      if (assignMode === 'new') {
+        const email = newAssignStudent.email.trim().toLowerCase();
+        const firstName = newAssignStudent.first_name.trim();
+        if (!email || !firstName) {
+          setAssignError('First name and email are required.');
+          setAssignSaving(false);
+          return;
+        }
+        const username = email.split('@')[0].replace(/[^a-zA-Z0-9_.-]/g, '') || 'student';
+        const createdUser = await api.createUser({
+          email,
+          username,
+          first_name: firstName,
+          last_name: newAssignStudent.last_name.trim(),
+          phone: newAssignStudent.phone.trim(),
+          password: newAssignStudent.password || undefined,
+          role: 'student',
+        });
+        if (!createdUser) {
+          setAssignError('Could not create student. Check if the email already exists.');
+          setAssignSaving(false);
+          return;
+        }
+        targetStudentId = createdUser.id;
+        studentLabel = `${createdUser.first_name || ''} ${createdUser.last_name || ''}`.trim() || createdUser.email;
+      } else {
+        if (!targetStudentId) {
+          setAssignSaving(false);
+          return;
+        }
+        const assignedStudent = assignStudents.find((s) => s.id === targetStudentId);
+        studentLabel = assignedStudent
+          ? `${assignedStudent.first_name || ''} ${assignedStudent.last_name || ''}`.trim() || assignedStudent.email
+          : 'Student';
+      }
+
+      const created = await api.enroll(assignCourse.id, targetStudentId);
       if (!created) {
         setAssignError('Unable to assign student to this course.');
         return;
       }
-      const assignedStudent = assignStudents.find((s) => s.id === selectedAssignStudentId);
-      const studentLabel = assignedStudent
-        ? `${assignedStudent.first_name || ''} ${assignedStudent.last_name || ''}`.trim() || assignedStudent.email
-        : 'Student';
       setAssignBanner(`${studentLabel} assigned to ${assignCourse.title}.`);
       setTimeout(() => setAssignBanner(''), 4000);
       setAssignCourse(null);
@@ -1207,35 +1255,122 @@ export const AdminCourses: React.FC<{ readOnly?: boolean }> = ({ readOnly = fals
                   {assignError}
                 </div>
               )}
-              <div>
-                <label htmlFor="course-assign-student" className="block text-xs font-bold text-slate-700 uppercase mb-1.5">
-                  Select Student
-                </label>
-                {assignLoading ? (
-                  <p className="text-xs text-slate-500 py-2">Loading students...</p>
-                ) : assignStudents.length === 0 ? (
-                  <p className="text-xs text-slate-500 py-2">No students available to assign.</p>
-                ) : (
-                  <select
-                    id="course-assign-student"
-                    value={selectedAssignStudentId || ''}
-                    onChange={(e) => setSelectedAssignStudentId(Number(e.target.value))}
-                    required
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-800 outline-none focus:border-teal-600 focus:bg-white"
-                  >
-                    <option value="" disabled>Choose a student...</option>
-                    {assignStudents.map((s) => {
-                      const already = assignEnrolledIds.includes(s.id);
-                      const label = `${s.first_name || ''} ${s.last_name || ''}`.trim() || s.username || s.email;
-                      return (
-                        <option key={s.id} value={s.id} disabled={already}>
-                          {label} — {s.email}{already ? ' (Already Enrolled)' : ''}
-                        </option>
-                      );
-                    })}
-                  </select>
-                )}
+
+              <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100">
+                <button
+                  type="button"
+                  onClick={() => { setAssignMode('existing'); setAssignError(''); }}
+                  className={`py-2 rounded-lg text-xs font-bold transition cursor-pointer ${
+                    assignMode === 'existing' ? 'bg-white text-teal-800 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Select Student ({assignStudents.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setAssignMode('new'); setAssignError(''); }}
+                  className={`py-2 rounded-lg text-xs font-bold transition cursor-pointer ${
+                    assignMode === 'new' ? 'bg-white text-teal-800 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  + Add New Student
+                </button>
               </div>
+
+              {assignMode === 'existing' ? (
+                <div>
+                  <label htmlFor="course-assign-student" className="block text-xs font-bold text-slate-700 uppercase mb-1.5">
+                    Select Student
+                  </label>
+                  {assignLoading ? (
+                    <p className="text-xs text-slate-500 py-2">Loading students...</p>
+                  ) : assignStudents.length === 0 ? (
+                    <p className="text-xs text-slate-500 py-2">
+                      No students created yet. Switch to <span className="font-semibold text-teal-700">+ Add New Student</span> above.
+                    </p>
+                  ) : (
+                    <select
+                      id="course-assign-student"
+                      value={selectedAssignStudentId || ''}
+                      onChange={(e) => setSelectedAssignStudentId(Number(e.target.value))}
+                      required
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-800 outline-none focus:border-teal-600 focus:bg-white"
+                    >
+                      <option value="" disabled>Choose a student...</option>
+                      {assignStudents.map((s) => {
+                        const already = assignEnrolledIds.includes(s.id);
+                        const label = `${s.first_name || ''} ${s.last_name || ''}`.trim() || s.username || s.email;
+                        return (
+                          <option key={s.id} value={s.id} disabled={already}>
+                            {label} — {s.email}{already ? ' (Already Enrolled)' : ''}
+                          </option>
+                        );
+                      })}
+                    </select>
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">First Name *</label>
+                      <input
+                        type="text"
+                        required
+                        value={newAssignStudent.first_name}
+                        onChange={(e) => setNewAssignStudent({ ...newAssignStudent, first_name: e.target.value })}
+                        placeholder="First name"
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800 outline-none focus:border-teal-600 focus:bg-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">Last Name</label>
+                      <input
+                        type="text"
+                        value={newAssignStudent.last_name}
+                        onChange={(e) => setNewAssignStudent({ ...newAssignStudent, last_name: e.target.value })}
+                        placeholder="Last name"
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800 outline-none focus:border-teal-600 focus:bg-white"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">Email *</label>
+                    <input
+                      type="email"
+                      required
+                      value={newAssignStudent.email}
+                      onChange={(e) => setNewAssignStudent({ ...newAssignStudent, email: e.target.value })}
+                      placeholder="student@example.com"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800 outline-none focus:border-teal-600 focus:bg-white"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">Phone</label>
+                      <input
+                        type="text"
+                        value={newAssignStudent.phone}
+                        onChange={(e) => setNewAssignStudent({ ...newAssignStudent, phone: e.target.value })}
+                        placeholder="Optional"
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800 outline-none focus:border-teal-600 focus:bg-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">Password</label>
+                      <input
+                        type="password"
+                        minLength={8}
+                        value={newAssignStudent.password}
+                        onChange={(e) => setNewAssignStudent({ ...newAssignStudent, password: e.target.value })}
+                        placeholder="Auto if blank"
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800 outline-none focus:border-teal-600 focus:bg-white"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
               <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
                 <button
                   type="button"
@@ -1247,10 +1382,20 @@ export const AdminCourses: React.FC<{ readOnly?: boolean }> = ({ readOnly = fals
                 </button>
                 <button
                   type="submit"
-                  disabled={assignSaving || assignLoading || !selectedAssignStudentId}
+                  disabled={
+                    assignSaving ||
+                    assignLoading ||
+                    (assignMode === 'existing'
+                      ? !selectedAssignStudentId
+                      : !newAssignStudent.email.trim() || !newAssignStudent.first_name.trim())
+                  }
                   className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 disabled:opacity-50 text-xs font-bold text-white cursor-pointer"
                 >
-                  {assignSaving ? 'Assigning...' : 'Assign Student'}
+                  {assignSaving
+                    ? 'Assigning...'
+                    : assignMode === 'new'
+                      ? 'Create & Assign Student'
+                      : 'Assign Student'}
                 </button>
               </div>
             </form>
