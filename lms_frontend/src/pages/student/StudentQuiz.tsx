@@ -193,7 +193,7 @@ export const StudentQuiz: React.FC = () => {
           })}
         </section>
 
-        {!submitted && <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-4 py-3 shadow-[0_-8px_30px_rgba(15,23,42,0.08)] backdrop-blur-md sm:bottom-0 sm:left-[var(--student-sidebar-width,0px)] sm:px-6">
+        {!submitted && <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-4 py-3 shadow-[0_-8px_30px_rgba(15,23,42,0.08)] backdrop-blur-md sm:bottom-0 sm:left-64 sm:px-6">
           <div className="mx-auto flex w-full max-w-4xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0"><p className="text-xs font-bold text-slate-800">{answeredCount} of {questions.length} answered</p><p className="mt-0.5 text-[10px] text-slate-500">{hasUnsupportedQuestions ? 'This quiz includes a question type that cannot be submitted here.' : answeredCount === questions.length ? 'All questions answered. You can submit your quiz.' : 'You can review your answers before submitting.'}</p></div>
             <button type="button" onClick={handleSubmit} disabled={answeredCount === 0 || submitting || hasUnsupportedQuestions} className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-teal-800 px-6 text-sm font-bold text-white shadow-sm transition hover:bg-teal-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto">{submitting ? <><RefreshCw className="h-4 w-4 animate-spin" /> Submitting…</> : <>Submit quiz <ArrowRight className="h-4 w-4" /></>}</button>
