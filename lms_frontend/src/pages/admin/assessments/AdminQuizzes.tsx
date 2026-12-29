@@ -1,6 +1,6 @@
 import { AdminMetricGrid } from '../../../components/admin';
 import { BookOpen, CheckCircle, ChevronDown, ChevronRight } from 'lucide-react';
-﻿import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   HelpCircle,
   Search,

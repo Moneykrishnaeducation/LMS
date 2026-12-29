@@ -1,5 +1,5 @@
 import { AdminMetricGrid } from '../../../components/admin';
-﻿import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   CheckSquare,
   Search,

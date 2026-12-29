@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import {
-  LayoutDashboard, BookOpen, Video, Award, PlusCircle, CheckSquare, Users,
+  LayoutDashboard, BookOpen, Video, Award, PlusCircle, CheckSquare, Users, UserCheck,
   Settings, Compass, HelpCircle, MessageSquare, User as UserIcon, Layers,
   Star, BarChart3, FolderTree, ShieldCheck, X, GraduationCap, ClipboardList,
   TrendingUp, Key, ChevronRight
@@ -42,6 +42,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           { to: '/staff/my-courses', label: 'My Courses', icon: BookOpen },
           { to: '/staff/lessons', label: 'Lessons', icon: Layers },
           { to: '/staff/students', label: 'Students', icon: Users },
+          { to: '/staff/enrollments', label: 'Enrollments', icon: UserCheck },
           { to: '/staff/assignments', label: 'Assignments', icon: CheckSquare },
           { to: '/staff/quiz-management', label: 'Quiz Management', icon: HelpCircle },
           { to: '/staff/live-classes', label: 'Live Classes', icon: Video },

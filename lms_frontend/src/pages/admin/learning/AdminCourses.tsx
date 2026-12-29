@@ -586,7 +586,6 @@ export const AdminCourses: React.FC<{ readOnly?: boolean }> = ({ readOnly = fals
                   <th className="px-4 sm:px-6 py-3.5 whitespace-nowrap">Instructor</th>
                   <th className="px-4 sm:px-6 py-3.5 whitespace-nowrap">Category & Tier</th>
                   <th className="px-4 sm:px-6 py-3.5 whitespace-nowrap">Created By</th>
-                  <th className="px-4 sm:px-6 py-3.5 whitespace-nowrap">Updated By</th>
                   <th className="px-4 sm:px-6 py-3.5 whitespace-nowrap">QA Status</th>
                   <th className="px-4 sm:px-6 py-3.5 text-right whitespace-nowrap">Moderation Actions</th>
                 </tr>
@@ -658,33 +657,6 @@ export const AdminCourses: React.FC<{ readOnly?: boolean }> = ({ readOnly = fals
                       </div>
                     </td>
 
-                    <td className="px-4 sm:px-6 py-3.5 sm:py-4 align-middle">
-                      <div className="flex flex-col gap-1 min-w-[160px]">
-                        <div className="flex items-center gap-1.5">
-                          <UserCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                          <span className="font-bold text-slate-900 leading-tight truncate max-w-[145px]">
-                            {course.updated_by_name || course.created_by_name || course.instructor_name || 'Administrator'}
-                          </span>
-                        </div>
-                        {(course.updated_by_email || course.created_by_email || course.instructor_email) && (
-                          <div className="flex items-center gap-1 text-[11px] text-slate-500 font-normal">
-                            <Mail className="w-3 h-3 text-slate-400 shrink-0" />
-                            <a
-                              href={`mailto:${course.updated_by_email || course.created_by_email || course.instructor_email}`}
-                              className="hover:text-teal-700 transition-colors truncate max-w-[175px]"
-                              title={course.updated_by_email || course.created_by_email || course.instructor_email}
-                            >
-                              {course.updated_by_email || course.created_by_email || course.instructor_email}
-                            </a>
-                          </div>
-                        )}
-                        {course.updated_at && (
-                          <span className="text-[10px] text-slate-400 font-mono whitespace-nowrap">
-                            {new Date(course.updated_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
-                          </span>
-                        )}
-                      </div>
-                    </td>
 
                     <td className="px-4 sm:px-6 py-3.5 sm:py-4 align-middle whitespace-nowrap">
                       {course.approval_status === 'approved' && (

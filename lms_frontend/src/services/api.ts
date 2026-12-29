@@ -396,7 +396,8 @@ export const api = {
     status?: string;
     include_stats?: boolean;
   }): Promise<UsersPage> {
-    const { items } = await fetchAllPages(apiClient, '/api/admin/users/');
+    const endpoint = getCurrentRoleScope() === 'staff' ? '/api/staff/students/' : '/api/admin/users/';
+    const { items } = await fetchAllPages(apiClient, endpoint);
     const allUsers = items.map(normalizeAdminUser);
 
     const search = (params?.search || '').trim().toLowerCase();
