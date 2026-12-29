@@ -89,13 +89,15 @@ export const StudentCertificates: React.FC = () => {
   return (
     <div className="mx-auto w-full min-w-0 max-w-6xl space-y-6 pb-10 sm:space-y-7">
       <style>{`
-        @page { size: A4 landscape; margin: 10mm; }
+        @page { size: A4 landscape; margin: 0; }
         @media print {
-          html, body { background: #fff !important; }
+          html, body, #root { width: 297mm !important; height: 210mm !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important; background: #fff !important; }
           body * { visibility: hidden !important; }
           .certificate-print-root, .certificate-print-root * { visibility: visible !important; }
-          .certificate-print-root { position: absolute !important; inset: 0 auto auto 0 !important; width: 100% !important; margin: 0 !important; padding: 0 !important; }
-          .certificate-print-sheet { width: 100% !important; min-height: 185mm !important; border-radius: 0 !important; box-shadow: none !important; break-inside: avoid !important; }
+          .certificate-print-root { position: fixed !important; inset: 10mm !important; width: 277mm !important; height: 190mm !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important; }
+          .certificate-print-sheet { display: block !important; width: 277mm !important; height: 190mm !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; break-before: avoid !important; break-after: avoid !important; break-inside: avoid !important; page-break-before: avoid !important; page-break-after: avoid !important; page-break-inside: avoid !important; }
+          .certificate-artwork { display: flex !important; width: 277mm !important; height: 190mm !important; min-height: 0 !important; max-height: 190mm !important; aspect-ratio: auto !important; overflow: hidden !important; border-radius: 0 !important; padding: 7mm !important; box-shadow: none !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+          .certificate-artwork > div { min-height: 0 !important; height: 100% !important; }
         }
       `}</style>
       {selectedCertificate ? (
