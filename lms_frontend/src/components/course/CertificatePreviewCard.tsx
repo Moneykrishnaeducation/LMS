@@ -69,13 +69,14 @@ export const CertificatePreviewCard: React.FC<CertificatePreviewCardProps> = ({
           </linearGradient>
         </defs>
         <rect width="1200" height="848" fill="#fff" />
-        <path d="M675 0H1200V848H825C1040 610 1015 270 675 0Z" fill="url(#certificate-green-sweep)" />
-        <path d="M625 0H680C1020 270 1045 610 830 848H775C985 610 960 270 625 0Z" fill="url(#certificate-gold-sweep)" />
-        <path d="M0 0H625C960 270 985 610 775 848H0Z" fill="#fff" />
-        <path d="M625 0C960 270 985 610 775 848" fill="none" stroke="#fff0b5" strokeWidth="3" opacity=".8" />
+        <path d="M680 0H1200V848H825C1080 610 1050 270 680 0Z" fill="url(#certificate-green-sweep)" />
+        <path d="M625 0H680C1050 270 1080 610 825 848H770C1020 610 990 270 625 0Z" fill="url(#certificate-gold-sweep)" />
+        <path d="M0 0H625C990 270 1020 610 770 848H0Z" fill="#fff" />
+        <path d="M625 0C990 270 1020 610 770 848" fill="none" stroke="#fff4c8" strokeWidth="3" opacity=".9" />
+        <rect x="8" y="8" width="1184" height="832" fill="none" stroke="#d8c77e" strokeWidth="2" opacity=".72" />
       </svg>
 
-      <div className="relative z-10 flex h-full w-[78%] flex-col items-center px-[5.5%] pb-[5%] pt-[7%] text-center text-[#29484a]">
+      <div className="relative z-10 flex h-full w-[74%] flex-col items-center px-[5.5%] pb-[5%] pt-[13%] text-center text-[#29484a]">
         <div className="w-full">
           <h2 className="text-[clamp(20px,4.2vw,58px)] font-black uppercase leading-none tracking-[0.045em] text-[#d7b548]">
             Certificate
@@ -127,7 +128,7 @@ export const CertificatePreviewCard: React.FC<CertificatePreviewCardProps> = ({
           </div>
         </div>
 
-        <div className="absolute left-[3%] top-[3%] text-left opacity-70">
+        <div className="absolute left-[3%] top-[3.5%] text-left opacity-70">
           <p className="text-[clamp(5px,.7vw,9px)] font-bold uppercase tracking-[0.18em] text-[#29484a]">Money Krishna Education</p>
           <p className="text-[clamp(5px,.6vw,8px)] text-[#647779]">Enterprise Learning Management</p>
         </div>
