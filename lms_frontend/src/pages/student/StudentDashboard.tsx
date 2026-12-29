@@ -9,13 +9,10 @@ import {
   CheckCircle2,
   Sparkles,
   PlayCircle,
-  TrendingUp,
   GraduationCap,
-  Calendar,
   ExternalLink,
   AlertCircle,
   Compass,
-  Star,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
