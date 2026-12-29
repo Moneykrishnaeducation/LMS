@@ -130,7 +130,6 @@ export const AdminQuizzes: React.FC = () => {
   useEffect(() => {
     if (!selectedQuiz) {
       setQuizAttempts([]);
-      setInspectTab('questions');
       return;
     }
     let cancelled = false;
@@ -651,12 +650,27 @@ export const AdminQuizzes: React.FC = () => {
 
                           <button
                             type="button"
-                            onClick={() => setSelectedQuiz(quiz)}
+                            onClick={() => {
+                              setInspectTab('questions');
+                              setSelectedQuiz(quiz);
+                            }}
                             className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 inline-flex items-center gap-1 transition-colors cursor-pointer"
                             title="Inspect Question Bank"
                           >
                             <Eye className="w-3.5 h-3.5" />
                             <span>Inspect</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setInspectTab('submissions');
+                              setSelectedQuiz(quiz);
+                            }}
+                            className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 inline-flex items-center gap-1 transition-colors cursor-pointer"
+                            title="View Submitted Students"
+                          >
+                            <span>Submissions ({(quiz as any).attempts_count ?? 0})</span>
                           </button>
 
                           <button

@@ -180,9 +180,9 @@ export const StaffQuizManagement: React.FC = () => {
   };
 
   // Open Question Manager for existing quiz
-  const handleOpenQuestionManager = (quiz: Quiz) => {
+  const handleOpenQuestionManager = (quiz: Quiz, initialTab: 'questions' | 'submissions' = 'questions') => {
     setActiveQuizForQuestions(quiz);
-    setViewerTab('questions');
+    setViewerTab(initialTab);
     setLoadingAttempts(true);
     api.getQuizAttempts(quiz.id).then(setQuizAttempts).finally(() => setLoadingAttempts(false));
     setUploadFile(null);
@@ -596,7 +596,14 @@ export const StaffQuizManagement: React.FC = () => {
 
                   <div className="flex items-center gap-2">
                     <button
-                      onClick={() => handleOpenQuestionManager(quiz)}
+                      type="button"
+                      onClick={() => handleOpenQuestionManager(quiz, 'submissions')}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-teal-50 border border-teal-200 px-3 py-2 text-xs font-bold text-teal-800 hover:bg-teal-100 transition cursor-pointer"
+                    >
+                      <span>Submissions ({(quiz as any).attempts_count ?? 0})</span>
+                    </button>
+                    <button
+                      onClick={() => handleOpenQuestionManager(quiz, 'questions')}
                       className="inline-flex items-center gap-2 rounded-xl bg-emerald-800 px-3.5 py-2.5 text-xs font-bold text-white shadow-sm shadow-emerald-950/10 transition hover:bg-emerald-700 active:scale-[0.98]"
                     >
                       {isAdmin ? (
