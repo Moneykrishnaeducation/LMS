@@ -12,7 +12,9 @@ import {
   Plus,
   Layers,
   Trash2,
-  Edit3
+  Edit3,
+  ChevronDown,
+  ChevronRight
 } from 'lucide-react';
 import { api } from '../../../services/api';
 import { Certificate, CertificateTemplate, Course } from '../../../types';
@@ -24,6 +26,7 @@ export const AdminCertificates: React.FC = () => {
   const [templates, setTemplates] = useState<CertificateTemplate[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
   const [activeTab, setActiveTab] = useState<'certificates' | 'templates'>('certificates');
+  const [expandedCertId, setExpandedCertId] = useState<number | null>(null);
   const [previewCert, setPreviewCert] = useState<Certificate | null>(null);
   const [previewTemplate, setPreviewTemplate] = useState<CertificateTemplate | null>(null);
   const [showTemplateModal, setShowTemplateModal] = useState(false);
@@ -441,9 +444,11 @@ export const AdminCertificates: React.FC = () => {
                   const isApproved = cert.status === 'approved' || cert.status === 'issued';
                   const isRejected = cert.status === 'rejected';
                   const isProcessing = processingId === cert.id;
+                  const isExpanded = expandedCertId === cert.id;
 
                   return (
-                    <tr key={cert.id} className="hover:bg-slate-50/70 transition-colors">
+                    <React.Fragment key={cert.id}>
+                    <tr className={`transition-colors ${isExpanded ? 'bg-teal-50/40' : 'hover:bg-slate-50/70'}`}>
                       <td className="px-6 py-4 font-mono font-bold text-teal-800">
                         {cert.certificate_number}
                       </td>
@@ -516,11 +521,12 @@ export const AdminCertificates: React.FC = () => {
                             <>
                               <button
                                 type="button"
-                                onClick={() => setPreviewCert(cert)}
-                                className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] inline-flex items-center gap-1 transition-colors cursor-pointer"
+                                onClick={() => setExpandedCertId(isExpanded ? null : cert.id)}
+                                className="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 font-bold text-[11px] inline-flex items-center gap-1 transition-colors cursor-pointer"
                               >
                                 <Eye className="w-3 h-3" />
-                                <span>Preview</span>
+                                <span>{isExpanded ? 'Hide' : 'Preview'}</span>
+                                {isExpanded ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
                               </button>
                               <button
                                 type="button"
@@ -557,6 +563,23 @@ export const AdminCertificates: React.FC = () => {
                         </div>
                       </td>
                     </tr>
+                    {isExpanded && (
+                      <tr>
+                        <td colSpan={7} className="bg-slate-50/90 px-6 py-5 border-t border-slate-200/80">
+                          <div className="mx-auto max-w-2xl">
+                            <CertificatePreviewCard
+                              studentName={cert.student_name}
+                              courseTitle={cert.course_title}
+                              certificateNumber={cert.certificate_number}
+                              verificationCode={cert.verification_code}
+                              issueDate={cert.issue_date}
+                              template={cert.template_details}
+                            />
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                    </React.Fragment>
                   );
                 })
               )}
