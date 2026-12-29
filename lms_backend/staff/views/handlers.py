@@ -344,7 +344,13 @@ def dashboard(request):
         enrollments_qs = enrollments_qs.filter(Q(enrolled_by=request.user) | Q(student__created_by=request.user)).distinct()
     all_students = list(students_qs.order_by("-id"))
     all_enrollments = list(enrollments_qs)
-    all_live_sessions = list(LiveSession.objects.select_related("course").order_by("-starts_at", "-id")[:20])
+    now = timezone.now()
+    all_live_sessions = list(
+        LiveSession.objects.select_related("course")
+        .filter(Q(status=LiveSession.Status.LIVE) | Q(ends_at__gte=now) | Q(starts_at__gte=now))
+        .exclude(status__in=[LiveSession.Status.CANCELLED, LiveSession.Status.COMPLETED])
+        .order_by("starts_at", "id")[:20]
+    )
 
     total_courses = len(all_courses)
     total_modules = CourseSection.objects.count()

@@ -1,5 +1,5 @@
 from django.db import transaction
-from django.db.models import Sum
+from django.db.models import Q, Sum
 from django.utils import timezone
 from rest_framework import generics, permissions, status, viewsets
 from rest_framework.decorators import action, api_view, permission_classes
@@ -267,12 +267,11 @@ def dashboard(request):
         })
 
     enrolled_course_ids = [e.course_id for e in enrollments]
+    now = timezone.now()
     upcoming_sessions = list(
-        LiveSession.objects.filter(
-            course_id__in=enrolled_course_ids,
-            starts_at__gte=timezone.now(),
-        )
-        .exclude(status=LiveSession.Status.CANCELLED)
+        LiveSession.objects.filter(course_id__in=enrolled_course_ids)
+        .filter(Q(status=LiveSession.Status.LIVE) | Q(ends_at__gte=now) | Q(starts_at__gte=now))
+        .exclude(status__in=[LiveSession.Status.CANCELLED, LiveSession.Status.COMPLETED])
         .select_related("course")
         .order_by("starts_at")[:10]
     )
