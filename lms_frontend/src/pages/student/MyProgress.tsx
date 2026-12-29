@@ -45,7 +45,7 @@ export const MyProgress: React.FC = () => {
     } catch (err: any) {
       setLoadError(
         err?.response?.data?.detail ||
-          'Failed to load your learning progress telemetry. Please check your connection and try again.'
+          'We couldn't load your learning progress. Please check your connection and try again.'
       );
     } finally {
       setLoading(false);
@@ -113,7 +113,7 @@ export const MyProgress: React.FC = () => {
   }, [allCourses]);
 
   // Today's date string for highlight comparison
-  const todayDateStr = useMemo(() => new Date().toISOString().split('T')[0], []);
+  const todayDateStr = useMemo(() => { const now = new Date(); const year = now.getFullYear(); const month = String(now.getMonth() + 1).padStart(2, '0'); const day = String(now.getDate()).padStart(2, '0'); return `${year}-${month}-${day}`; }, []);
 
   // Compute active days this week
   const activeDaysThisWeek = useMemo(() => {
@@ -142,11 +142,11 @@ export const MyProgress: React.FC = () => {
             </div>
             
             <h1 className="text-2xl sm:text-3xl lg:text-[2rem] font-bold tracking-tight text-white leading-tight">
-              Learning Progress &amp; Performance Analytics
+              My learning progress
             </h1>
             
             <p className="text-sm text-slate-300 font-normal leading-relaxed max-w-xl">
-              Track your daily study streaks, completed video lectures, mastery milestones, and accredited certifications across all enrolled curriculums.
+              See your study activity, course completion, and weekly learning habits in one place.
             </p>
           </div>
 
@@ -156,10 +156,10 @@ export const MyProgress: React.FC = () => {
               onClick={handleRefresh}
               disabled={refreshing || loading}
               className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-slate-200 bg-white/10 hover:bg-white/15 border border-white/10 transition-all backdrop-blur shadow-sm disabled:opacity-50 cursor-pointer active:scale-95 whitespace-nowrap"
-              title="Synchronize real-time learning telemetry"
+              title="Refresh your learning progress"
             >
               <RefreshCw className={`w-3.5 h-3.5 text-teal-300 ${refreshing ? 'animate-spin' : ''}`} />
-              <span>{refreshing ? 'Syncing...' : 'Sync Telemetry'}</span>
+              <span>{refreshing ? 'Syncing...' : 'Refresh progress'}</span>
             </button>
 
             <Link
@@ -185,11 +185,11 @@ export const MyProgress: React.FC = () => {
           </div>
           <div className="flex items-center gap-2 bg-white/5 px-3 py-2 rounded-xl border border-white/5 min-w-0">
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-            <span className="truncate">{stats.completed_lessons_count} Lectures Passed</span>
+            <span className="truncate">{stats.completed_lessons_count} Lessons Completed</span>
           </div>
           <div className="flex items-center gap-2 bg-white/5 px-3 py-2 rounded-xl border border-white/5 min-w-0">
             <Award className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-            <span className="truncate">{stats.completed} Certified</span>
+            <span className="truncate">{stats.completed} Courses Completed</span>
           </div>
         </div>
       </div>
@@ -202,7 +202,7 @@ export const MyProgress: React.FC = () => {
           <div className="flex items-start gap-2.5 min-w-0">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
             <div className="min-w-0">
-              <p className="font-semibold">Unable to load progress telemetry</p>
+              <p className="font-semibold">Unable to load your progress</p>
               <p className="mt-0.5 text-xs text-rose-700">{loadError}</p>
             </div>
           </div>
@@ -276,7 +276,7 @@ export const MyProgress: React.FC = () => {
           )}
 
           <div className="mt-2 text-[10px] sm:text-[11px] text-slate-500 font-medium">
-            Across <strong className="text-slate-800 font-bold">{stats.completed_lessons_count}</strong> video lectures
+            Across <strong className="text-slate-800 font-bold">{stats.completed_lessons_count}</strong> completed lessons
           </div>
         </div>
 
@@ -333,7 +333,7 @@ export const MyProgress: React.FC = () => {
         </div>
       </div>
 
-      {/* 3. Professional Weekly Study Telemetry Analytics Component */}
+      {/* 3. Professional Your weekly study activity Analytics Component */}
       <div className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200/90 shadow-sm space-y-4 sm:space-y-5">
         
         {/* Telemetry Header */}
@@ -342,11 +342,11 @@ export const MyProgress: React.FC = () => {
             <div className="flex items-center gap-2">
               <BarChart3 className="w-5 h-5 text-teal-700 shrink-0" />
               <h3 className="text-base sm:text-base sm:text-lg font-bold text-slate-900 tracking-tight">
-                Weekly Study Telemetry
+                Your weekly study activity
               </h3>
             </div>
             <p className="text-xs text-slate-500 mt-1">
-              Your study activity across the current calendar week.
+              A day-by-day view of your study time this week.
             </p>
           </div>
 
@@ -447,11 +447,11 @@ export const MyProgress: React.FC = () => {
             <div className="flex flex-wrap items-center gap-3 sm:gap-5">
               <span className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-teal-700 shadow-2xs" />
-                <span className="font-semibold text-slate-800">Tracked Study Sessions</span>
+                <span className="font-semibold text-slate-800">Study activity</span>
               </span>
               <span className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-slate-300" />
-                <span className="text-slate-500">Rest / Inactive Days</span>
+                <span className="text-slate-500">No study time recorded</span>
               </span>
             </div>
 
@@ -464,7 +464,7 @@ export const MyProgress: React.FC = () => {
         </div>
       </div>
 
-      {/* 4. Professional Course Completion Status Table */}
+      {/* 4. Professional Your courses Table */}
       <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
         
         {/* Table Header & Toolbar */}
@@ -473,11 +473,11 @@ export const MyProgress: React.FC = () => {
             <div className="flex items-center gap-2">
               <Layers className="w-5 h-5 text-teal-700 shrink-0" />
               <h3 className="text-base sm:text-base sm:text-lg font-bold text-slate-900 tracking-tight">
-                Course Completion Status
+                Your courses
               </h3>
             </div>
             <p className="text-xs text-slate-500 mt-1">
-              Curriculum progress breakdown, lecture verification, completion ratios, and graduation credentials.
+              Check each course, see how far you've progressed, and continue learning.
             </p>
           </div>
 
@@ -489,9 +489,10 @@ export const MyProgress: React.FC = () => {
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
               <input
                 type="text"
+                aria-label="Search enrolled courses by title or category"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Filter by course or category..."
+                placeholder="Search courses or categories..."
                 className="w-full pl-9 pr-8 py-2 bg-slate-50 border border-slate-200/90 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-teal-600 focus:bg-white focus:ring-2 focus:ring-teal-600/10 transition-all"
               />
               {searchQuery && (
