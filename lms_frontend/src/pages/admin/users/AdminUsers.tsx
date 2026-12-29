@@ -72,7 +72,9 @@ export const AdminUsers: React.FC = () => {
     role: RoleType;
     is_active: boolean;
     is_verified: boolean;
+    created_by: number | null;
   } | null>(null);
+  const [creatorOptions, setCreatorOptions] = useState<User[]>([]);
   const [editLoading, setEditLoading] = useState(false);
   const [deletingUser, setDeletingUser] = useState<User | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
@@ -194,8 +196,18 @@ export const AdminUsers: React.FC = () => {
       phone: user.phone || '',
       role: user.role || 'student',
       is_active: Boolean(user.is_active),
-      is_verified: Boolean(user.is_verified)
+      is_verified: Boolean(user.is_verified),
+      created_by: user.created_by ?? null
     });
+    if (creatorOptions.length === 0) {
+      api.getUsers().then((all) => {
+        setCreatorOptions(
+          (all || []).filter(
+            (u) => u && (u.role === 'admin' || u.role === 'staff' || u.is_superuser || u.is_staff)
+          )
+        );
+      }).catch(() => {});
+    }
   };
 
   const handleSaveEditUser = async (e: React.FormEvent) => {
@@ -215,7 +227,8 @@ export const AdminUsers: React.FC = () => {
         phone: editForm.phone,
         ...(editForm.role !== editingUser?.role ? { role: editForm.role } : {}),
         is_active: editForm.is_active,
-        is_verified: editForm.is_verified
+        is_verified: editForm.is_verified,
+        created_by: editForm.created_by
       });
 
       if (!updated) {
@@ -1254,6 +1267,33 @@ export const AdminUsers: React.FC = () => {
                     {isSuperuser && <option value="admin">Administrator</option>}
                   </select>
                 </div>
+              </div>
+
+              {/* Created By */}
+              <div>
+                <label htmlFor="edit-created-by" className="text-[11px] font-bold text-slate-700 uppercase">Created By</label>
+                <select
+                  id="edit-created-by"
+                  value={editForm.created_by ?? ''}
+                  onChange={(e) => setEditForm({ ...editForm, created_by: e.target.value ? Number(e.target.value) : null })}
+                  className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-emerald-500 font-semibold text-slate-700"
+                >
+                  <option value="">Self / System (Unassigned)</option>
+                  {editForm.created_by && !creatorOptions.some((c) => c.id === editForm.created_by) && (
+                    <option value={editForm.created_by}>
+                      {editingUser.created_by_name || `User #${editForm.created_by}`}
+                      {editingUser.created_by_email ? ` (${editingUser.created_by_email})` : ''}
+                    </option>
+                  )}
+                  {creatorOptions.map((c) => {
+                    const name = `${c.first_name || ''} ${c.last_name || ''}`.trim() || c.username || c.email;
+                    return (
+                      <option key={c.id} value={c.id}>
+                        {name} ({c.role}) — {c.email}
+                      </option>
+                    );
+                  })}
+                </select>
               </div>
 
               {/* Account Status & Verification */}
