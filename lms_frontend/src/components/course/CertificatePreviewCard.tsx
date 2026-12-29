@@ -43,7 +43,7 @@ export const CertificatePreviewCard: React.FC<CertificatePreviewCardProps> = ({
 
   return (
     <div
-      className="certificate-artwork relative flex min-h-[520px] w-full flex-col justify-center overflow-hidden rounded-2xl border-[5px] bg-white p-4 text-center shadow-lg sm:min-h-[560px] sm:p-7 print:min-h-0 print:aspect-auto print:rounded-none print:border-[5px] print:p-5 print:shadow-none"
+      className="certificate-artwork relative isolate flex min-h-[500px] w-full items-stretch overflow-hidden border-[1px] bg-white p-2 shadow-xl sm:min-h-[540px] sm:p-3 print:h-[180mm] print:min-h-0 print:w-full print:p-2 print:shadow-none"
       style={{
         borderColor: accent,
         backgroundImage: template?.background_url ? `url(${template.background_url})` : undefined,
@@ -51,67 +51,70 @@ export const CertificatePreviewCard: React.FC<CertificatePreviewCardProps> = ({
         backgroundPosition: 'center',
       }}
     >
-      <div className="relative z-10 flex h-full flex-col justify-center rounded-xl border border-slate-200/80 bg-white/95 px-4 py-5 backdrop-blur-[2px] space-y-4 sm:px-8 sm:py-7 sm:space-y-5 print:px-10 print:py-6 print:space-y-4">
-        <div className="flex items-center justify-center gap-2">
-          <div
-            className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl text-white shadow-sm print:h-10 print:w-10"
-            style={{ backgroundColor: accent }}
-          >
-            <Award className="w-6 h-6" />
+      {/* Layered corner ribbons echo the formal green-and-gold reference design. */}
+      <div aria-hidden="true" className="pointer-events-none absolute -left-28 -top-36 h-[330px] w-[430px] -rotate-[18deg] rounded-[48%] bg-emerald-700 print:-left-24 print:-top-32 print:h-[290px] print:w-[390px]" />
+      <div aria-hidden="true" className="pointer-events-none absolute -left-24 -top-32 h-[320px] w-[420px] -rotate-[18deg] rounded-[48%] border-[7px] border-amber-300 print:border-[6px]" />
+      <div aria-hidden="true" className="pointer-events-none absolute -left-20 -top-28 h-[310px] w-[410px] -rotate-[18deg] rounded-[48%] border-[12px] border-white/90 print:border-[10px]" />
+      <div aria-hidden="true" className="pointer-events-none absolute -bottom-40 -right-32 h-[360px] w-[470px] -rotate-[18deg] rounded-[48%] bg-emerald-700 print:-bottom-36 print:-right-28 print:h-[320px] print:w-[420px]" />
+      <div aria-hidden="true" className="pointer-events-none absolute -bottom-36 -right-28 h-[350px] w-[460px] -rotate-[18deg] rounded-[48%] border-[7px] border-amber-300 print:border-[6px]" />
+      <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 -right-24 h-[340px] w-[450px] -rotate-[18deg] rounded-[48%] border-[12px] border-white/90 print:border-[10px]" />
+
+      <div className="relative z-10 flex min-h-0 w-full flex-col justify-between border border-slate-200 bg-white/95 px-5 py-6 text-center sm:px-10 sm:py-8 print:px-8 print:py-6">
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0 text-left">
+            <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500 sm:text-[10px]">
+              Money Krishna Education
+            </p>
+            <p className="mt-1 text-[9px] text-slate-400">Enterprise Learning Management</p>
+          </div>
+          <div className="flex h-[62px] w-[62px] shrink-0 flex-col items-center justify-center rounded-full border-[3px] border-amber-300 bg-emerald-800 text-amber-100 shadow-md ring-4 ring-amber-100/80 sm:h-[72px] sm:w-[72px] print:h-[66px] print:w-[66px]">
+            <Award className="h-6 w-6 print:h-5 print:w-5" />
+            <span className="mt-0.5 text-[7px] font-black uppercase tracking-wider">Best award</span>
+            <span className="text-[7px] leading-none">✦ ✦ ✦</span>
           </div>
         </div>
 
-        <div>
-          <p
-            className="text-xs font-extrabold uppercase tracking-[0.22em] print:tracking-[0.3em]"
-            style={{ color: accent }}
-          >
-            {template?.name || 'Official Credential'}
+        <div className="mx-auto w-full max-w-3xl py-3 print:py-1">
+          <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-slate-500 sm:text-xs">
+            Official recognition
           </p>
-          <h2 className="mt-2 text-3xl font-black tracking-tight text-slate-900 sm:text-4xl print:text-4xl">
-            {subtitle}
+          <h2 className="mt-1 text-3xl font-black uppercase leading-none tracking-[0.04em] text-slate-900 sm:text-5xl print:text-[38px]">
+            Certificate
           </h2>
-        </div>
-
-        <div className="py-2">
-          <p className="text-xs uppercase tracking-widest text-slate-400 font-semibold">
-            Awarded To
+          <p className="mt-2 text-xs font-semibold uppercase tracking-[0.28em] text-slate-400 sm:text-sm">
+            {subtitle}
           </p>
-          <p className="mt-2 break-words text-3xl font-extrabold text-slate-900 sm:text-4xl print:text-4xl">
+          <div className="mx-auto mt-3 h-px w-36 bg-gradient-to-r from-transparent via-amber-400 to-transparent print:mt-2" />
+          <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-700 sm:text-xs print:mt-2">
+            This certificate is proudly presented to
+          </p>
+          <p className="mt-2 break-words font-serif text-3xl italic leading-tight text-emerald-800 sm:text-5xl print:mt-1 print:text-[38px]">
             {studentName}
           </p>
+          <p className="mx-auto mt-3 max-w-2xl text-xs leading-relaxed text-slate-600 sm:text-sm print:mt-2 print:text-xs">
+            {renderedBody}
+          </p>
+          <div className="mx-auto mt-3 inline-flex max-w-full items-center rounded-md border border-emerald-800/15 bg-emerald-50 px-5 py-1.5 text-xs font-bold uppercase tracking-wide text-emerald-900 print:mt-2">
+            {courseTitle}
+          </div>
         </div>
 
-        <p className="mx-auto max-w-2xl text-sm leading-relaxed text-slate-600 print:text-base">
-          {renderedBody}
-        </p>
-
-        <div
-          className="mx-auto inline-block max-w-full rounded-lg px-5 py-2 text-sm font-bold text-white shadow-xs print:px-6 print:py-2.5"
-          style={{ backgroundColor: accent }}
-        >
-          {courseTitle}
-        </div>
-
-        <div className="mt-2 grid grid-cols-1 items-end gap-3 border-t border-slate-200 pt-4 text-left sm:grid-cols-3 sm:gap-4 print:mt-1 print:pt-3">
-          <div>
-            <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">
-              Issued Date
-            </p>
-            <p className="text-xs font-bold text-slate-800 mt-0.5">{formattedDate}</p>
+        <div className="grid grid-cols-3 items-end gap-3 border-t border-slate-200/90 pt-3 text-left print:pt-2">
+          <div className="min-w-0">
+            <div className="mb-1 h-px w-full max-w-[110px] bg-slate-400" />
+            <p className="text-[8px] font-bold uppercase tracking-wider text-slate-500 sm:text-[9px]">Date issued</p>
+            <p className="mt-0.5 text-[10px] font-semibold text-slate-800 sm:text-xs">{formattedDate}</p>
           </div>
-          <div className="sm:text-center">
-            <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold flex items-center sm:justify-center gap-1">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> Credential ID
-            </p>
-            <p className="text-xs font-mono font-bold text-slate-800 mt-0.5">{certificateNumber}</p>
-            {verificationCode && (
-              <p className="text-[10px] font-mono text-slate-400 truncate">{verificationCode}</p>
-            )}
+          <div className="min-w-0 text-center">
+            <div className="mx-auto mb-1 h-px w-full max-w-[150px] bg-slate-400" />
+            <p className="text-[8px] font-bold uppercase tracking-wider text-slate-500 sm:text-[9px]">Credential ID</p>
+            <p className="mt-0.5 break-all font-mono text-[9px] font-bold text-slate-800 sm:text-[10px]">{certificateNumber}</p>
+            {verificationCode && <p className="mt-0.5 break-all font-mono text-[7px] text-slate-400">{verificationCode}</p>}
           </div>
-          <div className="sm:text-right">
-            <p className="text-xs font-extrabold text-slate-900">{signatoryName}</p>
-            <p className="text-[10px] text-slate-500 font-medium">{signatoryTitle}</p>
+          <div className="min-w-0 text-right">
+            <div className="ml-auto mb-1 h-px w-full max-w-[110px] bg-slate-400" />
+            <p className="text-[10px] font-bold text-slate-900 sm:text-xs">{signatoryName}</p>
+            <p className="mt-0.5 text-[8px] text-slate-500 sm:text-[9px]">{signatoryTitle}</p>
           </div>
         </div>
       </div>
