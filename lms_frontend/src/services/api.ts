@@ -2931,16 +2931,19 @@ export const api = {
       for (const log of logsRes.items) {
         if (log.template) logsByTemplate.set(log.template, (logsByTemplate.get(log.template) || 0) + 1);
       }
-      return templatesRes.items.map((t: any) => ({
-        id: t.id,
-        name: t.code || t.subject || `Template #${t.id}`,
-        subject: t.subject || '',
-        audience: 'Template',
-        sent_count: logsByTemplate.get(t.id) || 0,
-        open_rate: 0,
-        status: t.is_active ? 'draft' : 'draft',
-        sent_at: t.updated_at || t.created_at || new Date().toISOString(),
-      })) as EmailCampaign[];
+      return templatesRes.items.map((t: any) => {
+        const count = logsByTemplate.get(t.id) || 0;
+        return {
+          id: t.id,
+          name: t.code || t.subject || `Template #${t.id}`,
+          subject: t.subject || '',
+          audience: 'Template',
+          sent_count: count,
+          open_rate: 0,
+          status: count > 0 ? 'sent' : 'draft',
+          sent_at: t.updated_at || t.created_at || new Date().toISOString(),
+        };
+      }) as EmailCampaign[];
     } catch {
       return [];
     }
@@ -2957,6 +2960,18 @@ export const api = {
         body_html: '',
         is_active: true,
       });
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
+  async sendCampaign(
+    id: number,
+    data: { audience: 'all' | 'students' | 'staff' | 'custom'; emails?: string }
+  ): Promise<{ sent_count: number; failed_count: number; total_recipients: number } | null> {
+    try {
+      const res = await apiClient.post(`/api/admin/email-templates/${id}/send/`, data);
       return res.data;
     } catch {
       return null;

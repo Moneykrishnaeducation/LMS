@@ -6,7 +6,7 @@ from django.core.files.storage import default_storage
 from django.db.models import Avg, Count, Q, Sum
 from django.utils import timezone
 from rest_framework import permissions, status, viewsets
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -178,7 +178,77 @@ RequestViewSet = admin_viewset(Request, RequestSerializer)
 RequestStatusHistoryViewSet = admin_viewset(RequestStatusHistory, RequestStatusHistorySerializer)
 StudentQueryViewSet = admin_viewset(StudentQuery, StudentQuerySerializer)
 QueryReplyViewSet = admin_viewset(QueryReply, QueryReplySerializer)
-EmailTemplateViewSet = admin_viewset(EmailTemplate, EmailTemplateSerializer)
+class EmailTemplateViewSet(AdminModelViewSet):
+    queryset = EmailTemplate.objects.all().order_by("-id")
+    serializer_class = EmailTemplateSerializer
+
+    @action(detail=True, methods=["post"], url_path="send")
+    def send(self, request, pk=None):
+        from django.conf import settings
+        from django.core.mail import send_mail
+
+        template = self.get_object()
+        audience = (request.data.get("audience") or "students").strip().lower()
+        custom_raw = request.data.get("emails") or ""
+
+        recipients = []
+        if audience == "custom":
+            if isinstance(custom_raw, list):
+                recipients = [str(e).strip().lower() for e in custom_raw if str(e).strip()]
+            else:
+                recipients = [e.strip().lower() for e in str(custom_raw).replace(";", ",").split(",") if e.strip()]
+        else:
+            qs = User.objects.filter(is_active=True).exclude(email="")
+            if audience == "students":
+                qs = qs.filter(role=User.Role.STUDENT)
+            elif audience == "staff":
+                qs = qs.filter(role=User.Role.STAFF)
+            recipients = list(qs.values_list("email", flat=True).distinct())
+
+        recipients = list(dict.fromkeys([r for r in recipients if "@" in r]))
+        if not recipients:
+            return Response({"detail": "No valid recipients found for the selected audience."}, status=400)
+
+        sent_count = 0
+        failed_count = 0
+        body_text = template.body_text or template.subject
+        html_msg = template.body_html or None
+
+        for email in recipients:
+            try:
+                send_mail(
+                    subject=template.subject,
+                    message=body_text,
+                    from_email=settings.DEFAULT_FROM_EMAIL,
+                    recipient_list=[email],
+                    html_message=html_msg,
+                    fail_silently=False,
+                )
+                EmailLog.objects.create(
+                    recipient=email,
+                    subject=template.subject,
+                    template=template,
+                    status=EmailLog.Status.SENT,
+                    sent_at=timezone.now(),
+                )
+                sent_count += 1
+            except Exception as exc:
+                EmailLog.objects.create(
+                    recipient=email,
+                    subject=template.subject,
+                    template=template,
+                    status=EmailLog.Status.FAILED,
+                    error_message=str(exc)[:1000],
+                )
+                failed_count += 1
+
+        return Response(
+            {
+                "sent_count": sent_count,
+                "failed_count": failed_count,
+                "total_recipients": len(recipients),
+            }
+        )
 EmailLogViewSet = admin_viewset(EmailLog, EmailLogSerializer)
 SignupRequestViewSet = admin_viewset(SignupRequest, SignupRequestSerializer)
 

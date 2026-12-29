@@ -5,7 +5,6 @@ import {
   Plus,
   Send,
   Loader2,
-  Info,
 } from 'lucide-react';
 import { api } from '../../../services/api';
 import { EmailCampaign } from '../../../types';
@@ -18,6 +17,10 @@ export const AdminEmailMarketing: React.FC = () => {
   const [search, setSearch] = useState('');
   const [showNewModal, setShowNewModal] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [sendingCampaign, setSendingCampaign] = useState<EmailCampaign | null>(null);
+  const [sendAudience, setSendAudience] = useState<'all' | 'students' | 'staff' | 'custom'>('students');
+  const [sendCustomEmails, setSendCustomEmails] = useState('');
+  const [dispatching, setDispatching] = useState(false);
   const [toast, setToast] = useState<AdminToastMessage | null>(null);
   const [newCampaign, setNewCampaign] = useState({
     name: '',
@@ -112,11 +115,6 @@ export const AdminEmailMarketing: React.FC = () => {
           </button>
         }
       />
-
-      <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
-        <Info className="h-4 w-4 shrink-0 text-amber-600 mt-0.5" aria-hidden="true" />
-        <span>Drafts only: email sending, scheduling, and delivery tracking require a mail-service integration.</span>
-      </div>
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -220,8 +218,15 @@ export const AdminEmailMarketing: React.FC = () => {
                   </span>
                 </div>
 
-                <div className="border-t border-slate-100 pt-2 text-[11px] text-slate-500">
-                  {new Date(camp.sent_at).toLocaleDateString()}
+                <div className="flex items-center justify-between border-t border-slate-100 pt-2 text-[11px] text-slate-500">
+                  <span>{new Date(camp.sent_at).toLocaleDateString()}</span>
+                  <button
+                    type="button"
+                    onClick={() => { setSendingCampaign(camp); setSendAudience('students'); setSendCustomEmails(''); }}
+                    className="inline-flex items-center gap-1 rounded-lg bg-teal-700 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-teal-800 cursor-pointer"
+                  >
+                    <Send className="w-3 h-3" /> Send
+                  </button>
                 </div>
               </article>
             ))
@@ -239,6 +244,7 @@ export const AdminEmailMarketing: React.FC = () => {
                 <th className="px-5 py-3.5">Open rate</th>
                 <th className="px-5 py-3.5">Status</th>
                 <th className="px-5 py-3.5">Date</th>
+                <th className="px-5 py-3.5 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
@@ -304,6 +310,16 @@ export const AdminEmailMarketing: React.FC = () => {
 
                     <td className="px-5 py-4 text-slate-500 whitespace-nowrap">
                       {new Date(camp.sent_at).toLocaleDateString()}
+                    </td>
+
+                    <td className="px-5 py-4 text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => { setSendingCampaign(camp); setSendAudience('students'); setSendCustomEmails(''); }}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-teal-800 cursor-pointer"
+                      >
+                        <Send className="w-3 h-3" /> Send
+                      </button>
                     </td>
                   </tr>
                 ))
@@ -397,6 +413,82 @@ export const AdminEmailMarketing: React.FC = () => {
             />
           </div>
         </form>
+      </AdminModal>
+
+      <AdminModal
+        open={Boolean(sendingCampaign)}
+        onClose={() => !dispatching && setSendingCampaign(null)}
+        title={`Send: ${sendingCampaign?.name || 'Campaign'}`}
+        footer={
+          <>
+            <button
+              type="button"
+              disabled={dispatching}
+              onClick={() => setSendingCampaign(null)}
+              className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={dispatching || (sendAudience === 'custom' && !sendCustomEmails.trim())}
+              onClick={async () => {
+                if (!sendingCampaign) return;
+                setDispatching(true);
+                const res = await api.sendCampaign(sendingCampaign.id, {
+                  audience: sendAudience,
+                  emails: sendAudience === 'custom' ? sendCustomEmails : undefined,
+                });
+                setDispatching(false);
+                if (!res) {
+                  showToast({ type: 'error', title: 'Send failed', message: 'Could not dispatch emails. Check SMTP settings or recipients.' });
+                  return;
+                }
+                showToast({
+                  type: res.failed_count > 0 ? 'warning' : 'success',
+                  title: 'Emails dispatched',
+                  message: `Sent ${res.sent_count} of ${res.total_recipients} email(s).${res.failed_count > 0 ? ` ${res.failed_count} failed.` : ''}`,
+                });
+                setSendingCampaign(null);
+                loadCampaigns();
+              }}
+              className="px-4 py-2 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-xl shadow-xs cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+            >
+              {dispatching ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+              <span>{dispatching ? 'Sending…' : 'Send now'}</span>
+            </button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <div>
+            <label htmlFor="send-audience-select" className="text-xs font-semibold text-slate-700">Select recipients</label>
+            <select
+              id="send-audience-select"
+              value={sendAudience}
+              onChange={(e) => setSendAudience(e.target.value as 'all' | 'students' | 'staff' | 'custom')}
+              className="w-full mt-1.5 h-10 px-3 text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-teal-600 font-medium text-slate-700"
+            >
+              <option value="students">Students Only</option>
+              <option value="staff">Staff Only</option>
+              <option value="all">All Active Users</option>
+              <option value="custom">Custom Email Addresses</option>
+            </select>
+          </div>
+          {sendAudience === 'custom' && (
+            <div>
+              <label htmlFor="send-custom-emails" className="text-xs font-semibold text-slate-700">Recipient emails (comma-separated)</label>
+              <textarea
+                id="send-custom-emails"
+                rows={3}
+                placeholder="user1@example.com, user2@example.com"
+                value={sendCustomEmails}
+                onChange={(e) => setSendCustomEmails(e.target.value)}
+                className="w-full mt-1.5 px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-teal-600"
+              />
+            </div>
+          )}
+        </div>
       </AdminModal>
     </div>
   );
