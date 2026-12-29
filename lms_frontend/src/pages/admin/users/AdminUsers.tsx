@@ -1,5 +1,4 @@
 ﻿import React, { useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { 
   Users, 
   Search, 
@@ -10,7 +9,6 @@ import {
   Mail, 
   Edit2, 
   ShieldCheck, 
-  Clock, 
   X, 
   Loader2, 
   Phone, 
@@ -26,17 +24,11 @@ import {
 } from 'lucide-react';
 import { api } from '../../../services/api';
 import { useAuth } from '../../../context/AuthContext';
-import { User, RoleType, StudentVerification, UsersPageStats } from '../../../types';
+import { User, RoleType, UsersPageStats } from '../../../types';
 import { AdminToast } from '../../../components/admin';
 
 export const AdminUsers: React.FC = () => {
-  const { user: currentUser } = useAuth();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const [pendingVerificationsCount, setPendingVerificationsCount] = useState<number>(0);
-  const [verificationRequestsLoading, setVerificationRequestsLoading] = useState(true);
-  const [verificationRequestsError, setVerificationRequestsError] = useState(false);
-  const [verificationReloadKey, setVerificationReloadKey] = useState(0);
-  const [verificationRequests, setVerificationRequests] = useState<StudentVerification[]>([]);
+  const { user: currentUser, isSuperuser } = useAuth();
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -177,19 +169,11 @@ export const AdminUsers: React.FC = () => {
     };
   }, []);
 
-  const handleTabChange = (tab: 'users' | 'verifications') => {
-    setSearchParams(prev => {
-      const next = new URLSearchParams(prev);
-      if (tab === 'users') {
-        next.delete('tab');
-      } else {
-        next.set('tab', tab);
-      }
-      return next;
-    });
-  };
-
   const handleOpenEditModal = (user: User) => {
+    if (!isSuperuser && (user.is_superuser || user.role === 'admin')) {
+      showToast('error', 'Protected account', 'Only a superuser can edit administrator accounts.');
+      return;
+    }
     setEditingUser(user);
     setEditForm({
       id: user.id,
@@ -207,6 +191,10 @@ export const AdminUsers: React.FC = () => {
   const handleSaveEditUser = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editForm) return;
+    if (editForm.id === currentUser?.id && (editForm.role !== editingUser?.role || !editForm.is_active)) {
+      showToast('error', 'Protected account', 'You cannot change your own role or suspend your own account here.');
+      return;
+    }
     setEditLoading(true);
     try {
       const updated = await api.updateUser(editForm.id, {
@@ -215,7 +203,7 @@ export const AdminUsers: React.FC = () => {
         email: editForm.email,
         username: editForm.username,
         phone: editForm.phone,
-        role: editForm.role,
+        ...(editForm.role !== editingUser?.role ? { role: editForm.role } : {}),
         is_active: editForm.is_active,
         is_verified: editForm.is_verified
       });
@@ -246,30 +234,6 @@ export const AdminUsers: React.FC = () => {
     }, 300);
     return () => window.clearTimeout(timer);
   }, [search]);
-
-  useEffect(() => {
-    let active = true;
-    setVerificationRequestsLoading(true);
-    setVerificationRequestsError(false);
-    api.getAdminVerificationRequests()
-      .then((vReqs) => {
-        if (!active) return;
-        const safeReqs = vReqs || [];
-        setVerificationRequests(safeReqs);
-        setPendingVerificationsCount(safeReqs.filter(r => r && r.status === 'pending').length);
-      })
-      .catch(() => {
-        if (!active) return;
-        setVerificationRequests([]);
-        setVerificationRequestsError(true);
-      })
-      .finally(() => {
-        if (active) setVerificationRequestsLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [verificationReloadKey]);
 
   useEffect(() => {
     let active = true;
@@ -316,6 +280,11 @@ export const AdminUsers: React.FC = () => {
   }, [currentPage, pageSize, debouncedSearch, roleFilter, statusFilter, reloadKey]);
 
   const handleToggleActive = async (userId: number) => {
+    const target = users.find(user => user.id === userId);
+    if (userId === currentUser?.id || (!isSuperuser && (target?.is_superuser || target?.role === 'admin'))) {
+      showToast('error', 'Protected account', 'This account cannot be suspended from the directory.');
+      return;
+    }
     try {
       const updated = await api.toggleUserActive(userId);
       if (updated && updated.id) {
@@ -336,6 +305,11 @@ export const AdminUsers: React.FC = () => {
 
   const handleConfirmDeleteUser = async () => {
     if (!deletingUser || deleteLoading) return;
+    if (deletingUser.id === currentUser?.id || (!isSuperuser && (deletingUser.is_superuser || deletingUser.role === 'admin'))) {
+      showToast('error', 'Protected account', 'This account cannot be deleted from the directory.');
+      setDeletingUser(null);
+      return;
+    }
     setDeleteLoading(true);
     try {
       const res = await api.deleteUser(deletingUser.id);
@@ -343,7 +317,6 @@ export const AdminUsers: React.FC = () => {
         const deletedEmail = deletingUser.email;
         const deletedId = deletingUser.id;
         setUsers((prev) => (prev || []).filter((u) => u && u.id !== deletedId));
-        setVerificationRequests((prev) => (prev || []).filter((r) => r && r.user !== deletedId));
         setDeletingUser(null);
         setReloadKey((k) => k + 1);
         showToast('success', 'User Deleted', `Permanently removed ${deletedEmail} from the database.`);
@@ -459,48 +432,11 @@ export const AdminUsers: React.FC = () => {
     return value.toLocaleString();
   };
 
-  const renderVerificationStatus = (user: User) => {
-    if (verificationRequestsLoading) {
-      return <span className="text-[10px] text-slate-500">Checking…</span>;
-    }
-    if (verificationRequestsError) {
-      return (
-        <button
-          type="button"
-          onClick={() => handleTabChange('verifications')}
-          className="inline-flex min-h-8 items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-medium text-slate-600 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
-          title="Open KYC requests to check verification status"
-        >
-          Status unavailable
-        </button>
-      );
-    }
-    const hasPending = verificationRequests.some(
-      (request) => request && (request.user === user.id || (user.email && request.user_email === user.email)) && request.status === 'pending'
-    );
-    if (hasPending) {
-      return (
-        <button
-          type="button"
-          onClick={() => handleTabChange('verifications')}
-          className="inline-flex min-h-8 items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-[10px] font-semibold text-amber-800 transition-colors hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600"
-          title="Review submitted documents"
-        >
-          <Clock aria-hidden="true" className="h-2.5 w-2.5 text-amber-600" />
-          Pending
-        </button>
-      );
-    }
-    if (user.is_verified) {
-      return (
-        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-800">
-          <UserCheck aria-hidden="true" className="h-2.5 w-2.5 text-emerald-600" />
-          Verified
-        </span>
-      );
-    }
-    return <span className="text-[10px] text-slate-500">Unverified</span>;
-  };
+  const renderVerificationStatus = (user: User) => user.is_verified ? (
+    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800">
+      <UserCheck aria-hidden="true" className="h-3 w-3" /> Email verified
+    </span>
+  ) : <span className="text-xs text-slate-500">Email unverified</span>;
 
   return (
     <div className="space-y-6 pb-8 font-sans text-slate-800">
@@ -509,7 +445,7 @@ export const AdminUsers: React.FC = () => {
           <p className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-teal-700">People and access</p>
           <h2 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-[28px]">Users</h2>
           <p className="mt-1.5 max-w-2xl text-sm leading-6 text-slate-600">
-            Manage account details, roles, access status, and identity verification.
+            Manage account details, roles, access status, and email verification.
           </p>
         </div>
 
@@ -541,28 +477,16 @@ export const AdminUsers: React.FC = () => {
         </div>
         <div className="flex min-h-28 items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700"><ShieldCheck aria-hidden="true" className="h-5 w-5" /></span>
-          <div><p className="text-sm font-medium text-slate-600">Verified accounts</p><p className="mt-1 text-2xl font-bold tracking-tight text-slate-950">{formatDirectoryMetric(verifiedCount)}</p><p className="mt-1 text-xs text-slate-500">{statsAvailable ? 'Identity verified' : loading ? 'Updating account stats' : 'Metrics unavailable'}</p></div>
+          <div><p className="text-sm font-medium text-slate-600">Email verified</p><p className="mt-1 text-2xl font-bold tracking-tight text-slate-950">{formatDirectoryMetric(verifiedCount)}</p><p className="mt-1 text-xs text-slate-500">{statsAvailable ? 'Identity verified' : loading ? 'Updating account stats' : 'Metrics unavailable'}</p></div>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            if (verificationRequestsError) setVerificationReloadKey((key) => key + 1);
-            else handleTabChange('verifications');
-          }}
-          className="group flex min-h-28 items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-amber-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
-        >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700"><ShieldCheck aria-hidden="true" className="h-5 w-5" /></span>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium text-slate-600">Pending verification</p>
-            <p className="mt-1 text-2xl font-bold tracking-tight text-slate-950">
-              {verificationRequestsLoading ? '…' : verificationRequestsError ? '—' : pendingVerificationsCount}
-            </p>
-            <p className="mt-1 text-xs font-medium text-amber-800">
-              {verificationRequestsError ? 'Try again to load' : verificationRequestsLoading ? 'Loading requests' : pendingVerificationsCount > 0 ? 'Review requests' : 'No pending requests'}
-            </p>
+        <div className="flex min-h-28 items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700"><Users aria-hidden="true" className="h-5 w-5" /></span>
+          <div>
+            <p className="text-sm font-medium text-slate-600">Matching accounts</p>
+            <p className="mt-1 text-2xl font-bold text-slate-950">{loading ? '…' : loadError ? '—' : filteredTotalCount.toLocaleString()}</p>
+            <p className="mt-1 text-xs text-slate-500">Current search and filters</p>
           </div>
-          <ChevronRight aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-amber-700" />
-        </button>
+        </div>
       </div>
 
       {/* User directory */}
@@ -716,7 +640,7 @@ export const AdminUsers: React.FC = () => {
                             </dd>
                           </div>
                           <div>
-                            <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Verification</dt>
+                            <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Email verification</dt>
                             <dd className="mt-1">{renderVerificationStatus(user)}</dd>
                           </div>
                           <div>
@@ -757,7 +681,7 @@ export const AdminUsers: React.FC = () => {
                       <th className="whitespace-nowrap px-4 py-3">Phone</th>
                       <th className="whitespace-nowrap px-4 py-3">Role</th>
                       <th className="whitespace-nowrap px-4 py-3">Status</th>
-                      <th className="whitespace-nowrap px-4 py-3">Verification</th>
+                      <th className="whitespace-nowrap px-4 py-3">Email verification</th>
                       <th className="whitespace-nowrap px-4 py-3">Registered</th>
                       <th className="whitespace-nowrap px-4 py-3 text-right">Actions</th>
                     </tr>
@@ -1112,7 +1036,7 @@ export const AdminUsers: React.FC = () => {
                           <option value="student">Student</option>
                           <option value="instructor">Instructor</option>
                           <option value="staff">Staff member</option>
-                          <option value="admin">Administrator</option>
+                          {isSuperuser && <option value="admin">Administrator</option>}
                         </select>
                       </div>
 
@@ -1293,7 +1217,7 @@ export const AdminUsers: React.FC = () => {
                     <option value="student">Student</option>
                     <option value="instructor">Instructor</option>
                     <option value="staff">Staff Member</option>
-                    <option value="admin">Super Administrator</option>
+                    {isSuperuser && <option value="admin">Administrator</option>}
                   </select>
                 </div>
               </div>
@@ -1313,7 +1237,7 @@ export const AdminUsers: React.FC = () => {
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="edit-verification-status" className="text-[11px] font-bold text-slate-700 uppercase block mb-1">Verification Status</label>
+                  <label htmlFor="edit-verification-status" className="text-[11px] font-bold text-slate-700 uppercase block mb-1">Email verification</label>
                   <select
                     id="edit-verification-status"
                     value={editForm.is_verified ? 'verified' : 'unverified'}

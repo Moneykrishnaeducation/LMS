@@ -14,7 +14,8 @@ import {
   MessageSquare,
   Calendar,
   ArrowRight,
-  Loader2
+  Loader2,
+  RefreshCw
 } from 'lucide-react';
 import { api } from '../../../services/api';
 import { AdminDashboardData } from '../../../types';
@@ -247,6 +248,7 @@ export const AdminDashboard: React.FC = () => {
         </div>
 
         {/* Date Filter Dropdown */}
+        <div className="flex flex-wrap items-center gap-2">
         <label className="inline-flex min-h-10 shrink-0 items-center gap-2 self-start rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 focus-within:ring-2 focus-within:ring-teal-600 sm:self-auto">
           <Calendar aria-hidden="true" className="h-4 w-4 text-slate-500" />
           <span className="sr-only">Dashboard date range</span>
@@ -261,11 +263,16 @@ export const AdminDashboard: React.FC = () => {
             ))}
           </select>
         </label>
+        <button type="button" disabled={loading} onClick={() => setRefreshCount(count => count + 1)} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 disabled:opacity-60">
+          <RefreshCw aria-hidden="true" className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+          Refresh
+        </button>
+        </div>
       </header>
 
       {loadFailed && (
         <div role="alert" className="flex flex-col gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 sm:flex-row sm:items-center sm:justify-between">
-          <span>Dashboard data could not be loaded. Try again in a moment.</span>
+          <span>{dashboardData ? 'Refresh failed. Previously loaded data is still displayed.' : 'Dashboard data could not be loaded. Try again in a moment.'}</span>
           <button
             type="button"
             onClick={() => setRefreshCount((count) => count + 1)}
@@ -275,6 +282,32 @@ export const AdminDashboard: React.FC = () => {
           </button>
         </div>
       )}
+
+      <section aria-labelledby="admin-review-heading" className="rounded-2xl border border-teal-100 bg-gradient-to-br from-teal-50 to-white p-4 shadow-sm sm:p-5">
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-widest text-teal-700">Work queue</p>
+            <h2 id="admin-review-heading" className="mt-1 text-lg font-bold text-slate-950">Needs attention</h2>
+            <p className="mt-1 text-sm text-slate-600">Current items waiting for an administrative review.</p>
+          </div>
+        </div>
+        <div className="grid gap-3 md:grid-cols-3">
+          {[
+            { label: 'Signup requests', count: dashboardData?.pending_signups, to: '/admin/users?tab=signup-requests', icon: UserPlus },
+            { label: 'Assignment submissions', count: dashboardData?.pending_submissions, to: '/admin/assessments?tab=assignments', icon: Check },
+            { label: 'Open student queries', count: dashboardData?.open_queries, to: '/admin/engagement?tab=student-queries', icon: MessageSquare },
+          ].map(({ label, count, to, icon: Icon }) => (
+            <Link key={label} to={to} className="group flex min-h-20 items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 transition hover:border-teal-300 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700"><Icon aria-hidden="true" className="h-5 w-5" /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold text-slate-800">{label}</span>
+                <span className="block text-xs text-slate-500">{typeof count === 'number' ? `${count.toLocaleString()} waiting` : 'Count unavailable'}</span>
+              </span>
+              <ArrowRight aria-hidden="true" className="h-4 w-4 text-slate-400 group-hover:text-teal-700" />
+            </Link>
+          ))}
+        </div>
+      </section>
 
       {/* 2. KPI Cards */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 sm:gap-4">

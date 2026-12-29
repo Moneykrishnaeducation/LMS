@@ -324,7 +324,7 @@ export const StaffCourseEdit: React.FC = () => {
       setTimeout(() => setSaveSuccess(false), 4000);
     } catch (err) {
       console.error('Failed to update course:', err);
-      setErrorMessage('Error updating course details. Please try again.');
+      setErrorMessage(err instanceof Error ? err.message : 'Error updating course details. Please try again.');
     } finally {
       setSaving(false);
     }

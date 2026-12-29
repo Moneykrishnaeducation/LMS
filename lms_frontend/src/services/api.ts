@@ -80,6 +80,7 @@ import {
   normalizeAdminSubmission,
   normalizeAdminUser,
 } from './adminApiAdapter';
+import { prepareCurriculumUpdate } from './courseCurriculum';
 
 const API_BASE = '';
 
@@ -874,6 +875,11 @@ export const api = {
 
   async updateCourse(id: number, updates: Partial<Course>): Promise<Course> {
     const payload: Record<string, any> = { ...updates };
+    const saveCurriculum = Array.isArray(updates.sections)
+      ? await prepareCurriculumUpdate(apiClient, id, updates.sections)
+      : null;
+    // Never send nested sections to the course PATCH endpoint on an existing course.
+    delete payload.sections;
     if (updates.approval_status && !updates.status) {
       const mappedStatus = approvalToCourseStatus(updates.approval_status);
       if (mappedStatus) payload.status = mappedStatus;
@@ -884,6 +890,15 @@ export const api = {
       delete payload.thumbnail;
     }
     const res = await apiClient.patch(`/api/admin/courses/${id}/`, payload);
+    if (saveCurriculum) {
+      try {
+        await saveCurriculum();
+      } catch (cause) {
+        throw new Error('Some course changes may have been saved. Reload the course and review its curriculum before retrying.', { cause });
+      }
+      const refreshed = await apiClient.get(`/api/admin/courses/${id}/`);
+      return normalizeAdminCourse(refreshed.data);
+    }
     return normalizeAdminCourse(res.data);
   },
 

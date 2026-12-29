@@ -610,6 +610,9 @@ export interface AdminPlatformStatsBreakdown {
 }
 
 export interface AdminDashboardData {
+  pending_signups?: number;
+  pending_submissions?: number;
+  open_queries?: number;
   kpi: AdminDashboardKPI;
   overview?: PlatformStats;
   revenue_chart: Record<'Week' | 'Month' | 'Year', AdminRevenueDataset>;

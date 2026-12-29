@@ -84,6 +84,7 @@ export const StaffLessons: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const [hasChanges, setHasChanges] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const loadCourseLessons = async (courseId: number, fallbackCourse?: Course) => {
@@ -118,7 +119,9 @@ export const StaffLessons: React.FC = () => {
   }, []);
 
   const handleSelectCourse = async (courseId: number) => {
+    if (hasChanges && !window.confirm('Discard unsaved curriculum changes and switch courses?')) return;
     setSelectedCourseId(courseId);
+    setHasChanges(false);
     setLoading(true);
     setSaveSuccess(false);
     setErrorMessage(null);
@@ -136,6 +139,7 @@ export const StaffLessons: React.FC = () => {
 
   const handleAddSection = () => {
     if (!currentCourse) return;
+    setHasChanges(true);
     const curSections = currentCourse.sections || [];
     const newSection: CourseSection = {
       id: Date.now(),
@@ -153,6 +157,8 @@ export const StaffLessons: React.FC = () => {
 
   const handleRemoveSection = (sectionId: number) => {
     if (!currentCourse) return;
+    if (!window.confirm('Remove this module from the curriculum? Changes take effect when saved.')) return;
+    setHasChanges(true);
     setCurrentCourse({
       ...currentCourse,
       sections: (currentCourse.sections || []).filter(s => s.id !== sectionId)
@@ -161,6 +167,7 @@ export const StaffLessons: React.FC = () => {
 
   const handleAddLesson = (sectionId: number) => {
     if (!currentCourse) return;
+    setHasChanges(true);
     const newLessonId = Date.now();
     const updatedSections = (currentCourse.sections || []).map(section => {
       if (section.id === sectionId) {
@@ -189,16 +196,8 @@ export const StaffLessons: React.FC = () => {
 
   const handleRemoveLesson = async (sectionId: number, lessonId: number) => {
     if (!currentCourse) return;
-    // Existing persisted lessons have database IDs (< 1e12); delete via API endpoint
-    if (isAdmin && lessonId < 1e12) {
-      try {
-        await api.deleteLesson(lessonId);
-      } catch (err) {
-        console.error('Failed to delete lesson:', err);
-        setErrorMessage('Failed to delete lesson. Please try again.');
-        return;
-      }
-    }
+    if (!window.confirm('Remove this lesson from the curriculum? Changes take effect when saved.')) return;
+    setHasChanges(true);
     const updatedSections = (currentCourse.sections || []).map(section => {
       if (section.id === sectionId) {
         return {
@@ -213,6 +212,7 @@ export const StaffLessons: React.FC = () => {
 
   const handleUpdateLesson = (sectionId: number, lessonId: number, updates: Partial<CourseLesson>) => {
     if (!currentCourse) return;
+    setHasChanges(true);
     const updatedSections = (currentCourse.sections || []).map(section => {
       if (section.id === sectionId) {
         return {
@@ -231,40 +231,18 @@ export const StaffLessons: React.FC = () => {
     setSaveSuccess(false);
     setErrorMessage(null);
     try {
-      const sections = currentCourse.sections || [];
-      for (const section of sections) {
-        if (section.id >= 1e12) continue;
-        const lessons = section.lessons || [];
-        for (let idx = 0; idx < lessons.length; idx++) {
-          const lesson = lessons[idx];
-          const rawLesson = lesson as ApiLessonRecord;
-          const payload = {
-            section: section.id,
-            title: lesson.title,
-            description: lesson.description || '',
-            content_url: lesson.video_url || rawLesson.youtube_url || rawLesson.content_url || '',
-            duration_seconds: Number(lesson.duration_seconds) || 0,
-            position: idx,
-            is_preview: Boolean(lesson.is_preview),
-            is_published: Boolean(lesson.is_published),
-          };
-          if (lesson.id < 1e12) {
-            await api.updateLesson(lesson.id, payload);
-          } else {
-            await api.createLesson(payload);
-          }
-        }
-      }
+      await api.updateCourse(currentCourse.id, { sections: currentCourse.sections || [] });
 
       const refreshed = await loadCourseLessons(currentCourse.id, currentCourse);
       if (refreshed) {
         setCurrentCourse(refreshed);
       }
+      setHasChanges(false);
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 4000);
     } catch (err) {
       console.error('Failed to save curriculum:', err);
-      setErrorMessage('Error updating curriculum. Please try again.');
+      setErrorMessage(err instanceof Error ? err.message : 'Error updating curriculum. Reload and review your changes.');
     } finally {
       setSaving(false);
     }
@@ -315,7 +293,7 @@ export const StaffLessons: React.FC = () => {
             {isAdmin ? (
               <button
                 onClick={handleSaveCurriculum}
-                disabled={saving || loading}
+                disabled={saving || loading || !hasChanges}
                 className="h-11 shrink-0 rounded-xl bg-teal-600 px-5 text-sm font-bold text-white shadow-lg shadow-teal-950/30 transition hover:bg-teal-500 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Save className="h-4 w-4" />
@@ -441,6 +419,7 @@ export const StaffLessons: React.FC = () => {
                       onChange={(e) => {
                         const val = e.target.value;
                         if (!currentCourse) return;
+                        setHasChanges(true);
                         const nextSections = (currentCourse.sections || []).map(s => s.id === section.id ? { ...s, title: val } : s);
                         setCurrentCourse({ ...currentCourse, sections: nextSections });
                       }}

@@ -29,6 +29,8 @@ export const CourseBuilder: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<'details' | 'curriculum' | 'pricing'>('details');
   const [saving, setSaving] = useState(false);
+  const [courseLoaded, setCourseLoaded] = useState(!isEditing);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   // Form State
   const [title, setTitle] = useState('');
@@ -41,6 +43,8 @@ export const CourseBuilder: React.FC = () => {
 
   useEffect(() => {
     if (isEditing && courseId) {
+      setCourseLoaded(false);
+      setSaveError(null);
       const loadCourse = async () => {
         const found = await api.getCourseById(courseId);
         if (found) {
@@ -50,12 +54,16 @@ export const CourseBuilder: React.FC = () => {
           setThumbnail(found.thumbnail);
           setLevel(found.course_level);
           setLanguage(found.language || '');
-          if (found.sections && found.sections.length > 0) {
-            setSections(found.sections);
-          }
+          setSections(found.sections || []);
+          setCourseLoaded(true);
+        } else {
+          setSaveError('Course details could not be loaded. Refresh before making changes.');
         }
       };
       loadCourse();
+    } else {
+      setCourseLoaded(true);
+      setSaveError(null);
     }
   }, [courseId, isEditing]);
 
@@ -137,12 +145,13 @@ export const CourseBuilder: React.FC = () => {
   };
 
   const handleSaveCourse = async () => {
-    if (!isAdmin) return;
+    if (!isAdmin || !courseLoaded) return;
     if (!title.trim()) {
       alert('Please enter a course title');
       return;
     }
     setSaving(true);
+    setSaveError(null);
     try {
       const payload: Partial<Course> = {
         title,
@@ -152,7 +161,7 @@ export const CourseBuilder: React.FC = () => {
         course_level: level,
         language: language.trim() || undefined,
         sections,
-        status: 'published',
+        ...(!isEditing ? { status: 'published' as const } : {}),
       };
 
       if (isEditing && courseId) {
@@ -162,6 +171,8 @@ export const CourseBuilder: React.FC = () => {
       }
 
       navigate(isAdmin ? '/admin/courses' : '/staff/my-courses');
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : 'Could not save the course. Please try again.');
     } finally {
       setSaving(false);
     }
@@ -194,6 +205,7 @@ export const CourseBuilder: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto pb-12">
+      {saveError && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{saveError}</div>}
       {!isAdmin && (
         <div className="flex items-center gap-3 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs">
           <Lock className="w-4 h-4 text-amber-600 shrink-0" />
@@ -229,11 +241,11 @@ export const CourseBuilder: React.FC = () => {
         {isAdmin ? (
           <button
             onClick={handleSaveCourse}
-            disabled={saving}
+            disabled={saving || !courseLoaded}
             className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-200 flex items-center gap-2 transition-all disabled:opacity-50"
           >
             <Save className="w-4 h-4" />
-            <span>{saving ? 'Saving...' : 'Publish Course'}</span>
+            <span>{saving ? 'Saving...' : isEditing ? 'Save changes' : 'Publish course'}</span>
           </button>
         ) : (
           <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold border border-slate-200">
