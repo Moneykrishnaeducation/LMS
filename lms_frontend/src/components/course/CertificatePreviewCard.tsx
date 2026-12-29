@@ -1,5 +1,5 @@
 import React from 'react';
-import { Award, ShieldCheck } from 'lucide-react';
+import { Award } from 'lucide-react';
 import { CertificateTemplate } from '../../types';
 
 interface CertificatePreviewCardProps {
