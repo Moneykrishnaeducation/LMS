@@ -131,13 +131,65 @@ export const StudentCertificates: React.FC = () => {
           {loading ? <div aria-busy="true" aria-label="Loading certificates" className="space-y-3"><div className="h-20 animate-pulse rounded-2xl bg-slate-200" /><div className="h-20 animate-pulse rounded-2xl bg-slate-200" /></div> : approvedCertificates.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center shadow-sm"><span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-teal-50 text-teal-800"><Award className="h-6 w-6" /></span><h2 className="mt-3 text-base font-bold text-slate-900">No certificates yet</h2><p className="mx-auto mt-1 max-w-md text-sm leading-6 text-slate-500">{pendingCertificates.length ? 'Your completed coursework is awaiting approval. Your certificate will appear here once issued.' : 'Complete your enrolled courses to earn certificates and see them listed here.'}</p><Link to="/student/my-courses" className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-xl bg-teal-800 px-4 text-sm font-semibold text-white hover:bg-teal-900"><BookOpen className="h-4 w-4" /> Go to My Courses</Link></div>
           ) : (
-            <section aria-label="Issued certificates" className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm print:hidden">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-4 sm:px-5"><div><h2 className="text-base font-bold text-slate-900">Issued certificates</h2><p className="mt-0.5 text-xs text-slate-500">Select a certificate to view its full design and print.</p></div><span className="rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-800">{approvedCertificates.length} issued</span></div>
-              <div className="divide-y divide-slate-100">
-                {approvedCertificates.map(cert => <button key={cert.id} type="button" onClick={() => setSelectedCertificate(cert)} className="group flex w-full flex-col gap-3 px-4 py-4 text-left transition hover:bg-teal-50/50 focus-visible:bg-teal-50/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-700 sm:flex-row sm:items-center sm:px-5">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700"><Award className="h-5 w-5" /></span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold text-slate-900">{cert.course_title}</span><span className="mt-1 block text-xs text-slate-500">Certificate ID: {cert.certificate_number}</span></span>
-                  <span className="flex items-center justify-between gap-4 sm:justify-end"><span className="text-xs text-slate-500">Issued {formatDate(cert.issue_date)}</span><span className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-white px-3 py-2 text-xs font-bold text-teal-800 group-hover:bg-teal-700 group-hover:text-white">View certificate <ChevronRight className="h-3.5 w-3.5" /></span></span>
-                </button>)}
+            <section aria-label="Issued certificates" className="space-y-4 print:hidden">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-teal-800">Your achievements</p>
+                  <h2 className="mt-1 text-xl font-bold tracking-tight text-slate-900">Certificates you've earned</h2>
+                  <p className="mt-1 text-sm text-slate-500">Your completed learning milestones and verified credentials.</p>
+                </div>
+                <span className="rounded-full bg-teal-100 px-3 py-1.5 text-xs font-bold text-teal-900">{approvedCertificates.length} issued</span>
+              </div>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {approvedCertificates.map((cert) => (
+                  <button
+                    key={cert.id}
+                    type="button"
+                    onClick={() => setSelectedCertificate(cert)}
+                    aria-label={`View certificate for ${cert.course_title}`}
+                    className="group min-w-0 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-teal-200 hover:shadow-lg hover:shadow-teal-950/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2 sm:p-5"
+                  >
+                    <div className="relative overflow-hidden rounded-xl border border-teal-900/10 bg-gradient-to-br from-teal-950 via-teal-900 to-teal-700 px-4 py-5 text-white sm:px-5">
+                      <div className="pointer-events-none absolute -right-7 -top-10 h-32 w-32 rounded-full border-[18px] border-white/[0.07]" />
+                      <div className="pointer-events-none absolute -bottom-12 -left-8 h-28 w-28 rounded-full bg-amber-300/10 blur-2xl" />
+                      <div className="relative flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-teal-100/80">Money Krishna Education</p>
+                          <p className="mt-2 text-sm font-semibold tracking-wide text-white">Certificate of achievement</p>
+                          <div className="mt-3 h-px w-16 bg-amber-300/80" />
+                        </div>
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-amber-200/25 bg-amber-100/10 text-amber-200 shadow-inner">
+                          <Award className="h-6 w-6" />
+                        </span>
+                      </div>
+                      <div className="relative mt-5 flex items-end justify-between gap-3">
+                        <p className="text-[10px] font-medium text-teal-100/75">VERIFIED LEARNING MILESTONE</p>
+                        <span className="text-[10px] font-bold tracking-[0.16em] text-amber-200">★ ACHIEVED</span>
+                      </div>
+                    </div>
+                    <div className="px-1 pb-1 pt-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <h3 className="min-w-0 text-base font-bold leading-snug text-slate-900">{cert.course_title}</h3>
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-800">
+                          <CheckCircle2 className="h-3 w-3" /> Issued
+                        </span>
+                      </div>
+                      <div className="mt-4 grid grid-cols-1 gap-3 rounded-xl bg-slate-50 px-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Certificate ID</p>
+                          <p className="mt-1 break-all font-mono text-xs font-semibold text-slate-700">{cert.certificate_number || 'Not available'}</p>
+                        </div>
+                        <div className="sm:text-right">
+                          <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Issue date</p>
+                          <p className="mt-1 text-xs font-semibold text-slate-700">{cert.issue_date ? new Date(cert.issue_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Date unavailable'}</p>
+                        </div>
+                      </div>
+                      <span className="mt-4 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-teal-800 bg-white px-3 py-2.5 text-sm font-semibold text-teal-900 transition group-hover:bg-teal-800 group-hover:text-white">
+                        View certificate <ChevronRight className="h-4 w-4" />
+                      </span>
+                    </div>
+                  </button>
+                ))}
               </div>
             </section>
           )}
