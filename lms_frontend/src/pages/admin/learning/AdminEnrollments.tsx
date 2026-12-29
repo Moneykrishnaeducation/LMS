@@ -1,3 +1,4 @@
+import { AdminMetricGrid } from '../../../components/admin';
 ﻿import React, { useState, useEffect, useCallback } from 'react';
 import { 
   UserCheck, 
@@ -395,68 +396,12 @@ export const AdminEnrollments: React.FC = () => {
         }
       />
 
-      {/* Enhanced KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Card 1: Active Seats */}
-        <div className="p-4 bg-white rounded-3xl border border-slate-200 shadow-2xs hover:shadow-md transition-all">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">Active Seats</span>
-            <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100">
-              <UserCheck className="w-4 h-4" />
-            </div>
-          </div>
-          <p className="text-2xl font-black text-slate-900 mt-2">{activeCount}</p>
-          <div className="flex items-center justify-between text-[11px] mt-1 text-slate-400">
-            <span className="text-emerald-600 font-bold">{totalCount} total registered</span>
-            <span>{totalCount > 0 ? Math.round((activeCount / totalCount) * 100) : 0}% active</span>
-          </div>
-        </div>
-
-        {/* Card 2: Average Completion */}
-        <div className="p-4 bg-white rounded-3xl border border-slate-200 shadow-2xs hover:shadow-md transition-all">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">Avg Completion</span>
-            <div className="w-8 h-8 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center border border-teal-100">
-              <TrendingUp className="w-4 h-4" />
-            </div>
-          </div>
-          <p className="text-2xl font-black text-teal-700 mt-2">{avgProgress}%</p>
-          <div className="w-full bg-slate-100 h-1.5 rounded-full mt-2 overflow-hidden">
-            <div 
-              className="bg-teal-700 h-full rounded-full transition-all duration-500" 
-              style={{ width: `${avgProgress}%` }}
-            />
-          </div>
-        </div>
-
-        {/* Card 3: Completed Courses */}
-        <div className="p-4 bg-white rounded-3xl border border-slate-200 shadow-2xs hover:shadow-md transition-all">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">Completed Courses</span>
-            <div className="w-8 h-8 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center border border-violet-100">
-              <Award className="w-4 h-4" />
-            </div>
-          </div>
-          <p className="text-2xl font-black text-slate-900 mt-2">{completedCount}</p>
-          <span className="text-[11px] text-violet-600 font-bold mt-1 block">
-            Certificates qualified
-          </span>
-        </div>
-
-        {/* Card 4: Revoked / Dropped */}
-        <div className="p-4 bg-white rounded-3xl border border-slate-200 shadow-2xs hover:shadow-md transition-all">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">Revoked / Dropped</span>
-            <div className="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center border border-rose-100">
-              <Ban className="w-4 h-4" />
-            </div>
-          </div>
-          <p className="text-2xl font-black text-rose-600 mt-2">{cancelledCount}</p>
-          <span className="text-[11px] text-slate-400 mt-1 block">
-            {totalCount > 0 ? ((cancelledCount / totalCount) * 100).toFixed(1) : '0.0'}% churn rate
-          </span>
-        </div>
-      </div>
+      <AdminMetricGrid label="Enrollment metrics" metrics={[
+        { label: "Active seats", value: loading ? "—" : (activeCount), detail: `${totalCount} total enrollments`, icon: UserCheck, tone: "teal" },
+        { label: "Average progress", value: loading ? "—" : (avgProgress + '%'), detail: "Across enrollment records", icon: TrendingUp, tone: "blue" },
+        { label: "Completed", value: loading ? "—" : (completedCount), detail: "Completed enrollments", icon: Award, tone: "violet" },
+        { label: "Cancelled", value: loading ? "—" : (cancelledCount), detail: "Cancelled enrollments", icon: Ban, tone: "rose" }
+      ]} />
 
       {/* Course-First Drilldown: Show Course List when no course is selected */}
       {courseFilter === 'all' && !showAllEnrollments ? (
@@ -728,7 +673,7 @@ export const AdminEnrollments: React.FC = () => {
         <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
           {/* Search Box */}
           <div className="flex-1 relative">
-            <input
+            <input aria-label="Search by student name, email, client ID, or course title"
               type="text"
               placeholder="Search by student name, email, client ID, or course title..."
               value={search}

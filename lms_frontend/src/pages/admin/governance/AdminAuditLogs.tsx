@@ -601,7 +601,7 @@ export const AdminAuditLogs: React.FC = () => {
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1 flex-wrap">
           {/* Search Box */}
           <div className="relative flex-1 min-w-[220px] max-w-md">
-            <input
+            <input aria-label="Search by actor email, name, action, IP, target ID"
               type="text"
               placeholder="Search by actor email, name, action, IP, target ID..."
               value={search}

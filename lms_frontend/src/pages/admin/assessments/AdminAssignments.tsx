@@ -1,3 +1,4 @@
+import { AdminMetricGrid } from '../../../components/admin';
 ﻿import React, { useState, useEffect, useMemo } from 'react';
 import {
   CheckSquare,
@@ -521,67 +522,20 @@ export const AdminAssignments: React.FC = () => {
         }
       />
 
-      {/* KPI Stats Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-        {/* Total Assignments */}
-        <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-          <div className="flex items-center justify-between text-slate-400">
-            <span className="text-xs font-medium text-slate-500">Total Assignments</span>
-            <BookOpen className="w-4 h-4 text-teal-600" />
-          </div>
-          <p className="text-2xl font-black text-slate-900 mt-1">{totalAssignmentsCount}</p>
-          <span className="text-[11px] text-teal-700 font-semibold mt-1 block">
-            Across {courses.length} courses
-          </span>
-        </div>
-
-        {/* Submissions Received */}
-        <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-          <div className="flex items-center justify-between text-slate-400">
-            <span className="text-xs font-medium text-slate-500">Submissions Turned In</span>
-            <FileText className="w-4 h-4 text-emerald-500" />
-          </div>
-          <p className="text-2xl font-black text-emerald-600 mt-1">{totalSubmissionsTurnedIn}</p>
-          <span className="text-[11px] text-slate-400 mt-1 block">Delivered solutions</span>
-        </div>
-
-        {/* Awaiting Review */}
-        <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-          <div className="flex items-center justify-between text-slate-400">
-            <span className="text-xs font-medium text-slate-500">Awaiting Staff Review</span>
-            <Clock className="w-4 h-4 text-amber-500" />
-          </div>
-          <p className="text-2xl font-black text-amber-600 mt-1">{totalPendingSubmissions}</p>
-          <span className="text-[11px] text-amber-700 font-semibold mt-1 block">Pending evaluation</span>
-        </div>
-
-        {/* Graded Deliverables */}
-        <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-          <div className="flex items-center justify-between text-slate-400">
-            <span className="text-xs font-medium text-slate-500">Graded & Evaluated</span>
-            <CheckCircle2 className="w-4 h-4 text-purple-500" />
-          </div>
-          <p className="text-2xl font-black text-purple-600 mt-1">{totalGradedSubmissions}</p>
-          <span className="text-[11px] text-slate-400 mt-1 block">With marks & feedback</span>
-        </div>
-
-        {/* Assigned Staff Coordinators */}
-        <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs col-span-2 lg:col-span-1">
-          <div className="flex items-center justify-between text-slate-400">
-            <span className="text-xs font-medium text-slate-500">Active Staff Evaluators</span>
-            <Users className="w-4 h-4 text-blue-500" />
-          </div>
-          <p className="text-2xl font-black text-blue-600 mt-1">{activeStaffDelegates}</p>
-          <span className="text-[11px] text-slate-400 mt-1 block">Coordinating cohorts</span>
-        </div>
-      </div>
+      <AdminMetricGrid label="Assignment metrics" metrics={[
+        { label: "Assignments", value: loading ? "—" : (totalAssignmentsCount), detail: `Across ${courses.length} courses`, icon: BookOpen, tone: "teal" },
+        { label: "Submissions", value: loading ? "—" : (totalSubmissionsTurnedIn), detail: "Solutions received", icon: FileText, tone: "blue" },
+        { label: "Awaiting review", value: loading ? "—" : (totalPendingSubmissions), detail: "Pending evaluation", icon: Clock, tone: "amber" },
+        { label: "Graded", value: loading ? "—" : (totalGradedSubmissions), detail: "Marks and feedback", icon: CheckCircle2, tone: "violet" },
+        { label: "Staff evaluators", value: loading ? "—" : (activeStaffDelegates), detail: "Active coordinators", icon: Users, tone: "teal" }
+      ]} />
 
       {/* Filter and Search Bar */}
       <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs space-y-3">
         <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
           {/* Search Box */}
           <div className="relative flex-1">
-            <input
+            <input aria-label="Search assignments, parent courses, or staff coordinators"
               type="text"
               placeholder="Search assignments, parent courses, or staff coordinators..."
               value={search}
@@ -1177,12 +1131,12 @@ export const AdminAssignments: React.FC = () => {
             role="dialog"
             aria-modal="true"
             aria-label={editingAssignment ? 'Edit assignment' : 'Create assignment'}
-            className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 space-y-6 shadow-2xl border border-slate-200 my-8 lms-scale-in"
+            className="flex max-h-[calc(100dvh-2rem)] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl lms-scale-in sm:rounded-3xl"
           >
             {/* Modal Header */}
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-teal-50 border border-teal-100 flex items-center justify-center text-teal-700">
+            <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-200 px-4 py-4 sm:px-8">
+              <div className="flex min-w-0 items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-teal-100 bg-teal-50 text-teal-700">
                   <UserCheck className="w-5 h-5" />
                 </div>
                 <div>
@@ -1201,14 +1155,15 @@ export const AdminAssignments: React.FC = () => {
                 disabled={formSubmitting}
                 aria-label="Close assignment modal"
                 onClick={() => setShowCreateModal(false)}
-                className="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer disabled:opacity-50"
+                className="shrink-0 rounded-xl p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Form */}
-            <form onSubmit={handleSubmitAssignment} className="space-y-4 text-xs">
+            <form onSubmit={handleSubmitAssignment} className="flex min-h-0 flex-col text-sm">
+              <div className="min-h-0 space-y-4 overflow-y-auto overscroll-contain px-4 py-5 sm:px-8">
               {formError && (
                 <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-semibold flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0" />
@@ -1374,8 +1329,9 @@ export const AdminAssignments: React.FC = () => {
                 </div>
               </div>
 
+              </div>
               {/* Modal Buttons */}
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+              <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-slate-200 bg-slate-50 px-4 py-3 sm:px-8">
                 <button
                   type="button"
                   onClick={() => setShowCreateModal(false)}

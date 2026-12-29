@@ -356,7 +356,7 @@ export const AdminCategories: React.FC = () => {
       {/* Controls: Search & Status Filter */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs">
         <div className="w-full sm:w-80 relative">
-          <input
+          <input aria-label="Search categories by name, slug, or details"
             type="text"
             placeholder="Search categories by name, slug, or details..."
             value={search}

@@ -1,3 +1,4 @@
+import { AdminMetricGrid } from '../../../components/admin';
 ﻿import React, { useState, useEffect, useMemo } from 'react';
 import { 
   Video, 
@@ -1130,88 +1131,20 @@ export const AdminLiveClasses: React.FC = () => {
         }
       />
 
-      {/* Dynamic KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-        {/* Total Sessions */}
-        <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs hover:shadow-sm transition-all">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">Total Sessions</span>
-            <Video className="w-4 h-4 text-emerald-600" />
-          </div>
-          <p className="text-2xl font-black text-slate-900 mt-1">{totalCount}</p>
-          <span className="text-[11px] text-slate-400 font-semibold mt-1 block">
-            {completedCount} completed · {upcomingCount} planned
-          </span>
-        </div>
-
-        {/* Live Streaming Now */}
-        <div className={`p-4 rounded-2xl border transition-all ${
-          liveCount > 0 
-            ? 'bg-rose-50/80 border-rose-200 shadow-sm shadow-rose-100' 
-            : 'bg-white border-slate-200 shadow-2xs'
-        }`}>
-          <div className="flex items-center justify-between">
-            <span className={`text-xs font-bold ${liveCount > 0 ? 'text-rose-700' : 'text-slate-500'}`}>
-              Streaming Now
-            </span>
-            <span className={`w-2.5 h-2.5 rounded-full ${liveCount > 0 ? 'bg-rose-600' : 'bg-slate-300'}`} aria-hidden="true"></span>
-          </div>
-          <p className={`text-2xl font-black mt-1 flex items-center gap-2 ${liveCount > 0 ? 'text-rose-600' : 'text-slate-900'}`}>
-            {liveCount}
-            {liveCount > 0 && (
-              <span className="text-[10px] uppercase tracking-wider font-extrabold px-2 py-0.5 rounded-full bg-rose-600 text-white">
-                Live
-              </span>
-            )}
-          </p>
-          <span className="text-[11px] text-slate-400 font-medium mt-1 block">
-            {liveCount > 0 ? 'Active broadcasts in session' : 'No active streams right now'}
-          </span>
-        </div>
-
-        {/* Upcoming Scheduled */}
-        <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs hover:shadow-sm transition-all">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">Scheduled Ahead</span>
-            <Calendar className="w-4 h-4 text-emerald-600" />
-          </div>
-          <p className="text-2xl font-black text-emerald-700 mt-1">{upcomingCount}</p>
-          <span className="text-[11px] text-emerald-600 font-semibold mt-1 block">
-            Awaiting session start
-          </span>
-        </div>
-
-        {/* Total Seat Reservations */}
-        <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs hover:shadow-sm transition-all">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">Registered Students</span>
-            <Users className="w-4 h-4 text-emerald-600" />
-          </div>
-          <p className="text-2xl font-black text-emerald-600 mt-1">{totalAttendees}</p>
-          <span className="text-[11px] text-slate-400 font-semibold mt-1 block">
-            {totalCount > 0 ? `~${Math.round(totalAttendees / totalCount)} per session` : '0 per session'}
-          </span>
-        </div>
-
-        {/* Program Reliability */}
-        <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs hover:shadow-sm transition-all col-span-2 lg:col-span-1">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">Completion Rate</span>
-            <Sparkles className="w-4 h-4 text-amber-500" />
-          </div>
-          <p className="text-2xl font-black text-slate-900 mt-1">{completionRate}%</p>
-          <span className="text-[11px] text-emerald-600 font-semibold mt-1 block">
-            Reliable delivery rate
-          </span>
-        </div>
-      </div>
+      <AdminMetricGrid label="Live session metrics" metrics={[
+        { label: "Sessions", value: loading ? "—" : (totalCount), detail: `${completedCount} completed`, icon: Video, tone: "teal" },
+        { label: "Live now", value: loading ? "—" : (liveCount), detail: "Active broadcasts", icon: Video, tone: "rose" },
+        { label: "Scheduled", value: loading ? "—" : (upcomingCount), detail: "Upcoming sessions", icon: Calendar, tone: "blue" },
+        { label: "Registrations", value: loading ? "—" : (totalAttendees), detail: "Across sessions", icon: Users, tone: "violet" },
+        { label: "Completion rate", value: loading || !totalCount ? "—" : (completionRate + '%'), detail: totalCount ? "Session completion" : "No sessions yet", icon: Sparkles, tone: "amber" }
+      ]} />
 
       {/* Search, Filter & Toolbar */}
       <div className="flex flex-col gap-3 bg-white p-4 rounded-3xl border border-slate-200 shadow-2xs">
         <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
           {/* Search Bar */}
           <div className="w-full lg:w-96 relative">
-            <input
+            <input aria-label="Search by topic, instructor, course, or provider"
               type="text"
               placeholder="Search by topic, instructor, course, or provider..."
               value={search}
@@ -2446,7 +2379,7 @@ export const AdminLiveClasses: React.FC = () => {
                   <div>
                     {participants.length > 5 && (
                       <div className="p-3 border-b border-slate-100 bg-slate-50/50">
-                        <input
+                        <input aria-label="Search attendees by name or email"
                           type="text"
                           placeholder="Search attendees by name or email..."
                           value={rosterSearch}

@@ -186,11 +186,11 @@ export const AdminDashboard: React.FC = () => {
   // 6 Quick Action items
   const quickActions = [
     { label: 'Create course', icon: BookOpen, to: '/admin/courses?tab=courses&action=create' },
-    { label: 'Add user', icon: UserPlus, to: '/admin/users?tab=users' },
+    { label: 'Add user', icon: UserPlus, to: '/admin/users?tab=users&action=create' },
     { label: 'Course approvals', icon: Check, to: '/admin/courses?tab=courses&approval=pending' },
     { label: 'Live classes', icon: Video, to: '/admin/engagement?tab=live-classes' },
     { label: 'Certificates', icon: Award, to: '/admin/assessments?tab=certificates' },
-    { label: 'Community', icon: MessageSquare, to: '/admin/engagement?tab=community' },
+    { label: 'Student queries', icon: MessageSquare, to: '/admin/engagement?tab=student-queries' },
   ];
 
   // Dynamic values or safe fallbacks

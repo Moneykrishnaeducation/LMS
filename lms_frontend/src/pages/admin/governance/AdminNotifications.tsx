@@ -217,7 +217,7 @@ export const AdminNotifications: React.FC = () => {
       <div className="flex items-center justify-between gap-4 bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs">
         <div className="w-full sm:w-80 relative">
           <label htmlFor="admin-notif-search" className="sr-only">Search notifications</label>
-          <input
+          <input aria-label="Search notifications"
             id="admin-notif-search"
             type="search"
             placeholder="Search notifications..."

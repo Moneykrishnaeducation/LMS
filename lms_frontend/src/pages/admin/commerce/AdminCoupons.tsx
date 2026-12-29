@@ -156,7 +156,7 @@ export const AdminCoupons: React.FC = () => {
       {/* Search */}
       <div className="flex items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
         <div className="w-full sm:w-80 relative">
-          <input
+          <input aria-label="Search coupon code"
             type="text"
             placeholder="Search coupon code..."
             value={search}

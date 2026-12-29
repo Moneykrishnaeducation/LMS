@@ -189,7 +189,7 @@ export const AdminCommunity: React.FC = () => {
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs">
         <div className="w-full sm:w-80 relative">
           <label htmlFor="admin-community-search" className="sr-only">Search community posts</label>
-          <input
+          <input aria-label="Search posts by keyword or author"
             id="admin-community-search"
             type="search"
             placeholder="Search posts by keyword or author..."

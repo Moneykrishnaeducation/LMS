@@ -154,7 +154,7 @@ export const AdminEmailMarketing: React.FC = () => {
       <div className="flex items-center justify-between gap-4 bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs">
         <div className="w-full sm:w-80 relative">
           <label htmlFor="admin-campaign-search" className="sr-only">Search email campaigns</label>
-          <input
+          <input aria-label="Search campaigns by name or subject"
             id="admin-campaign-search"
             type="search"
             placeholder="Search campaigns by name or subject..."

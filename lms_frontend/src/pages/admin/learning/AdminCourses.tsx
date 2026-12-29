@@ -393,7 +393,7 @@ export const AdminCourses: React.FC<{ readOnly?: boolean }> = ({ readOnly = fals
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4 bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-2xs">
         <div className="w-full lg:w-80 relative">
           <label htmlFor="admin-course-search" className="sr-only">Search courses</label>
-          <input
+          <input aria-label="Search title, instructor, staff, category"
             id="admin-course-search"
             type="search"
             placeholder="Search title, instructor, staff, category..."

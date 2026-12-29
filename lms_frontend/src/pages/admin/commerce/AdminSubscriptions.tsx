@@ -105,7 +105,7 @@ export const AdminSubscriptions: React.FC = () => {
       {/* Search & Filter */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
         <div className="w-full sm:w-80 relative">
-          <input
+          <input aria-label="Search by subscriber name or email"
             type="text"
             placeholder="Search by subscriber name or email..."
             value={search}

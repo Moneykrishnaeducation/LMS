@@ -9,7 +9,6 @@ import {
 import { AdminSectionHeader } from '../../../components/admin';
 
 export const AdminSettings: React.FC = () => {
-  const [saveError, setSaveError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'general' | 'smtp' | 'security'>('general');
 
   const [settings, setSettings] = useState({
@@ -29,12 +28,6 @@ export const AdminSettings: React.FC = () => {
     max_upload_size_mb: 2048,
   });
 
-  // Not yet backed by a server-side settings API; never display a fake save confirmation.
-  const handleSave = (e: React.FormEvent) => {
-    e.preventDefault();
-    setSaveError('Settings are not connected to a persistent backend yet. No configuration was saved.');
-  };
-
   return (
     <div className="space-y-6">
       <AdminSectionHeader
@@ -45,29 +38,25 @@ export const AdminSettings: React.FC = () => {
           <button
             type="submit"
             form="admin-settings-form"
-            className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-teal-700 px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-teal-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 sm:text-sm"
+            disabled
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-slate-200 px-4 text-xs font-semibold text-slate-600 sm:text-sm"
           >
             <Save className="h-4 w-4" aria-hidden="true" />
-            <span>Save configuration</span>
+            <span>Saving unavailable</span>
           </button>
         }
       />
 
       <div
-        role={saveError ? 'alert' : 'note'}
-        className={`flex items-start gap-2.5 rounded-xl border px-4 py-3 text-xs ${
-          saveError
-            ? 'border-rose-200 bg-rose-50 text-rose-800'
-            : 'border-amber-200 bg-amber-50 text-amber-900'
-        }`}
+        role="note"
+        className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900"
       >
         <AlertTriangle
-          className={`h-4 w-4 shrink-0 mt-0.5 ${saveError ? 'text-rose-600' : 'text-amber-600'}`}
+          className="mt-0.5 h-4 w-4 shrink-0 text-amber-600"
           aria-hidden="true"
         />
         <span>
-          {saveError ||
-            'Preview only: these settings are not yet persisted to the backend. Configure environment variables on the server for production changes.'}
+          Preview only. Changes here are not saved. Configure the server environment for production settings.
         </span>
       </div>
 
@@ -121,7 +110,7 @@ export const AdminSettings: React.FC = () => {
 
       {/* Tab Panels */}
       <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-7 shadow-2xs">
-        <form id="admin-settings-form" onSubmit={handleSave} className="space-y-6">
+        <form id="admin-settings-form" onSubmit={(event) => event.preventDefault()} className="space-y-6">
           {activeTab === 'general' && (
             <div className="space-y-5 max-w-2xl">
               <h3 className="text-base font-bold text-slate-900">General brand identity</h3>

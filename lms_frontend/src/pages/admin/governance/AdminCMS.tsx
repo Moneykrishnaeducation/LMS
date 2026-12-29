@@ -239,7 +239,7 @@ export const AdminCMS: React.FC = () => {
       <div className="flex items-center justify-between gap-4 bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs">
         <div className="w-full sm:w-80 relative">
           <label htmlFor="admin-cms-search" className="sr-only">Search CMS pages</label>
-          <input
+          <input aria-label="Search pages by title or slug"
             id="admin-cms-search"
             type="search"
             placeholder="Search pages by title or slug..."

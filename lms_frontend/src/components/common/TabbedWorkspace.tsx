@@ -54,7 +54,7 @@ export const TabbedWorkspace: React.FC<TabbedWorkspaceProps> = ({
   };
 
   return (
-    <section className="space-y-6" aria-label={title}>
+    <section className="admin-workspace min-w-0 space-y-5 sm:space-y-6" aria-label={title}>
       <header className="flex flex-col gap-3 border-b border-slate-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           <p className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-teal-700">Admin workspace</p>
@@ -66,12 +66,12 @@ export const TabbedWorkspace: React.FC<TabbedWorkspaceProps> = ({
         </span>
       </header>
 
-      <div className="flex flex-col gap-2 border-b border-slate-200 sm:flex-row sm:items-end sm:justify-between">
-        <div className="-mx-1 min-w-0 flex-1 overflow-x-auto px-1 [scrollbar-width:thin]">
+      <div className="flex flex-col gap-2 rounded-2xl border border-slate-200 bg-white px-2 pt-2 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-3">
+        <div className="min-w-0 flex-1">
         <div
           role="tablist"
           aria-label={`${title} sections`}
-          className="flex min-w-max gap-1"
+          className="grid grid-cols-2 gap-1 pb-2 sm:flex sm:flex-wrap"
         >
           {visibleTabs.map((tab) => {
             const Icon = tab.icon;
@@ -88,11 +88,11 @@ export const TabbedWorkspace: React.FC<TabbedWorkspaceProps> = ({
                 onKeyDown={handleTabKeyDown}
                 onClick={() => handleSelect(tab.id)}
                 className={[
-                  'relative inline-flex min-h-11 items-center gap-2 border-b-2 px-3.5 text-sm font-semibold transition-colors',
+                  'relative inline-flex min-h-11 min-w-0 items-center gap-2 rounded-xl border px-2.5 py-1.5 text-left text-sm font-semibold transition-colors sm:px-3.5',
                   'focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-600',
                   isActive
-                    ? 'border-teal-700 text-teal-800'
-                    : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800',
+                    ? 'border-teal-100 bg-teal-50 text-teal-800'
+                    : 'border-transparent text-slate-600 hover:bg-slate-50 hover:text-slate-900',
                 ].join(' ')}
               >
                 {Icon && <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />}

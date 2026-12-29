@@ -249,7 +249,7 @@ export const AdminReviews: React.FC = () => {
         {/* Search & Rating Filter */}
         <div className="flex items-center gap-3 w-full sm:w-auto">
           <div className="relative flex-1 sm:w-64">
-            <input
+            <input aria-label="Search by student, course, comment"
               type="text"
               placeholder="Search by student, course, comment..."
               value={search}

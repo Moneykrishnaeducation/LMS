@@ -1,4 +1,5 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
+import { isTopDialog, useFocusTrap } from '../../hooks/useFocusTrap';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
@@ -25,65 +26,27 @@ export const AdminModal: React.FC<AdminModalProps> = ({
   children,
   footer,
   closeDisabled = false,
-  titleId = 'admin-modal-title',
+  titleId,
 }) => {
-  const dialogRef = useRef<HTMLDivElement | null>(null);
-  const returnFocusRef = useRef<HTMLElement | null>(null);
+  const dialogRef = useFocusTrap<HTMLDivElement>(open);
+  const generatedId = useId();
+  const headingId = titleId || generatedId;
   const onCloseRef = useRef(onClose);
   const closeDisabledRef = useRef(closeDisabled);
-
   onCloseRef.current = onClose;
   closeDisabledRef.current = closeDisabled;
 
   useEffect(() => {
     if (!open) return;
-
-    const dialog = dialogRef.current;
-    returnFocusRef.current =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
-
-    const getFocusable = () =>
-      dialog?.querySelectorAll<HTMLElement>(
-        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-      ) ?? [];
-
-    const first = getFocusable()[0];
-    (first || dialog)?.focus();
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        if (!closeDisabledRef.current) {
-          event.preventDefault();
-          onCloseRef.current();
-        }
-        return;
-      }
-      if (event.key !== 'Tab' || !dialog) return;
-      const elements = getFocusable();
-      const firstEl = elements[0];
-      const lastEl = elements[elements.length - 1];
-      if (!firstEl || !lastEl) {
-        event.preventDefault();
-        dialog.focus();
-      } else if (!dialog.contains(document.activeElement)) {
-        event.preventDefault();
-        (event.shiftKey ? lastEl : firstEl).focus();
-      } else if (event.shiftKey && document.activeElement === firstEl) {
-        event.preventDefault();
-        lastEl.focus();
-      } else if (!event.shiftKey && document.activeElement === lastEl) {
-        event.preventDefault();
-        firstEl.focus();
-      }
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || !isTopDialog(dialogRef.current)) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (!closeDisabledRef.current) onCloseRef.current();
     };
-
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown);
-      if (returnFocusRef.current?.isConnected) returnFocusRef.current.focus();
-      returnFocusRef.current = null;
-    };
-  }, [open]);
+    document.addEventListener('keydown', handleEscape, true);
+    return () => document.removeEventListener('keydown', handleEscape, true);
+  }, [open, dialogRef]);
 
   if (!open) return null;
 
@@ -100,19 +63,20 @@ export const AdminModal: React.FC<AdminModalProps> = ({
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={titleId}
+        aria-labelledby={headingId}
+        aria-describedby={description ? headingId + "-description" : undefined}
         tabIndex={-1}
-        className={`flex max-h-[min(92dvh,880px)] w-full ${maxWidthClass} flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl outline-none lms-scale-in`}
+        className={`admin-dialog flex max-h-[min(92dvh,880px)] w-full ${maxWidthClass} flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl outline-none lms-scale-in`}
       >
         <header className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-200 bg-white px-5 py-4 sm:px-6">
           <div className="flex min-w-0 items-start gap-3">
             {headerIcon && <div className="shrink-0">{headerIcon}</div>}
             <div className="min-w-0">
-              <h2 id={titleId} className="text-base font-bold text-slate-900 sm:text-lg">
+              <h2 id={headingId} className="text-base font-bold text-slate-900 sm:text-lg">
                 {title}
               </h2>
               {description && (
-                <p className="mt-0.5 text-xs leading-5 text-slate-500">{description}</p>
+                <p id={headingId + "-description"} className="mt-1 text-sm leading-5 text-slate-600">{description}</p>
               )}
             </div>
           </div>

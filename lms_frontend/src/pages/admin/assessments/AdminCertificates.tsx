@@ -1,3 +1,4 @@
+import { AdminMetricGrid } from '../../../components/admin';
 ﻿import React, { useState, useEffect } from 'react';
 import {
   Award,
@@ -113,108 +114,22 @@ export const AdminCertificates: React.FC = () => {
         description="Review completed coursework, approve or reject certificates, and verify issued credentials."
       />
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div
-          onClick={() => setStatusFilter('all')}
-          className={`p-4 bg-white rounded-2xl border transition-all cursor-pointer shadow-2xs ${
-            statusFilter === 'all' ? 'border-teal-600 ring-2 ring-teal-100' : 'border-slate-200 hover:border-slate-300'
-          }`}
-        >
-          <span className="text-xs text-slate-500">Total Submissions</span>
-          <p className="text-2xl font-bold text-slate-900 mt-1">{certificates.length}</p>
-          <span className="text-[11px] text-slate-500 font-medium mt-1 block">All completed course records</span>
-        </div>
+      <AdminMetricGrid label="Certificate status filters" metrics={[
+        { label: 'All certificates', value: loading ? '—' : certificates.length, detail: 'All records', icon: Award, selected: statusFilter === 'all', onSelect: () => setStatusFilter('all') },
+        { label: 'Pending', value: loading ? '—' : pendingCount, detail: 'Awaiting review', icon: Clock, tone: 'amber', selected: statusFilter === 'pending', onSelect: () => setStatusFilter('pending') },
+        { label: 'Approved', value: loading ? '—' : approvedCount, detail: 'Issued credentials', icon: CheckCircle, tone: 'teal', selected: statusFilter === 'approved', onSelect: () => setStatusFilter('approved') },
+        { label: 'Rejected', value: loading ? '—' : rejectedCount, detail: 'Rejected records', icon: XCircle, tone: 'rose', selected: statusFilter === 'rejected', onSelect: () => setStatusFilter('rejected') },
+      ]} />
 
-        <div
-          onClick={() => setStatusFilter('pending')}
-          className={`p-4 bg-white rounded-2xl border transition-all cursor-pointer shadow-2xs ${
-            statusFilter === 'pending' ? 'border-amber-500 ring-2 ring-amber-100 bg-amber-50/20' : 'border-slate-200 hover:border-slate-300'
-          }`}
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-amber-700 font-bold">Pending Review</span>
-            {pendingCount > 0 && (
-              <span className="w-2 h-2 rounded-full bg-amber-500" aria-hidden="true"></span>
-            )}
-          </div>
-          <p className="text-2xl font-bold text-amber-600 mt-1">{pendingCount}</p>
-          <span className="text-[11px] text-amber-700/80 font-medium mt-1 block">Requires admin action</span>
-        </div>
-
-        <div 
-          onClick={() => setStatusFilter('approved')}
-          className={`p-4 bg-white rounded-2xl border transition-all cursor-pointer shadow-2xs ${
-            statusFilter === 'approved' ? 'border-emerald-500 ring-2 ring-emerald-100 bg-emerald-50/20' : 'border-slate-200 hover:border-slate-300'
-          }`}
-        >
-          <span className="text-xs text-emerald-700 font-bold">Approved & Issued</span>
-          <p className="text-2xl font-black text-emerald-600 mt-1">{approvedCount}</p>
-          <span className="text-[11px] text-emerald-700/80 font-semibold mt-1 block">Visible on student portal</span>
-        </div>
-
-        <div 
-          onClick={() => setStatusFilter('rejected')}
-          className={`p-4 bg-white rounded-2xl border transition-all cursor-pointer shadow-2xs ${
-            statusFilter === 'rejected' ? 'border-rose-500 ring-2 ring-rose-100 bg-rose-50/20' : 'border-slate-200 hover:border-slate-300'
-          }`}
-        >
-          <span className="text-xs text-rose-700 font-bold">Rejected</span>
-          <p className="text-2xl font-black text-rose-600 mt-1">{rejectedCount}</p>
-          <span className="text-[11px] text-rose-700/80 font-semibold mt-1 block">Hidden from student portal</span>
-        </div>
-      </div>
-
-      {/* Filter Tabs & Search */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-          <button
-            onClick={() => setStatusFilter('all')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-              statusFilter === 'all'
-                ? 'bg-slate-900 text-white shadow-xs'
-                : 'text-slate-600 hover:bg-slate-100'
-            }`}
-          >
-            All ({certificates.length})
-          </button>
-          <button
-            onClick={() => setStatusFilter('pending')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-              statusFilter === 'pending'
-                ? 'bg-amber-600 text-white shadow-xs'
-                : 'text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200'
-            }`}
-          >
-            <Clock className="w-3.5 h-3.5" />
-            <span>Pending ({pendingCount})</span>
-          </button>
-          <button
-            onClick={() => setStatusFilter('approved')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-              statusFilter === 'approved'
-                ? 'bg-emerald-600 text-white shadow-xs'
-                : 'text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200'
-            }`}
-          >
-            <CheckCircle className="w-3.5 h-3.5" />
-            <span>Approved ({approvedCount})</span>
-          </button>
-          <button
-            onClick={() => setStatusFilter('rejected')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-              statusFilter === 'rejected'
-                ? 'bg-rose-600 text-white shadow-xs'
-                : 'text-rose-800 bg-rose-50 hover:bg-rose-100 border border-rose-200'
-            }`}
-          >
-            <XCircle className="w-3.5 h-3.5" />
-            <span>Rejected ({rejectedCount})</span>
-          </button>
+      {/* Results toolbar */}
+      <div className="flex flex-col items-stretch justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center">
+        <div>
+          <h3 className="text-sm font-semibold text-slate-900">Certificate records</h3>
+          <p className="mt-0.5 text-xs text-slate-500" role="status">{filtered.length} matching records</p>
         </div>
 
         <div className="w-full sm:w-80 relative">
-          <input
+          <input aria-label="Search certificate #, student, course"
             type="text"
             placeholder="Search certificate #, student, course..."
             value={search}

@@ -25,7 +25,7 @@ export const AdminConfirmDialog: React.FC<AdminConfirmDialogProps> = ({
   loading = false,
   onConfirm,
   onCancel,
-  titleId = 'admin-confirm-title',
+  titleId,
 }) => {
   const iconTone =
     variant === 'danger'
@@ -58,6 +58,7 @@ export const AdminConfirmDialog: React.FC<AdminConfirmDialogProps> = ({
         <>
           <button
             type="button"
+            data-dialog-autofocus
             disabled={loading}
             onClick={onCancel}
             className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 disabled:opacity-50"

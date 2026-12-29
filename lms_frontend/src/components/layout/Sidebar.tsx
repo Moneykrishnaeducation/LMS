@@ -145,8 +145,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 'group relative flex min-h-10 items-center gap-3 rounded-xl px-3.5 py-2.5 text-[13px] transition-all duration-150',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#057a34] focus-visible:ring-offset-2',
                 isActive
-                  ? 'bg-gradient-to-r from-[#006827] via-[#048135] to-[#13a548] font-bold text-white shadow-md shadow-emerald-900/20'
-                  : 'font-semibold text-slate-700 hover:bg-[#eefaf2] hover:text-[#056b2e]',
+                  ? role === 'admin'
+                    ? 'bg-teal-700 font-bold text-white shadow-sm shadow-teal-900/15'
+                    : 'bg-gradient-to-r from-[#006827] via-[#048135] to-[#13a548] font-bold text-white shadow-md shadow-emerald-900/20'
+                  : 'font-semibold text-slate-700 hover:bg-teal-50 hover:text-teal-800',
               ].join(' ')
             }
           >

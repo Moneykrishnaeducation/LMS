@@ -1,3 +1,5 @@
+import { AdminMetricGrid } from '../../../components/admin';
+import { BookOpen, CheckCircle } from 'lucide-react';
 ﻿import React, { useState, useEffect, useRef } from 'react';
 import {
   HelpCircle,
@@ -434,44 +436,17 @@ export const AdminQuizzes: React.FC = () => {
         }
       />
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-xs text-slate-500">Quizzes Published</span>
-          <p className="text-2xl font-black text-slate-900 mt-1">{quizzes.length}</p>
-          <span className="text-[11px] text-emerald-600 font-semibold mt-1 block">Graded modules</span>
-        </div>
-        <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-xs text-slate-500">Total Questions Bank</span>
-          <p className="text-2xl font-black text-emerald-600 mt-1">
-            {quizzes.reduce((acc, q) => acc + (q.questions?.length || 0), 0)}
-          </p>
-          <span className="text-[11px] text-slate-400 mt-1 block">MCQ & True/False</span>
-        </div>
-        <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-xs text-slate-500">Average Passing Score</span>
-          <p className="text-2xl font-black text-emerald-600 mt-1">
-            {quizzes.length > 0
-              ? `${Math.round(quizzes.reduce((sum, q) => sum + (q.pass_percentage || 0), 0) / quizzes.length)}%`
-              : '0%'}
-          </p>
-          <span className="text-[11px] text-slate-400 mt-1 block">Certification criteria</span>
-        </div>
-        <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-xs text-slate-500">Avg Questions / Exam</span>
-          <p className="text-2xl font-black text-emerald-600 mt-1">
-            {quizzes.length > 0
-              ? (quizzes.reduce((acc, q) => acc + (q.questions?.length || 0), 0) / quizzes.length).toFixed(1)
-              : '0'}
-          </p>
-          <span className="text-[11px] text-emerald-600 font-semibold mt-1 block">Question density</span>
-        </div>
-      </div>
+      <AdminMetricGrid label="Assessment metrics" metrics={[
+        { label: "Quizzes", value: loading ? "—" : (quizzes.length), detail: "Assessment bank", icon: HelpCircle, tone: "teal" },
+        { label: "Questions", value: loading ? "—" : (quizzes.reduce((sum, q) => sum + (q.questions?.length || 0), 0)), detail: "Across all quizzes", icon: FileText, tone: "blue" },
+        { label: "Average pass score", value: loading ? "—" : (quizzes.length ? Math.round(quizzes.reduce((sum, q) => sum + (q.pass_percentage || 0), 0) / quizzes.length) + '%' : '—'), detail: "Passing threshold", icon: CheckCircle, tone: "violet" },
+        { label: "Questions per quiz", value: loading ? "—" : (quizzes.length ? (quizzes.reduce((sum, q) => sum + (q.questions?.length || 0), 0) / quizzes.length).toFixed(1) : '—'), detail: "Average bank size", icon: BookOpen, tone: "amber" }
+      ]} />
 
       {/* Search */}
       <div className="flex items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
         <div className="w-full sm:w-80 relative">
-          <input
+          <input aria-label="Search quizzes by title or course"
             type="text"
             placeholder="Search quizzes by title or course..."
             value={search}

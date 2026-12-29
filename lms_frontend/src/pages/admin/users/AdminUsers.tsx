@@ -22,6 +22,7 @@ import {
   Trash2,
   AlertTriangle
 } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
 import { api } from '../../../services/api';
 import { useAuth } from '../../../context/AuthContext';
 import { User, RoleType, UsersPageStats } from '../../../types';
@@ -29,6 +30,7 @@ import { AdminToast } from '../../../components/admin';
 
 export const AdminUsers: React.FC = () => {
   const { user: currentUser, isSuperuser } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -49,6 +51,14 @@ export const AdminUsers: React.FC = () => {
     verified_count: 0,
   });
   const [showAddModal, setShowAddModal] = useState(false);
+
+  useEffect(() => {
+    if (searchParams.get('action') !== 'create') return;
+    setShowAddModal(true);
+    const next = new URLSearchParams(searchParams);
+    next.delete('action');
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   // Edit User Modal State
   const [editingUser, setEditingUser] = useState<User | null>(null);
@@ -380,13 +390,13 @@ export const AdminUsers: React.FC = () => {
           showToast(
             'warning',
             'User Created Successfully',
-            `Account created for ${fullName} (${created.email}), but the welcome email could not be delivered.`
+            `Account created for ${fullName} (${created.email}). Share the login details securely with the user.`
           );
         } else {
           showToast(
             'success',
             'User Created Successfully',
-            `Account created for ${fullName} (${created.email}). Login credentials sent via email.`
+            `Account created for ${fullName} (${created.email}).`
           );
         }
         setNewUser({
@@ -915,7 +925,7 @@ export const AdminUsers: React.FC = () => {
                         Add platform user
                       </h3>
                       <p className="mt-0.5 text-xs text-slate-500">
-                        Create an account and assign its role. Credentials will be emailed to the user.
+                        Create an account and assign its role.
                       </p>
                     </div>
                   </div>
@@ -1079,7 +1089,7 @@ export const AdminUsers: React.FC = () => {
                     </div>
 
                     <p className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600">
-                      This username and password will be emailed to the user when the account is created.
+                      No email is sent automatically. Share the login details securely with the user after creating the account.
                     </p>
                   </div>
 

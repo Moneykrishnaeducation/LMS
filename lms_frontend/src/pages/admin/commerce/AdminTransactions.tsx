@@ -112,7 +112,7 @@ export const AdminTransactions: React.FC = () => {
       {/* Search & Filter */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
         <div className="w-full sm:w-80 relative">
-          <input
+          <input aria-label="Search order #, customer, course"
             type="text"
             placeholder="Search order #, customer, course..."
             value={search}

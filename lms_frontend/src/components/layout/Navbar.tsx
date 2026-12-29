@@ -630,12 +630,12 @@ export const Navbar: React.FC<NavbarProps> = ({
                             <span>User Management</span>
                           </Link>
                           <Link
-                            to="/admin/audit-logs"
+                            to="/admin/governance?tab=reports"
                             onClick={() => setDropdownOpen(false)}
                             className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
                           >
                             <ShieldCheck className="w-4 h-4 text-slate-400" />
-                            <span>Security & Audit Logs</span>
+                            <span>Reports & Analytics</span>
                           </Link>
                         </>
                       ) : (role === 'instructor' || role === 'staff') ? (

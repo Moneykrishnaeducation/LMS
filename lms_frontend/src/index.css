@@ -66,6 +66,72 @@
   width: 100%;
 }
 
+/* Shared controls and data surfaces in the admin workspaces. */
+.admin-workspace :is(input[type="text"], input[type="search"], input[type="email"], input[type="number"], input[type="date"], input[type="datetime-local"], select, textarea),
+.admin-dialog :is(input[type="text"], input[type="search"], input[type="email"], input[type="number"], input[type="date"], input[type="datetime-local"], select, textarea) {
+  border-color: #cbd5e1;
+  color: #1e293b;
+  background-color: #fff;
+  font-size: 0.875rem;
+}
+
+.admin-workspace :is(input, select, textarea):focus-visible,
+.admin-dialog :is(input, select, textarea):focus-visible {
+  outline: 2px solid #0f766e;
+  outline-offset: 2px;
+  border-color: #0f766e;
+}
+
+.admin-workspace :is(input, textarea)::placeholder,
+.admin-dialog :is(input, textarea)::placeholder {
+  color: #64748b;
+  opacity: 1;
+}
+
+.admin-workspace table {
+  font-size: 0.875rem;
+}
+
+.admin-workspace thead {
+  background-color: #f1f5f9;
+  color: #475569;
+}
+
+.admin-workspace tbody tr {
+  transition: background-color 140ms ease;
+}
+
+.admin-workspace tbody tr:hover {
+  background-color: #f0fdfa;
+}
+
+.admin-workspace [role="dialog"], .admin-dialog {
+  max-height: min(90dvh, 60rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 640px) {
+  .admin-workspace :is(input[type="text"], input[type="search"], input[type="email"], select, textarea),
+  .admin-dialog :is(input[type="text"], input[type="search"], input[type="email"], select, textarea) {
+    font-size: 1rem;
+  }
+  .admin-workspace [role="dialog"], .admin-dialog {
+    max-height: 88dvh;
+  }
+  .admin-workspace table {
+    font-size: 0.8125rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-workspace *, .admin-dialog * {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 .lms-skip-link {
   position: fixed;
   z-index: 100;
