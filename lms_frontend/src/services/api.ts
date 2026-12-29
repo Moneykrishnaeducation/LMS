@@ -734,7 +734,7 @@ export const api = {
   },
 
   // Courses
-  async getCourses(params?: { category?: string; level?: string; search?: string; approval_status?: string; instructor?: string | number }): Promise<Course[]> {
+  async getCourses(params?: { category?: string; level?: string; search?: string; approval_status?: string; instructor?: string | number }, options: { throwOnError?: boolean } = {}): Promise<Course[]> {
     try {
       const scope = getCurrentRoleScope();
       const coursesEndpoint = scope === 'admin' ? '/api/admin/courses/' : scope === 'staff' ? '/api/staff/courses/' : '/api/student/courses/';
@@ -764,7 +764,8 @@ export const api = {
         list = list.filter((c) => c.approval_status === params.approval_status);
       }
       return list;
-    } catch {
+    } catch (error) {
+      if (options.throwOnError) throw error;
       return [];
     }
   },
@@ -2232,19 +2233,23 @@ export const api = {
     }
   },
 
-  async getAssignmentSubmissions(assignmentId?: number): Promise<AssignmentSubmission[]> {
+  async getAssignmentSubmissions(assignmentId?: number, options: { throwOnError?: boolean } = {}): Promise<AssignmentSubmission[]> {
     try {
       const isStaff = getCurrentRoleScope() === 'staff';
       const params = assignmentId ? { assignment: assignmentId } : undefined;
       const [subsRes, usersRes, gradesRes] = await Promise.all([
         fetchAllPages(apiClient, isStaff ? '/api/staff/submissions/' : '/api/admin/submissions/', params),
         fetchAllPages(apiClient, isStaff ? '/api/staff/students/' : '/api/admin/users/').catch(() => ({ items: [], totalCount: 0 })),
-        fetchAllPages(apiClient, isStaff ? '/api/staff/grades/' : '/api/admin/grades/').catch(() => ({ items: [], totalCount: 0 })),
+        fetchAllPages(apiClient, isStaff ? '/api/staff/grades/' : '/api/admin/grades/'),
       ]);
       const userMap = new Map<number, User>(usersRes.items.map((u) => [u.id, normalizeAdminUser(u)]));
       const gradeMap = new Map<number, any>(gradesRes.items.map((g) => [g.submission, g]));
-      return subsRes.items.map((s) => normalizeAdminSubmission(s, userMap, gradeMap));
-    } catch {
+      return subsRes.items.filter(s => !assignmentId || Number(s.assignment) === assignmentId).map((s) => {
+        const submission = normalizeAdminSubmission(s, userMap, gradeMap);
+        return isStaff && gradeMap.has(s.id) ? { ...submission, status: 'graded' as const } : submission;
+      });
+    } catch (error) {
+      if (options.throwOnError) throw error;
       return [];
     }
   },
@@ -2252,6 +2257,16 @@ export const api = {
   async gradeAssignmentSubmission(id: number, data: { marks_obtained?: number | null; feedback: string; status?: string }): Promise<any> {
     try {
       const currentUser = getStoredUser<User>();
+      if (getCurrentRoleScope() === 'staff') {
+        if (data.marks_obtained == null || !Number.isFinite(data.marks_obtained) || data.status === 'resubmit') return null;
+        const { items } = await fetchAllPages(apiClient, '/api/staff/grades/', { submission: id });
+        const existing = items.find((grade) => Number(grade.submission) === id);
+        const payload = { score: data.marks_obtained, feedback: data.feedback || '' };
+        const res = existing
+          ? await apiClient.patch(`/api/staff/grades/${existing.id}/`, payload)
+          : await apiClient.post('/api/staff/grades/', { submission: id, ...payload });
+        return res.data;
+      }
       if (data.marks_obtained !== undefined && data.marks_obtained !== null) {
         const gradesRes = await fetchAllPages(apiClient, '/api/admin/grades/', { submission: id }).catch(() => ({ items: [] }));
         const existing = gradesRes.items.find((g) => g.submission === id);
@@ -2547,7 +2562,7 @@ export const api = {
   },
 
   // Reviews
-  async getReviews(params?: { is_approved?: boolean; course?: number }): Promise<Review[]> {
+  async getReviews(params?: { is_approved?: boolean; course?: number }, options: { throwOnError?: boolean } = {}): Promise<Review[]> {
     try {
       const scope = getCurrentRoleScope();
       const endpoint = scope === 'staff' ? '/api/staff/reviews/' : scope === 'student' ? '/api/student/reviews/' : '/api/admin/reviews/';
@@ -2560,14 +2575,15 @@ export const api = {
         student_id: r.student_id || (typeof r.student === 'object' ? r.student?.id : r.student) || 0,
         student_name: r.student_name || 'Verified Scholar',
         student_avatar: r.student_avatar || '',
-        rating: Number(r.rating) || 5,
+        rating: Number(r.rating) || 0,
         review_title: r.review_title || 'Course Review',
         comment: r.comment || r.review_text || '',
         is_approved: r.is_approved !== undefined ? Boolean(r.is_approved) : true,
         created_at: r.created_at || new Date().toISOString(),
         response: r.response,
       }));
-    } catch {
+    } catch (error) {
+      if (options.throwOnError) throw error;
       return [];
     }
   },
@@ -2635,7 +2651,7 @@ export const api = {
 
   async getStaffReviews(options: { throwOnError?: boolean } = {}): Promise<Review[]> {
     try {
-      return await api.getReviews();
+      return await api.getReviews(undefined, options);
     } catch (err) {
       if (options.throwOnError) throw err;
       return [];
@@ -2655,7 +2671,7 @@ export const api = {
   // Staff Attendance & Students
   async getAttendanceRecords(options: { throwOnError?: boolean } = {}): Promise<AttendanceRecord[]> {
     try {
-      const res = await apiClient.get('/staff/attendance/attendance-records/');
+      const res = await apiClient.get('/api/staff/attendance/attendance-records/');
       return safeArray<AttendanceRecord>(res.data);
     } catch (err) {
       if (options.throwOnError) throw err;

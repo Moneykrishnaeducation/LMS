@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { 
   MessageSquare,
   Pin,
@@ -11,6 +11,8 @@ import {
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { CommunityPost } from '../../types';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 export const StaffCommunity: React.FC = () => {
   const [posts, setPosts] = useState<CommunityPost[]>([]);
@@ -25,20 +27,32 @@ export const StaffCommunity: React.FC = () => {
   const [newCategory, setNewCategory] = useState('Architecture & Security');
   const [newContent, setNewContent] = useState('');
   const [creatingPost, setCreatingPost] = useState(false);
+  const [loadError, setLoadError] = useState('');
+  const [createError, setCreateError] = useState('');
+  const closeModal = useCallback(() => setIsNewModalOpen(false), []);
+  const modalRef = useFocusTrap<HTMLDivElement>(isNewModalOpen);
+  useEscapeKey(isNewModalOpen, closeModal);
+  const loadPosts = async () => {
+    setLoading(true);
+    try {
+      setPosts(await api.getCommunityPosts({ throwOnError: true }));
+      setLoadError('');
+    } catch {
+      setLoadError('Could not load discussions. Please retry.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const load = async () => {
-      const data = await api.getCommunityPosts();
-      setPosts(data);
-      setLoading(false);
-    };
-    load();
+    void loadPosts();
   }, []);
 
   const handleCreatePost = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim() || !newContent.trim() || creatingPost) return;
     setCreatingPost(true);
+    setCreateError('');
     try {
       const created = await api.createCommunityPost({
         title: newTitle.trim(),
@@ -50,7 +64,7 @@ export const StaffCommunity: React.FC = () => {
         setNewTitle('');
         setNewContent('');
         setIsNewModalOpen(false);
-      }
+      } else setCreateError('Could not publish your discussion. Please retry.');
     } finally {
       setCreatingPost(false);
     }
@@ -118,6 +132,9 @@ export const StaffCommunity: React.FC = () => {
 
   return (
     <div className=" space-y-6 pb-12">
+      {loadError && <div role="alert" className="rounded-xl bg-rose-50 p-4 text-sm text-rose-800">
+        {loadError} <button onClick={() => void loadPosts()} className="underline">Retry</button>
+      </div>}
       <section className="relative isolate overflow-hidden rounded-[30px] bg-[#102e24] px-5 py-6 text-white shadow-xl shadow-emerald-950/10 sm:px-8 sm:py-8">
         <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_82%_15%,rgba(74,222,128,0.22),transparent_38%),radial-gradient(ellipse_at_8%_100%,rgba(132,204,22,0.12),transparent_34%)]" />
         <div className="absolute -right-10 top-1/2 hidden h-64 w-64 -translate-y-1/2 rounded-full border border-emerald-200/10 lg:block" />
@@ -351,8 +368,8 @@ export const StaffCommunity: React.FC = () => {
       </section>
 
       {isNewModalOpen && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
-          <div className="relative w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl sm:p-8">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
+          <div ref={modalRef} role="dialog" aria-modal="true" aria-labelledby="staff-discussion-title" tabIndex={-1} className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl sm:p-8">
             <button
               type="button"
               onClick={() => setIsNewModalOpen(false)}
@@ -362,12 +379,13 @@ export const StaffCommunity: React.FC = () => {
               <X className="h-5 w-5" />
             </button>
 
-            <h3 className="text-lg font-black text-slate-900">Start a Discussion</h3>
+            <h3 id="staff-discussion-title" className="text-lg font-black text-slate-900">Start a Discussion</h3>
             <p className="mt-0.5 text-xs text-slate-500">
               Share guidance or announcements with learners and moderators.
             </p>
 
             <form onSubmit={handleCreatePost} className="mt-5 space-y-4 text-xs">
+              {createError && <p role="alert" className="text-rose-700">{createError}</p>}
               <div className="space-y-1">
                 <label className="font-bold text-slate-700">Title *</label>
                 <input

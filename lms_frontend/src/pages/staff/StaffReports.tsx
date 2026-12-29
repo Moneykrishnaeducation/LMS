@@ -13,15 +13,16 @@ import {
 import { api } from '../../services/api';
 import { Course } from '../../types';
 
-interface DailyAnalyticsRecord {
-  analytics_date?: string;
-  total_enrollments?: number;
-  new_users?: number;
+interface MonthlyAnalyticsRecord {
+  month?: string;
+  year?: number;
+  enrollments?: number;
+
 }
 
 export const StaffReports: React.FC = () => {
   const [courses, setCourses] = useState<Course[]>([]);
-  const [dailyAnalytics, setDailyAnalytics] = useState<DailyAnalyticsRecord[]>([]);
+  const [monthlyAnalytics, setMonthlyAnalytics] = useState<MonthlyAnalyticsRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
@@ -33,7 +34,7 @@ export const StaffReports: React.FC = () => {
       setLoadError('');
       try {
         const [courseData, reportData] = await Promise.all([
-          api.getCourses(),
+          api.getCourses(undefined, { throwOnError: true }),
           api.getStaffReports(),
         ]);
         if (!reportData) {
@@ -41,7 +42,7 @@ export const StaffReports: React.FC = () => {
         }
         if (active) {
           setCourses(courseData);
-          setDailyAnalytics(Array.isArray(reportData.daily_analytics) ? reportData.daily_analytics : []);
+          setMonthlyAnalytics(Array.isArray(reportData.monthly_analytics?.monthly_data) ? reportData.monthly_analytics?.monthly_data : []);
         }
       } catch (error) {
         console.error('Failed to load staff reports:', error);
@@ -65,19 +66,19 @@ export const StaffReports: React.FC = () => {
     ? (ratedCourses.reduce((sum, c) => sum + Number(c.rating || 0), 0) / ratedCourses.length).toFixed(1)
     : '0.0';
 
-  const chartItems = [...dailyAnalytics]
-    .filter(item => item.analytics_date)
-    .sort((a, b) => (a.analytics_date || '').localeCompare(b.analytics_date || ''))
-    .slice(-6)
-    .map(item => ({
-      label: new Date(`${item.analytics_date}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
-      enrollments: Number(item.total_enrollments || item.new_users || 0),
-    }));
+  const chartItems = monthlyAnalytics.slice(-6).map(item => ({
+    label: [item.month?.slice(0, 3), item.year].filter(Boolean).join(' '),
+    enrollments: Number(item.enrollments) || 0,
+  }));
   const maxActivity = Math.max(...chartItems.map(m => m.enrollments), 1);
   const topCourses = [...courses].sort((a, b) => (b.students_count || 0) - (a.students_count || 0));
 
   const handleExport = () => {
-    const csvValue = (value: string | number | undefined) => `"${String(value ?? '').replace(/"/g, '""')}"`;
+    const csvValue = (value: string | number | undefined) => {
+      const text = String(value ?? '');
+      const safe = /^[\s]*[=+\-@\t\r]/.test(text) ? "'" + text : text;
+      return `"${safe.replace(/"/g, '""')}"`;
+    };
     const csvRows = [
       ['Course ID', 'Title', 'Level', 'Modules', 'Enrollments', 'Rating', 'Status'],
       ...topCourses.map(course => [
@@ -207,13 +208,13 @@ export const StaffReports: React.FC = () => {
           <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
             <div className="flex flex-col gap-3 border-b border-slate-100 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
               <div>
-                <p className="text-[10px] font-black uppercase tracking-[0.16em] text-emerald-700">Daily analytics</p>
+                <p className="text-[10px] font-black uppercase tracking-[0.16em] text-emerald-700">Monthly analytics</p>
                 <h2 className="mt-1 text-lg font-black tracking-tight text-slate-900">Enrollment activity</h2>
-                <p className="mt-1 text-xs text-slate-500">Latest six recorded days, shown from oldest to newest.</p>
+                <p className="mt-1 text-xs text-slate-500">Latest six months, shown from oldest to newest.</p>
               </div>
               <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1.5 text-[10px] font-bold text-emerald-800">
                 <Calendar className="h-3.5 w-3.5" />
-                Daily totals
+                Monthly totals
               </span>
             </div>
 
@@ -222,8 +223,8 @@ export const StaffReports: React.FC = () => {
                 <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">
                   <BarChart3 className="h-6 w-6" />
                 </div>
-                <p className="mt-3 text-sm font-bold text-slate-700">No daily activity data yet</p>
-                <p className="mt-1 text-xs text-slate-400">Daily totals appear here as analytics records are created.</p>
+                <p className="mt-3 text-sm font-bold text-slate-700">No monthly activity data yet</p>
+                <p className="mt-1 text-xs text-slate-400">Monthly totals appear here as analytics records are created.</p>
               </div>
             ) : (
               <div className="flex h-64 items-end gap-3 overflow-x-auto px-5 pb-4 pt-8 sm:gap-5 sm:px-8">
@@ -247,7 +248,7 @@ export const StaffReports: React.FC = () => {
               </div>
             )}
             <div className="border-t border-slate-100 px-5 py-3 text-[10px] leading-5 text-slate-400 sm:px-6">
-              Chart values come from the backend daily analytics records.
+              Chart values come from the backend monthly analytics.
             </div>
           </section>
 
@@ -318,7 +319,7 @@ export const StaffReports: React.FC = () => {
             </summary>
             <div className="space-y-2 border-t border-slate-100 px-5 py-4 text-xs leading-5 text-slate-600">
               <p><strong className="text-slate-800">Course enrollments</strong> sums each course's enrollment count, so a learner enrolled in multiple courses is counted once per course.</p>
-              <p><strong className="text-slate-800">Enrollment activity</strong> uses the latest six dates from the backend daily analytics endpoint, sorted chronologically.</p>
+              <p><strong className="text-slate-800">Enrollment activity</strong> uses the latest six months from the staff dashboard.</p>
             </div>
           </details>
         </>

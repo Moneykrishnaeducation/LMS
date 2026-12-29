@@ -306,7 +306,7 @@ export const StaffLiveClasses: React.FC = () => {
             <p className="mt-3 max-w-xl text-sm leading-6 text-emerald-50/70">
               {isAdmin
                 ? 'Schedule Zoom meetings for courses, launch as host, track learner attendance, and submit post-session reports.'
-                : 'Launch assigned Zoom meetings as host, track learner attendance, and submit post-session reports. Only Administrators can create or edit live classes.'}
+                : 'Launch available meetings and view scheduled sessions. Participant tracking, session reports and recording sync are currently unavailable for staff.'}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-auto">
@@ -723,14 +723,18 @@ export const StaffLiveClasses: React.FC = () => {
                         )}
                         <button
                           type="button"
+                          disabled
+                          title="Participant tracking is unavailable through the staff API"
                           onClick={() => handleOpenParticipants(liveClass, false)}
                           className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 transition hover:bg-slate-50 cursor-pointer"
                         >
                           <Users className="h-3.5 w-3.5 text-emerald-700" />
-                          Participants
+                          Participants unavailable
                         </button>
                         <button
                           type="button"
+                          disabled
+                          title="Session reports are unavailable through the staff API"
                           onClick={() => {
                             setReportClass(liveClass);
                             setReportText(liveClass.staff_report || '');
@@ -738,14 +742,14 @@ export const StaffLiveClasses: React.FC = () => {
                           className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 transition hover:bg-slate-50 cursor-pointer"
                         >
                           <FileText className="h-3.5 w-3.5 text-indigo-600" />
-                          Report
+                          Report unavailable
                         </button>
                         {liveClass.zoom_meeting_id && (
                           <button
                             type="button"
-                            disabled={syncingRecId === liveClass.id}
+                            disabled
                             onClick={() => handleSyncRecording(liveClass)}
-                            title="Sync cloud recording from Zoom"
+                            title="Recording sync is unavailable through the staff API"
                             className="inline-flex h-9 items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-600 transition hover:bg-slate-50 cursor-pointer"
                           >
                             <RefreshCw className={`h-3.5 w-3.5 ${syncingRecId === liveClass.id ? 'animate-spin' : ''}`} />

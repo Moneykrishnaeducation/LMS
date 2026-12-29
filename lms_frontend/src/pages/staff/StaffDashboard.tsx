@@ -36,6 +36,7 @@ import {
   UserCheck
 } from 'lucide-react';
 import { api } from '../../services/api';
+import { safeHttpsUrl } from '../../utils/externalUrl';
 import { StaffDashboardResponse } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 import {
@@ -1238,13 +1239,6 @@ export const StaffDashboard: React.FC = () => {
                   >
                     {isAdmin ? 'Edit' : 'View'}
                   </Link>
-                  <Link
-                    to={`/courses/${course.id}`}
-                    className="p-1.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all"
-                    title="View Public Course Page"
-                  >
-                    <ExternalLink className="w-4 h-4" />
-                  </Link>
                 </div>
               </div>
             ))
@@ -1413,13 +1407,6 @@ export const StaffDashboard: React.FC = () => {
                           >
                             {isAdmin ? 'Edit' : 'View'}
                           </Link>
-                          <Link
-                            to={`/courses/${course.id}`}
-                            className="p-1.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all hover:scale-105"
-                            title="View Public Course Page"
-                          >
-                            <ExternalLink className="w-4 h-4" />
-                          </Link>
                         </div>
                       </td>
                     </tr>
@@ -1584,14 +1571,14 @@ export const StaffDashboard: React.FC = () => {
                       <span>{item.scheduled_start ? new Date(item.scheduled_start).toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Scheduled'}</span>
                     </p>
                   </div>
-                  <a
-                    href={item.meeting_url || '#'}
+                  {safeHttpsUrl(item.meeting_url) ? <a
+                    href={safeHttpsUrl(item.meeting_url)!}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-[11px] shrink-0"
                   >
                     Start Call
-                  </a>
+                  </a> : <Link to="/staff/live-classes" className="text-xs font-semibold text-teal-700">View session</Link>}
                 </div>
               ))
             )}

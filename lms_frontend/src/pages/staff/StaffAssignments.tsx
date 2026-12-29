@@ -173,7 +173,7 @@ export const StaffAssignments: React.FC = () => {
     try {
       setLoadingSubmissions(true);
       setSubmissionsError(null);
-      const data = await api.getAssignmentSubmissions(assignmentId);
+      const data = await api.getAssignmentSubmissions(assignmentId, { throwOnError: true });
       setSubmissions(data);
 
       // Initialize inputs for each submission
@@ -857,7 +857,7 @@ export const StaffAssignments: React.FC = () => {
                                     className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none font-medium text-slate-700"
                                   >
                                     <option value="graded">Graded & Accepted</option>
-                                    <option value="resubmit">Requires Resubmission</option>
+                                    {isAdmin && <option value="resubmit">Requires Resubmission</option>}
                                   </select>
                                 </div>
                               </div>

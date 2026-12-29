@@ -45,7 +45,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
           { to: '/staff/assignments', label: 'Assignments', icon: CheckSquare },
           { to: '/staff/quiz-management', label: 'Quiz Management', icon: HelpCircle },
           { to: '/staff/live-classes', label: 'Live Classes', icon: Video },
-          { to: '/staff/attendance', label: 'Attendance', icon: ClipboardList },
           { to: '/staff/community', label: 'Community', icon: MessageSquare },
           { to: '/staff/reviews', label: 'Reviews', icon: Star },
           { to: '/staff/reports', label: 'Reports', icon: BarChart3 },
@@ -72,6 +71,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
           { to: '/student/quiz', label: 'Quizzes', icon: HelpCircle },
           { to: '/student/live-classes', label: 'Live Classes', icon: Video },
           { to: '/student/certificates', label: 'Certificates', icon: Award },
+          { to: '/student/community', label: 'Community', icon: MessageSquare },
+          { to: '/student/reviews', label: 'My Reviews', icon: Star },
+          { to: '/student/reports', label: 'Learning Report', icon: BarChart3 },
           { to: '/student/profile', label: 'My Profile', icon: UserIcon },
           { to: '/student/settings', label: 'Settings', icon: Settings },
         ];

@@ -30,6 +30,9 @@ const StudentCertificates = lazyNamed(() => import('./pages/student/StudentCerti
 const StudentLiveClasses = lazyNamed(() => import('./pages/student/StudentLiveClasses'), 'StudentLiveClasses');
 const StudentProfile = lazyNamed(() => import('./pages/student/StudentProfile'), 'StudentProfile');
 const StudentSettings = lazyNamed(() => import('./pages/student/StudentSettings'), 'StudentSettings');
+const StudentCommunity = lazyNamed(() => import('./pages/student/StudentCommunity'), 'StudentCommunity');
+const StudentReviews = lazyNamed(() => import('./pages/student/StudentReviews'), 'StudentReviews');
+const StudentReports = lazyNamed(() => import('./pages/student/StudentReports'), 'StudentReports');
 
 // Staff / Instructor pages (15 routes, lazy-loaded)
 const StaffDashboard = lazyNamed(() => import('./pages/staff/StaffDashboard'), 'StaffDashboard');
@@ -41,9 +44,7 @@ const StaffStudents = lazyNamed(() => import('./pages/staff/StaffStudents'), 'St
 const StaffAssignments = lazyNamed(() => import('./pages/staff/StaffAssignments'), 'StaffAssignments');
 const StaffQuizManagement = lazyNamed(() => import('./pages/staff/StaffQuizManagement'), 'StaffQuizManagement');
 const StaffLiveClasses = lazyNamed(() => import('./pages/staff/StaffLiveClasses'), 'StaffLiveClasses');
-const StaffAttendance = lazyNamed(() => import('./pages/staff/StaffAttendance'), 'StaffAttendance');
 const StaffCommunity = lazyNamed(() => import('./pages/staff/StaffCommunity'), 'StaffCommunity');
-const StaffMessages = lazyNamed(() => import('./pages/staff/StaffMessages'), 'StaffMessages');
 const StaffReviews = lazyNamed(() => import('./pages/staff/StaffReviews'), 'StaffReviews');
 const StaffReports = lazyNamed(() => import('./pages/staff/StaffReports'), 'StaffReports');
 const StaffProfile = lazyNamed(() => import('./pages/staff/StaffProfile'), 'StaffProfile');
@@ -120,7 +121,9 @@ const AppRoutes: React.FC = () => {
             <Route path="quiz/:quizId" element={<StudentQuiz />} />
             <Route path="certificates" element={<StudentCertificates />} />
             <Route path="live-classes" element={<StudentLiveClasses />} />
-            <Route path="community" element={<StudentFeatureUnavailable title="Community" description="The student discussion forum is currently unavailable." />} />
+            <Route path="community" element={<StudentCommunity />} />
+            <Route path="reviews" element={<StudentReviews />} />
+            <Route path="reports" element={<StudentReports />} />
             <Route path="messages" element={<StudentFeatureUnavailable title="Messages" description="Direct messaging is currently unavailable." />} />
             <Route path="wishlist" element={<StudentFeatureUnavailable title="Saved courses" description="Saving courses to a personal wishlist is currently unavailable." />} />
             <Route path="profile" element={<StudentProfile />} />
@@ -139,9 +142,9 @@ const AppRoutes: React.FC = () => {
             <Route path="assignments" element={<StaffAssignments />} />
             <Route path="quiz-management" element={<StaffQuizManagement />} />
             <Route path="live-classes" element={<StaffLiveClasses />} />
-            <Route path="attendance" element={<StaffAttendance />} />
+            <Route path="attendance" element={<StudentFeatureUnavailable title="Staff attendance" description="Attendance records are not available through the staff API. Contact an administrator for attendance information." />} />
             <Route path="community" element={<StaffCommunity />} />
-            <Route path="messages" element={<StaffMessages />} />
+            <Route path="messages" element={<StudentFeatureUnavailable title="Staff messages" description="Direct messaging is currently unavailable for staff." />} />
             <Route path="reviews" element={<StaffReviews />} />
             <Route path="reports" element={<StaffReports />} />
             <Route path="profile" element={<StaffProfile />} />

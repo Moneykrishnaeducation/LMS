@@ -2,12 +2,10 @@ import React, { useRef, useState } from 'react';
 import axios from 'axios';
 import {
   ArrowLeft,
-  Award,
   BookOpen,
   Camera,
   CheckCircle2,
   Edit3,
-  Globe,
   Loader2,
   Mail,
   Save,
@@ -44,10 +42,6 @@ export const StaffProfile: React.FC = () => {
   const location = useLocation();
   const [firstName, setFirstName] = useState(user?.first_name || '');
   const [lastName, setLastName] = useState(user?.last_name || '');
-  const [headline, setHeadline] = useState(user?.profile?.headline || '');
-  const [bio, setBio] = useState(user?.profile?.bio || '');
-  const [website, setWebsite] = useState(user?.profile?.website || '');
-  const [github, setGithub] = useState(user?.profile?.github_url || '');
   const [isSaving, setIsSaving] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [saveError, setSaveError] = useState('');
@@ -118,12 +112,6 @@ export const StaffProfile: React.FC = () => {
       const updatedUser = await api.updateCurrentUser({
         first_name: firstName,
         last_name: lastName,
-        profile: {
-          headline,
-          bio,
-          website,
-          github_url: github,
-        },
       });
       updateUser(updatedUser);
       setSavedSuccess(true);
@@ -233,14 +221,8 @@ export const StaffProfile: React.FC = () => {
               </span>
             </div>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-emerald-50/70">
-              Shape how learners see you. Keep your teaching profile clear, current, and ready to represent your courses.
+              Manage your account name and profile photo.
             </p>
-            {headline && (
-              <p className="mt-2 flex items-center gap-2 text-sm font-semibold text-emerald-200">
-                <Award className="h-4 w-4 shrink-0" />
-                {headline}
-              </p>
-            )}
             {imageFeedback && (
               <p
                 role={imageFeedback.type === 'error' ? 'alert' : 'status'}
@@ -267,7 +249,7 @@ export const StaffProfile: React.FC = () => {
             <div>
               <h2 className="font-black text-slate-900">Public profile details</h2>
               <p className="mt-1 text-xs leading-5 text-slate-500">
-                These details help students recognize and learn more about their instructor.
+                Update the name associated with your staff account.
               </p>
             </div>
           </div>
@@ -294,58 +276,6 @@ export const StaffProfile: React.FC = () => {
                 className={inputClassName}
                 autoComplete="family-name"
               />
-            </div>
-            <div className="space-y-2 sm:col-span-2">
-              <label htmlFor="staff-headline" className="text-xs font-bold text-slate-700">Professional title</label>
-              <input
-                id="staff-headline"
-                type="text"
-                value={headline}
-                onChange={(e) => setHeadline(e.target.value)}
-                placeholder="e.g. Product designer and educator"
-                className={inputClassName}
-              />
-            </div>
-            <div className="space-y-2 sm:col-span-2">
-              <label htmlFor="staff-bio" className="text-xs font-bold text-slate-700">Biography</label>
-              <textarea
-                id="staff-bio"
-                rows={5}
-                value={bio}
-                onChange={(e) => setBio(e.target.value)}
-                placeholder="Share your experience, teaching approach, and what learners can expect."
-                className={`${inputClassName} resize-y leading-6`}
-              />
-              <p className="text-right text-[11px] text-slate-400">A concise introduction helps learners connect with you.</p>
-            </div>
-            <div className="space-y-2">
-              <label htmlFor="staff-website" className="text-xs font-bold text-slate-700">Portfolio website</label>
-              <div className="relative">
-                <Globe className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-700/60" />
-                <input
-                  id="staff-website"
-                  type="url"
-                  value={website}
-                  onChange={(e) => setWebsite(e.target.value)}
-                  placeholder="https://your-site.com"
-                  className={`${inputClassName} pl-10`}
-                  autoComplete="url"
-                />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <label htmlFor="staff-github" className="text-xs font-bold text-slate-700">GitHub profile</label>
-              <div className="relative">
-                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-black text-emerald-700/70">GH</span>
-                <input
-                  id="staff-github"
-                  type="url"
-                  value={github}
-                  onChange={(e) => setGithub(e.target.value)}
-                  placeholder="https://github.com/username"
-                  className={`${inputClassName} pl-10`}
-                />
-              </div>
             </div>
           </div>
 
@@ -379,20 +309,20 @@ export const StaffProfile: React.FC = () => {
             </div>
             <h2 className="mt-4 font-black text-emerald-950">Make your profile count</h2>
             <p className="mt-2 text-xs leading-5 text-emerald-900/70">
-              A thoughtful bio and a clear headline give learners a better sense of your expertise before they begin a course.
+              Your account name and photo help learners recognize you.
             </p>
             <div className="mt-4 space-y-3 border-t border-emerald-200/80 pt-4">
               <div className="flex items-start gap-2.5 text-xs text-emerald-950/80">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
-                <span>Use a recognizable name and professional title.</span>
+                <span>Use a recognizable name.</span>
               </div>
               <div className="flex items-start gap-2.5 text-xs text-emerald-950/80">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
-                <span>Describe your experience and teaching style.</span>
+                <span>Upload a clear profile photo.</span>
               </div>
               <div className="flex items-start gap-2.5 text-xs text-emerald-950/80">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
-                <span>Add portfolio links that support your work.</span>
+                <span>Profile biographies and portfolio links are currently unavailable.</span>
               </div>
             </div>
           </section>
