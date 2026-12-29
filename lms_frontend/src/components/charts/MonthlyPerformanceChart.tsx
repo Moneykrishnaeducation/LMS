@@ -147,33 +147,35 @@ export const MonthlyPerformanceChart: React.FC<MonthlyPerformanceChartProps> = (
   const forecastGrowth = monthlySummary?.forecast_growth;
 
   return (
-    <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">
+    <div className="bg-white rounded-[26px] border border-[#dcece1] shadow-[0_8px_24px_-12px_rgba(4,90,38,0.14)] p-6 sm:p-8 space-y-6">
       {/* Chart Header & Controls */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
         <div>
-          <div className="flex items-center gap-2">
-            <div className="p-2 rounded-xl bg-teal-50 text-teal-700">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#dff5e6] text-[#057a34]">
               <BarChart3 className="w-5 h-5" />
             </div>
-            <h3 className="text-lg font-black text-slate-900 tracking-tight">
-              Monthly Course Performance &amp; Enrollment Trajectory
-            </h3>
+            <div>
+              <h3 className="text-lg font-black text-slate-900 tracking-tight leading-snug">
+                Monthly Course Performance &amp; Enrollment Trajectory
+              </h3>
+              <p className="text-xs text-slate-500">
+                Showing course enrollments and completion trends for the selected period.
+              </p>
+            </div>
           </div>
-          <p className="text-xs text-slate-500 mt-1">
-            Showing course enrollments and completion trends for the selected period.
-          </p>
         </div>
 
         {/* Metric & Period Toggle Pills */}
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200 text-xs font-semibold">
+          <div className="inline-flex p-1 rounded-full bg-slate-100 border border-slate-200/80 text-xs font-semibold">
             <button
               type="button"
               onClick={() => onMetricChange('enrollments')}
-              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-full transition-all cursor-pointer ${
                 selectedMetric === 'enrollments'
-                  ? 'bg-white text-teal-800 shadow-xs font-bold'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-gradient-to-r from-[#047a32] to-[#12a346] text-white shadow-xs font-bold'
+                  : 'text-slate-600 hover:text-[#046c2f]'
               }`}
             >
               Enrollments
@@ -181,25 +183,25 @@ export const MonthlyPerformanceChart: React.FC<MonthlyPerformanceChartProps> = (
             <button
               type="button"
               onClick={() => onMetricChange('completion')}
-              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-full transition-all cursor-pointer ${
                 selectedMetric === 'completion'
-                  ? 'bg-white text-teal-800 shadow-xs font-bold'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-gradient-to-r from-[#047a32] to-[#12a346] text-white shadow-xs font-bold'
+                  : 'text-slate-600 hover:text-[#046c2f]'
               }`}
             >
               Avg Progress (%)
             </button>
           </div>
 
-          <div className="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200 text-xs font-semibold">
+          <div className="inline-flex p-1 rounded-full bg-slate-100 border border-slate-200/80 text-xs font-semibold">
             <button
               type="button"
               onClick={() => onPeriodChange('6m')}
               disabled={loading || refreshing}
-              className={`px-2.5 py-1.5 rounded-lg transition-all cursor-pointer ${
+              className={`px-3 py-1.5 rounded-full transition-all cursor-pointer ${
                 selectedPeriod === '6m'
-                  ? 'bg-teal-700 text-white shadow-xs font-bold'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-[#046c2f] text-white shadow-xs font-bold'
+                  : 'text-slate-600 hover:text-[#046c2f]'
               }`}
             >
               Last 6M
@@ -208,10 +210,10 @@ export const MonthlyPerformanceChart: React.FC<MonthlyPerformanceChartProps> = (
               type="button"
               onClick={() => onPeriodChange('12m')}
               disabled={loading || refreshing}
-              className={`px-2.5 py-1.5 rounded-lg transition-all cursor-pointer ${
+              className={`px-3 py-1.5 rounded-full transition-all cursor-pointer ${
                 selectedPeriod === '12m'
-                  ? 'bg-teal-700 text-white shadow-xs font-bold'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-[#046c2f] text-white shadow-xs font-bold'
+                  : 'text-slate-600 hover:text-[#046c2f]'
               }`}
             >
               Full 12M
@@ -314,9 +316,9 @@ export const MonthlyPerformanceChart: React.FC<MonthlyPerformanceChartProps> = (
             >
               <defs>
                 <linearGradient id={`area-${gradientId}`} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#0d9488" stopOpacity="0.22" />
-                  <stop offset="85%" stopColor="#0d9488" stopOpacity="0.03" />
-                  <stop offset="100%" stopColor="#0d9488" stopOpacity="0.0" />
+                  <stop offset="0%" stopColor="#12a346" stopOpacity="0.24" />
+                  <stop offset="85%" stopColor="#12a346" stopOpacity="0.03" />
+                  <stop offset="100%" stopColor="#12a346" stopOpacity="0.0" />
                 </linearGradient>
               </defs>
 
@@ -352,7 +354,7 @@ export const MonthlyPerformanceChart: React.FC<MonthlyPerformanceChartProps> = (
                   y1={PAD_TOP}
                   x2={activePoint.x}
                   y2={BASE_Y}
-                  stroke="#0f766e"
+                  stroke="#047a32"
                   strokeOpacity="0.28"
                   strokeWidth="1.5"
                   strokeDasharray="4 4"
@@ -372,7 +374,7 @@ export const MonthlyPerformanceChart: React.FC<MonthlyPerformanceChartProps> = (
                 <path
                   d={geometry.linePath}
                   fill="none"
-                  stroke="#0f766e"
+                  stroke="#088738"
                   strokeWidth="2.75"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -412,7 +414,7 @@ export const MonthlyPerformanceChart: React.FC<MonthlyPerformanceChartProps> = (
                         cx={pt.x}
                         cy={pt.y}
                         r={10}
-                        fill="#0d9488"
+                        fill="#12a346"
                         fillOpacity="0.16"
                       />
                     )}
@@ -421,7 +423,7 @@ export const MonthlyPerformanceChart: React.FC<MonthlyPerformanceChartProps> = (
                       cx={pt.x}
                       cy={pt.y}
                       r={isHovered ? 5.5 : 3.5}
-                      fill={isHovered ? '#0f766e' : '#0d9488'}
+                      fill={isHovered ? '#046c2f' : '#0b8f3c'}
                       stroke="#ffffff"
                       strokeWidth={isHovered ? 2.5 : 2}
                     />
@@ -433,7 +435,7 @@ export const MonthlyPerformanceChart: React.FC<MonthlyPerformanceChartProps> = (
                       textAnchor="middle"
                       fontSize="11.5"
                       fontWeight={isHovered ? '700' : '600'}
-                      fill={isHovered ? '#0f766e' : '#64748b'}
+                      fill={isHovered ? '#046c2f' : '#64748b'}
                     >
                       {pt.data.shortMonth}
                     </text>
@@ -447,12 +449,12 @@ export const MonthlyPerformanceChart: React.FC<MonthlyPerformanceChartProps> = (
 
       {/* Telemetry Summary Strip */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-4 border-t border-slate-100 text-xs">
-        <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100">
-          <span className="text-[11px] font-medium text-slate-400 block">Peak Month</span>
-          <span className="text-sm font-bold text-slate-800 mt-0.5 block">
+        <div className="p-3.5 rounded-2xl bg-[#f4fbf6] border border-[#dcefe2]">
+          <span className="text-[11px] font-medium text-slate-500 block">Peak Month</span>
+          <span className="text-sm font-bold text-slate-900 mt-0.5 block">
             {displayPeakMonth}
           </span>
-          <span className="text-[10px] text-teal-700 font-semibold">
+          <span className="text-[10px] text-[#057a34] font-semibold">
             {chartStats.hasActivity
               ? isPercent
                 ? 'Highest avg progress'
@@ -461,37 +463,37 @@ export const MonthlyPerformanceChart: React.FC<MonthlyPerformanceChartProps> = (
           </span>
         </div>
 
-        <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100">
-          <span className="text-[11px] font-medium text-slate-400 block">Monthly Average</span>
-          <span className="text-sm font-bold text-slate-800 mt-0.5 block">
+        <div className="p-3.5 rounded-2xl bg-[#f4fbf6] border border-[#dcefe2]">
+          <span className="text-[11px] font-medium text-slate-500 block">Monthly Average</span>
+          <span className="text-sm font-bold text-slate-900 mt-0.5 block">
             {isPercent
               ? `${chartStats.avgVal}%`
               : `${(monthlySummary?.avg_monthly_enrollments ?? chartStats.avgVal).toLocaleString()} enrollments`}
           </span>
-          <span className="text-[10px] text-teal-700 font-semibold">Calculated in API</span>
+          <span className="text-[10px] text-[#057a34] font-semibold">Calculated in API</span>
         </div>
 
-        <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100">
-          <span className="text-[11px] font-medium text-slate-400 block">
+        <div className="p-3.5 rounded-2xl bg-[#f4fbf6] border border-[#dcefe2]">
+          <span className="text-[11px] font-medium text-slate-500 block">
             {isPercent ? 'Average Overall' : 'Total Volume'}
           </span>
-          <span className="text-sm font-bold text-slate-800 mt-0.5 block">
+          <span className="text-sm font-bold text-slate-900 mt-0.5 block">
             {isPercent
               ? `${monthlySummary?.avg_completion_rate ?? chartStats.avgVal}%`
               : `${(monthlySummary?.total_enrollments ?? chartStats.sumVal).toLocaleString()} enrollments`}
           </span>
-          <span className="text-[10px] text-teal-700 font-semibold">
+          <span className="text-[10px] text-[#057a34] font-semibold">
             Over {selectedPeriod === '6m' ? '6' : '12'} months
           </span>
         </div>
 
-        <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100">
-          <span className="text-[11px] font-medium text-slate-400 block">Forecast Growth</span>
+        <div className="p-3.5 rounded-2xl bg-[#f4fbf6] border border-[#dcefe2]">
+          <span className="text-[11px] font-medium text-slate-500 block">Forecast Growth</span>
           <span
             className={`text-sm font-bold mt-0.5 block ${
               forecastGrowth !== undefined && forecastGrowth < 0
                 ? 'text-rose-600'
-                : 'text-emerald-600'
+                : 'text-[#057a34]'
             }`}
           >
             {forecastGrowth !== undefined

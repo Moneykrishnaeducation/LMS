@@ -263,72 +263,116 @@ export const StaffDashboard: React.FC = () => {
     <div className="space-y-8 pb-12 lms-fade-in">
       
       {/* Top Banner & Instructor Greeting */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-teal-950 to-slate-900 p-6 sm:p-8 text-white shadow-xl border border-teal-900/40">
-        <div className="absolute -right-24 -top-24 w-96 h-96 bg-teal-600/15 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -left-20 -bottom-20 w-80 h-80 bg-teal-500/15 rounded-full blur-3xl pointer-events-none" />
+      <div className="relative overflow-hidden rounded-[26px] bg-gradient-to-r from-[#04451f] via-[#067a32] to-[#0e9f43] p-6 sm:px-8 sm:py-7 text-white shadow-[0_14px_32px_-12px_rgba(4,90,38,0.45)]">
+        {/* Sweeping decorative emerald waves */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 1200 220"
+          className="pointer-events-none absolute inset-0 h-full w-full"
+          preserveAspectRatio="none"
+        >
+          <path d="M 380 220 Q 620 40, 1200 95 L 1200 220 Z" fill="#16c653" fillOpacity="0.18" />
+          <path d="M 520 220 Q 780 120, 1200 20 L 1200 220 Z" fill="#043f1c" fillOpacity="0.28" />
+          <path d="M 0 0 Q 240 160, 480 0 Z" fill="#022f14" fillOpacity="0.22" />
+          <path d="M 650 0 Q 860 150, 1200 180 L 1200 0 Z" fill="#22c55e" fillOpacity="0.12" />
+        </svg>
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="space-y-2.5 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-600/20 border border-teal-400/30 text-teal-200 text-xs font-semibold backdrop-blur-md">
-              <Sparkles className="w-3.5 h-3.5 text-teal-300 animate-pulse" />
+          <div className="space-y-2.5 max-w-xl">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/25 text-white text-[11px] font-semibold backdrop-blur-md">
+              <GraduationCap className="w-3.5 h-3.5 text-lime-200" />
               <span>Instructor Workspace</span>
-              <span className="w-1.5 h-1.5 rounded-full bg-teal-400" />
+              <ChevronRight className="w-3 h-3 text-white/75" />
             </div>
 
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-              {greeting}, {user?.first_name || user?.username || 'Instructor'}!
+            <h1 className="text-2xl sm:text-[32px] font-black tracking-tight text-white leading-tight">
+              {greeting},{' '}
+              <span className="text-[#86efac]">
+                {user?.first_name || user?.username || 'Instructor'}!
+              </span>
             </h1>
 
-            <p className="text-xs sm:text-sm text-slate-300 font-normal leading-relaxed">
+            <p className="text-xs sm:text-sm text-emerald-50/85 font-medium leading-relaxed">
               Overview of your courses, monthly enrollment charts, and learner directory.
             </p>
 
             {/* Micro Status Bar */}
-            <div className="pt-2 flex flex-wrap items-center gap-4 text-xs text-slate-300">
+            <div className="pt-1.5 flex flex-wrap items-center gap-3 text-xs font-medium text-emerald-50/90">
               <div className="flex items-center gap-1.5">
-                <Building2 className="w-3.5 h-3.5 text-teal-400" />
+                <Building2 className="w-3.5 h-3.5 text-[#86efac]" />
                 <span>{clientStats.enterpriseCount} Enterprise Clients</span>
               </div>
-              <span className="text-slate-600">•</span>
+              <span className="text-white/35">|</span>
               <div className="flex items-center gap-1.5">
-                <GraduationCap className="w-3.5 h-3.5 text-teal-400" />
+                <Users className="w-3.5 h-3.5 text-[#86efac]" />
                 <span>{(kpis?.totalStudents || courses.reduce((a, c) => a + (c.students_count || 0), 0)).toLocaleString()} Enrolled Learners</span>
               </div>
-              <span className="text-slate-600">•</span>
+              <span className="text-white/35">|</span>
               <div className="flex items-center gap-1.5">
-                <Activity className="w-3.5 h-3.5 text-amber-400" />
+                <Activity className="w-3.5 h-3.5 text-amber-300" />
                 <span>{courses.length} Active Courses</span>
               </div>
             </div>
           </div>
 
-          {/* Quick Actions */}
-          <div className="flex flex-wrap items-center gap-3 self-start lg:self-center">
-            {isAdmin && (
+          {/* Right Illustration + Quick Actions */}
+          <div className="flex flex-wrap items-center gap-4 self-start lg:self-center">
+            {/* Crisp layered graduation cap & stacked books SVG illustration */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 180 120"
+              className="hidden sm:block h-24 w-36 shrink-0 drop-shadow-[0_12px_18px_rgba(0,0,0,0.28)]"
+            >
+              {/* Bottom book (amber spine) */}
+              <polygon points="32,88 134,80 156,93 52,102" fill="#f8fafc" />
+              <polygon points="32,88 52,102 52,112 32,98" fill="#eab308" />
+              <polygon points="52,102 156,93 156,102 52,112" fill="#e2e8f0" />
+              <path d="M 32 88 Q 27 93 32 98 L 52 112 L 156 102" fill="none" stroke="#ca8a04" strokeWidth="1.5" />
+              {/* Middle book (emerald spine) */}
+              <polygon points="42,72 132,65 150,77 58,85" fill="#16a34a" />
+              <polygon points="42,72 58,85 58,95 42,82" fill="#15803d" />
+              <polygon points="58,85 150,77 150,86 58,95" fill="#f1f5f9" />
+              {/* Cap cylinder base */}
+              <path d="M 62 46 L 62 66 Q 94 76 126 66 L 126 46 Z" fill="#1e293b" />
+              <ellipse cx="94" cy="46" rx="32" ry="8" fill="#0f172a" />
+              {/* Mortarboard top */}
+              <polygon points="94,14 152,33 94,52 36,33" fill="#1e293b" stroke="#334155" strokeWidth="1.2" />
+              <polygon points="94,16 146,33 94,50 42,33" fill="#273449" />
+              {/* Tassel button & cord */}
+              <circle cx="94" cy="33" r="3.5" fill="#fbbf24" />
+              <path d="M 94 33 Q 124 38 128 60 L 128 74" fill="none" stroke="#fbbf24" strokeWidth="2.8" strokeLinecap="round" />
+              <polygon points="124,72 132,72 135,88 121,88" fill="#f59e0b" />
+            </svg>
+
+            <div className="flex items-center gap-2.5">
+              {isAdmin && (
+                <Link
+                  to="/admin/course-create"
+                  className="px-4 py-2.5 rounded-full bg-white text-[#065f29] hover:bg-emerald-50 active:scale-95 text-xs font-bold shadow-md flex items-center gap-2 transition-all cursor-pointer"
+                >
+                  <PlusCircle className="w-4 h-4" />
+                  <span>Create Course</span>
+                </Link>
+              )}
+
               <Link
-                to="/admin/course-create"
-                className="px-5 py-3 rounded-2xl bg-teal-700 hover:bg-teal-600 active:scale-95 text-white text-xs font-bold shadow-lg shadow-teal-900/30 flex items-center gap-2 transition-all cursor-pointer"
+                to="/staff/live-classes"
+                className="px-4 py-2.5 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-white text-xs font-bold border border-white/25 backdrop-blur-md flex items-center gap-2 transition-all cursor-pointer"
               >
-                <PlusCircle className="w-4 h-4" />
-                <span>Create Course</span>
+                <Video className="w-4 h-4 text-white" />
+                <span>Live Class</span>
               </Link>
-            )}
 
-            <Link
-              to="/staff/live-classes"
-              className="px-4 py-3 rounded-2xl bg-white/10 hover:bg-white/15 active:scale-95 text-white text-xs font-bold border border-white/15 backdrop-blur-md flex items-center gap-2 transition-all cursor-pointer"
-            >
-              <Video className="w-4 h-4 text-teal-400" />
-              <span>Live Class</span>
-            </Link>
-
-            <button
-              onClick={() => fetchDashboardData(selectedPeriod, true)}
-              className="p-3 rounded-2xl bg-white/10 hover:bg-white/15 active:scale-95 text-white border border-white/15 backdrop-blur-md transition-all cursor-pointer"
-              title="Refresh Single API Endpoint"
-            >
-              <RefreshCw className={`w-4 h-4 ${(loading || refreshing) ? 'animate-spin text-teal-400' : ''}`} />
-            </button>
+              <button
+                type="button"
+                onClick={() => fetchDashboardData(selectedPeriod, true)}
+                className="h-10 w-10 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-white border border-white/25 backdrop-blur-md flex items-center justify-center transition-all cursor-pointer"
+                title="Refresh dashboard data"
+                aria-label="Refresh dashboard data"
+              >
+                <RefreshCw className={`w-4 h-4 ${(loading || refreshing) ? 'animate-spin text-lime-200' : ''}`} />
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -353,65 +397,68 @@ export const StaffDashboard: React.FC = () => {
       {/* KPI Cards Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {/* Active Clients & Learners Card */}
-        <div className="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-xs hover:shadow-md transition-all group">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Active Client Learners</span>
-            <div className="w-10 h-10 rounded-2xl bg-teal-50 text-teal-800 flex items-center justify-center group-hover:scale-110 transition-transform shadow-xs">
-              <Users className="w-5 h-5" />
+        <div className="relative overflow-hidden bg-gradient-to-br from-white via-[#f7fcf8] to-[#ebf9ef] p-5 rounded-[22px] border border-[#d4eedb] shadow-[0_6px_20px_-10px_rgba(6,110,45,0.16)] hover:shadow-[0_10px_26px_-10px_rgba(6,110,45,0.24)] transition-all group">
+          <Users aria-hidden="true" className="pointer-events-none absolute -right-3 bottom-1 h-24 w-24 text-[#16a34a]/10" />
+          <div className="relative z-10 flex items-center gap-4">
+            <div className="w-12 h-12 shrink-0 rounded-full bg-gradient-to-br from-[#d9f7e3] to-[#b8efc9] text-[#087f35] flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+              <Users className="w-6 h-6" />
             </div>
-          </div>
-          <div className="mt-3">
-            <p className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-              {(kpis?.totalStudents || courses.reduce((a, c) => a + (c.students_count || 0), 0)).toLocaleString()}
-            </p>
-            <div className="flex items-center gap-1.5 mt-1.5">
-              <span className="inline-flex items-center text-[11px] font-bold text-teal-800 bg-teal-50 px-2 py-0.5 rounded-md">
-                <ArrowUpRight className="w-3 h-3 mr-0.5" />
-                {clientStats.total} registered
-              </span>
-              <span className="text-[11px] text-slate-400">active roster</span>
+            <div className="min-w-0">
+              <span className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">Active Client Learners</span>
+              <p className="text-3xl font-black text-slate-900 tracking-tight leading-tight mt-0.5">
+                {(kpis?.totalStudents || courses.reduce((a, c) => a + (c.students_count || 0), 0)).toLocaleString()}
+              </p>
+              <div className="flex items-center gap-1.5 mt-1 text-[11px]">
+                <span className="inline-flex items-center font-bold text-[#087f35]">
+                  <ArrowUp className="w-3 h-3 mr-0.5" />
+                  {clientStats.total} registered
+                </span>
+                <span className="text-slate-500">active roster</span>
+              </div>
             </div>
           </div>
         </div>
 
         {/* Published Curriculum Card */}
-        <div className="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-xs hover:shadow-md transition-all group">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Active Programs</span>
-            <div className="w-10 h-10 rounded-2xl bg-teal-50 text-teal-700 flex items-center justify-center group-hover:scale-110 transition-transform shadow-xs">
-              <BookOpen className="w-5 h-5" />
+        <div className="relative overflow-hidden bg-gradient-to-br from-white via-[#f7fcf6] to-[#ecf8ea] p-5 rounded-[22px] border border-[#d6ecd2] shadow-[0_6px_20px_-10px_rgba(6,110,45,0.16)] hover:shadow-[0_10px_26px_-10px_rgba(6,110,45,0.24)] transition-all group">
+          <BookOpen aria-hidden="true" className="pointer-events-none absolute -right-3 bottom-1 h-24 w-24 text-[#16a34a]/10" />
+          <div className="relative z-10 flex items-center gap-4">
+            <div className="w-12 h-12 shrink-0 rounded-full bg-gradient-to-br from-[#dcf5e1] to-[#beeac7] text-[#15803d] flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+              <BookOpen className="w-6 h-6" />
             </div>
-          </div>
-          <div className="mt-3">
-            <p className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-              {courses.length}
-            </p>
-            <div className="flex items-center gap-1.5 mt-1.5">
-              <span className="text-[11px] font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-md">
-                {kpis?.totalModules || courses.reduce((acc, c) => acc + (c.sections?.length || 1), 0)} modules
-              </span>
-              <span className="text-[11px] text-slate-400">published catalog</span>
+            <div className="min-w-0">
+              <span className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">Active Programs</span>
+              <p className="text-3xl font-black text-slate-900 tracking-tight leading-tight mt-0.5">
+                {courses.length}
+              </p>
+              <div className="flex items-center gap-1.5 mt-1 text-[11px]">
+                <span className="font-bold text-[#15803d]">
+                  {kpis?.totalModules || courses.reduce((acc, c) => acc + (c.sections?.length || 1), 0)} modules
+                </span>
+                <span className="text-slate-500">published catalog</span>
+              </div>
             </div>
           </div>
         </div>
 
         {/* Client Satisfaction Card */}
-        <div className="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-xs hover:shadow-md transition-all group">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Client Satisfaction</span>
-            <div className="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center group-hover:scale-110 transition-transform shadow-xs">
-              <Star className="w-5 h-5 fill-amber-500 text-amber-500" />
+        <div className="relative overflow-hidden bg-gradient-to-br from-white via-[#fffdf4] to-[#fef6d8] p-5 rounded-[22px] border border-[#f5e4b0] shadow-[0_6px_20px_-10px_rgba(180,120,0,0.16)] hover:shadow-[0_10px_26px_-10px_rgba(180,120,0,0.24)] transition-all group sm:col-span-2 lg:col-span-1">
+          <Star aria-hidden="true" className="pointer-events-none absolute -right-2 bottom-1 h-24 w-24 fill-amber-400/15 text-amber-400/15" />
+          <div className="relative z-10 flex items-center gap-4">
+            <div className="w-12 h-12 shrink-0 rounded-full bg-gradient-to-br from-[#fef0b8] to-[#fde082] text-amber-600 flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+              <Star className="w-6 h-6 fill-amber-500 text-amber-500" />
             </div>
-          </div>
-          <div className="mt-3">
-            <p className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-              {kpis?.avgRating || '0.0'} <span className="text-sm font-semibold text-slate-400">/ 5.0</span>
-            </p>
-            <div className="flex items-center gap-1.5 mt-1.5">
-              <span className="inline-flex items-center text-[11px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md">
-                ★ {kpis?.avgRating && Number(kpis.avgRating) > 0 ? `${(Number(kpis.avgRating) * 20).toFixed(0)}% Satisfaction` : 'Verified Feedback'}
-              </span>
-              <span className="text-[11px] text-slate-400">{(kpis?.totalReviews || 0).toLocaleString()} verified ratings</span>
+            <div className="min-w-0">
+              <span className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">Client Satisfaction</span>
+              <p className="text-3xl font-black text-slate-900 tracking-tight leading-tight mt-0.5">
+                {kpis?.avgRating || '0.0'} <span className="text-sm font-semibold text-slate-400">/ 5.0</span>
+              </p>
+              <div className="flex items-center gap-1.5 mt-1 text-[11px]">
+                <span className="inline-flex items-center font-bold text-amber-700">
+                  ★ {kpis?.avgRating && Number(kpis.avgRating) > 0 ? `${(Number(kpis.avgRating) * 20).toFixed(0)}% Satisfaction` : 'Verified feedback'}
+                </span>
+                <span className="text-slate-500">{(kpis?.totalReviews || 0).toLocaleString()} verified ratings</span>
+              </div>
             </div>
           </div>
         </div>

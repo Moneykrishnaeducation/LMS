@@ -22,7 +22,8 @@ import {
   AlertTriangle,
   Info,
   FileCheck2,
-  Megaphone
+  Megaphone,
+  ChevronDown
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
@@ -35,6 +36,8 @@ export interface NavbarProps {
   disableRemoteData?: boolean;
   onMobileMenuToggle?: () => void;
   isMobileMenuOpen?: boolean;
+  onDesktopMenuToggle?: () => void;
+  isDesktopMenuOpen?: boolean;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -42,6 +45,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   disableRemoteData = false,
   onMobileMenuToggle,
   isMobileMenuOpen = false,
+  onDesktopMenuToggle,
+  isDesktopMenuOpen = true,
 }) => {
   const { user, role, logout, isAuthenticated } = useAuth();
   const navigate = useNavigate();
@@ -269,29 +274,55 @@ export const Navbar: React.FC<NavbarProps> = ({
     <header
       className={
         fluid
-          ? 'sticky top-0 z-40 w-full border-b border-slate-200/80 bg-white/95 backdrop-blur-md shadow-[0_4px_24px_-6px_rgba(15,45,105,0.08)]'
+          ? 'sticky top-0 z-30 w-full border-b border-emerald-100/70 bg-white/95 backdrop-blur-md shadow-[0_4px_20px_-8px_rgba(4,80,35,0.08)]'
           : 'sticky top-0 z-40 w-full pt-2.5 px-3 sm:px-5 pointer-events-none'
       }
     >
+      {fluid && (
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 110 72"
+          className="pointer-events-none hidden md:block absolute left-0 top-0 bottom-0 h-full w-[92px]"
+          preserveAspectRatio="none"
+        >
+          <path d="M 0 0 L 105 0 Q 45 25, 0 72 Z" fill="#16a34a" fillOpacity="0.16" />
+          <path d="M 0 0 L 70 0 Q 25 22, 0 60 Z" fill="#058c3a" fillOpacity="0.78" />
+          <path d="M 0 0 L 34 0 Q 14 14, 0 36 Z" fill="#035428" fillOpacity="0.85" />
+        </svg>
+      )}
       <div
         className={
           fluid
-            ? 'relative w-full px-3 sm:px-6 lg:px-8'
+            ? `relative w-full px-3 sm:px-5 lg:px-6 ${isDesktopMenuOpen ? 'md:pl-16' : 'md:pl-20'}`
             : 'relative pointer-events-auto w-full lg:w-[96%] max-w-[1600px] mx-auto bg-white/95 backdrop-blur-md rounded-2xl border border-slate-200/80 shadow-[0_8px_28px_-6px_rgba(15,45,105,0.12)] px-3.5 sm:px-5 lg:px-6'
         }
       >
         <div className="flex items-center justify-between h-14 sm:h-16 gap-2 sm:gap-3 xl:gap-4 min-w-0">
           
-          {/* Logo & Brand */}
-          <Link to="/" className="flex items-center group py-1 shrink-0">
-            <img 
-              src="/logo_of_MKE.webp" 
-              alt="Money Krishna Education" 
-              width={750}
-              height={126}
-              className="h-6 sm:h-7 2xl:h-8 w-auto max-w-[145px] sm:max-w-[175px] 2xl:max-w-[195px] object-contain transition-all duration-200 group-hover:opacity-95" 
-            />
-          </Link>
+          {/* Left area: sidebar open/close toggle (desktop workspace) + mobile logo */}
+          <div className="flex items-center gap-2.5 min-w-0">
+            {fluid && onDesktopMenuToggle && (
+              <button
+                type="button"
+                onClick={onDesktopMenuToggle}
+                aria-label={isDesktopMenuOpen ? 'Close sidebar' : 'Open sidebar'}
+                aria-expanded={isDesktopMenuOpen}
+                title={isDesktopMenuOpen ? 'Close sidebar' : 'Open sidebar'}
+                className="hidden md:inline-flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-100 bg-white text-[#065f29] hover:bg-[#eefaf2] transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#057a34]"
+              >
+                {isDesktopMenuOpen ? <X className="w-4 h-4" aria-hidden="true" /> : <Menu className="w-4 h-4" aria-hidden="true" />}
+              </button>
+            )}
+            <Link to="/" className={`flex items-center group py-1 shrink-0 ${fluid && isDesktopMenuOpen ? 'md:hidden' : ''}`}>
+              <img 
+                src="/logo_of_MKE.webp" 
+                alt="Money Krishna Education" 
+                width={750}
+                height={126}
+                className="h-6 sm:h-7 2xl:h-8 w-auto max-w-[145px] sm:max-w-[175px] 2xl:max-w-[195px] object-contain transition-all duration-200 group-hover:opacity-95" 
+              />
+            </Link>
+          </div>
 
           {/* Authenticated workspace navigation is provided by the role sidebar. */}
           {!isAuthenticated && <nav aria-label="Primary navigation" className="hidden lg:flex items-center justify-center gap-2.5 lg:gap-3 2xl:gap-5 h-full shrink-0">
@@ -517,37 +548,39 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             {/* User Profile Dropdown or Auth Buttons */}
             {isAuthenticated ? (
-              <div className="relative" ref={dropdownRef}>
-                <button
-                  type="button"
-                  aria-label="Open user menu"
-                  aria-expanded={dropdownOpen}
-                  aria-haspopup="true"
-                  onClick={() => {
-                    setDropdownOpen(!dropdownOpen);
-                    setNotificationsOpen(false);
-                  }}
-                  className="flex items-center gap-2 p-0.5 sm:p-1 sm:pl-2 text-sm rounded-full hover:bg-slate-100 transition-colors shrink-0 cursor-pointer"
-                >
-                  <span className="hidden xl:block text-xs font-semibold text-slate-800 max-w-[120px] 2xl:max-w-[170px] truncate">
-                    {user?.first_name || user?.username} {user?.last_name || ''}
-                  </span>
-                  {user?.profile_image ? (
-                    <img
-                      src={user.profile_image}
-                      alt={user.first_name || user.username}
-                      className="w-8 h-8 rounded-full object-cover ring-2 ring-emerald-200 shadow-2xs"
-                      onError={(e) => {
-                        // Fallback on error
-                        e.currentTarget.style.display = 'none';
-                      }}
-                    />
-                  ) : (
-                    <div className="w-8 h-8 rounded-full bg-teal-700 text-white flex items-center justify-center font-bold text-xs ring-2 ring-teal-100">
-                      {(user?.first_name?.[0] || user?.username?.[0] || 'U').toUpperCase()}
-                    </div>
-                  )}
-                </button>
+              <div className="flex items-center gap-1.5 sm:gap-2.5">
+                {fluid && <span className="hidden sm:block h-6 w-px bg-slate-200" aria-hidden="true" />}
+                <div className="relative" ref={dropdownRef}>
+                  <button
+                    type="button"
+                    aria-label="Open user menu"
+                    aria-expanded={dropdownOpen}
+                    aria-haspopup="true"
+                    onClick={() => {
+                      setDropdownOpen(!dropdownOpen);
+                      setNotificationsOpen(false);
+                    }}
+                    className="flex items-center gap-2 p-0.5 sm:p-1 sm:pl-2 text-sm rounded-full hover:bg-[#eefaf2] transition-colors shrink-0 cursor-pointer"
+                  >
+                    <span className="hidden xl:flex items-center gap-1 text-xs font-bold text-slate-800 max-w-[150px] 2xl:max-w-[190px]">
+                      <span className="truncate">{user?.first_name || user?.username} {user?.last_name || ''}</span>
+                      <ChevronDown className="w-3.5 h-3.5 shrink-0 text-slate-500" aria-hidden="true" />
+                    </span>
+                    {user?.profile_image ? (
+                      <img
+                        src={user.profile_image}
+                        alt={user.first_name || user.username}
+                        className="w-9 h-9 rounded-full object-cover ring-2 ring-emerald-200 shadow-2xs"
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none';
+                        }}
+                      />
+                    ) : (
+                      <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#067a31] to-[#044d1f] text-white flex items-center justify-center font-bold text-xs ring-2 ring-emerald-100 shadow-xs">
+                        {(user?.first_name?.[0] || user?.username?.[0] || 'U').toUpperCase()}
+                      </div>
+                    )}
+                  </button>
 
                 {dropdownOpen && (
                   <div className="absolute right-0 mt-2 w-64 rounded-xl bg-white shadow-xl border border-slate-200 py-2 z-50 lms-slide-in">
@@ -702,6 +735,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     </div>
                   </div>
                 )}
+                </div>
               </div>
             ) : (
               <div className="flex items-center gap-2">
