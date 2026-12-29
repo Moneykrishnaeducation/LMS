@@ -302,48 +302,73 @@ export const StudentDashboard: React.FC = () => {
         )}
       </section>
 
-      <section className="space-y-4">
+      <section className="space-y-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-teal-800">Learn together</p>
-            <h2 className="mt-1 text-xl font-bold tracking-tight text-slate-900">Upcoming live sessions</h2>
-            <p className="mt-1 text-sm text-slate-500">Your registered instructor-led sessions.</p>
+            <div className="mt-1 flex flex-wrap items-center gap-2">
+              <h2 className="text-xl font-bold tracking-tight text-slate-900">Upcoming live sessions</h2>
+              {liveClasses.length > 0 && <span className="rounded-full bg-teal-50 px-2.5 py-1 text-xs font-bold text-teal-800">{liveClasses.length} scheduled</span>}
+            </div>
+            <p className="mt-1 text-sm text-slate-500">Be ready for your next instructor-led class.</p>
           </div>
-          <Link to="/student/live-classes" className="inline-flex items-center gap-1.5 text-sm font-semibold text-teal-800 transition hover:text-teal-900">
-            View schedule <ArrowRight className="h-4 w-4" />
+          <Link to="/student/live-classes" className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-teal-200 bg-white px-3.5 py-2 text-sm font-semibold text-teal-800 shadow-sm transition hover:border-teal-300 hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2">
+            Full schedule <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
 
         {liveClasses.length === 0 ? (
-          <div className="flex flex-col items-center rounded-2xl border border-slate-200 bg-white px-5 py-8 text-center">
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-50 text-violet-700"><Video className="h-5 w-5" /></span>
-            <p className="mt-3 text-sm font-semibold text-slate-900">No upcoming registered sessions</p>
-            <p className="mt-1 text-xs text-slate-500">Sessions for your enrolled courses will appear here.</p>
-            <Link to="/student/live-classes" className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-teal-800 hover:text-teal-900">Explore live classes <ArrowRight className="h-4 w-4" /></Link>
+          <div className="relative overflow-hidden rounded-2xl border border-dashed border-slate-300 bg-gradient-to-br from-white to-teal-50/60 px-5 py-9 text-center">
+            <div className="pointer-events-none absolute -right-10 -top-12 h-36 w-36 rounded-full border-[20px] border-teal-900/[0.03]" />
+            <span className="relative mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-50 text-violet-700"><Video className="h-6 w-6" /></span>
+            <h3 className="relative mt-3 text-sm font-bold text-slate-900">Your next live class will appear here</h3>
+            <p className="relative mx-auto mt-1 max-w-sm text-xs leading-5 text-slate-500">You don't have any registered upcoming sessions. Check the live class schedule for available sessions.</p>
+            <Link to="/student/live-classes" className="relative mt-4 inline-flex min-h-10 items-center gap-2 rounded-xl bg-teal-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2">Browse live classes <ArrowRight className="h-4 w-4" /></Link>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-            {liveClasses.map((liveClass) => (
-              <article key={liveClass.id} className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center">
-                <div className="min-w-0">
-                  <span className="inline-flex rounded-md bg-teal-50 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-teal-900">{liveClass.meeting_provider}</span>
-                  <h3 className="mt-2 truncate text-sm font-bold text-slate-900">{liveClass.title}</h3>
-                  <p className="mt-1 text-xs text-slate-500">{liveClass.course_title}</p>
-                  <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-500">
-                    <Calendar className="h-3.5 w-3.5 text-slate-400" />
-                    {new Date(liveClass.scheduled_start).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
-                  </p>
-                </div>
-                {safeHttpsUrl(liveClass.meeting_url) && <a
-                  href={safeHttpsUrl(liveClass.meeting_url)!}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-teal-800 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-teal-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2"
-                >
-                  <Video className="h-4 w-4" /> Join session
-                </a>}
-              </article>
-            ))}
+            {liveClasses.slice().sort((a, b) => new Date(a.scheduled_start).getTime() - new Date(b.scheduled_start).getTime()).map((liveClass) => {
+              const startDate = new Date(liveClass.scheduled_start);
+              const endDate = new Date(liveClass.scheduled_end);
+              const validStart = !Number.isNaN(startDate.getTime());
+              const validEnd = !Number.isNaN(endDate.getTime());
+              const meetingUrl = safeHttpsUrl(liveClass.meeting_url);
+              const isLive = liveClass.status === 'live';
+              return (
+                <article key={liveClass.id} className="group flex min-w-0 gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-teal-200 hover:shadow-md sm:p-5">
+                  <div className="flex w-[68px] shrink-0 flex-col items-center justify-center self-start rounded-xl border border-teal-100 bg-gradient-to-b from-teal-50 to-white px-2 py-3 text-center">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-teal-700">{validStart ? startDate.toLocaleDateString('en-IN', { month: 'short' }) : 'Date'}</span>
+                    <span className="mt-0.5 text-2xl font-bold leading-none tracking-tight text-teal-950">{validStart ? startDate.toLocaleDateString('en-IN', { day: '2-digit' }) : '—'}</span>
+                    <span className="mt-1 text-[10px] font-medium text-slate-500">{validStart ? startDate.toLocaleDateString('en-IN', { weekday: 'short' }) : 'TBA'}</span>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold uppercase tracking-wide ${isLive ? 'bg-rose-50 text-rose-700' : 'bg-teal-50 text-teal-800'}`}>
+                        {isLive && <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />}
+                        {isLive ? 'Live now' : liveClass.status === 'cancelled' ? 'Cancelled' : 'Upcoming'}
+                      </span>
+                      <span className="rounded-md bg-slate-100 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-slate-600">{liveClass.meeting_provider.replace('_', ' ')}</span>
+                    </div>
+                    <h3 className="mt-2 break-words text-sm font-bold leading-snug text-slate-900 sm:text-base">{liveClass.title}</h3>
+                    <p className="mt-1 truncate text-xs font-medium text-slate-500">{liveClass.course_title}</p>
+                    <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-slate-500">
+                      <span className="inline-flex items-center gap-1.5"><Clock className="h-3.5 w-3.5 text-slate-400" />{validStart ? startDate.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) : 'Time TBA'}{validEnd ? ` – ${endDate.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}` : ''}</span>
+                      {liveClass.duration_minutes ? <span>{liveClass.duration_minutes} min</span> : null}
+                    </div>
+                    {liveClass.instructor_name && <p className="mt-2 truncate text-xs text-slate-500">Instructor <span className="font-semibold text-slate-700">{liveClass.instructor_name}</span></p>}
+                    <div className="mt-4">
+                      {meetingUrl && liveClass.status !== 'cancelled' ? (
+                        <a href={meetingUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-teal-800 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-teal-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2">
+                          <Video className="h-4 w-4" /> {isLive ? 'Join live class' : 'Open meeting'} <ExternalLink className="h-3.5 w-3.5" />
+                        </a>
+                      ) : (
+                        <Link to="/student/live-classes" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-teal-200 hover:text-teal-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2">Session details <ArrowRight className="h-3.5 w-3.5" /></Link>
+                      )}
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         )}
       </section>
