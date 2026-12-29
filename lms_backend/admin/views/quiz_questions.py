@@ -5,7 +5,7 @@ import re
 from decimal import Decimal
 
 from django.db import transaction
-from django.db.models import Max
+from django.db.models import Max, Q
 from django.db.models.deletion import ProtectedError
 from django.http import HttpResponse
 from rest_framework import status
@@ -13,7 +13,7 @@ from rest_framework.decorators import action
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 
-from admin.models import QuizAttempt, QuizOption, QuizQuestion
+from admin.models import CourseEnrollment, QuizAttempt, QuizOption, QuizQuestion
 
 
 QUESTION_RE = re.compile(r"^(?:Q(?:uestion)?\s*)?(\d+)\s*[.)]\s+(.+)$", re.IGNORECASE)
@@ -425,6 +425,10 @@ class QuizQuestionsActionMixin:
             .select_related("student")
             .order_by("-submitted_at", "-id")
         )
+        u = request.user
+        if not (u.is_superuser or getattr(u, "role", "") == "admin"):
+            enrolled_ids = CourseEnrollment.objects.filter(enrolled_by=u).values_list("student_id", flat=True)
+            qs = qs.filter(Q(student__created_by=u) | Q(student_id__in=enrolled_ids))
         results = []
         for att in qs:
             st = att.student

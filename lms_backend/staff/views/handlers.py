@@ -110,12 +110,22 @@ class StaffSubmissionViewSet(StaffBaseViewSet):
     serializer_class = StaffSubmissionSerializer
     http_method_names = ("get", "head", "options")
     def get_queryset(self):
-        return AssignmentSubmission.objects.select_related("student", "assignment").order_by("-id")
+        qs = AssignmentSubmission.objects.select_related("student", "assignment").order_by("-id")
+        u = self.request.user
+        if not (u.is_superuser or getattr(u, "role", "") == "admin"):
+            enrolled_ids = CourseEnrollment.objects.filter(enrolled_by=u).values_list("student_id", flat=True)
+            qs = qs.filter(Q(student__created_by=u) | Q(student_id__in=enrolled_ids))
+        return qs
 
 class StaffGradeViewSet(StaffBaseViewSet):
     serializer_class = StaffGradeSerializer
     def get_queryset(self):
-        return AssignmentGrade.objects.all().order_by("-id")
+        qs = AssignmentGrade.objects.all().order_by("-id")
+        u = self.request.user
+        if not (u.is_superuser or getattr(u, "role", "") == "admin"):
+            enrolled_ids = CourseEnrollment.objects.filter(enrolled_by=u).values_list("student_id", flat=True)
+            qs = qs.filter(Q(submission__student__created_by=u) | Q(submission__student_id__in=enrolled_ids))
+        return qs
     def perform_create(self, serializer):
         serializer.save(graded_by=self.request.user)
     def perform_update(self, serializer):
@@ -325,9 +335,15 @@ def dashboard(request):
     period_raw = (request.query_params.get("period") or "12m").strip().lower()
     months_count = 6 if period_raw == "6m" else 12
 
+    is_admin = request.user.is_superuser or getattr(request.user, "role", "") == "admin"
     all_courses = list(Course.objects.all().order_by("-id"))
-    all_students = list(User.objects.filter(role=User.Role.STUDENT).order_by("-id"))
-    all_enrollments = list(CourseEnrollment.objects.select_related("student", "course").all())
+    students_qs = User.objects.filter(role=User.Role.STUDENT)
+    enrollments_qs = CourseEnrollment.objects.select_related("student", "course")
+    if not is_admin:
+        students_qs = students_qs.filter(created_by=request.user)
+        enrollments_qs = enrollments_qs.filter(Q(enrolled_by=request.user) | Q(student__created_by=request.user)).distinct()
+    all_students = list(students_qs.order_by("-id"))
+    all_enrollments = list(enrollments_qs)
     all_live_sessions = list(LiveSession.objects.select_related("course").order_by("-starts_at", "-id")[:20])
 
     total_courses = len(all_courses)
