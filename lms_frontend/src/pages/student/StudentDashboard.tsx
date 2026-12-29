@@ -424,7 +424,7 @@ export const StudentDashboard: React.FC = () => {
                 );
               })}
           </div>
-        )}}
+        )}
       </section>
 
       <section aria-labelledby="earned-certificates-heading" className="space-y-5">
