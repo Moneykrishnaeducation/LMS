@@ -1586,6 +1586,27 @@ export const api = {
     }
   },
 
+  async getQuizAttempts(quizId: number): Promise<Array<{
+    id: number;
+    student_id: number;
+    student_name: string;
+    student_email: string;
+    attempt_number: number;
+    status: string;
+    score: number;
+    percentage: number;
+    passed: boolean;
+    submitted_at: string | null;
+  }>> {
+    try {
+      const base = getCurrentRoleScope() === 'staff' ? '/api/staff/quizzes' : '/api/admin/quizzes';
+      const res = await apiClient.get(`${base}/${quizId}/attempts/`);
+      return Array.isArray(res.data?.attempts) ? res.data.attempts : [];
+    } catch {
+      return [];
+    }
+  },
+
   // Live Classes & Zoom Meeting API Integration
   async getZoomIntegrationStatus(): Promise<ZoomIntegrationStatus | null> {
     try {

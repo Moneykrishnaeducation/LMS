@@ -70,6 +70,20 @@ export const AdminQuizzes: React.FC = () => {
 
   // Upload & Question Workshop Modal State
   const [activeQuizForQuestions, setActiveQuizForQuestions] = useState<Quiz | null>(null);
+  const [inspectTab, setInspectTab] = useState<'questions' | 'submissions'>('questions');
+  const [quizAttempts, setQuizAttempts] = useState<Array<{
+    id: number;
+    student_id: number;
+    student_name: string;
+    student_email: string;
+    attempt_number: number;
+    status: string;
+    score: number;
+    percentage: number;
+    passed: boolean;
+    submitted_at: string | null;
+  }>>([]);
+  const [loadingAttempts, setLoadingAttempts] = useState(false);
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [replaceExisting, setReplaceExisting] = useState(true);
   const [isParsing, setIsParsing] = useState(false);
@@ -112,6 +126,24 @@ export const AdminQuizzes: React.FC = () => {
   useEffect(() => {
     loadData();
   }, []);
+
+  useEffect(() => {
+    if (!selectedQuiz) {
+      setQuizAttempts([]);
+      setInspectTab('questions');
+      return;
+    }
+    let cancelled = false;
+    setLoadingAttempts(true);
+    api.getQuizAttempts(selectedQuiz.id).then((list) => {
+      if (!cancelled) setQuizAttempts(list);
+    }).finally(() => {
+      if (!cancelled) setLoadingAttempts(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedQuiz]);
 
   useEscapeKey(Boolean(selectedQuiz || showQuizModal || deletingQuiz || activeQuizForQuestions), () => {
     if (savingQuiz || isDeleting || isSavingQuestions) return;
@@ -705,7 +737,83 @@ export const AdminQuizzes: React.FC = () => {
               </div>
             </div>
 
-            <div className="mt-6 space-y-4">
+            <div className="mt-4 flex items-center gap-2 border-b border-slate-100 pb-3">
+              <button
+                type="button"
+                onClick={() => setInspectTab('questions')}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
+                  inspectTab === 'questions'
+                    ? 'bg-teal-700 text-white'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                Question Bank ({(selectedQuiz.questions || []).length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setInspectTab('submissions')}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
+                  inspectTab === 'submissions'
+                    ? 'bg-teal-700 text-white'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                Submitted Students ({quizAttempts.length})
+              </button>
+            </div>
+
+            {inspectTab === 'submissions' ? (
+              <div className="mt-4">
+                {loadingAttempts ? (
+                  <p className="text-xs text-slate-500 py-8 text-center">Loading student submissions...</p>
+                ) : quizAttempts.length === 0 ? (
+                  <p className="text-xs text-slate-400 py-8 text-center">No students have submitted this quiz yet.</p>
+                ) : (
+                  <div className="overflow-x-auto rounded-2xl border border-slate-200">
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-200">
+                        <tr>
+                          <th className="px-4 py-3">Student</th>
+                          <th className="px-4 py-3">Attempt</th>
+                          <th className="px-4 py-3">Score</th>
+                          <th className="px-4 py-3">Result</th>
+                          <th className="px-4 py-3">Submitted</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {quizAttempts.map((att) => (
+                          <tr key={att.id} className="hover:bg-slate-50/70">
+                            <td className="px-4 py-3">
+                              <p className="font-bold text-slate-900">{att.student_name}</p>
+                              <p className="text-[11px] text-slate-500">{att.student_email}</p>
+                            </td>
+                            <td className="px-4 py-3 font-mono text-slate-600">#{att.attempt_number}</td>
+                            <td className="px-4 py-3 font-bold text-slate-900">
+                              {att.score} ({Math.round(att.percentage)}%)
+                            </td>
+                            <td className="px-4 py-3">
+                              <span
+                                className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                  att.passed
+                                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                    : 'bg-rose-50 text-rose-700 border border-rose-200'
+                                }`}
+                              >
+                                {att.passed ? 'Passed' : 'Failed'}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3 text-[11px] text-slate-500">
+                              {att.submitted_at ? new Date(att.submitted_at).toLocaleString() : 'In Progress'}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="mt-6 space-y-4">
               {(selectedQuiz.questions || []).length === 0 ? (
                 <p className="text-xs text-slate-400 py-6 text-center">No questions added to this quiz bank yet.</p>
               ) : (
@@ -748,7 +856,8 @@ export const AdminQuizzes: React.FC = () => {
                   </div>
                 ))
               )}
-            </div>
+              </div>
+            )}
           </div>
         </div>
       )}

@@ -68,6 +68,20 @@ export const StaffQuizManagement: React.FC = () => {
 
   // Upload & Manage Questions Modal
   const [activeQuizForQuestions, setActiveQuizForQuestions] = useState<Quiz | null>(null);
+  const [viewerTab, setViewerTab] = useState<'questions' | 'submissions'>('questions');
+  const [quizAttempts, setQuizAttempts] = useState<Array<{
+    id: number;
+    student_id: number;
+    student_name: string;
+    student_email: string;
+    attempt_number: number;
+    status: string;
+    score: number;
+    percentage: number;
+    passed: boolean;
+    submitted_at: string | null;
+  }>>([]);
+  const [loadingAttempts, setLoadingAttempts] = useState(false);
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [replaceExisting, setReplaceExisting] = useState(true);
   const [isParsing, setIsParsing] = useState(false);
@@ -168,6 +182,9 @@ export const StaffQuizManagement: React.FC = () => {
   // Open Question Manager for existing quiz
   const handleOpenQuestionManager = (quiz: Quiz) => {
     setActiveQuizForQuestions(quiz);
+    setViewerTab('questions');
+    setLoadingAttempts(true);
+    api.getQuizAttempts(quiz.id).then(setQuizAttempts).finally(() => setLoadingAttempts(false));
     setUploadFile(null);
     setUploadError(null);
     setUploadSuccessMessage(null);
@@ -640,8 +657,83 @@ export const StaffQuizManagement: React.FC = () => {
               </button>
             </div>
 
+            <div className="flex shrink-0 items-center gap-2 border-b border-slate-100 pb-3">
+              <button
+                type="button"
+                onClick={() => setViewerTab('questions')}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
+                  viewerTab === 'questions'
+                    ? 'bg-emerald-700 text-white'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                Question Bank ({(activeQuizForQuestions.questions || []).length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewerTab('submissions')}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
+                  viewerTab === 'submissions'
+                    ? 'bg-emerald-700 text-white'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                Submitted Students ({quizAttempts.length})
+              </button>
+            </div>
+
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
-              {(activeQuizForQuestions.questions || []).length === 0 ? (
+              {viewerTab === 'submissions' ? (
+                loadingAttempts ? (
+                  <p className="py-10 text-center text-xs text-slate-500">Loading student submissions...</p>
+                ) : quizAttempts.length === 0 ? (
+                  <div className="py-12 text-center text-xs text-slate-400 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+                    No students have submitted this quiz yet.
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto rounded-2xl border border-slate-200">
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-200">
+                        <tr>
+                          <th className="px-4 py-3">Student</th>
+                          <th className="px-4 py-3">Attempt</th>
+                          <th className="px-4 py-3">Score</th>
+                          <th className="px-4 py-3">Result</th>
+                          <th className="px-4 py-3">Submitted</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {quizAttempts.map((att) => (
+                          <tr key={att.id} className="hover:bg-slate-50/70">
+                            <td className="px-4 py-3">
+                              <p className="font-bold text-slate-900">{att.student_name}</p>
+                              <p className="text-[11px] text-slate-500">{att.student_email}</p>
+                            </td>
+                            <td className="px-4 py-3 font-mono text-slate-600">#{att.attempt_number}</td>
+                            <td className="px-4 py-3 font-bold text-slate-900">
+                              {att.score} ({Math.round(att.percentage)}%)
+                            </td>
+                            <td className="px-4 py-3">
+                              <span
+                                className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                  att.passed
+                                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                    : 'bg-rose-50 text-rose-700 border border-rose-200'
+                                }`}
+                              >
+                                {att.passed ? 'Passed' : 'Failed'}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3 text-[11px] text-slate-500">
+                              {att.submitted_at ? new Date(att.submitted_at).toLocaleString() : 'In Progress'}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )
+              ) : (activeQuizForQuestions.questions || []).length === 0 ? (
                 <div className="py-12 text-center text-xs text-slate-400 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
                   No questions have been uploaded by an Administrator yet.
                 </div>
