@@ -1,11 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { 
   Award, 
-  Download,
   ChevronRight,
   Printer,
   ArrowLeft, 
-  ExternalLink, 
   ShieldCheck, 
   CheckCircle2, 
   Copy, 
