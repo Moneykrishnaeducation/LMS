@@ -6,7 +6,7 @@ import time
 from django.utils.deprecation import MiddlewareMixin
 
 SENSITIVE_KEYS = {"password", "new_password", "old_password", "token", "access", "refresh", "secret", "otp", "code"}
-TRACKED_PREFIXES = ("/api/", "/auth/", "/accounts/")
+TRACKED_PREFIXES = ("/api/", "/auth/", "/accounts/", "/staff/", "/student/")
 SKIP_PATHS = ("/api/admin/audit-logs/", "/health/", "/auth/csrf/", "/api/auth/csrf/")
 
 
@@ -100,6 +100,8 @@ class UserApiAuditMiddleware(MiddlewareMixin):
     def process_response(self, request, response):
         path = request.path or ""
         if not path.startswith(TRACKED_PREFIXES) or any(path.startswith(s) for s in SKIP_PATHS):
+            return response
+        if "text/html" in (response.get("Content-Type") or "").lower():
             return response
 
         try:

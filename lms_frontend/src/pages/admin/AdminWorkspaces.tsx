@@ -76,6 +76,7 @@ const AdminCommunity = lazyNamed(() => import('./engagement/AdminCommunity'), 'A
 const AdminReviews = lazyNamed(() => import('./engagement/AdminReviews'), 'AdminReviews');
 const AdminStudentQueries = lazyNamed(() => import('./engagement/AdminStudentQueries'), 'AdminStudentQueries');
 const AdminReportsAnalytics = lazyNamed(() => import('./dashboard/AdminReportsAnalytics'), 'AdminReportsAnalytics');
+const AdminAuditLogs = lazyNamed(() => import('./governance/AdminAuditLogs'), 'AdminAuditLogs');
 const AdminEmailMarketing = lazyNamed(() => import('./governance/AdminEmailMarketing'), 'AdminEmailMarketing');
 const AdminEmailLogs = lazyNamed(() => import('./governance/AdminEmailLogs'), 'AdminEmailLogs');
 const AdminReferrals = lazyNamed(() => import('./governance/AdminReferrals'), 'AdminReferrals');
@@ -146,7 +147,7 @@ export const AdminGovernanceWorkspace: React.FC = () => (
     subtitle="Inspect analytics, security audit logs, website content, email drafts, referrals, email logs, notifications, and platform settings."
     tabs={[
       { id: 'reports', label: 'Reports & Analytics', icon: TrendingUp, render: () => renderLazyTab(AdminReportsAnalytics) },
-      { id: 'audit-logs', label: 'Audit Logs', icon: FileSearch, render: () => <FeatureUnavailable title="Audit logs unavailable" description="The current API does not provide an audit log endpoint. Log search and export are unavailable." /> },
+      { id: 'audit-logs', label: 'Audit Logs', icon: FileSearch, render: () => renderLazyTab(AdminAuditLogs) },
       { id: 'cms', label: 'Website CMS', icon: FileText, render: () => <FeatureUnavailable title="Website CMS unavailable" description="Website page editing is not connected to the current API. Changes cannot be saved here." /> },
       { id: 'email-marketing', label: 'Email Marketing', icon: Mail, render: () => renderLazyTab(AdminEmailMarketing) },
       { id: 'email-logs', label: 'Email Logs', icon: MailCheck, render: () => renderLazyTab(AdminEmailLogs) },
