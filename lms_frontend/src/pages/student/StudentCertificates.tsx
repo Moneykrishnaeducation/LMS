@@ -240,7 +240,7 @@ export const StudentCertificates: React.FC = () => {
                   <span>Certificate details</span>
                 </button>
               </div>
-            </div>
+            </article>
           ))}
           </div>
         </section>
