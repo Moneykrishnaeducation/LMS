@@ -219,10 +219,9 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# Django Migrations
-**/migrations/*.py
-!**/migrations/__init__.py
-!lms_backend/apps/accounts/migrations/0003_userprofile_github_url_userprofile_headline.py
+# Django migrations are versioned with the models.
+## Retired app layout
+lms_backend/apps/**/migrations/*.py
 **/migrations/*.pyc
 lms_backend/media/
 docs/LMS_CODEBASE_AUDIT.md
