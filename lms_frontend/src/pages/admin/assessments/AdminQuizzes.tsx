@@ -1,5 +1,5 @@
 import { AdminMetricGrid } from '../../../components/admin';
-import { BookOpen, CheckCircle } from 'lucide-react';
+import { BookOpen, CheckCircle, ChevronDown, ChevronRight } from 'lucide-react';
 ﻿import React, { useState, useEffect, useRef } from 'react';
 import {
   HelpCircle,
@@ -70,6 +70,7 @@ export const AdminQuizzes: React.FC = () => {
 
   // Upload & Question Workshop Modal State
   const [activeQuizForQuestions, setActiveQuizForQuestions] = useState<Quiz | null>(null);
+  const [expandedCourseId, setExpandedCourseId] = useState<number | null>(null);
   const [inspectTab, setInspectTab] = useState<'questions' | 'submissions'>('questions');
   const [quizAttempts, setQuizAttempts] = useState<Array<{
     id: number;
@@ -592,110 +593,173 @@ export const AdminQuizzes: React.FC = () => {
               ))}
             </div>
 
-            {/* Desktop Table */}
+            {/* Desktop Table: Course-grouped Dropdown List */}
             <div className="hidden overflow-x-auto lg:block">
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-100">
                   <tr>
-                    <th className="px-6 py-3.5">Quiz Assessment</th>
                     <th className="px-6 py-3.5">Course Program</th>
-                    <th className="px-6 py-3.5">Questions</th>
-                    <th className="px-6 py-3.5">Duration</th>
-                    <th className="px-6 py-3.5">Pass Requirement</th>
-                    <th className="px-6 py-3.5 text-right">Actions</th>
+                    <th className="px-6 py-3.5">Quizzes</th>
+                    <th className="px-6 py-3.5">Total Questions</th>
+                    <th className="px-6 py-3.5">Total Submissions</th>
+                    <th className="px-6 py-3.5 text-right">View Quizzes</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-                  {filtered.map((quiz) => (
-                    <tr key={quiz.id} className="hover:bg-slate-50/70 transition-colors">
-                      <td className="px-6 py-4">
-                        <p className="font-bold text-slate-900">{quiz.title}</p>
-                        <p className="text-[11px] text-slate-400 font-normal line-clamp-1 mt-0.5">
-                          {quiz.description}
-                        </p>
-                      </td>
-
-                      <td className="px-6 py-4 font-bold text-slate-800">
-                        {quiz.course_title || 'General Curriculum'}
-                      </td>
-
-                      <td className="px-6 py-4">
-                        <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-800 font-bold text-[10px]">
-                          {(quiz.questions || []).length} Items ({quiz.total_marks || 0} Marks)
-                        </span>
-                      </td>
-
-                      <td className="px-6 py-4 text-slate-600">
-                        <span className="flex items-center gap-1 font-semibold">
-                          <Clock className="w-3.5 h-3.5 text-slate-400" />
-                          {quiz.duration_minutes || 0} Minutes
-                        </span>
-                      </td>
-
-                      <td className="px-6 py-4 font-bold text-emerald-600">
-                        {quiz.pass_percentage}% Score
-                      </td>
-
-                      <td className="px-6 py-4 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => handleOpenQuestionManager(quiz)}
-                            className="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white inline-flex items-center gap-1 transition-colors cursor-pointer shadow-2xs"
-                            title="Upload / Edit Questions"
-                          >
-                            <Upload className="w-3.5 h-3.5" />
-                            <span>Questions</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setInspectTab('questions');
-                              setSelectedQuiz(quiz);
-                            }}
-                            className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 inline-flex items-center gap-1 transition-colors cursor-pointer"
-                            title="Inspect Question Bank"
-                          >
-                            <Eye className="w-3.5 h-3.5" />
-                            <span>Inspect</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setInspectTab('submissions');
-                              setSelectedQuiz(quiz);
-                            }}
-                            className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 inline-flex items-center gap-1 transition-colors cursor-pointer"
-                            title="View Submitted Students"
-                          >
-                            <span>Submissions ({(quiz as any).attempts_count ?? 0})</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => openEditQuizModal(quiz)}
-                            aria-label={`Edit settings for ${quiz.title}`}
-                            className="p-1.5 rounded-lg text-slate-500 hover:text-teal-700 hover:bg-slate-100 transition-colors cursor-pointer"
-                            title="Edit Quiz Settings"
-                          >
-                            <Edit3 className="w-3.5 h-3.5" />
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => setDeletingQuiz(quiz)}
-                            aria-label={`Delete quiz ${quiz.title}`}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                            title="Delete Quiz"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                  {Array.from(
+                    filtered.reduce((acc, quiz) => {
+                      const cid = Number(quiz.course_id || 0);
+                      if (!acc.has(cid)) {
+                        acc.set(cid, {
+                          courseId: cid,
+                          courseTitle: quiz.course_title || courses.find((c) => c.id === cid)?.title || 'General Curriculum',
+                          quizzes: [],
+                        });
+                      }
+                      acc.get(cid)!.quizzes.push(quiz);
+                      return acc;
+                    }, new Map<number, { courseId: number; courseTitle: string; quizzes: Quiz[] }>())
+                  ).map(([cid, group]) => {
+                    const isExpanded = expandedCourseId === cid;
+                    const totalQ = group.quizzes.reduce((s, q) => s + (q.questions || []).length, 0);
+                    const totalSubs = group.quizzes.reduce((s, q) => s + Number((q as any).attempts_count ?? 0), 0);
+                    const courseObj = courses.find((c) => c.id === cid);
+                    return (
+                      <React.Fragment key={cid}>
+                        <tr
+                          onClick={() => setExpandedCourseId(isExpanded ? null : cid)}
+                          className={`transition-colors cursor-pointer ${isExpanded ? 'bg-teal-50/40' : 'hover:bg-slate-50/70'}`}
+                        >
+                          <td className="px-6 py-4">
+                            <div className="flex items-center gap-3">
+                              {courseObj?.thumbnail ? (
+                                <img src={courseObj.thumbnail} alt={group.courseTitle} className="h-10 w-16 shrink-0 rounded-lg border border-slate-200 object-cover" />
+                              ) : (
+                                <div className="flex h-10 w-16 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-100 text-slate-400">
+                                  <BookOpen className="h-4 w-4" />
+                                </div>
+                              )}
+                              <div>
+                                <p className="font-bold text-slate-900">{group.courseTitle}</p>
+                                <p className="text-[11px] text-slate-400 font-normal">Click to {isExpanded ? 'collapse' : 'expand'} quizzes</p>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 font-bold text-slate-900">{group.quizzes.length} Quizzes</td>
+                          <td className="px-6 py-4 text-slate-700">{totalQ} Questions</td>
+                          <td className="px-6 py-4 font-bold text-teal-800">{totalSubs} Submissions</td>
+                          <td className="px-6 py-4 text-right">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setExpandedCourseId(isExpanded ? null : cid);
+                              }}
+                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                            >
+                              <span>{isExpanded ? 'Hide' : `Quizzes (${group.quizzes.length})`}</span>
+                              {isExpanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+                            </button>
+                          </td>
+                        </tr>
+                        {isExpanded && (
+                          <tr>
+                            <td colSpan={5} className="bg-slate-50/90 px-5 py-4 border-t border-slate-200/80">
+                              <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+                                <table className="w-full text-left text-xs">
+                                  <thead className="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-100">
+                                    <tr>
+                                      <th className="px-4 py-3">Quiz Assessment</th>
+                                      <th className="px-4 py-3">Questions</th>
+                                      <th className="px-4 py-3">Duration</th>
+                                      <th className="px-4 py-3">Pass Requirement</th>
+                                      <th className="px-4 py-3 text-right">Actions</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody className="divide-y divide-slate-100">
+                                    {group.quizzes.map((quiz) => (
+                                      <tr key={quiz.id} className="hover:bg-slate-50/70 transition-colors">
+                                        <td className="px-4 py-3">
+                                          <p className="font-bold text-slate-900">{quiz.title}</p>
+                                          <p className="text-[11px] text-slate-400 font-normal line-clamp-1 mt-0.5">{quiz.description}</p>
+                                        </td>
+                                        <td className="px-4 py-3">
+                                          <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-800 font-bold text-[10px]">
+                                            {(quiz.questions || []).length} Items ({quiz.total_marks || 0} Marks)
+                                          </span>
+                                        </td>
+                                        <td className="px-4 py-3 text-slate-600">
+                                          <span className="flex items-center gap-1 font-semibold">
+                                            <Clock className="w-3.5 h-3.5 text-slate-400" />
+                                            {quiz.duration_minutes || 0} Minutes
+                                          </span>
+                                        </td>
+                                        <td className="px-4 py-3 font-bold text-emerald-600">{quiz.pass_percentage}% Score</td>
+                                        <td className="px-4 py-3 text-right whitespace-nowrap">
+                                          <div className="inline-flex items-center gap-1.5">
+                                            <button
+                                              type="button"
+                                              onClick={() => handleOpenQuestionManager(quiz)}
+                                              className="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white inline-flex items-center gap-1 transition-colors cursor-pointer shadow-2xs"
+                                              title="Upload / Edit Questions"
+                                            >
+                                              <Upload className="w-3.5 h-3.5" />
+                                              <span>Questions</span>
+                                            </button>
+                                            <button
+                                              type="button"
+                                              onClick={() => {
+                                                setInspectTab('questions');
+                                                setSelectedQuiz(quiz);
+                                              }}
+                                              className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 inline-flex items-center gap-1 transition-colors cursor-pointer"
+                                              title="Inspect Question Bank"
+                                            >
+                                              <Eye className="w-3.5 h-3.5" />
+                                              <span>Inspect</span>
+                                            </button>
+                                            <button
+                                              type="button"
+                                              onClick={() => {
+                                                setInspectTab('submissions');
+                                                setSelectedQuiz(quiz);
+                                              }}
+                                              className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 inline-flex items-center gap-1 transition-colors cursor-pointer"
+                                              title="View Submitted Students"
+                                            >
+                                              <span>Submissions ({(quiz as any).attempts_count ?? 0})</span>
+                                            </button>
+                                            <button
+                                              type="button"
+                                              onClick={() => openEditQuizModal(quiz)}
+                                              aria-label={`Edit settings for ${quiz.title}`}
+                                              className="p-1.5 rounded-lg text-slate-500 hover:text-teal-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                                              title="Edit Quiz Settings"
+                                            >
+                                              <Edit3 className="w-3.5 h-3.5" />
+                                            </button>
+                                            <button
+                                              type="button"
+                                              onClick={() => setDeletingQuiz(quiz)}
+                                              aria-label={`Delete quiz ${quiz.title}`}
+                                              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                                              title="Delete Quiz"
+                                            >
+                                              <Trash2 className="w-3.5 h-3.5" />
+                                            </button>
+                                          </div>
+                                        </td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </React.Fragment>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
