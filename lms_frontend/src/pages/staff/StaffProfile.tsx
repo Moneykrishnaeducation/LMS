@@ -1,12 +1,14 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import axios from 'axios';
 import {
   ArrowLeft,
   Award,
   BookOpen,
+  Camera,
   CheckCircle2,
   Edit3,
   Globe,
+  Loader2,
   Mail,
   Save,
   Sparkles,
@@ -49,8 +51,55 @@ export const StaffProfile: React.FC = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [saveError, setSaveError] = useState('');
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const [imageFeedback, setImageFeedback] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+  const [avatarLoadError, setAvatarLoadError] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const displayName = `${firstName || user?.username || 'Instructor'} ${lastName}`.trim();
+
+  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+    if (!allowedTypes.includes(file.type)) {
+      setImageFeedback({
+        message: 'Please select a valid image (JPG, PNG, WEBP, or GIF).',
+        type: 'error',
+      });
+      if (e.target) e.target.value = '';
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setImageFeedback({
+        message: 'Image size exceeds the 5 MB limit.',
+        type: 'error',
+      });
+      if (e.target) e.target.value = '';
+      return;
+    }
+
+    setIsUploadingImage(true);
+    setImageFeedback(null);
+    try {
+      const res = await api.uploadAvatar(file);
+      if (res?.profile_image) {
+        setAvatarLoadError(false);
+        updateUser({ profile_image: res.profile_image });
+        setImageFeedback({ message: 'Profile photo updated.', type: 'success' });
+      } else {
+        setImageFeedback({ message: 'Could not upload photo. Please try again.', type: 'error' });
+      }
+    } catch (error) {
+      setImageFeedback({ message: getProfileSaveError(error), type: 'error' });
+    } finally {
+      setIsUploadingImage(false);
+      if (e.target) e.target.value = '';
+      window.setTimeout(() => setImageFeedback(null), 4500);
+    }
+  };
 
   const handleBack = () => {
     if (location.key !== 'default') {
@@ -107,17 +156,70 @@ export const StaffProfile: React.FC = () => {
         </div>
 
         <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center">
-          {user?.profile_image ? (
-            <img
-              src={user.profile_image}
-              alt={displayName}
-              className="h-20 w-20 shrink-0 rounded-2xl object-cover ring-4 ring-white/15 shadow-lg sm:h-24 sm:w-24"
+          <div className="relative shrink-0 self-start sm:self-auto">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              onChange={handleAvatarChange}
+              className="hidden"
+              aria-label="Upload profile photo"
             />
-          ) : (
-            <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-3xl font-black text-emerald-900 ring-4 ring-white/15 shadow-lg sm:h-24 sm:w-24">
-              {displayName.charAt(0).toUpperCase()}
-            </div>
-          )}
+            <button
+              type="button"
+              onClick={() => !isUploadingImage && fileInputRef.current?.click()}
+              disabled={isUploadingImage}
+              aria-label="Change profile photo"
+              title="Click to upload profile photo (JPG, PNG, WEBP, GIF — max 5 MB)"
+              className="group relative block h-20 w-20 overflow-hidden rounded-2xl ring-4 ring-white/15 shadow-lg transition hover:ring-emerald-300/60 focus:outline-none focus:ring-4 focus:ring-emerald-300/60 sm:h-24 sm:w-24 cursor-pointer disabled:cursor-wait"
+            >
+              {user?.profile_image && !avatarLoadError ? (
+                <img
+                  src={user.profile_image}
+                  alt={displayName}
+                  onError={() => setAvatarLoadError(true)}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center bg-emerald-100 text-3xl font-black text-emerald-900">
+                  {displayName.charAt(0).toUpperCase()}
+                </div>
+              )}
+
+              <span
+                className={`absolute inset-0 flex flex-col items-center justify-center gap-1 bg-slate-950/55 text-[10px] font-bold text-white transition-opacity ${
+                  isUploadingImage ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
+                }`}
+              >
+                {isUploadingImage ? (
+                  <>
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                    <span>Uploading…</span>
+                  </>
+                ) : (
+                  <>
+                    <Camera className="h-5 w-5" />
+                    <span>Upload</span>
+                  </>
+                )}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => !isUploadingImage && fileInputRef.current?.click()}
+              disabled={isUploadingImage}
+              aria-label="Upload profile photo"
+              title="Upload new profile photo"
+              className="absolute -bottom-1.5 -right-1.5 flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#102e24] bg-emerald-500 text-white shadow-md transition hover:bg-emerald-400 cursor-pointer disabled:cursor-wait"
+            >
+              {isUploadingImage ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Camera className="h-3.5 w-3.5" />
+              )}
+            </button>
+          </div>
 
           <div className="min-w-0 flex-1">
             <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-emerald-300/20 bg-emerald-100/10 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.16em] text-emerald-100">
@@ -137,6 +239,19 @@ export const StaffProfile: React.FC = () => {
               <p className="mt-2 flex items-center gap-2 text-sm font-semibold text-emerald-200">
                 <Award className="h-4 w-4 shrink-0" />
                 {headline}
+              </p>
+            )}
+            {imageFeedback && (
+              <p
+                role={imageFeedback.type === 'error' ? 'alert' : 'status'}
+                className={`mt-3 inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold ${
+                  imageFeedback.type === 'error'
+                    ? 'border border-rose-300/30 bg-rose-500/20 text-rose-100'
+                    : 'border border-emerald-300/30 bg-emerald-500/20 text-emerald-100'
+                }`}
+              >
+                {imageFeedback.type === 'success' && <CheckCircle2 className="h-3.5 w-3.5" />}
+                {imageFeedback.message}
               </p>
             )}
           </div>

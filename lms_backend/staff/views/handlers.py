@@ -1,9 +1,9 @@
 from django.utils import timezone
 from django.db import transaction
-from django.db.models import Avg, Q
+from django.db.models import Avg, Max, Q
 from rest_framework import generics, permissions, status, viewsets
 from rest_framework.decorators import action, api_view, permission_classes
-from rest_framework.exceptions import PermissionDenied
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from admin.models import Assignment, AssignmentGrade, AssignmentSubmission, Course, CourseEnrollment, CourseStaff, Lesson, LiveSession, QueryReply, Quiz, QuizOption, QuizQuestion, StudentCourseProgress, StudentQuery, User
@@ -26,17 +26,55 @@ class StaffCourseViewSet(StaffBaseViewSet):
 
 class StaffLessonViewSet(StaffBaseViewSet):
     serializer_class = StaffLessonSerializer
+    permission_classes = (permissions.IsAuthenticated, IsAdminOrStaff)
+
+    def _is_admin(self, user):
+        return bool(user.is_superuser or getattr(user, "role", None) == User.Role.ADMIN)
+
     def get_queryset(self):
-        return Lesson.objects.filter(section__course_id__in=assigned_course_ids(self.request.user)).order_by("section_id", "position", "id")
+        qs = Lesson.objects.select_related("section", "section__course", "video")
+        if not self._is_admin(self.request.user):
+            qs = qs.filter(section__course_id__in=assigned_course_ids(self.request.user))
+
+        course_param = (self.request.query_params.get("course") or self.request.query_params.get("course_id") or "").strip()
+        if course_param:
+            try:
+                qs = qs.filter(section__course_id=int(course_param))
+            except ValueError:
+                raise ValidationError({"course": "Course ID must be an integer."})
+
+        section_param = (self.request.query_params.get("section") or self.request.query_params.get("section_id") or "").strip()
+        if section_param:
+            try:
+                qs = qs.filter(section_id=int(section_param))
+            except ValueError:
+                raise ValidationError({"section": "Section ID must be an integer."})
+
+        return qs.order_by("section_id", "position", "id")
+
     def perform_create(self, serializer):
-        if not CourseStaff.objects.filter(staff=self.request.user, course=serializer.validated_data["section"].course).exists():
+        section = serializer.validated_data["section"]
+        if not self._is_admin(self.request.user) and not CourseStaff.objects.filter(staff=self.request.user, course=section.course).exists():
             raise PermissionDenied("You are not assigned to this course.")
-        serializer.save()
+        position = serializer.validated_data.get("position")
+        if position is None or Lesson.objects.filter(section=section, position=position).exists():
+            max_pos = Lesson.objects.filter(section=section).aggregate(max_p=Max("position"))["max_p"]
+            position = 0 if max_pos is None else max_pos + 1
+        serializer.save(position=position)
+
     def perform_update(self, serializer):
         section = serializer.validated_data.get("section", serializer.instance.section)
-        if not CourseStaff.objects.filter(staff=self.request.user, course=section.course).exists():
+        if not self._is_admin(self.request.user) and not CourseStaff.objects.filter(staff=self.request.user, course=section.course).exists():
             raise PermissionDenied("You are not assigned to this course.")
+        position = serializer.validated_data.get("position", serializer.instance.position)
+        if Lesson.objects.filter(section=section, position=position).exclude(pk=serializer.instance.pk).exists():
+            raise ValidationError({"position": "Another lesson in this section already uses this position."})
         serializer.save()
+
+    def perform_destroy(self, instance):
+        if not self._is_admin(self.request.user) and not CourseStaff.objects.filter(staff=self.request.user, course=instance.section.course).exists():
+            raise PermissionDenied("You are not assigned to this course.")
+        instance.delete()
 
 class StaffQuizViewSet(QuizQuestionsActionMixin, StaffBaseViewSet):
     serializer_class = StaffQuizSerializer

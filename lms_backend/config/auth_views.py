@@ -1,19 +1,24 @@
 """Cookie-based authentication and current-user endpoints for the LMS SPA."""
 
+import os
 import re
 import secrets
 import string
+import uuid
+from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.files.storage import default_storage
 from django.db.models import Q
 from django.middleware.csrf import get_token
 from django.views.decorators.csrf import ensure_csrf_cookie
 from rest_framework import permissions, status
 from rest_framework.authentication import SessionAuthentication
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
@@ -33,8 +38,22 @@ def resolve_user_role(user) -> str:
     return "student"
 
 
+def _normalize_media_url(raw_url: str) -> str:
+    """Return relative /media/... path for local uploads instead of hardcoded localhost origin."""
+    value = (raw_url or "").strip()
+    if not value:
+        return ""
+    if value.startswith("/"):
+        return value
+    parsed = urlsplit(value)
+    if parsed.path.startswith("/media/") and parsed.hostname in {"localhost", "127.0.0.1"}:
+        return f"{parsed.path}{'?' + parsed.query if parsed.query else ''}"
+    return value
+
+
 def serialize_user_payload(user) -> dict:
     role = resolve_user_role(user)
+    normalized_avatar = _normalize_media_url(getattr(user, "avatar_url", "") or "")
     return {
         "id": user.id,
         "email": user.email,
@@ -43,7 +62,7 @@ def serialize_user_payload(user) -> dict:
         "last_name": user.last_name,
         "full_name": user.get_full_name() or user.username,
         "phone": getattr(user, "phone_number", "") or "",
-        "profile_image": getattr(user, "avatar_url", "") or None,
+        "profile_image": normalized_avatar or None,
         "is_active": bool(user.is_active),
         "is_verified": bool(getattr(user, "is_email_verified", False)),
         "is_staff": bool(user.is_staff),
@@ -184,6 +203,62 @@ class CurrentUserMeView(APIView):
             user.phone_number = request.data["phone"] or ""
         user.save()
         return Response(serialize_user_payload(user), status=status.HTTP_200_OK)
+
+
+class CurrentUserAvatarView(APIView):
+    """Upload or remove the authenticated user's profile photo."""
+
+    permission_classes = [permissions.IsAuthenticated]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+    ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
+    MAX_AVATAR_BYTES = 5 * 1024 * 1024
+
+    def post(self, request):
+        file_obj = (
+            request.FILES.get("profile_image")
+            or request.FILES.get("avatar")
+            or request.FILES.get("file")
+        )
+        if not file_obj:
+            return Response(
+                {"detail": "Please provide an image file under 'profile_image'."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        ext = os.path.splitext(file_obj.name or "")[1].lower()
+        content_type = (getattr(file_obj, "content_type", "") or "").lower()
+        if ext not in self.ALLOWED_EXTENSIONS or (content_type and not content_type.startswith("image/")):
+            return Response(
+                {"detail": "Unsupported image format. Allowed: JPG, JPEG, PNG, WEBP, GIF."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if file_obj.size and file_obj.size > self.MAX_AVATAR_BYTES:
+            return Response(
+                {"detail": "Image size exceeds the 5 MB limit."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        relative_path = f"avatars/user_{request.user.id}_{uuid.uuid4().hex[:10]}{ext}"
+        saved_path = default_storage.save(relative_path, file_obj)
+        avatar_url = _normalize_media_url(default_storage.url(saved_path))
+
+        request.user.avatar_url = avatar_url
+        request.user.save(update_fields=["avatar_url"])
+
+        return Response(
+            {"profile_image": avatar_url, "user": serialize_user_payload(request.user)},
+            status=status.HTTP_200_OK,
+        )
+
+    def delete(self, request):
+        request.user.avatar_url = ""
+        request.user.save(update_fields=["avatar_url"])
+        return Response(
+            {"profile_image": None, "user": serialize_user_payload(request.user)},
+            status=status.HTTP_200_OK,
+        )
 
 
 def _generate_temp_password(length: int = 12) -> str:

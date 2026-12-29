@@ -967,50 +967,38 @@ export const api = {
   },
 
   async getLessons(params?: { section?: number; course?: number }): Promise<CourseLesson[]> {
-    try {
-      const scope = getCurrentRoleScope();
-      const endpoint = scope === 'staff' ? '/api/staff/lessons/' : scope === 'student' ? '/api/student/lessons/' : '/api/admin/lessons/';
-      const res = await apiClient.get(endpoint, { params });
-      return safeArray<CourseLesson>(res.data);
-    } catch {
-      return [];
-    }
+    const scope = getCurrentRoleScope();
+    const endpoint = scope === 'staff' ? '/api/staff/lessons/' : scope === 'student' ? '/api/student/lessons/' : '/api/admin/lessons/';
+    const { items } = await fetchAllPages(apiClient, endpoint, params as Record<string, unknown> | undefined);
+    return items as CourseLesson[];
   },
 
   async getLessonById(id: number | string): Promise<CourseLesson | null> {
-    try {
-      const res = await apiClient.get(`/api/admin/lessons/${id}/`);
-      return res.data || null;
-    } catch {
-      return null;
-    }
+    const scope = getCurrentRoleScope();
+    const endpoint = scope === 'staff' ? `/api/staff/lessons/${id}/` : scope === 'student' ? `/api/student/lessons/${id}/` : `/api/admin/lessons/${id}/`;
+    const res = await apiClient.get(endpoint);
+    return res.data || null;
   },
 
-  async createLesson(data: Partial<CourseLesson>): Promise<CourseLesson | null> {
-    try {
-      const res = await apiClient.post('/api/admin/lessons/', data);
-      return res.data;
-    } catch {
-      return null;
-    }
+  async createLesson(data: Partial<CourseLesson> & { section?: number; content_url?: string; position?: number }): Promise<CourseLesson> {
+    const scope = getCurrentRoleScope();
+    const endpoint = scope === 'staff' ? '/api/staff/lessons/' : '/api/admin/lessons/';
+    const res = await apiClient.post(endpoint, data);
+    return res.data;
   },
 
-  async updateLesson(id: number, data: Partial<CourseLesson>): Promise<CourseLesson | null> {
-    try {
-      const res = await apiClient.patch(`/api/admin/lessons/${id}/`, data);
-      return res.data;
-    } catch {
-      return null;
-    }
+  async updateLesson(id: number, data: Partial<CourseLesson> & { section?: number; content_url?: string; position?: number }): Promise<CourseLesson> {
+    const scope = getCurrentRoleScope();
+    const endpoint = scope === 'staff' ? `/api/staff/lessons/${id}/` : `/api/admin/lessons/${id}/`;
+    const res = await apiClient.patch(endpoint, data);
+    return res.data;
   },
 
   async deleteLesson(id: number): Promise<boolean> {
-    try {
-      await apiClient.delete(`/api/admin/lessons/${id}/`);
-      return true;
-    } catch {
-      return false;
-    }
+    const scope = getCurrentRoleScope();
+    const endpoint = scope === 'staff' ? `/api/staff/lessons/${id}/` : `/api/admin/lessons/${id}/`;
+    await apiClient.delete(endpoint);
+    return true;
   },
 
   // Student Dashboard

@@ -15,6 +15,66 @@ import { Course, CourseSection, CourseLesson } from '../../types';
 import { LessonMediaUploader } from '../../components/course/LessonMediaUploader';
 import { useAuth } from '../../context/AuthContext';
 
+type ApiLessonRecord = CourseLesson & {
+  section?: number;
+  section_title?: string;
+  course_id?: number;
+  course_title?: string;
+  position?: number;
+  content_url?: string;
+  youtube_url?: string;
+};
+
+const mergeCourseWithLessons = (course: Course, apiLessons: ApiLessonRecord[]): Course => {
+  if (!apiLessons.length) {
+    return course;
+  }
+
+  const sectionMap = new Map<number, CourseSection>();
+  for (const sec of course.sections || []) {
+    sectionMap.set(sec.id, { ...sec, lessons: [] });
+  }
+
+  for (const raw of apiLessons) {
+    const secId = Number(raw.section ?? raw.section_id);
+    if (!Number.isFinite(secId)) continue;
+
+    if (!sectionMap.has(secId)) {
+      sectionMap.set(secId, {
+        id: secId,
+        course_id: raw.course_id ?? course.id,
+        title: raw.section_title || `Module ${sectionMap.size + 1}`,
+        sort_order: sectionMap.size + 1,
+        is_published: true,
+        lessons: [],
+      });
+    }
+
+    const section = sectionMap.get(secId)!;
+    const normalizedLesson: CourseLesson = {
+      ...raw,
+      section_id: secId,
+      lesson_type: raw.lesson_type || 'video',
+      duration_seconds: Number(raw.duration_seconds) || 0,
+      sort_order: Number(raw.sort_order ?? raw.position ?? section.lessons.length),
+      is_preview: Boolean(raw.is_preview),
+      is_downloadable: Boolean(raw.is_downloadable),
+      is_published: Boolean(raw.is_published),
+      video_url: raw.video_url || raw.content_url || '',
+    };
+    section.lessons.push(normalizedLesson);
+  }
+
+  const mergedSections = Array.from(sectionMap.values())
+    .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0) || a.id - b.id)
+    .map((sec) => ({
+      ...sec,
+      lessons: (sec.lessons || []).sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0) || a.id - b.id),
+    }));
+
+  return { ...course, sections: mergedSections };
+};
+
 export const StaffLessons: React.FC = () => {
   const { user, role } = useAuth();
   const isAdmin = role === 'admin' || Boolean(user?.is_superuser);
@@ -25,6 +85,17 @@ export const StaffLessons: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const loadCourseLessons = async (courseId: number, fallbackCourse?: Course) => {
+    const [detailed, lessons] = await Promise.all([
+      api.getCourseById(courseId),
+      api.getLessons({ course: courseId }).catch(() => [] as ApiLessonRecord[]),
+    ]);
+    const baseCourse = detailed || fallbackCourse || null;
+    if (!baseCourse) return null;
+    return mergeCourseWithLessons(baseCourse, lessons as ApiLessonRecord[]);
+  };
+
   useEffect(() => {
     const load = async () => {
       try {
@@ -33,8 +104,8 @@ export const StaffLessons: React.FC = () => {
         setCourses(data);
         if (data.length > 0) {
           setSelectedCourseId(data[0].id);
-          const detailed = await api.getCourseById(data[0].id);
-          setCurrentCourse(detailed || data[0]);
+          const merged = await loadCourseLessons(data[0].id, data[0]);
+          setCurrentCourse(merged);
         }
       } catch (err) {
         console.error('Failed to load courses:', err);
@@ -52,8 +123,9 @@ export const StaffLessons: React.FC = () => {
     setSaveSuccess(false);
     setErrorMessage(null);
     try {
-      const detailed = await api.getCourseById(courseId);
-      setCurrentCourse(detailed);
+      const fallback = courses.find((c) => c.id === courseId);
+      const merged = await loadCourseLessons(courseId, fallback);
+      setCurrentCourse(merged);
     } catch (err) {
       console.error('Failed to load course details:', err);
       setErrorMessage('Failed to load curriculum for the selected course. Please try again.');
@@ -115,8 +187,18 @@ export const StaffLessons: React.FC = () => {
     setCurrentCourse({ ...currentCourse, sections: updatedSections });
   };
 
-  const handleRemoveLesson = (sectionId: number, lessonId: number) => {
+  const handleRemoveLesson = async (sectionId: number, lessonId: number) => {
     if (!currentCourse) return;
+    // Existing persisted lessons have database IDs (< 1e12); delete via API endpoint
+    if (isAdmin && lessonId < 1e12) {
+      try {
+        await api.deleteLesson(lessonId);
+      } catch (err) {
+        console.error('Failed to delete lesson:', err);
+        setErrorMessage('Failed to delete lesson. Please try again.');
+        return;
+      }
+    }
     const updatedSections = (currentCourse.sections || []).map(section => {
       if (section.id === sectionId) {
         return {
@@ -149,11 +231,34 @@ export const StaffLessons: React.FC = () => {
     setSaveSuccess(false);
     setErrorMessage(null);
     try {
-      const updated = await api.updateCourse(currentCourse.id, {
-        sections: currentCourse.sections,
-      });
-      if (updated && updated.sections) {
-        setCurrentCourse(updated);
+      const sections = currentCourse.sections || [];
+      for (const section of sections) {
+        if (section.id >= 1e12) continue;
+        const lessons = section.lessons || [];
+        for (let idx = 0; idx < lessons.length; idx++) {
+          const lesson = lessons[idx];
+          const rawLesson = lesson as ApiLessonRecord;
+          const payload = {
+            section: section.id,
+            title: lesson.title,
+            description: lesson.description || '',
+            content_url: lesson.video_url || rawLesson.youtube_url || rawLesson.content_url || '',
+            duration_seconds: Number(lesson.duration_seconds) || 0,
+            position: idx,
+            is_preview: Boolean(lesson.is_preview),
+            is_published: Boolean(lesson.is_published),
+          };
+          if (lesson.id < 1e12) {
+            await api.updateLesson(lesson.id, payload);
+          } else {
+            await api.createLesson(payload);
+          }
+        }
+      }
+
+      const refreshed = await loadCourseLessons(currentCourse.id, currentCourse);
+      if (refreshed) {
+        setCurrentCourse(refreshed);
       }
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 4000);

@@ -63,10 +63,66 @@ class StaffStudentSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 class StaffLessonSerializer(serializers.ModelSerializer):
+    section_id = serializers.IntegerField(source="section.id", read_only=True)
+    section_title = serializers.CharField(source="section.title", read_only=True)
+    course_id = serializers.IntegerField(source="section.course_id", read_only=True)
+    course_title = serializers.CharField(source="section.course.title", read_only=True)
+    lesson_type = serializers.SerializerMethodField()
+    sort_order = serializers.IntegerField(source="position", read_only=True)
+    video_url = serializers.SerializerMethodField()
+    youtube_url = serializers.SerializerMethodField()
+    is_downloadable = serializers.BooleanField(default=False, read_only=True)
+
     class Meta:
         model = Lesson
-        fields = "__all__"
+        fields = (
+            "id",
+            "section",
+            "section_id",
+            "section_title",
+            "course_id",
+            "course_title",
+            "title",
+            "description",
+            "video",
+            "content_url",
+            "video_url",
+            "youtube_url",
+            "lesson_type",
+            "duration_seconds",
+            "position",
+            "sort_order",
+            "is_preview",
+            "is_downloadable",
+            "is_published",
+            "created_at",
+            "updated_at",
+        )
         read_only_fields = ("id", "created_at", "updated_at")
+        extra_kwargs = {"position": {"required": False}}
+        validators = []
+
+    def _resolved_video_url(self, obj):
+        if obj.video:
+            url = obj.video.source_url or obj.video.storage_key or ""
+            if url:
+                return url
+        return obj.content_url or ""
+
+    def get_lesson_type(self, obj):
+        url = self._resolved_video_url(obj).lower()
+        if any(url.endswith(ext) for ext in (".pdf",)):
+            return "pdf"
+        if any(url.endswith(ext) for ext in (".ppt", ".pptx", ".pps")):
+            return "ppt"
+        return "video"
+
+    def get_video_url(self, obj):
+        return self._resolved_video_url(obj)
+
+    def get_youtube_url(self, obj):
+        url = self._resolved_video_url(obj)
+        return url if ("youtube.com" in url or "youtu.be" in url) else ""
 
 class StaffQuizSerializer(serializers.ModelSerializer):
     class Meta:
