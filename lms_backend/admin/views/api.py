@@ -1,9 +1,9 @@
 import os
 import uuid
-from datetime import timedelta
+from datetime import date, timedelta
 from django.conf import settings
 from django.core.files.storage import default_storage
-from django.db.models import Count, Q, Sum
+from django.db.models import Avg, Count, Q, Sum
 from django.utils import timezone
 from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import api_view, permission_classes
@@ -364,6 +364,70 @@ def dashboard(request):
     staff_pct = round((staff_count / denom) * 100)
     admin_pct = max(0, 100 - clients_pct - staff_pct) if total_users > 0 else 0
 
+    period_raw = (request.query_params.get("period") or "12m").strip().lower()
+    months_count = 6 if period_raw == "6m" else 12
+    active_enrollments = list(
+        CourseEnrollment.objects.exclude(status=CourseEnrollment.Status.CANCELLED)
+        .select_related("course")
+        .only("id", "student_id", "course_id", "status", "enrolled_at", "course__title")
+    )
+    progress_by_pair = {
+        (row["student_id"], row["course_id"]): float(row["avg"] or 0)
+        for row in StudentCourseProgress.objects.values("student_id", "course_id").annotate(avg=Avg("progress_percent"))
+    }
+    monthly_data = []
+    prev_enroll_count = None
+    for offset in range(months_count - 1, -1, -1):
+        m_total = (now.year * 12 + (now.month - 1)) - offset
+        yr, mo = divmod(m_total, 12)
+        mo += 1
+        dt = date(yr, mo, 1)
+        month_enrolls = [
+            e for e in active_enrollments
+            if e.enrolled_at and e.enrolled_at.year == yr and e.enrolled_at.month == mo
+        ]
+        count_enrolls = len(month_enrolls)
+        if month_enrolls:
+            prog_vals = [
+                100.0 if e.status == CourseEnrollment.Status.COMPLETED else progress_by_pair.get((e.student_id, e.course_id), 0.0)
+                for e in month_enrolls
+            ]
+            comp_rate = round(sum(prog_vals) / len(prog_vals))
+            course_counts = {}
+            for e in month_enrolls:
+                title = e.course.title if e.course else ""
+                if title:
+                    course_counts[title] = course_counts.get(title, 0) + 1
+            top_course_title = max(course_counts, key=course_counts.get) if course_counts else ""
+        else:
+            comp_rate = 0
+            top_course_title = ""
+
+        if prev_enroll_count is None:
+            mom_growth = 0
+        elif prev_enroll_count == 0:
+            mom_growth = 100 if count_enrolls > 0 else 0
+        else:
+            mom_growth = round(((count_enrolls - prev_enroll_count) / prev_enroll_count) * 100)
+        prev_enroll_count = count_enrolls
+
+        monthly_data.append({
+            "month": dt.strftime("%B"),
+            "shortMonth": dt.strftime("%b"),
+            "year": yr,
+            "enrollments": count_enrolls,
+            "revenue": 0,
+            "completionRate": comp_rate,
+            "activeLearners": len({e.student_id for e in month_enrolls}),
+            "growth": mom_growth,
+            "topCourse": top_course_title,
+        })
+
+    total_enr_period = sum(m["enrollments"] for m in monthly_data)
+    peak_entry = max(monthly_data, key=lambda m: m["enrollments"], default=None)
+    avg_comp = round(sum(m["completionRate"] for m in monthly_data) / len(monthly_data)) if monthly_data else 0
+    recent_growth = monthly_data[-1]["growth"] if monthly_data else 0
+
     return Response({
         "users": total_users,
         "students": students_count,
@@ -388,6 +452,19 @@ def dashboard(request):
             "Week": _build_activity_dataset(now, week_buckets),
             "Month": _build_activity_dataset(now, month_buckets),
             "Year": _build_activity_dataset(now, year_buckets),
+        },
+        "monthly_analytics": {
+            "period": "6m" if months_count == 6 else "12m",
+            "monthly_data": monthly_data,
+            "summary": {
+                "total_enrollments": total_enr_period,
+                "total_revenue": 0,
+                "avg_completion_rate": avg_comp,
+                "peak_month": peak_entry["shortMonth"] if peak_entry and peak_entry["enrollments"] > 0 else "N/A",
+                "avg_monthly_enrollments": round(total_enr_period / months_count, 1) if months_count else 0,
+                "avg_monthly_revenue": 0,
+                "forecast_growth": recent_growth,
+            },
         },
         "recent_users": recent_users,
         "top_courses": top_courses,

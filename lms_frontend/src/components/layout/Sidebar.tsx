@@ -43,7 +43,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen = false, onClose })
           { to: '/staff/reviews', label: 'Reviews', icon: Star },
           { to: '/staff/reports', label: 'Reports', icon: BarChart3 },
           { to: '/staff/profile', label: 'Profile', icon: UserIcon },
-          { to: '/courses', label: 'Browse Course Catalog', icon: Compass },
+          // { to: '/courses', label: 'Browse Course Catalog', icon: Compass },
         ];
       case 'admin':
         return [

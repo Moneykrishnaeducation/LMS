@@ -38,9 +38,11 @@ import {
 import { api } from '../../services/api';
 import { StaffDashboardResponse } from '../../types';
 import { useAuth } from '../../context/AuthContext';
-
-type ChartMetric = 'enrollments' | 'completion';
-type ChartPeriod = '6m' | '12m';
+import {
+  MonthlyPerformanceChart,
+  ChartMetric,
+  ChartPeriod,
+} from '../../components/charts/MonthlyPerformanceChart';
 
 export const StaffDashboard: React.FC = () => {
   const { user, role } = useAuth();
@@ -55,7 +57,6 @@ export const StaffDashboard: React.FC = () => {
   // Chart Controls
   const [selectedMetric, setSelectedMetric] = useState<ChartMetric>('enrollments');
   const [selectedPeriod, setSelectedPeriod] = useState<ChartPeriod>('12m');
-  const [activeHoverIndex, setActiveHoverIndex] = useState<number | null>(null);
 
   // Client Controls & 10-Row Pagination
   const [clientSearch, setClientSearch] = useState('');
@@ -258,68 +259,6 @@ export const StaffDashboard: React.FC = () => {
     return Math.max(1, Math.ceil(sortedCourses.length / COURSES_PER_PAGE));
   }, [sortedCourses]);
 
-  // Chart Metric Calculations from Single API Endpoint
-  const chartMetrics = useMemo(() => {
-    if (monthlyData.length === 0) {
-      return { maxVal: 10, minVal: 0, avgVal: 0, sumVal: 0, peakMonth: '—', values: [] };
-    }
-
-    const values = monthlyData.map(d => {
-      if (selectedMetric === 'enrollments') return d.enrollments;
-      return d.completionRate;
-    });
-
-    const maxVal = Math.max(...values, 1);
-    const minVal = Math.min(...values);
-    const sumVal = values.reduce((a, b) => a + b, 0);
-    const avgVal = Math.round(sumVal / values.length);
-
-    const peakIndex = values.indexOf(maxVal);
-    const peakMonth = monthlyData[peakIndex]?.month || '';
-
-    return { maxVal, minVal, avgVal, sumVal, peakMonth, values };
-  }, [monthlyData, selectedMetric]);
-
-  // SVG Smooth Curved Path Generator
-  const generateSvgCurve = useMemo(() => {
-    const width = 800;
-    const height = 180;
-    const padding = 30;
-    const dataPoints = monthlyData;
-    const max = Math.max(chartMetrics.maxVal * 1.15, 1);
-
-    if (dataPoints.length === 0) return { path: '', areaPath: '', points: [] };
-
-    const points = dataPoints.map((d, index) => {
-      const val = selectedMetric === 'enrollments' 
-        ? d.enrollments 
-        : d.completionRate;
-
-      const x = padding + (index / Math.max(dataPoints.length - 1, 1)) * (width - padding * 2);
-      const y = height - padding - (val / max) * (height - padding * 2);
-      return { x, y, val, month: d.shortMonth, fullMonth: d.month, data: d };
-    });
-
-    if (points.length === 1) {
-      return { path: `M ${points[0].x} ${points[0].y}`, areaPath: '', points };
-    }
-
-    let path = `M ${points[0].x} ${points[0].y}`;
-    for (let i = 0; i < points.length - 1; i++) {
-      const curr = points[i];
-      const next = points[i + 1];
-      const cpX = (curr.x + next.x) / 2;
-      path += ` C ${cpX} ${curr.y}, ${cpX} ${next.y}, ${next.x} ${next.y}`;
-    }
-
-    const lastX = points[points.length - 1].x;
-    const firstX = points[0].x;
-    const baseY = height - padding + 10;
-    const areaPath = `${path} L ${lastX} ${baseY} L ${firstX} ${baseY} Z`;
-
-    return { path, areaPath, points };
-  }, [monthlyData, chartMetrics.maxVal, selectedMetric]);
-
   return (
     <div className="space-y-8 pb-12 lms-fade-in">
       
@@ -481,250 +420,16 @@ export const StaffDashboard: React.FC = () => {
       {/* ============================================================== */}
       {/* 📊 FEATURE 1: MONTHLY COURSE CHART / GRAPH (SINGLE API SOURCE)  */}
       {/* ============================================================== */}
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">
-        {/* Chart Header & Controls */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
-          <div>
-            <div className="flex items-center gap-2">
-              <div className="p-2 rounded-xl bg-teal-50 text-teal-700">
-                <BarChart3 className="w-5 h-5" />
-              </div>
-              <h3 className="text-lg font-black text-slate-900 tracking-tight">
-                Monthly Course Performance & Enrollment Trajectory
-              </h3>
-            </div>
-            <p className="text-xs text-slate-500 mt-1">
-              Showing course enrollments and completion trends for the selected period.
-            </p>
-          </div>
-
-          {/* Metric & Period Toggle Pills */}
-          <div className="flex flex-wrap items-center gap-2.5">
-            {/* Metric Switcher */}
-            <div className="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200 text-xs font-semibold">
-              <button
-                onClick={() => setSelectedMetric('enrollments')}
-                className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-                  selectedMetric === 'enrollments'
-                    ? 'bg-white text-teal-800 shadow-xs font-bold'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Enrollments
-              </button>
-              <button
-                onClick={() => setSelectedMetric('completion')}
-                className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-                  selectedMetric === 'completion'
-                    ? 'bg-white text-teal-800 shadow-xs font-bold'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Avg Progress (%)
-              </button>
-            </div>
-
-            {/* Timeframe Switcher (Queries the single dashboard endpoint with selected period) */}
-            <div className="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200 text-xs font-semibold">
-              <button
-                onClick={() => setSelectedPeriod('6m')}
-                disabled={loading || refreshing}
-                className={`px-2.5 py-1.5 rounded-lg transition-all cursor-pointer ${
-                  selectedPeriod === '6m'
-                    ? 'bg-teal-700 text-white shadow-xs font-bold'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Last 6M
-              </button>
-              <button
-                onClick={() => setSelectedPeriod('12m')}
-                disabled={loading || refreshing}
-                className={`px-2.5 py-1.5 rounded-lg transition-all cursor-pointer ${
-                  selectedPeriod === '12m'
-                    ? 'bg-teal-700 text-white shadow-xs font-bold'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Full 12M
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Visual Graph Area */}
-        <div className="relative pt-4">
-          
-          {/* Active Hover Tooltip */}
-          {activeHoverIndex !== null && monthlyData[activeHoverIndex] && (
-            <div 
-              className="absolute -top-3 z-30 transition-all pointer-events-none transform -translate-x-1/2 bg-slate-900/95 text-white p-3 rounded-2xl shadow-xl text-xs backdrop-blur-md border border-slate-700 min-w-[210px]"
-              style={{
-                left: `${((activeHoverIndex + 0.5) / monthlyData.length) * 100}%`
-              }}
-            >
-              <div className="flex items-center justify-between pb-1.5 border-b border-slate-800">
-                <span className="font-bold text-slate-200">
-                  {monthlyData[activeHoverIndex].month} {monthlyData[activeHoverIndex].year}
-                </span>
-                <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                  monthlyData[activeHoverIndex].growth >= 0 
-                    ? 'bg-emerald-950 text-emerald-400' 
-                    : 'bg-rose-950 text-rose-400'
-                }`}>
-                  {monthlyData[activeHoverIndex].growth >= 0 ? '+' : ''}{monthlyData[activeHoverIndex].growth}% MoM
-                </span>
-              </div>
-              <div className="space-y-1 pt-1.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-400">
-                    {selectedMetric === 'enrollments' ? 'Course Enrollments:' : 'Avg Progress:'}
-                  </span>
-                  <span className="font-black text-teal-400 text-sm">
-                    {selectedMetric === 'enrollments' 
-                      ? `${monthlyData[activeHoverIndex].enrollments.toLocaleString()} `
-                      : `${monthlyData[activeHoverIndex].completionRate}%`}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between text-[11px]">
-                  <span className="text-slate-400">Active Learners:</span>
-                  <span className="font-semibold text-slate-200">{monthlyData[activeHoverIndex].activeLearners}</span>
-                </div>
-                {monthlyData[activeHoverIndex].topCourse && (
-                  <div className="text-[10px] text-slate-400 pt-1 border-t border-slate-800 truncate">
-                    Top Course: <span className="text-amber-300 font-medium">{monthlyData[activeHoverIndex].topCourse}</span>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* Background Grid Horizontal Guides */}
-          <div className="absolute inset-x-0 top-12 bottom-12 flex flex-col justify-between pointer-events-none opacity-40">
-            <div className="border-b border-dashed border-slate-200 w-full"></div>
-            <div className="border-b border-dashed border-slate-200 w-full"></div>
-            <div className="border-b border-dashed border-slate-200 w-full"></div>
-            <div className="border-b border-dashed border-slate-200 w-full"></div>
-          </div>
-
-          {/* Combined Bar + SVG Graph Container */}
-          <div className="h-64 sm:h-72 w-full flex items-end justify-between gap-2 sm:gap-4 relative pt-10 px-2 sm:px-6">
-            
-            {/* SVG Curvature Layer Overlay */}
-            <svg 
-              className="absolute inset-0 w-full h-full pointer-events-none z-10" 
-              viewBox="0 0 800 180" 
-              preserveAspectRatio="none"
-            >
-              <defs>
-                <linearGradient id="areaGradientSingleEndpoint" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#0d9488" stopOpacity="0.25" />
-                  <stop offset="100%" stopColor="#0d9488" stopOpacity="0.0" />
-                </linearGradient>
-              </defs>
-              {generateSvgCurve.areaPath && (
-                <path d={generateSvgCurve.areaPath} fill="url(#areaGradientSingleEndpoint)" />
-              )}
-              {generateSvgCurve.path && (
-                <path 
-                  d={generateSvgCurve.path} 
-                  fill="none" 
-                  stroke="#0f766e" 
-                  strokeWidth="3.5" 
-                  strokeLinecap="round" 
-                  strokeLinejoin="round" 
-                />
-              )}
-            </svg>
-
-            {/* Individual Monthly Bars from Single API Endpoint */}
-            {monthlyData.length === 0 ? (
-              <div className="w-full h-full flex items-center justify-center text-slate-400 text-xs">
-                {loading ? 'Loading monthly telemetry...' : 'No monthly course data recorded yet.'}
-              </div>
-            ) : (
-              monthlyData.map((item, idx) => {
-                const currentVal = selectedMetric === 'enrollments' 
-                  ? item.enrollments 
-                  : item.completionRate;
-
-                const barHeightPct = Math.max(Math.round((currentVal / chartMetrics.maxVal) * 100), 5);
-                const isHovered = activeHoverIndex === idx;
-
-                return (
-                  <div
-                    key={`${item.month}-${item.year}`}
-                    onMouseEnter={() => setActiveHoverIndex(idx)}
-                    onMouseLeave={() => setActiveHoverIndex(null)}
-                    className="flex-1 flex flex-col items-center justify-end h-full group relative z-20 cursor-pointer"
-                  >
-                    <span className={`text-[10px] font-bold mb-1.5 transition-all ${
-                      isHovered ? 'text-teal-700 scale-110 font-black' : 'text-slate-400 group-hover:text-slate-600'
-                    }`}>
-                      {currentVal}
-                      {selectedMetric === 'completion' ? '%' : ''}
-                    </span>
-
-                    <div className="w-full max-w-[44px] bg-slate-100 rounded-t-xl overflow-hidden h-full flex items-end transition-all">
-                      <div
-                        style={{ height: `${barHeightPct}%` }}
-                        className={`w-full rounded-t-xl transition-all duration-300 ${
-                          isHovered
-                            ? 'bg-gradient-to-t from-teal-700 to-teal-500 shadow-md shadow-teal-200'
-                            : 'bg-gradient-to-t from-teal-600/80 to-teal-400/90 group-hover:from-teal-700 group-hover:to-teal-600'
-                        }`}
-                      />
-                    </div>
-
-                    <div className="mt-2 text-center">
-                      <span className={`text-xs font-semibold block transition-colors ${
-                        isHovered ? 'text-teal-700 font-bold' : 'text-slate-500'
-                      }`}>
-                        {item.shortMonth}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </div>
-
-        {/* Telemetry Summary Strip Delivered via Single API */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-4 border-t border-slate-100 text-xs">
-          <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100">
-            <span className="text-[11px] font-medium text-slate-400 block">Peak Month</span>
-            <span className="text-sm font-bold text-slate-800 mt-0.5 block">
-              {monthlySummary?.peak_month || chartMetrics.peakMonth}
-            </span>
-            <span className="text-[10px] text-teal-700 font-semibold">Highest course volume</span>
-          </div>
-
-          <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100">
-            <span className="text-[11px] font-medium text-slate-400 block">Monthly Average</span>
-            <span className="text-sm font-bold text-slate-800 mt-0.5 block">
-              {`${(monthlySummary?.avg_monthly_enrollments ?? chartMetrics.avgVal).toLocaleString()} enrollments`}
-            </span>
-            <span className="text-[10px] text-teal-700 font-semibold">Calculated in API</span>
-          </div>
-
-          <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100">
-            <span className="text-[11px] font-medium text-slate-400 block">Total Volume</span>
-            <span className="text-sm font-bold text-slate-800 mt-0.5 block">
-              {`${(monthlySummary?.total_enrollments ?? chartMetrics.sumVal).toLocaleString()} enrollments`}
-            </span>
-            <span className="text-[10px] text-teal-700 font-semibold">Over {selectedPeriod === '6m' ? '6' : '12'} months</span>
-          </div>
-
-          <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100">
-            <span className="text-[11px] font-medium text-slate-400 block">Forecast Growth</span>
-            <span className="text-sm font-bold text-emerald-600 mt-0.5 block">
-              {monthlySummary?.forecast_growth !== undefined ? `+${monthlySummary.forecast_growth}% Projected` : 'Steady Trajectory'}
-            </span>
-            <span className="text-[10px] text-slate-500 font-medium">Cohort velocity</span>
-          </div>
-        </div>
-      </div>
+      <MonthlyPerformanceChart
+        monthlyData={monthlyData}
+        monthlySummary={monthlySummary}
+        selectedMetric={selectedMetric}
+        onMetricChange={setSelectedMetric}
+        selectedPeriod={selectedPeriod}
+        onPeriodChange={setSelectedPeriod}
+        loading={loading}
+        refreshing={refreshing}
+      />
 
       {/* ============================================================== */}
       {/* 🏢 FEATURE 2: CLIENT & ENTERPRISE DIRECTORY (FROM SINGLE API)  */}
@@ -996,13 +701,7 @@ export const StaffDashboard: React.FC = () => {
                       <span>{client.lastActive}</span>
                     </div>
                     <div className="inline-flex items-center gap-1.5">
-                      <Link
-                        to="/staff/messages"
-                        className="p-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 transition-all"
-                        title="Direct Message Client"
-                      >
-                        <MessageSquare className="w-4 h-4" />
-                      </Link>
+                      
                       {client.email && (
                         <a
                           href={`mailto:${client.email}`}
@@ -1238,13 +937,7 @@ export const StaffDashboard: React.FC = () => {
                       {/* Direct Actions */}
                       <td className="px-6 py-4 text-right">
                         <div className="inline-flex items-center gap-1.5">
-                          <Link
-                            to="/staff/messages"
-                            className="p-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 transition-all hover:scale-105 shadow-2xs"
-                            title="Direct Message Client"
-                          >
-                            <MessageSquare className="w-4 h-4" />
-                          </Link>
+                          
                           {client.email && (
                             <a
                               href={`mailto:${client.email}`}
@@ -1829,12 +1522,7 @@ export const StaffDashboard: React.FC = () => {
               <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 text-center space-y-2">
                 <p className="text-xs font-semibold text-slate-700">No webinars scheduled today</p>
                 <p className="text-[11px] text-slate-400">Host interactive Zoom/Meet coaching sessions for your enrolled students.</p>
-                <Link
-                  to="/staff/live-classes"
-                  className="inline-block px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs"
-                >
-                  Create Live Class
-                </Link>
+                
               </div>
             ) : (
               liveClasses.slice(0, 3).map((item) => (

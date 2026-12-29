@@ -2651,9 +2651,9 @@ export const api = {
     };
   },
 
-  async getStaffReports(): Promise<any> {
+  async getStaffReports(period?: '6m' | '12m'): Promise<any> {
     const endpoint = getCurrentRoleScope() === 'staff' ? '/api/staff/dashboard/' : '/api/admin/dashboard/';
-    const res = await apiClient.get(endpoint);
+    const res = await apiClient.get(endpoint, { params: period ? { period } : undefined });
     return res.data;
   },
 

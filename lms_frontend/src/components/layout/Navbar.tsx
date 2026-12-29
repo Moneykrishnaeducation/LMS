@@ -27,6 +27,8 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
 import { UserNotification } from '../../types';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 export interface NavbarProps {
   fluid?: boolean;
@@ -52,8 +54,23 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [unreadCount, setUnreadCount] = useState(0);
   const [notifLoading, setNotifLoading] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [logoutModalOpen, setLogoutModalOpen] = useState(false);
   const notifRef = useRef<HTMLDivElement | null>(null);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
+
+  const closeLogoutModal = useCallback(() => {
+    setLogoutModalOpen(false);
+  }, []);
+  const logoutModalRef = useFocusTrap<HTMLDivElement>(logoutModalOpen);
+  useEscapeKey(logoutModalOpen, closeLogoutModal);
+
+  const handleConfirmLogout = () => {
+    setLogoutModalOpen(false);
+    setDropdownOpen(false);
+    setNotificationsOpen(false);
+    logout();
+    navigate('/login');
+  };
 
   const isAdminHeader = role === 'admin' || location.pathname.startsWith('/admin');
 
@@ -248,6 +265,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   return (
+    <>
     <header
       className={
         fluid
@@ -326,7 +344,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Right actions (Search + Auth/User) */}
           <div className="flex items-center gap-2 xl:gap-2.5 shrink-0">
             {/* Search bar */}
-            {isAuthenticated && <div className="hidden lg:block w-[160px] xl:w-[200px] 2xl:w-[260px]">
+            {/* {isAuthenticated && <div className="hidden lg:block w-[160px] xl:w-[200px] 2xl:w-[260px]">
               <form onSubmit={handleSearch} className="w-full relative" role="search">
                 <label htmlFor="navbar-search-input" className="sr-only">
                   {role === 'admin' ? 'Search admin courses' : 'Search courses, skills, and topics'}
@@ -341,7 +359,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 />
                 <Search aria-hidden="true" className="w-4 h-4 text-slate-400 absolute left-3 top-2" />
               </form>
-            </div>}
+            </div>} */}
             
             {/* Quick Action Button for Admin */}
             {role === 'admin' && (
@@ -355,7 +373,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             )}
 
             {/* Notification Bell & Inbox Dropdown (hidden on Admin panel header) */}
-            {isAuthenticated && !isAdminHeader && (
+            {/* {isAuthenticated && !isAdminHeader && (
               <div className="static sm:relative" ref={notifRef}>
                 <button
                   type="button"
@@ -495,7 +513,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   </div>
                 )}
               </div>
-            )}
+            )} */}
 
             {/* User Profile Dropdown or Auth Buttons */}
             {isAuthenticated ? (
@@ -699,6 +717,23 @@ export const Navbar: React.FC<NavbarProps> = ({
               </div>
             )}
 
+            {/* Quick Logout Button */}
+            {isAuthenticated && (
+              <button
+                type="button"
+                aria-label="Sign out"
+                title="Sign out"
+                onClick={() => {
+                  setDropdownOpen(false);
+                  setNotificationsOpen(false);
+                  setLogoutModalOpen(true);
+                }}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full text-slate-600 hover:text-rose-600 hover:bg-rose-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 shrink-0 cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" aria-hidden="true" />
+              </button>
+            )}
+
             {/* Mobile menu trigger */}
             {(!isAuthenticated || Boolean(onMobileMenuToggle)) && <button
               type="button"
@@ -781,5 +816,62 @@ export const Navbar: React.FC<NavbarProps> = ({
         )}
       </div>
     </header>
+
+    {logoutModalOpen && (
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+        onClick={closeLogoutModal}
+      >
+        <div
+          ref={logoutModalRef}
+          tabIndex={-1}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="logout-modal-title"
+          className="relative w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl focus:outline-none"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button
+            type="button"
+            onClick={closeLogoutModal}
+            aria-label="Close modal"
+            className="absolute right-4 top-4 rounded-full p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+          >
+            <X className="h-4 w-4" />
+          </button>
+
+          <div className="flex flex-col items-center text-center">
+            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
+              <LogOut className="h-5 w-5" />
+            </div>
+            <h2 id="logout-modal-title" className="text-lg font-black text-slate-900">
+              Sign out?
+            </h2>
+            <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
+              Are you sure you want to sign out of your account? You will need to sign in again to access your workspace.
+            </p>
+          </div>
+
+          <div className="mt-6 flex items-center gap-3">
+            <button
+              type="button"
+              onClick={closeLogoutModal}
+              className="flex-1 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-50 cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleConfirmLogout}
+              className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm shadow-rose-600/20 transition hover:bg-rose-700 cursor-pointer"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span>Sign Out</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
+    </>
   );
 };

@@ -1,42 +1,56 @@
-﻿import React, { useState, useEffect } from 'react';
-import { BarChart3, Download } from 'lucide-react';
+﻿import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { Download } from 'lucide-react';
 import { api } from '../../../services/api';
-import { PlatformStats, Course } from '../../../types';
+import { PlatformStats, Course, MonthlyCourseData, MonthlyAnalyticsSummary } from '../../../types';
 import { AdminSectionHeader } from '../../../components/admin';
+import {
+  MonthlyPerformanceChart,
+  ChartMetric,
+  ChartPeriod,
+} from '../../../components/charts/MonthlyPerformanceChart';
 
 export const AdminReportsAnalytics: React.FC = () => {
   const [stats, setStats] = useState<PlatformStats | null>(null);
   const [courses, setCourses] = useState<Course[]>([]);
-  const [dailyAnalytics, setDailyAnalytics] = useState<any[]>([]);
+  const [monthlyData, setMonthlyData] = useState<MonthlyCourseData[]>([]);
+  const [monthlySummary, setMonthlySummary] = useState<MonthlyAnalyticsSummary | null>(null);
+  const [selectedMetric, setSelectedMetric] = useState<ChartMetric>('enrollments');
+  const [selectedPeriod, setSelectedPeriod] = useState<ChartPeriod>('12m');
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState(false);
+  const hasLoadedRef = useRef(false);
 
-  const loadReports = async () => {
-    setLoading(true);
+  const loadReports = useCallback(async (period: ChartPeriod, isPeriodRefresh = false) => {
+    if (isPeriodRefresh) {
+      setRefreshing(true);
+    } else {
+      setLoading(true);
+    }
     setLoadError(false);
     try {
       const [statData, courseData, reportData] = await Promise.all([
         api.getPlatformStats(),
         api.getCourses(),
-        api.getStaffReports(),
+        api.getStaffReports(period),
       ]);
       setStats(statData);
       setCourses(courseData);
-      if (reportData?.daily_analytics?.length) {
-        setDailyAnalytics(reportData.daily_analytics);
-      } else {
-        setDailyAnalytics([]);
-      }
+      const monthlyAnalytics = reportData?.monthly_analytics;
+      setMonthlyData(Array.isArray(monthlyAnalytics?.monthly_data) ? monthlyAnalytics.monthly_data : []);
+      setMonthlySummary(monthlyAnalytics?.summary || null);
+      hasLoadedRef.current = true;
     } catch {
       setLoadError(true);
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    loadReports();
-  }, []);
+    loadReports(selectedPeriod, hasLoadedRef.current);
+  }, [selectedPeriod, loadReports]);
 
   const handleExportCsv = () => {
     const header = ['Course Title', 'Total Learners', 'Modules', 'Rating'];
@@ -83,7 +97,7 @@ export const AdminReportsAnalytics: React.FC = () => {
           <span>Analytics could not be loaded right now.</span>
           <button
             type="button"
-            onClick={loadReports}
+            onClick={() => loadReports(selectedPeriod)}
             className="inline-flex min-h-9 items-center justify-center rounded-lg border border-rose-200 bg-white px-3 text-xs font-semibold text-rose-800 hover:bg-rose-100"
           >
             Retry
@@ -116,43 +130,17 @@ export const AdminReportsAnalytics: React.FC = () => {
         </div>
       </div>
 
-      {/* User & Enrollment Trajectory Visual */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
-          <div>
-            <h3 className="text-base font-bold text-slate-900">Enrollment & user acquisition trajectory</h3>
-            <p className="text-xs text-slate-500">Daily analytics aggregation</p>
-          </div>
-          <span className="text-xs font-semibold text-slate-600 bg-slate-100 px-3 py-1 rounded-full border border-slate-200 self-start sm:self-auto">
-            Daily snapshots
-          </span>
-        </div>
-
-        {dailyAnalytics.length === 0 ? (
-          <div className="py-12 text-center text-slate-400 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
-            <BarChart3 className="w-8 h-8 mx-auto mb-2 text-slate-300" aria-hidden="true" />
-            <p className="text-xs font-medium text-slate-600">No historical analytics records captured yet.</p>
-            <p className="text-[11px] text-slate-400 mt-0.5">Snapshots appear as student enrollments occur.</p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-            {dailyAnalytics.slice(0, 6).map((item, idx) => (
-              <div key={idx} className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-2">
-                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                  {item.analytics_date
-                    ? new Date(item.analytics_date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
-                    : `Day ${idx + 1}`}
-                </span>
-                <p className="text-lg font-bold text-slate-900">+{item.total_enrollments || 0}</p>
-                <div className="flex items-center justify-between text-[11px] text-slate-500">
-                  <span>New Users</span>
-                  <span className="font-bold text-teal-700">+{item.new_users || 0}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      {/* Monthly Course Performance & Enrollment Trajectory Graph */}
+      <MonthlyPerformanceChart
+        monthlyData={monthlyData}
+        monthlySummary={monthlySummary}
+        selectedMetric={selectedMetric}
+        onMetricChange={setSelectedMetric}
+        selectedPeriod={selectedPeriod}
+        onPeriodChange={setSelectedPeriod}
+        loading={loading}
+        refreshing={refreshing}
+      />
 
       {/* Top Enrolled Courses Table */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">

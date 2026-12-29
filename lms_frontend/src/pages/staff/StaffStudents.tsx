@@ -1,10 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import {
   Users,
   Search,
   Mail,
-  MessageSquare,
   BookOpen,
   GraduationCap,
   Clock3,
@@ -61,6 +59,14 @@ export const StaffStudents: React.FC = () => {
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState('');
   const [createSuccess, setCreateSuccess] = useState('');
+
+  // Staff student view modal state
+  const [selectedStudent, setSelectedStudent] = useState<StaffStudent | null>(null);
+  const closeViewModal = useCallback(() => {
+    setSelectedStudent(null);
+  }, []);
+  const viewModalRef = useFocusTrap<HTMLDivElement>(Boolean(selectedStudent));
+  useEscapeKey(Boolean(selectedStudent), closeViewModal);
 
   const closeCreateModal = useCallback(() => {
     setShowCreateModal(false);
@@ -409,13 +415,14 @@ export const StaffStudents: React.FC = () => {
                         <Clock3 className="h-3.5 w-3.5 text-slate-400" />
                         <span>{student.last_active || 'Recently'}</span>
                       </div>
-                      <Link
-                        to="/staff/messages"
-                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-teal-200 bg-white px-3 text-xs font-bold text-teal-800 shadow-sm transition hover:border-teal-300 hover:bg-teal-50"
+                      <button
+                        type="button"
+                        onClick={() => setSelectedStudent(student)}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-teal-200 bg-white px-3 text-xs font-bold text-teal-800 shadow-sm transition hover:border-teal-300 hover:bg-teal-50 cursor-pointer"
                       >
-                        <MessageSquare className="h-3.5 w-3.5" />
-                        Message
-                      </Link>
+                        <Eye className="h-3.5 w-3.5" />
+                        View
+                      </button>
                     </div>
                   </div>
                 ))
@@ -546,13 +553,14 @@ export const StaffStudents: React.FC = () => {
                         </td>
 
                         <td className="px-5 py-4 text-right">
-                          <Link
-                            to="/staff/messages"
-                            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-teal-200 bg-white px-3 text-xs font-bold text-teal-800 shadow-sm transition hover:border-teal-300 hover:bg-teal-50"
+                          <button
+                            type="button"
+                            onClick={() => setSelectedStudent(student)}
+                            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-teal-200 bg-white px-3 text-xs font-bold text-teal-800 shadow-sm transition hover:border-teal-300 hover:bg-teal-50 cursor-pointer"
                           >
-                            <MessageSquare className="h-3.5 w-3.5" />
-                            Message
-                          </Link>
+                            <Eye className="h-3.5 w-3.5" />
+                            View
+                          </button>
                         </td>
                       </tr>
                     ))
@@ -619,6 +627,148 @@ export const StaffStudents: React.FC = () => {
             >
               Next
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* View Student Modal */}
+      {selectedStudent && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+          onClick={closeViewModal}
+        >
+          <div
+            ref={viewModalRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="view-student-modal-title"
+            className="relative max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl focus:outline-none sm:p-8"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={closeViewModal}
+              className="absolute right-5 top-5 rounded-full p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+              aria-label="Close modal"
+            >
+              <X className="h-5 w-5" />
+            </button>
+
+            <div className="mb-6 flex items-center gap-4 pr-8">
+              {selectedStudent.avatar ? (
+                <img
+                  src={selectedStudent.avatar}
+                  alt={selectedStudent.name || 'Student'}
+                  className="h-14 w-14 shrink-0 rounded-full object-cover ring-2 ring-teal-100"
+                />
+              ) : (
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-teal-100 text-lg font-black text-teal-900">
+                  {selectedStudent.name?.trim()?.[0]?.toUpperCase() || 'S'}
+                </div>
+              )}
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 id="view-student-modal-title" className="truncate text-xl font-black text-slate-900">
+                    {selectedStudent.name || 'Unnamed student'}
+                  </h2>
+                  <span
+                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-black uppercase ${
+                      selectedStudent.status === 'active'
+                        ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                        : 'border-slate-200 bg-slate-50 text-slate-500'
+                    }`}
+                  >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        selectedStudent.status === 'active' ? 'bg-emerald-500' : 'bg-slate-400'
+                      }`}
+                    />
+                    {selectedStudent.status || 'active'}
+                  </span>
+                </div>
+                <p className="mt-0.5 text-xs font-bold text-teal-800">Learner #{selectedStudent.id}</p>
+              </div>
+            </div>
+
+            <div className="space-y-4 text-xs">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="rounded-2xl border border-slate-100 bg-slate-50 p-3.5">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Email</p>
+                  <a
+                    href={`mailto:${selectedStudent.email}`}
+                    className="mt-1.5 flex items-center gap-1.5 truncate font-semibold text-slate-700 hover:text-teal-800"
+                    title={selectedStudent.email}
+                  >
+                    <Mail className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                    <span className="truncate">{selectedStudent.email || 'Email unavailable'}</span>
+                  </a>
+                </div>
+
+                <div className="rounded-2xl border border-slate-100 bg-slate-50 p-3.5">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Last Active</p>
+                  <div className="mt-1.5 flex items-center gap-1.5 font-semibold text-slate-700">
+                    <Clock3 className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                    <span>{selectedStudent.last_active || 'Recently'}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-slate-100 bg-slate-50 p-4">
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Average Learning Progress
+                  </span>
+                  <span className="text-sm font-black text-teal-800">
+                    {selectedStudent.progress_average ?? 0}%
+                  </span>
+                </div>
+                <div className="h-2.5 overflow-hidden rounded-full bg-slate-200/80">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-teal-600 to-teal-700"
+                    style={{ width: `${Math.min(100, selectedStudent.progress_average ?? 0)}%` }}
+                  />
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-slate-100 bg-slate-50 p-4">
+                <div className="mb-2.5 flex items-center justify-between">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Enrolled Courses
+                  </span>
+                  <span className="rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-black text-teal-800">
+                    {selectedStudent.enrolled_courses?.length ?? 0}
+                  </span>
+                </div>
+                {selectedStudent.enrolled_courses?.length ? (
+                  <ul className="space-y-2">
+                    {selectedStudent.enrolled_courses.map((courseTitle, index) => (
+                      <li
+                        key={`${courseTitle}-${index}`}
+                        className="flex items-center gap-2 rounded-xl border border-slate-200/80 bg-white px-3 py-2 font-semibold text-slate-700"
+                      >
+                        <BookOpen className="h-3.5 w-3.5 shrink-0 text-teal-700" />
+                        <span className="truncate" title={courseTitle}>
+                          {courseTitle}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="italic text-slate-400">No courses enrolled</p>
+                )}
+              </div>
+
+              <div className="flex items-center justify-end border-t border-slate-100 pt-4">
+                <button
+                  type="button"
+                  onClick={closeViewModal}
+                  className="rounded-xl bg-teal-700 px-5 py-2.5 text-xs font-bold text-white shadow-md shadow-teal-700/20 transition hover:bg-teal-800 cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
