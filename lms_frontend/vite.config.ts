@@ -8,8 +8,8 @@ function syncDistToBackendStatic() {
   return {
     name: 'sync-dist-to-backend-static',
     closeBundle() {
-      const distDir = path.resolve(__dirname, 'dist')
-      const backendStaticDir = path.resolve(__dirname, '../lms_backend/static')
+      const distDir = path.resolve(import.meta.dirname, 'dist')
+      const backendStaticDir = path.resolve(import.meta.dirname, '../lms_backend/static')
       if (!fs.existsSync(distDir)) return
 
       fs.mkdirSync(backendStaticDir, { recursive: true })

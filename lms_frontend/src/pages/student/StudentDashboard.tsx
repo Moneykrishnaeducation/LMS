@@ -22,6 +22,7 @@ import { api } from '../../services/api';
 import { StudentDashboardData } from '../../types';
 import { CourseCard } from '../../components/course/CourseCard';
 import { safeHttpsUrl } from '../../utils/externalUrl';
+import { studentLearningPath } from '../../utils/studentLearningPath';
 
 export const StudentDashboard: React.FC = () => {
   const { user } = useAuth();
@@ -78,10 +79,8 @@ export const StudentDashboard: React.FC = () => {
     recentCourse?.status === 'completed' || Number(recentCourse?.progress_percentage) >= 100
       ? 100
       : Math.min(100, Math.max(0, Number(recentCourse?.progress_percentage) || 0));
-  const recentLessonId = recentCourse?.course?.sections?.[0]?.lessons?.[0]?.id;
-  const recentLessonUrl = recentCourse?.course && recentLessonId
-    ? `/learn/${recentCourse.course.id}/lesson/${recentLessonId}`
-    : recentCourse?.course ? `/student/course/${recentCourse.course.id}`
+  const recentLessonUrl = recentCourse?.course
+    ? studentLearningPath(recentCourse.course, recentCourse.last_lesson_id, recentProgress)
     : '/courses';
 
   const statCards = [

@@ -1,8 +1,17 @@
 import { describe, expect, test } from 'bun:test';
 import { safeHttpsUrl } from '../src/utils/externalUrl';
 import { normalizeAdminQuiz } from '../src/services/adminApiAdapter';
+import { studentLearningPath } from '../src/utils/studentLearningPath';
+import type { Course } from '../src/types';
 
 describe('student links and quiz data', () => {
+  test('learning links avoid invented or unrelated lesson IDs', () => {
+    const course = { id: 7, sections: [{ lessons: [{ id: 12 }, { id: 13 }] }] } as unknown as Course;
+    expect(studentLearningPath(course)).toBe('/learn/7/lesson/12');
+    expect(studentLearningPath(course, 13, 50)).toBe('/learn/7/lesson/13');
+    expect(studentLearningPath(course, 99, 50)).toBe('/student/course/7');
+    expect(studentLearningPath({ ...course, sections: [] })).toBe('/student/course/7');
+  });
   test('meeting links require HTTPS', () => {
     expect(safeHttpsUrl('https://example.org/meeting')).toBe('https://example.org/meeting');
     expect(safeHttpsUrl('javascript:alert(1)')).toBeNull();

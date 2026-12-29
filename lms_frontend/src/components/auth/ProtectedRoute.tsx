@@ -1,5 +1,5 @@
-import React, { useEffect } from 'react';
-import { Navigate } from 'react-router-dom';
+import React from 'react';
+import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { RoleType } from '../../types';
 
@@ -10,19 +10,14 @@ interface ProtectedRouteProps {
 }
 
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowedRoles, requireSuperuser = false }) => {
-  const { user, role, isSuperuser, isAuthenticated, isLoading, logout } = useAuth();
+  const { user, role, isSuperuser, isAuthenticated, isLoading } = useAuth();
+  const location = useLocation();
   const roleDenied = Boolean(
     isAuthenticated
     && user
     && allowedRoles?.length
     && !allowedRoles.includes(role)
   );
-
-  useEffect(() => {
-    if (roleDenied) {
-      logout();
-    }
-  }, [roleDenied, logout]);
 
   if (isLoading) {
     return (
@@ -36,11 +31,13 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowe
   }
 
   if (roleDenied) {
-    return <Navigate to="/login" replace />;
+    const home = role === 'admin' ? '/admin/dashboard'
+      : role === 'staff' || role === 'instructor' ? '/staff/dashboard' : '/student/dashboard';
+    return <Navigate to={home} replace />;
   }
 
   if (!isAuthenticated || !user) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={`/login?redirect=${encodeURIComponent(location.pathname + location.search)}`} replace />;
   }
 
   if (requireSuperuser && !isSuperuser) {

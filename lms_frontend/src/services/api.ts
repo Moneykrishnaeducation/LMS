@@ -86,6 +86,7 @@ const API_BASE = '';
 
 const AUTH_FAILURE_EXEMPT_PATHS = [
   '/auth/login/',
+  '/auth/logout/',
   '/auth/2fa/verify-login/',
   '/auth/2fa/resend-login-otp/',
   '/accounts/auth/register/',
@@ -1051,7 +1052,10 @@ export const api = {
           normalizeAdminEnrollment(item, undefined, courseMap)
         ),
         upcoming_live_classes: safeArray<any>(data.upcoming_live_classes).map((item) => normalizeAdminLiveSession(item, courseMap)),
-        certificates: safeArray<any>(data.certificates).map((item) => normalizeAdminCertificate(item, undefined, courseMap)),
+        certificates: safeArray<any>(data.certificates).map((item) => ({
+          ...normalizeAdminCertificate(item, undefined, courseMap),
+          student_name: [data.user?.first_name, data.user?.last_name].filter(Boolean).join(' ') || data.user?.email || 'Student',
+        })),
         pending_course_requests: Number(data.pending_course_requests) || 0,
         referrals_count: Number(data.referrals_count) || 0,
         star_balance: Number(data.star_balance) || 0,
@@ -1304,21 +1308,22 @@ export const api = {
     }
   },
 
-  async checkEnrollment(courseId: number | string): Promise<{ is_enrolled: boolean; enrollment: Enrollment | null }> {
+  async checkEnrollment(courseId: number | string, options: { throwOnError?: boolean } = {}): Promise<{ is_enrolled: boolean; enrollment: Enrollment | null }> {
     try {
       const scope = getCurrentRoleScope();
       const endpoint = scope === 'student' ? '/api/student/enrollments/' : scope === 'staff' ? '/api/staff/enrollments/' : '/api/admin/enrollments/';
       const { items } = await fetchAllPages(apiClient, endpoint);
-      const match = items.find((e: any) => String(typeof e.course === 'number' ? e.course : e.course?.id) === String(courseId) && e.status !== 'cancelled');
+      const resolvedCourse = await api.getCourseById(courseId, { throwOnError: true });
+      const match = items.find((e: any) => String(typeof e.course === 'number' ? e.course : e.course?.id) === String(resolvedCourse?.id ?? courseId) && e.status !== 'cancelled');
       if (match) {
-        const course = await api.getCourseById(courseId).catch(() => null);
         return {
           is_enrolled: true,
-          enrollment: normalizeAdminEnrollment({ ...match, course_details: course }),
+          enrollment: normalizeAdminEnrollment({ ...match, course_details: resolvedCourse }),
         };
       }
       return { is_enrolled: false, enrollment: null };
-    } catch {
+    } catch (err) {
+      if (options.throwOnError) throw err;
       return { is_enrolled: false, enrollment: null };
     }
   },
@@ -1883,7 +1888,11 @@ export const api = {
           fetchAllPages(apiClient, '/api/student/courses/').catch(() => ({ items: [], totalCount: 0 })),
         ]);
         const courseMap = new Map<number, Course>(coursesRes.items.map((c) => [c.id, normalizeAdminCourse(c)]));
-        return certsRes.items.map((c) => normalizeAdminCertificate(c, undefined, courseMap));
+        const student = getStoredUser<User>();
+        return certsRes.items.map((c) => ({
+          ...normalizeAdminCertificate(c, undefined, courseMap),
+          student_name: [student?.first_name, student?.last_name].filter(Boolean).join(' ') || student?.email || 'Student',
+        }));
       }
       const [certsRes, usersRes, coursesRes] = await Promise.all([
         fetchAllPages(apiClient, '/api/admin/certificates/'),

@@ -6,10 +6,6 @@ import { DashboardLayout } from './components/layout/DashboardLayout';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { StudentFeatureUnavailable } from './components/student/StudentFeatureUnavailable';
 
-// Eagerly loaded entry pages
-import { LandingPage } from './pages/public/LandingPage';
-import { Login } from './pages/auth/Login';
-
 const lazyNamed = <TKey extends string, TComponent extends React.ComponentType>(
   loader: () => Promise<Record<TKey, TComponent>>,
   exportName: TKey
@@ -73,6 +69,9 @@ const RouteLoadingFallback: React.FC = () => (
     </div>
   </div>
 );
+
+const LandingPage = lazyNamed(() => import('./pages/public/LandingPage'), 'LandingPage');
+const Login = lazyNamed(() => import('./pages/auth/Login'), 'Login');
 
 const StudentOnlyCourseRedirect: React.FC = () => {
   const { id } = useParams();

@@ -53,7 +53,6 @@ export const StudentProfile: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'overview' | 'courses' | 'certificates' | 'about'>('overview');
   const [courseSearch, setCourseSearch] = useState('');
   const [shareModalOpen, setShareModalOpen] = useState(false);
-  const [copiedLink, setCopiedLink] = useState(false);
   const [copiedSummary, setCopiedSummary] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -129,7 +128,7 @@ export const StudentProfile: React.FC = () => {
     (user as any)?.website ||
     (user as any)?.github;
   const userPhone = user?.phone || (user as any)?.phone;
-  const studentIdNumber = user?.student_code || (user?.id ? `MKE-${String(user.id).padStart(5, '0')}` : '—');
+  const studentIdNumber = user?.student_code || '—';
 
   const completedCoursesCount = enrollments.filter(e => (Number(e.progress_percentage) || 0) >= 100 || e.status === 'completed').length;
   const inProgressCoursesCount = enrollments.length - completedCoursesCount;
@@ -149,13 +148,11 @@ export const StudentProfile: React.FC = () => {
            cat.toLowerCase().includes(courseSearch.toLowerCase());
   });
 
-  const profileShareUrl = typeof window !== 'undefined' ? window.location.href : '';
   const displayName = `${user?.first_name || user?.username || 'Student'}${user?.last_name ? ` ${user.last_name}` : ''}`.trim();
   const profileShareSummary = [
     `${displayName} (@${user?.username || 'student'})`,
-    `Student ID: ${studentIdNumber} | Status: ${isVerified ? 'Verified Scholar' : 'Unverified'}`,
+    `Student ID: ${studentIdNumber} | Status: ${isVerified ? 'Email verified' : 'Unverified'}`,
     `Enrolled Courses: ${enrollments.length} | Completed: ${completedCoursesCount} | Certificates: ${certificates.length} | Study Time: ${studyHours}h`,
-    `Profile: ${profileShareUrl}`,
   ].join('\n');
 
   const copyTextToClipboard = async (text: string): Promise<boolean> => {
@@ -183,14 +180,6 @@ export const StudentProfile: React.FC = () => {
     }
   };
 
-  const handleCopyProfileLink = async () => {
-    const ok = await copyTextToClipboard(profileShareUrl);
-    if (ok) {
-      setCopiedLink(true);
-      setTimeout(() => setCopiedLink(false), 2000);
-    }
-  };
-
   const handleCopyProfileSummary = async () => {
     const ok = await copyTextToClipboard(profileShareSummary);
     if (ok) {
@@ -205,7 +194,6 @@ export const StudentProfile: React.FC = () => {
         await navigator.share({
           title: `${displayName} — Academic Profile`,
           text: profileShareSummary,
-          url: profileShareUrl,
         });
         return;
       } catch (err) {
@@ -409,17 +397,16 @@ export const StudentProfile: React.FC = () => {
                   {isVerified ? (
                     <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-[11px] font-bold whitespace-nowrap">
                       <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
-                      Verified Scholar
+                      Email verified
                     </span>
                   ) : (
-                    <Link
-                      to="/student/settings?tab=verification"
-                      className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200/80 hover:bg-amber-100 text-[11px] font-bold whitespace-nowrap transition-colors"
-                      title="Identity not verified yet — click to complete KYC verification"
+                    <span
+                      className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200/80 text-[11px] font-bold whitespace-nowrap"
+                      title="Email is not verified"
                     >
                       <ShieldAlert className="w-3 h-3 text-amber-600 shrink-0" />
-                      Unverified
-                    </Link>
+                      Email unverified
+                    </span>
                   )}
                 </div>
 
@@ -732,7 +719,7 @@ export const StudentProfile: React.FC = () => {
                     Explore our curriculum catalog to begin your learning journey.
                   </p>
                   <Link
-                    to="/student/course-requests"
+                    to="/courses"
                     className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-teal-700 text-white hover:bg-teal-600 transition-all shadow-sm"
                   >
                     <span>Browse Catalog</span>
@@ -850,7 +837,7 @@ export const StudentProfile: React.FC = () => {
                   <div>
                     <span className="text-slate-400 block font-semibold">STATUS</span>
                     <span className={`font-bold uppercase ${isVerified ? 'text-emerald-400' : 'text-amber-300'}`}>
-                      {isVerified ? 'Verified Scholar' : 'Unverified'}
+                      {isVerified ? 'Email verified' : 'Unverified'}
                     </span>
                   </div>
                   <div>
@@ -942,7 +929,7 @@ export const StudentProfile: React.FC = () => {
                 Explore our full selection of academic and professional courses.
               </p>
               <Link
-                to="/student/course-requests"
+                to="/courses"
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-teal-700 text-white hover:bg-teal-600 transition-all shadow-md shadow-teal-700/25"
               >
                 <span>Browse Catalog</span>
@@ -985,7 +972,7 @@ export const StudentProfile: React.FC = () => {
                       {isCompleted && (
                         <span className="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600 text-white flex items-center gap-1 shadow-sm">
                           <CheckCircle2 className="w-3 h-3" />
-                          Certified
+                          Completed
                         </span>
                       )}
                     </div>
@@ -1203,7 +1190,7 @@ export const StudentProfile: React.FC = () => {
               <span>Academic Integrity & Verification Standards</span>
             </h4>
             <p className="text-xs text-slate-600 leading-relaxed">
-              All credentials and progress telemetry associated with ID <strong className="font-mono text-teal-900">{studentIdNumber}</strong> are cryptographically verified through our academic learning registry. Certificates issued can be verified online by employers and educational institutions.
+              Your profile shows your current enrollment and certificate records. Visit Certificates to view issued credentials.
             </p>
           </div>
         </div>
@@ -1257,7 +1244,7 @@ export const StudentProfile: React.FC = () => {
                     }`}
                   >
                     {isVerified ? <CheckCircle2 className="w-3 h-3" /> : <ShieldAlert className="w-3 h-3" />}
-                    {isVerified ? 'Verified Scholar' : 'Unverified'}
+                    {isVerified ? 'Email verified' : 'Unverified'}
                   </span>
                 </div>
                 <div className="grid grid-cols-3 gap-2 pt-1 text-center">
@@ -1276,27 +1263,7 @@ export const StudentProfile: React.FC = () => {
                 </div>
               </div>
 
-              {/* Profile Link Copy Row */}
-              <div className="space-y-1.5">
-                <label className="font-bold text-slate-700 block text-[11px]">Profile Link</label>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    readOnly
-                    value={profileShareUrl}
-                    onFocus={(e) => e.target.select()}
-                    className="flex-1 px-3 py-2 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 font-mono text-[11px] outline-none min-w-0"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleCopyProfileLink}
-                    className="px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-bold flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors"
-                  >
-                    {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                    <span>{copiedLink ? 'Copied!' : 'Copy'}</span>
-                  </button>
-                </div>
-              </div>
+              <p className="text-xs text-slate-600">Share a summary of your learning activity. Your student profile requires sign-in.</p>
 
               {/* Share Channels */}
               <div className="grid grid-cols-2 gap-2.5 pt-1">
@@ -1327,25 +1294,11 @@ export const StudentProfile: React.FC = () => {
                   <span>WhatsApp</span>
                 </a>
 
-                {typeof navigator !== 'undefined' && typeof navigator.share === 'function' ? (
-                  <button
-                    type="button"
-                    onClick={handleNativeShare}
-                    className="px-3 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
-                  >
-                    <Share2 className="w-3.5 h-3.5" />
-                    <span>More Options</span>
+                {typeof navigator !== 'undefined' && typeof navigator.share === 'function' && (
+                  <button type="button" onClick={handleNativeShare}
+                    className="px-3 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold flex items-center justify-center gap-1.5">
+                    <Share2 className="w-3.5 h-3.5" />More options
                   </button>
-                ) : (
-                  <a
-                    href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(profileShareUrl)}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="px-3 py-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-bold flex items-center justify-center gap-1.5 transition-colors"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" />
-                    <span>LinkedIn</span>
-                  </a>
                 )}
               </div>
             </div>

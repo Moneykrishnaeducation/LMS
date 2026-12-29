@@ -234,9 +234,6 @@ export const StudentCertificates: React.FC = () => {
                 <div className="max-w-xl mx-auto space-y-2 text-xs text-slate-600 leading-relaxed">
                   <p>For successfully fulfilling all program requirements, assignments, and curriculum evaluations for:</p>
                   <p className="text-sm sm:text-lg font-black text-slate-900 break-words">{cert.course_title}</p>
-                  <p className="text-[11px] text-teal-800 font-semibold">
-                    With an overall distinction score of {cert.grade_percentage || 100}%
-                  </p>
                 </div>
 
                 <div className="pt-5 sm:pt-8 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4 sm:gap-6 text-xs text-slate-600">

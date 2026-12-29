@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useMemo } from 'react';
+import { studentLearningPath } from '../../utils/studentLearningPath';
 import { Link } from 'react-router-dom';
 import { 
   BookOpen, 
@@ -158,7 +159,7 @@ export const MyCourses: React.FC = () => {
             {quickResumeCourse?.course && (
               <div className="pt-2 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3">
                 <Link
-                  to={`/learn/${quickResumeCourse.course.id}/lesson/${quickResumeCourse.last_lesson_id || quickResumeCourse.course.sections?.[0]?.lessons?.[0]?.id || 1}`}
+                  to={studentLearningPath(quickResumeCourse.course, quickResumeCourse.last_lesson_id, quickResumeCourse.progress_percentage, quickResumeCourse.status === 'completed')}
                   className="inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-3 rounded-2xl bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold shadow-lg shadow-teal-700/30 transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer max-w-full min-w-0"
                 >
                   <PlayCircle className="w-4 h-4 fill-white text-teal-700 shrink-0" />
@@ -389,7 +390,7 @@ export const MyCourses: React.FC = () => {
           </div>
           <div className="pt-2">
             <Link
-              to="/student/course-requests"
+              to="/courses"
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-md shadow-teal-200 transition-all cursor-pointer"
             >
               <span>Explore Course Catalog</span>
@@ -404,7 +405,7 @@ export const MyCourses: React.FC = () => {
             const course = enr.course!;
             const isCompleted = enr.status === 'completed' || (Number(enr.progress_percentage) || 0) >= 100;
             const progress = isCompleted ? 100 : Math.min(100, Math.round(Number(enr.progress_percentage) || 0));
-            const firstLessonId = enr.last_lesson_id || course.sections?.[0]?.lessons?.[0]?.id || 1;
+            const learningPath = studentLearningPath(course, enr.last_lesson_id, progress, isCompleted);
             const totalLectures = course.sections?.reduce((sum, s) => sum + (s.lessons?.length || 0), 0) || 0;
 
             return (
@@ -519,7 +520,7 @@ export const MyCourses: React.FC = () => {
                         <span>Certificate</span>
                       </Link>
                       <Link
-                        to={`/learn/${course.id}/lesson/${firstLessonId}`}
+                        to={learningPath}
                         className="flex-1 py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
@@ -528,7 +529,7 @@ export const MyCourses: React.FC = () => {
                     </>
                   ) : (
                     <Link
-                      to={`/learn/${course.id}/lesson/${firstLessonId}`}
+                      to={learningPath}
                       className="w-full py-2.5 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-md shadow-teal-200 flex items-center justify-center gap-2 transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
                     >
                       <PlayCircle className="w-4 h-4" />
@@ -547,7 +548,7 @@ export const MyCourses: React.FC = () => {
             const course = enr.course!;
             const isCompleted = enr.status === 'completed' || (Number(enr.progress_percentage) || 0) >= 100;
             const progress = isCompleted ? 100 : Math.min(100, Math.round(Number(enr.progress_percentage) || 0));
-            const firstLessonId = enr.last_lesson_id || course.sections?.[0]?.lessons?.[0]?.id || 1;
+            const learningPath = studentLearningPath(course, enr.last_lesson_id, progress, isCompleted);
             const totalLectures = course.sections?.reduce((sum, s) => sum + (s.lessons?.length || 0), 0) || 0;
 
             return (
@@ -623,7 +624,7 @@ export const MyCourses: React.FC = () => {
                         <span>Certificate</span>
                       </Link>
                       <Link
-                        to={`/learn/${course.id}/lesson/${firstLessonId}`}
+                        to={learningPath}
                         className="flex-1 md:flex-initial py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
@@ -632,7 +633,7 @@ export const MyCourses: React.FC = () => {
                     </>
                   ) : (
                     <Link
-                      to={`/learn/${course.id}/lesson/${firstLessonId}`}
+                      to={learningPath}
                       className="w-full md:w-auto py-2.5 px-5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-md shadow-teal-200 flex items-center justify-center gap-2 transition-all cursor-pointer"
                     >
                       <PlayCircle className="w-4 h-4" />

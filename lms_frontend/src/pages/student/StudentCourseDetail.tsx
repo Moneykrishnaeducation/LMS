@@ -24,7 +24,6 @@ import {
 import { api } from '../../services/api';
 import { Assignment, Course, Enrollment, LiveClass, Quiz } from '../../types';
 import { CurriculumAccordion } from '../../components/course/CurriculumAccordion';
-import { getCookieJSON } from '../../utils/cookies';
 import { formatClockDuration, isDirectVideoUrl, probeVideoDuration } from '../../utils/duration';
 
 export const StudentCourseDetail: React.FC = () => {
@@ -56,20 +55,20 @@ export const StudentCourseDetail: React.FC = () => {
         // Fetch course, enrollment check, learning progress, and related assessments concurrently
         const [c, enrollmentCheck, progressData, allQuizzes, allAssignments, allLiveClasses] = await Promise.all([
           api.getCourseById(id, { throwOnError: true }),
-          api.checkEnrollment(id),
-          api.getLessonProgress().catch(() => {
+          api.checkEnrollment(id, { throwOnError: true }),
+          api.getLessonProgress({ throwOnError: true }).catch(() => {
             failedSections.push('lesson progress');
             return [];
           }),
-          api.getQuizzes().catch(() => {
+          api.getQuizzes({ throwOnError: true }).catch(() => {
             failedSections.push('quizzes');
             return [];
           }),
-          api.getAssignments().catch(() => {
+          api.getStudentAssignments(undefined, { throwOnError: true }).catch(() => {
             failedSections.push('assignments');
             return [];
           }),
-          api.getLiveClasses().catch(() => {
+          api.getLiveClasses(undefined, { throwOnError: true }).catch(() => {
             failedSections.push('live sessions');
             return [];
           })
@@ -101,14 +100,6 @@ export const StudentCourseDetail: React.FC = () => {
               completedSet.add(p.lesson);
             }
           });
-
-          // Check cookie fallback cache
-          try {
-            const cached = getCookieJSON<number[]>(`course_progress_${id}`);
-            if (Array.isArray(cached)) {
-              cached.forEach(lid => completedSet.add(lid));
-            }
-          } catch {}
 
           setCompletedLessonIds(completedSet);
 
@@ -543,9 +534,12 @@ export const StudentCourseDetail: React.FC = () => {
 
           {/* Right Column: Floating Video Thumbnail Preview Card (5 Cols) */}
           <div className="lg:col-span-5">
-            <div 
+            <button
+              type="button"
+              disabled={!isEnrolled || !resumeLessonId}
+              aria-label={isEnrolled && resumeLessonId ? 'Open course classroom' : 'Classroom preview unavailable'}
               onClick={() => isEnrolled && resumeLessonId && navigate(`/learn/${course.id}/lesson/${resumeLessonId}`)}
-              className={`relative aspect-video rounded-2xl sm:rounded-3xl overflow-hidden border border-slate-200/90 shadow-xl bg-slate-950 group ${
+              className={`relative block w-full aspect-video rounded-2xl sm:rounded-3xl overflow-hidden border border-slate-200/90 shadow-xl bg-slate-950 group ${
                 isEnrolled && resumeLessonId ? 'cursor-pointer' : ''
               }`}
               title={isEnrolled && resumeLessonId ? 'Click to open interactive video classroom player' : course.title}
@@ -570,12 +564,14 @@ export const StudentCourseDetail: React.FC = () => {
               {/* Dark subtle gradient overlay */}
               <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
 
-              {/* Center Play Icon with Glassmorphism */}
+              {/* Center play control */}
+              {isEnrolled && resumeLessonId && (
               <div className="absolute inset-0 flex items-center justify-center">
                 <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-white/90 text-teal-700 backdrop-blur-md flex items-center justify-center shadow-2xl group-hover:scale-115 group-hover:bg-white transition-all duration-300">
                   <Play className="w-5 h-5 sm:w-6 sm:h-6 fill-teal-700 ml-0.5 sm:ml-1" />
                 </div>
               </div>
+              )}
 
               {/* Bottom Info Pill */}
               <div className="absolute bottom-2.5 sm:bottom-3 inset-x-2.5 sm:inset-x-3 flex items-center justify-between text-white text-[10px] sm:text-[11px] font-semibold px-1 sm:px-2">
@@ -586,7 +582,7 @@ export const StudentCourseDetail: React.FC = () => {
                   {formattedTotalDuration}
                 </span>
               </div>
-            </div>
+            </button>
           </div>
         </div>
       </div>

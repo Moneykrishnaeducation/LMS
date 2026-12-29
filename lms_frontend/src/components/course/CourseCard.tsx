@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Star, Clock, Users, BookOpen, ArrowRight } from 'lucide-react';
 import { Course } from '../../types';
 import { formatCourseDurationLabel } from '../../utils/duration';
+import { studentLearningPath } from '../../utils/studentLearningPath';
 
 interface CourseCardProps {
   course: Course;
@@ -44,16 +45,6 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, isEnrolled, prog
     : (typeof course.category === 'string' ? course.category : (course as any).category_name || '');
 
   const progressNum = progress !== undefined ? Math.round(Number(progress)) : undefined;
-
-  let firstLessonId = 1;
-  if (course.sections) {
-    for (const sec of course.sections) {
-      if (sec.lessons && sec.lessons.length > 0) {
-        firstLessonId = sec.lessons[0].id;
-        break;
-      }
-    }
-  }
 
   return (
     <div className="group bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col h-full">
@@ -137,7 +128,7 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, isEnrolled, prog
               ></div>
             </div>
             <Link
-              to={`/learn/${course.id}/lesson/${firstLessonId}`}
+              to={studentLearningPath(course, undefined, progressNum)}
               className="mt-4 w-full flex items-center justify-center gap-2 py-2 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition-colors"
             >
               <span>Continue Learning</span>

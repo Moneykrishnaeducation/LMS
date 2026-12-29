@@ -1,12 +1,7 @@
 import React, { useEffect, useState, useRef, useMemo } from 'react';
 import { useParams, useNavigate, Link, useLocation } from 'react-router-dom';
 import {
-  AUTH_COOKIE_KEYS,
   AUTOPLAY_COOKIE_KEY,
-  getCookie,
-  getCookieJSON,
-  setCookie,
-  setCookieJSON,
 } from '../../utils/cookies';
 import { 
   ArrowLeft, 
@@ -64,7 +59,7 @@ export const StudentLearningPlayer: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
-  const isLoggedIn = !!user || !!getCookie(AUTH_COOKIE_KEYS.ACCESS_TOKEN);
+  const isLoggedIn = !!user;
 
   const [course, setCourse] = useState<Course | null>(null);
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
@@ -78,10 +73,12 @@ export const StudentLearningPlayer: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'overview' | 'notes' | 'discussion'>('overview');
   const [loading, setLoading] = useState(true);
   const [completedLessons, setCompletedLessons] = useState<Set<number>>(new Set());
+  const completedRef = useRef(new Set<number>());
+  const [progressReady, setProgressReady] = useState(false);
   const pendingCompletions = useRef(new Set<number>());
   const [openSections, setOpenSections] = useState<Record<number, boolean>>({});
   const [autoPlayNext, setAutoPlayNext] = useState<boolean>(() => {
-    return getCookie(AUTOPLAY_COOKIE_KEY) !== 'false';
+    try { return localStorage.getItem(AUTOPLAY_COOKIE_KEY) !== 'false'; } catch { return true; }
   });
   const [autoAdvanceCountdown, setAutoAdvanceCountdown] = useState<number | null>(null);
   const [lockedToast, setLockedToast] = useState<string | null>(null);
@@ -137,10 +134,10 @@ export const StudentLearningPlayer: React.FC = () => {
     if (idx <= 0) return true;
     const lesson = allLessons[idx];
     if (lesson.is_preview) return true;
-    if (completedLessons.has(lessonId)) return true;
+    if (completedRef.current.has(lessonId)) return true;
 
     const prev = allLessons[idx - 1];
-    if (prev && completedLessons.has(prev.id)) return true;
+    if (prev && completedRef.current.has(prev.id)) return true;
 
     return false;
   };
@@ -157,21 +154,24 @@ export const StudentLearningPlayer: React.FC = () => {
         setLoading(true);
         setLoadError(null);
         setSyncError(null);
+        setProgressReady(false);
+        completedRef.current = new Set();
         let matchedCourse: Course | null = null;
         let matchedLesson: CourseLesson | null = null;
         const initialCompleted = new Set<number>();
 
         // 1. Fetch completed lesson IDs from backend progress endpoint
         try {
-          const progressData = await api.getLessonProgress();
+          const progressData = await api.getLessonProgress({ throwOnError: true });
           progressData.forEach((p: any) => {
             if (p.is_completed && p.lesson) {
               initialCompleted.add(p.lesson);
             }
           });
+          if (isMounted) setProgressReady(true);
         } catch {
           if (isMounted) {
-            setSyncError('Could not load saved lesson progress from the server. Local progress may still be available.');
+            setSyncError('Could not load saved lesson progress. Reload the classroom before marking lessons complete.');
           }
         }
 
@@ -217,16 +217,6 @@ export const StudentLearningPlayer: React.FC = () => {
           if (detailed) matchedCourse = detailed;
         }
 
-        // Merge cookie completed cache for this course
-        if (matchedCourse) {
-          try {
-            const cached = getCookieJSON<number[]>(`course_progress_${matchedCourse.id}`);
-            if (Array.isArray(cached)) {
-              cached.forEach(id => initialCompleted.add(id));
-            }
-          } catch (e) {}
-        }
-
         // Set section open map and locate target lesson
         if (matchedCourse && matchedCourse.sections) {
           const sectionsOpenMap: Record<number, boolean> = {};
@@ -250,6 +240,7 @@ export const StudentLearningPlayer: React.FC = () => {
           setCourse(matchedCourse);
           setCurrentLesson(matchedLesson);
           setCompletedLessons(initialCompleted);
+          completedRef.current = initialCompleted;
           if (!matchedCourse || !matchedLesson) {
             setLoadError('Course details could not be loaded. It may be unavailable or your connection may have dropped.');
           }
@@ -320,8 +311,12 @@ export const StudentLearningPlayer: React.FC = () => {
   // The server toggles completion, so avoid sending a second request for a completed lesson.
   const saveCompletion = async (): Promise<boolean> => {
     if (!currentLesson) return false;
+    if (!progressReady) {
+      setSyncError('Reload the classroom before marking lessons complete.');
+      return false;
+    }
     const lessonId = currentLesson.id;
-    if (completedLessons.has(lessonId)) return true;
+    if (completedRef.current.has(lessonId)) return true;
     if (pendingCompletions.current.has(lessonId)) return false;
     pendingCompletions.current.add(lessonId);
     try {
@@ -331,12 +326,10 @@ export const StudentLearningPlayer: React.FC = () => {
         setSyncError('The lesson could not be marked complete. Please try again.');
         return false;
       }
-      const nextCompleted = new Set(completedLessons);
+      const nextCompleted = new Set(completedRef.current);
       nextCompleted.add(lessonId);
+      completedRef.current = nextCompleted;
       setCompletedLessons(nextCompleted);
-      if (course) {
-        try { setCookieJSON(`course_progress_${course.id}`, Array.from(nextCompleted)); } catch {}
-      }
       if (enrollment) setEnrollment({ ...enrollment, progress_percentage: result.newProgress });
       if (allLessons.length && allLessons.every((lesson) => nextCompleted.has(lesson.id))) {
         setShowCompletionModal(true);
@@ -386,7 +379,7 @@ export const StudentLearningPlayer: React.FC = () => {
   const toggleAutoPlay = () => {
     const nextVal = !autoPlayNext;
     setAutoPlayNext(nextVal);
-    setCookie(AUTOPLAY_COOKIE_KEY, String(nextVal));
+    try { localStorage.setItem(AUTOPLAY_COOKIE_KEY, String(nextVal)); } catch {}
   };
 
   const isStaffOrAdmin = user?.role === 'admin' || user?.role === 'instructor' || user?.role === 'staff' || !!user?.is_superuser || !!user?.is_staff;
@@ -420,7 +413,7 @@ export const StudentLearningPlayer: React.FC = () => {
           </div>
           <div className="pt-2">
             <Link
-              to={targetCourseId ? `/student/course/${targetCourseId}` : '/student/course-requests'}
+              to={targetCourseId ? `/student/course/${targetCourseId}` : '/courses'}
               className="text-xs text-slate-500 hover:text-slate-300 transition-colors"
             >
               &larr; Return to Course Overview
@@ -506,6 +499,17 @@ export const StudentLearningPlayer: React.FC = () => {
     );
   }
 
+  if (currentLesson && !isStaffOrAdmin && !isLessonUnlocked(currentLesson.id)) {
+    return <div className="flex min-h-screen items-center justify-center bg-slate-950 p-4 text-white">
+      <section className="w-full max-w-md space-y-4 rounded-2xl border border-slate-700 bg-slate-900 p-6 text-center">
+        <Lock className="mx-auto h-8 w-8 text-amber-400" />
+        <h2 className="text-xl font-bold">Lesson locked</h2>
+        <p className="text-sm text-slate-300">Complete the previous lesson to continue.</p>
+        <Link to={`/student/course/${course.id}`} className="inline-flex min-h-10 items-center rounded-xl bg-teal-700 px-4 text-sm font-semibold">View course</Link>
+      </section>
+    </div>;
+  }
+
   const isCurrentCompleted = currentLesson ? completedLessons.has(currentLesson.id) : false;
 
   // ACCURATE COURSE PROGRESS CALCULATION (Fixes the 200% bug from screenshot)
@@ -588,7 +592,7 @@ export const StudentLearningPlayer: React.FC = () => {
               className="flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 bg-gradient-to-r from-amber-400 via-amber-500 to-yellow-500 text-slate-950 rounded-xl text-[11px] sm:text-xs font-black shadow-lg shadow-amber-500/20 hover:brightness-110 transition-all cursor-pointer whitespace-nowrap"
             >
               <Award className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-              <span className="hidden sm:inline">Claim Certificate</span>
+              <span className="hidden sm:inline">View certificates</span>
               <span className="sm:hidden">Certificate</span>
             </Link>
           ) : (
@@ -872,7 +876,7 @@ export const StudentLearningPlayer: React.FC = () => {
                 </span>
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 text-[10px] font-bold">
                   <ShieldCheck className="w-3 h-3 text-teal-400" />
-                  <span>View Only (Protected)</span>
+                  <span>Classroom playback</span>
                 </span>
                 {isCurrentCompleted && (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold">
@@ -1030,8 +1034,8 @@ export const StudentLearningPlayer: React.FC = () => {
                     <ShieldCheck className="w-4 h-4" />
                   </div>
                   <div>
-                    <p className="text-xs font-bold text-white">Lecture Video is Protected</p>
-                    <p className="text-[10px] text-slate-400">View-only streaming in player. Direct video downloads are disabled.</p>
+                    <p className="text-xs font-bold text-white">Video playback</p>
+                    <p className="text-[10px] text-slate-400">Use the classroom player to watch this lesson.</p>
                   </div>
                 </div>
 
@@ -1049,14 +1053,8 @@ export const StudentLearningPlayer: React.FC = () => {
                     <span>Have a question about this lecture?</span>
                   </h4>
                   <p className="text-[11px] text-slate-400">
-                    Connect with the course instructor and your peers in the community forum.
+                    Course discussions are currently unavailable. Contact your instructor for help with this lesson.
                   </p>
-                  <Link
-                    to="/student/community"
-                    className="inline-block text-xs font-bold text-teal-400 hover:underline pt-1"
-                  >
-                    Open Course Community Discussion &rarr;
-                  </Link>
                 </div>
               </div>
             )}
