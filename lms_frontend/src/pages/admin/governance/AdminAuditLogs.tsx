@@ -71,7 +71,7 @@ const formatTimestamp = (raw: string | undefined): { full: string; relative: str
 // Action badge styling based on event outcome (emerald for valid/active, rose for warnings/failures)
 const getActionBadgeStyle = (action: string) => {
   const act = (action || '').toUpperCase();
-  if (act.includes('FAIL') || act.includes('DENIED') || act.includes('ALERT') || act.includes('BLOCKED') || act.includes('DELETE')) {
+  if (act.includes('ERROR') || act.includes('FAIL') || act.includes('DENIED') || act.includes('ALERT') || act.includes('BLOCKED') || act.includes('DELETE')) {
     return 'bg-rose-50 text-rose-700 border-rose-200 ring-rose-500/20';
   }
   if (act.includes('CREATE') || act.includes('PUBLISH') || act.includes('ASSIGN') || act.includes('SUCCESS') || act.includes('VERIFIED')) {
@@ -86,7 +86,18 @@ const getActionBadgeStyle = (action: string) => {
   return 'bg-slate-50 text-slate-700 border-slate-200 ring-slate-500/20';
 };
 
-export type RoleTab = 'all' | 'client' | 'staff' | 'admin';
+export type RoleTab = 'all' | 'errors' | 'client' | 'staff' | 'admin';
+
+const isErrorLog = (l: AuditLogEntry): boolean => {
+  const act = (l.action || '').toUpperCase();
+  const code = Number(l.object_id);
+  return (
+    (Number.isFinite(code) && code >= 400) ||
+    act.includes('ERROR') ||
+    act.includes('FAIL') ||
+    act.includes('DENIED')
+  );
+};
 
 // Accurately classifies an audit log entry into Client, Staff, or Admin role category
 export const getLogRoleCategory = (log: AuditLogEntry): 'client' | 'staff' | 'admin' => {
@@ -282,11 +293,10 @@ export const AdminAuditLogs: React.FC = () => {
   }, [stats, logs]);
 
   const anomalousEventsCount = useMemo(() => {
+    const s = stats as (AuditLogStats & { errors?: number }) | null;
+    if (s?.errors !== undefined) return s.errors;
     if (stats?.anomalous_events !== undefined) return stats.anomalous_events;
-    return logs.filter(l => {
-      const act = (l.action || '').toUpperCase();
-      return act.includes('FAIL') || act.includes('DENIED') || act.includes('ALERT') || act.includes('BLOCKED');
-    }).length;
+    return logs.filter(isErrorLog).length;
   }, [stats, logs]);
 
   // Tab counts dynamically calculated from the audit ledger
@@ -294,8 +304,10 @@ export const AdminAuditLogs: React.FC = () => {
     let clientCount = 0;
     let staffCount = 0;
     let adminCount = 0;
+    let errorCount = 0;
 
     logs.forEach(l => {
+      if (isErrorLog(l)) errorCount++;
       const cat = getLogRoleCategory(l);
       if (cat === 'client') clientCount++;
       else if (cat === 'staff') staffCount++;
@@ -304,6 +316,7 @@ export const AdminAuditLogs: React.FC = () => {
 
     return {
       all: logs.length,
+      errors: errorCount,
       client: stats?.client_count ?? clientCount,
       staff: stats?.staff_count ?? staffCount,
       admin: stats?.admin_count ?? adminCount,
@@ -317,6 +330,13 @@ export const AdminAuditLogs: React.FC = () => {
       count: tabCounts.all,
       icon: Layers,
       description: 'Unified database audit log across all system actors'
+    },
+    {
+      id: 'errors' as const,
+      label: 'Error Logs',
+      count: tabCounts.errors,
+      icon: ShieldAlert,
+      description: 'Failed API calls (4xx/5xx) and unhandled server exceptions'
     },
     {
       id: 'client' as const,
@@ -345,7 +365,9 @@ export const AdminAuditLogs: React.FC = () => {
   const filtered = useMemo(() => {
     return logs.filter(l => {
       // 1. Filter by Active Role Tab
-      if (activeRoleTab !== 'all') {
+      if (activeRoleTab === 'errors') {
+        if (!isErrorLog(l)) return false;
+      } else if (activeRoleTab !== 'all') {
         const cat = getLogRoleCategory(l);
         if (cat !== activeRoleTab) return false;
       }

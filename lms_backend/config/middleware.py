@@ -2,6 +2,7 @@
 
 import json
 import time
+import traceback
 
 from django.utils.deprecation import MiddlewareMixin
 
@@ -97,6 +98,14 @@ class UserApiAuditMiddleware(MiddlewareMixin):
             elif "multipart/form-data" in ctype:
                 request._audit_body = {"multipart": True}
 
+    def process_exception(self, request, exception):
+        request._audit_exception = {
+            "type": type(exception).__name__,
+            "message": str(exception)[:500],
+            "traceback": traceback.format_exc()[-2000:],
+        }
+        return None
+
     def process_response(self, request, response):
         path = request.path or ""
         if not path.startswith(TRACKED_PREFIXES) or any(path.startswith(s) for s in SKIP_PATHS):
@@ -118,12 +127,31 @@ class UserApiAuditMiddleware(MiddlewareMixin):
             )
             user_role = (getattr(user, "role", "") or ("admin" if getattr(user, "is_superuser", False) else "")) if user else "anonymous"
             method = (request.method or "GET").upper()
+            status_code = getattr(response, "status_code", 200) or 200
+            exc_info = getattr(request, "_audit_exception", None)
             action = _derive_action(method, path)
+            if exc_info or status_code >= 500:
+                action = "ERROR"
+            elif status_code >= 400:
+                action = "FAILED"
             module = _derive_module(path)
 
             payload = dict(getattr(request, "_audit_body", {}) or {})
             if request.GET:
                 payload["query"] = _sanitize(dict(request.GET))
+            if exc_info:
+                payload["error"] = exc_info
+            elif status_code >= 400:
+                err_body = getattr(response, "data", None)
+                if err_body is not None:
+                    payload["error"] = _sanitize(err_body)
+                else:
+                    try:
+                        raw_err = response.content.decode("utf-8", errors="replace")[:1000]
+                        if raw_err:
+                            payload["error"] = raw_err
+                    except Exception:
+                        pass
 
             AuditLog.objects.create(
                 user=user if (user and getattr(user, "is_authenticated", False)) else None,
@@ -134,11 +162,11 @@ class UserApiAuditMiddleware(MiddlewareMixin):
                 module=module[:64],
                 method=method[:12],
                 path=path[:500],
-                status_code=getattr(response, "status_code", 200) or 200,
+                status_code=status_code,
                 duration_ms=max(0, duration_ms),
                 ip_address=_get_client_ip(request),
                 user_agent=(request.META.get("HTTP_USER_AGENT") or "")[:500],
-                description=f"{method} {path} ({getattr(response, 'status_code', 200)})",
+                description=f"{method} {path} ({status_code})",
                 payload=payload,
             )
         except Exception:
