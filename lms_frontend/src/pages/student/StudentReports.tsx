@@ -33,7 +33,7 @@ export const StudentReports: React.FC = () => {
       ['Course', 'Progress (%)'],
       ...data.course_progress.map(course => [course.course_title, course.progress_percentage])
     ];
-    const blob = new Blob([rows.map(row => row.map(cell).join(',')).join('\\r\\n')], { type: 'text/csv;charset=utf-8' });
+    const blob = new Blob([rows.map(row => row.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
