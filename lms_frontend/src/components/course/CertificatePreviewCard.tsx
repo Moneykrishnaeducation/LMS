@@ -43,79 +43,88 @@ export const CertificatePreviewCard: React.FC<CertificatePreviewCardProps> = ({
 
   return (
     <div
-      className="certificate-artwork relative isolate flex min-h-[500px] w-full items-stretch overflow-hidden border-[1px] bg-white p-2 shadow-xl sm:min-h-[540px] sm:p-3 print:h-[180mm] print:min-h-0 print:w-full print:p-2 print:shadow-none"
+      className="certificate-artwork relative isolate aspect-[1.414/1] w-full overflow-hidden bg-white shadow-xl print:h-[180mm] print:aspect-auto print:w-full print:shadow-none"
       style={{
-        borderColor: accent,
+        border: '1px solid #e7e5e4',
         backgroundImage: template?.background_url ? `url(${template.background_url})` : undefined,
         backgroundSize: 'cover',
         backgroundPosition: 'center',
       }}
     >
-      {/* Layered corner ribbons echo the formal green-and-gold reference design. */}
-      <div aria-hidden="true" className="pointer-events-none absolute -left-28 -top-36 h-[330px] w-[430px] -rotate-[18deg] rounded-[48%] bg-emerald-700 print:-left-24 print:-top-32 print:h-[290px] print:w-[390px]" />
-      <div aria-hidden="true" className="pointer-events-none absolute -left-24 -top-32 h-[320px] w-[420px] -rotate-[18deg] rounded-[48%] border-[7px] border-amber-300 print:border-[6px]" />
-      <div aria-hidden="true" className="pointer-events-none absolute -left-20 -top-28 h-[310px] w-[410px] -rotate-[18deg] rounded-[48%] border-[12px] border-white/90 print:border-[10px]" />
-      <div aria-hidden="true" className="pointer-events-none absolute -bottom-40 -right-32 h-[360px] w-[470px] -rotate-[18deg] rounded-[48%] bg-emerald-700 print:-bottom-36 print:-right-28 print:h-[320px] print:w-[420px]" />
-      <div aria-hidden="true" className="pointer-events-none absolute -bottom-36 -right-28 h-[350px] w-[460px] -rotate-[18deg] rounded-[48%] border-[7px] border-amber-300 print:border-[6px]" />
-      <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 -right-24 h-[340px] w-[450px] -rotate-[18deg] rounded-[48%] border-[12px] border-white/90 print:border-[10px]" />
+      <svg
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 h-full w-full"
+        viewBox="0 0 1200 848"
+        preserveAspectRatio="none"
+      >
+        <path d="M0 0H1200V848H770C1025 610 1030 255 640 0Z" fill="#004b37" />
+        <path d="M0 0H1200V848H746C1004 605 1000 260 615 0Z" fill="#006b50" />
+        <path d="M0 0H1200V848H720C978 600 975 260 590 0Z" fill="#004b37" />
+        <path d="M0 0H1200V848H700C955 600 950 265 565 0Z" fill="#d7ad39" />
+        <path d="M0 0H1200V848H680C930 595 925 270 545 0Z" fill="#f6df82" />
+        <path d="M0 0H1200V848H650C900 590 900 275 515 0Z" fill="#fff" />
+        <path d="M0 0H1200V848H685C930 590 925 275 545 0Z" fill="none" stroke="#e7d9ad" strokeWidth="3" opacity=".7" />
+      </svg>
 
-      <div className="relative z-10 flex min-h-0 w-full flex-col justify-between border border-slate-200 bg-white/95 px-5 py-6 text-center sm:px-10 sm:py-8 print:px-8 print:py-6">
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0 text-left">
-            <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500 sm:text-[10px]">
-              Money Krishna Education
-            </p>
-            <p className="mt-1 text-[9px] text-slate-400">Enterprise Learning Management</p>
-          </div>
-          <div className="flex h-[62px] w-[62px] shrink-0 flex-col items-center justify-center rounded-full border-[3px] border-amber-300 bg-emerald-800 text-amber-100 shadow-md ring-4 ring-amber-100/80 sm:h-[72px] sm:w-[72px] print:h-[66px] print:w-[66px]">
-            <Award className="h-6 w-6 print:h-5 print:w-5" />
-            <span className="mt-0.5 text-[7px] font-black uppercase tracking-wider">Best award</span>
-            <span className="text-[7px] leading-none">✦ ✦ ✦</span>
-          </div>
-        </div>
-
-        <div className="mx-auto w-full max-w-3xl py-3 print:py-1">
-          <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-slate-500 sm:text-xs">
-            Official recognition
-          </p>
-          <h2 className="mt-1 text-3xl font-black uppercase leading-none tracking-[0.04em] text-slate-900 sm:text-5xl print:text-[38px]">
+      <div className="relative z-10 flex h-full w-[78%] flex-col items-center px-[5.5%] pb-[5%] pt-[7%] text-center text-[#29484a]">
+        <div className="w-full">
+          <h2 className="text-[clamp(20px,4.2vw,58px)] font-black uppercase leading-none tracking-[0.045em] text-[#d7b548]">
             Certificate
           </h2>
-          <p className="mt-2 text-xs font-semibold uppercase tracking-[0.28em] text-slate-400 sm:text-sm">
+          <p className="mt-[1.5%] text-[clamp(10px,2vw,29px)] font-bold uppercase leading-tight tracking-[0.04em] text-[#29484a]">
             {subtitle}
           </p>
-          <div className="mx-auto mt-3 h-px w-36 bg-gradient-to-r from-transparent via-amber-400 to-transparent print:mt-2" />
-          <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-700 sm:text-xs print:mt-2">
-            This certificate is proudly presented to
+          <p className="mt-[3.5%] text-[clamp(8px,1.45vw,19px)] font-bold uppercase leading-snug tracking-[0.025em] text-[#29484a]">
+            This certificate is proudly presented
+            <br />
+            to
           </p>
-          <p className="mt-2 break-words font-serif text-3xl italic leading-tight text-emerald-800 sm:text-5xl print:mt-1 print:text-[38px]">
-            {studentName}
-          </p>
-          <p className="mx-auto mt-3 max-w-2xl text-xs leading-relaxed text-slate-600 sm:text-sm print:mt-2 print:text-xs">
+          <div className="mx-auto mt-[1.5%] w-[78%] border-b border-[#718080] pb-[0.5%]">
+            <p className="break-words font-serif text-[clamp(24px,4.4vw,60px)] italic leading-none text-[#29484a]">
+              {studentName}
+            </p>
+          </div>
+          <p className="mx-auto mt-[2.5%] max-w-[92%] font-serif text-[clamp(8px,1.2vw,16px)] font-semibold italic leading-[1.35] text-[#40595a]">
             {renderedBody}
           </p>
-          <div className="mx-auto mt-3 inline-flex max-w-full items-center rounded-md border border-emerald-800/15 bg-emerald-50 px-5 py-1.5 text-xs font-bold uppercase tracking-wide text-emerald-900 print:mt-2">
-            {courseTitle}
+        </div>
+
+        <div className="mt-auto flex w-full items-end justify-between px-[5%] pb-[1%]">
+          <div className="w-[27%] text-center">
+            <div className="mb-1 border-t border-[#849293]" />
+            <p className="text-[clamp(7px,1.1vw,14px)] font-bold uppercase tracking-wide text-[#d5b34e]">Date</p>
+            <p className="mt-1 text-[clamp(7px,1vw,13px)] font-semibold text-[#29484a]">{formattedDate}</p>
+          </div>
+
+          <div className="relative -mb-[2%] flex w-[22%] flex-col items-center">
+            <div className="relative flex h-[clamp(42px,8vw,104px)] w-[clamp(42px,8vw,104px)] flex-col items-center justify-center rounded-full border-[clamp(3px,.55vw,7px)] border-[#d3a72f] bg-[radial-gradient(circle_at_35%_25%,#18765d,#004b37_72%)] text-center text-[#f8e7a2] shadow-lg ring-2 ring-[#f0d98a]">
+              <div className="absolute inset-[9%] rounded-full border border-[#e8cb68]/80" />
+              <Award className="h-[24%] w-[24%]" strokeWidth={1.8} />
+              <span className="mt-0.5 text-[clamp(5px,.72vw,9px)] font-black uppercase leading-none tracking-wide">Best</span>
+              <span className="text-[clamp(5px,.72vw,9px)] font-black uppercase leading-none tracking-wide">Award</span>
+              <span className="mt-0.5 text-[clamp(5px,.7vw,8px)] leading-none">✦ ✦ ✦</span>
+            </div>
+            <div aria-hidden="true" className="flex -mt-[1px]">
+              <span className="h-[clamp(12px,2.2vw,28px)] w-[clamp(13px,2.4vw,31px)] -rotate-[18deg] bg-gradient-to-b from-[#f4dc78] to-[#c99a22]" />
+              <span className="h-[clamp(12px,2.2vw,28px)] w-[clamp(13px,2.4vw,31px)] rotate-[18deg] bg-gradient-to-b from-[#f4dc78] to-[#c99a22]" />
+            </div>
+          </div>
+
+          <div className="w-[27%] text-center">
+            <div className="mb-1 border-t border-[#849293]" />
+            <p className="text-[clamp(7px,1.1vw,14px)] font-bold uppercase tracking-wide text-[#d5b34e]">Signature</p>
+            <p className="mt-1 text-[clamp(7px,1vw,13px)] font-semibold text-[#29484a]">{signatoryName}</p>
+            <p className="text-[clamp(6px,.8vw,10px)] text-[#647779]">{signatoryTitle}</p>
           </div>
         </div>
 
-        <div className="grid grid-cols-3 items-end gap-3 border-t border-slate-200/90 pt-3 text-left print:pt-2">
-          <div className="min-w-0">
-            <div className="mb-1 h-px w-full max-w-[110px] bg-slate-400" />
-            <p className="text-[8px] font-bold uppercase tracking-wider text-slate-500 sm:text-[9px]">Date issued</p>
-            <p className="mt-0.5 text-[10px] font-semibold text-slate-800 sm:text-xs">{formattedDate}</p>
-          </div>
-          <div className="min-w-0 text-center">
-            <div className="mx-auto mb-1 h-px w-full max-w-[150px] bg-slate-400" />
-            <p className="text-[8px] font-bold uppercase tracking-wider text-slate-500 sm:text-[9px]">Credential ID</p>
-            <p className="mt-0.5 break-all font-mono text-[9px] font-bold text-slate-800 sm:text-[10px]">{certificateNumber}</p>
-            {verificationCode && <p className="mt-0.5 break-all font-mono text-[7px] text-slate-400">{verificationCode}</p>}
-          </div>
-          <div className="min-w-0 text-right">
-            <div className="ml-auto mb-1 h-px w-full max-w-[110px] bg-slate-400" />
-            <p className="text-[10px] font-bold text-slate-900 sm:text-xs">{signatoryName}</p>
-            <p className="mt-0.5 text-[8px] text-slate-500 sm:text-[9px]">{signatoryTitle}</p>
-          </div>
+        <div className="absolute left-[3%] top-[3%] text-left opacity-70">
+          <p className="text-[clamp(5px,.7vw,9px)] font-bold uppercase tracking-[0.18em] text-[#29484a]">Money Krishna Education</p>
+          <p className="text-[clamp(5px,.6vw,8px)] text-[#647779]">Enterprise Learning Management</p>
+        </div>
+        <div className="absolute bottom-[2.5%] right-[3%] max-w-[28%] text-right">
+          <p className="break-all font-mono text-[clamp(5px,.65vw,8px)] text-[#526769]">Credential ID: {certificateNumber}</p>
+          {verificationCode && <p className="break-all font-mono text-[clamp(4px,.55vw,7px)] text-[#879393]">Verification: {verificationCode}</p>}
         </div>
       </div>
     </div>
