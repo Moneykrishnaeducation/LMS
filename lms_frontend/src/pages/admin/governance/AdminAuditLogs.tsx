@@ -187,22 +187,34 @@ export const AdminAuditLogs: React.FC = () => {
           ? raw.results.filter((item: any) => item != null && typeof item === 'object')
           : [];
 
-      const mapped: AuditLogEntry[] = logsData.map((l: any) => ({
-        id: l.id,
-        user: l.user ?? null,
-        user_email: l.user_email || (l.user && typeof l.user === 'object' ? l.user.email : '') || '',
-        user_name: l.user_name || (l.user && typeof l.user === 'object' ? `${l.user.first_name || ''} ${l.user.last_name || ''}`.trim() : '') || '',
-        user_role: l.user_role || (l.user && typeof l.user === 'object' ? l.user.role : '') || (l.user ? 'USER' : 'SYSTEM'),
-        action: l.action || '',
-        module: l.module || '',
-        object_type: l.object_type || '',
-        object_id: l.object_id || '',
-        old_values: l.old_values || {},
-        new_values: l.new_values || {},
-        ip_address: l.ip_address || '',
-        created_at: l.created_at,
-        timestamp: l.created_at ? new Date(l.created_at).toISOString() : ''
-      }));
+      const mapped: AuditLogEntry[] = logsData.map((l: any) => {
+        const hasNew = l.new_values && typeof l.new_values === 'object' && Object.keys(l.new_values).length > 0;
+        const hasOld = l.old_values && typeof l.old_values === 'object' && Object.keys(l.old_values).length > 0;
+        const apiDetails = {
+          ...(l.method ? { method: l.method } : {}),
+          ...(l.path ? { path: l.path } : {}),
+          ...(l.status_code !== undefined ? { status_code: l.status_code } : {}),
+          ...(l.duration_ms !== undefined ? { duration_ms: l.duration_ms } : {}),
+          ...(l.description ? { description: l.description } : {}),
+          ...(l.payload && typeof l.payload === 'object' && Object.keys(l.payload).length > 0 ? { payload: l.payload } : {}),
+        };
+        return {
+          id: l.id,
+          user: l.user ?? null,
+          user_email: l.user_email || (l.user && typeof l.user === 'object' ? l.user.email : '') || '',
+          user_name: l.user_name || (l.user && typeof l.user === 'object' ? `${l.user.first_name || ''} ${l.user.last_name || ''}`.trim() : '') || '',
+          user_role: l.user_role || (l.user && typeof l.user === 'object' ? l.user.role : '') || (l.user ? 'USER' : 'SYSTEM'),
+          action: l.action || '',
+          module: l.module || '',
+          object_type: l.object_type || (l.method && l.path ? `${l.method} ${l.path}` : ''),
+          object_id: l.object_id || (l.status_code ? String(l.status_code) : ''),
+          old_values: hasOld ? l.old_values : (l.user_agent ? { user_agent: l.user_agent } : {}),
+          new_values: hasNew ? l.new_values : apiDetails,
+          ip_address: l.ip_address || '',
+          created_at: l.created_at,
+          timestamp: l.created_at ? new Date(l.created_at).toISOString() : ''
+        };
+      });
 
       setLogs(mapped);
       const statsData =
@@ -1138,8 +1150,8 @@ export const AdminAuditLogs: React.FC = () => {
                 </div>
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
                   <span className="text-[10px] text-slate-400 font-semibold block uppercase tracking-wider">Target Object</span>
-                  <span className="font-bold text-slate-900 mt-0.5 block">
-                    {selectedLog.object_type || '—'} {selectedLog.object_id ? `#${selectedLog.object_id}` : ''}
+                  <span className="font-bold text-slate-900 mt-0.5 block break-all text-xs">
+                    {selectedLog.object_type || '—'} {selectedLog.object_id ? `(${selectedLog.object_id})` : ''}
                   </span>
                 </div>
               </div>
