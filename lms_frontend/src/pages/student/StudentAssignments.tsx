@@ -134,7 +134,6 @@ export const StudentAssignments: React.FC = () => {
         {visible.map(task => {
           const answer = submissionFor(task.id);
           const closed = isClosed(task);
-          const status = answer?.status || (closed ? 'overdue' : 'pending');
           const statusLabel = answer ? (answer.status.charAt(0).toUpperCase() + answer.status.slice(1)) : closed ? 'Deadline passed' : 'Pending';
           const statusStyle = answer ? 'bg-emerald-50 text-emerald-800' : closed ? 'bg-rose-50 text-rose-800' : 'bg-amber-50 text-amber-800';
           return <article key={task.id} className="group flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-teal-200 hover:shadow-md sm:p-5">
