@@ -227,10 +227,10 @@ export const StudentDashboard: React.FC = () => {
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-teal-800">Your learning</p>
             <h2 className="mt-1 text-xl font-bold tracking-tight text-slate-900">My courses</h2>
-            <p className="mt-1 text-sm text-slate-500">Your enrolled courses and learning progress.</p>
+            
           </div>
-          <Link to="/courses" className="inline-flex items-center gap-1.5 text-sm font-semibold text-teal-800 transition hover:text-teal-900">
-            Browse catalog <ArrowRight className="h-4 w-4" />
+          <Link to="/student/my-courses" className="inline-flex items-center gap-1.5 text-sm font-semibold text-teal-800 transition hover:text-teal-900">
+            View all courses <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
 
@@ -266,7 +266,7 @@ export const StudentDashboard: React.FC = () => {
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-teal-800">Learn together</p>
             <h2 className="mt-1 text-xl font-bold tracking-tight text-slate-900">Upcoming live sessions</h2>
-            <p className="mt-1 text-sm text-slate-500">A clear view of what’s coming up in your learning schedule.</p>
+            
           </div>
           <Link to="/student/live-classes" className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-teal-200 bg-white px-3.5 py-2 text-sm font-semibold text-teal-800 shadow-sm transition hover:border-teal-300 hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2">
             Full schedule <ArrowRight className="h-4 w-4" />
