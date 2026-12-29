@@ -206,12 +206,15 @@ export const StudentCertificates: React.FC = () => {
           </div>
         </div>
       ) : (
-        <div className="space-y-6 sm:space-y-8">
+        <section aria-label="Issued certificates" className="space-y-4 sm:space-y-5">
+          <div className="flex flex-wrap items-end justify-between gap-3 print:hidden"><div><h2 className="text-lg font-bold tracking-tight text-slate-900">Your earned credentials</h2><p className="mt-1 text-sm text-slate-500">Official certificates available to view, verify and print.</p></div><span className="rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800">{approvedCertificates.length} issued</span></div>
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
           {approvedCertificates.map((cert) => (
-            <div
+            <article
               key={cert.id}
-              className="bg-white rounded-2xl sm:rounded-3xl border-2 border-amber-200 shadow-xl overflow-hidden p-3.5 sm:p-10 relative print:p-0 print:border-none print:shadow-none"
+              className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-amber-200 hover:shadow-lg sm:rounded-3xl sm:p-5 print:break-inside-avoid print:rounded-none print:border-none print:p-0 print:shadow-none"
             >
+              <div className="mb-3 flex items-center justify-between gap-2 print:hidden"><span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-emerald-800"><CheckCircle2 className="h-3.5 w-3.5" /> Officially issued</span><span className="text-[10px] font-medium text-slate-400">Credential</span></div>
               <CertificatePreviewCard
                 studentName={cert.student_name || 'Graduate Student'}
                 courseTitle={cert.course_title}
