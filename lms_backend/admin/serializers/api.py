@@ -240,7 +240,15 @@ class CourseEnrollmentSerializer(serializers.ModelSerializer):
         return data
 class StudentCourseProgressSerializer(serializer_for(StudentCourseProgress)): pass
 class LessonProgressSerializer(serializer_for(LessonProgress)): pass
-class QuizSerializer(serializer_for(Quiz)): pass
+class QuizSerializer(serializers.ModelSerializer):
+    attempts_count = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Quiz
+        fields = "__all__"
+
+    def get_attempts_count(self, obj):
+        return obj.attempts.count()
 class QuizQuestionSerializer(serializer_for(QuizQuestion)): pass
 class QuizOptionSerializer(serializer_for(QuizOption)): pass
 class QuizAttemptSerializer(serializer_for(QuizAttempt)): pass

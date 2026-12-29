@@ -125,10 +125,15 @@ class StaffLessonSerializer(serializers.ModelSerializer):
         return url if ("youtube.com" in url or "youtu.be" in url) else ""
 
 class StaffQuizSerializer(serializers.ModelSerializer):
+    attempts_count = serializers.SerializerMethodField()
+
     class Meta:
         model = Quiz
         fields = "__all__"
         read_only_fields = ("id", "created_at", "updated_at", "created_by")
+
+    def get_attempts_count(self, obj):
+        return obj.attempts.count()
 
 class StaffAssignmentSerializer(serializers.ModelSerializer):
     class Meta:

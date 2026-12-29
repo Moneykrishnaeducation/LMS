@@ -13,7 +13,7 @@ from rest_framework.decorators import action
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 
-from admin.models import QuizOption, QuizQuestion
+from admin.models import QuizAttempt, QuizOption, QuizQuestion
 
 
 QUESTION_RE = re.compile(r"^(?:Q(?:uestion)?\s*)?(\d+)\s*[.)]\s+(.+)$", re.IGNORECASE)
@@ -416,3 +416,33 @@ class QuizQuestionsActionMixin:
     def sample_template(self, request):
         file_format = (request.query_params.get("file_format") or "docx").strip().lower()
         return build_sample_template_response(file_format=file_format)
+
+    @action(detail=True, methods=["get"], url_path="attempts")
+    def attempts(self, request, pk=None):
+        quiz = self.get_object()
+        qs = (
+            QuizAttempt.objects.filter(quiz=quiz)
+            .select_related("student")
+            .order_by("-submitted_at", "-id")
+        )
+        results = []
+        for att in qs:
+            st = att.student
+            name = ((st.get_full_name() or "").strip() or st.username or st.email) if st else "Student"
+            pct = float(att.percentage) if att.percentage is not None else 0.0
+            results.append(
+                {
+                    "id": att.id,
+                    "student_id": att.student_id,
+                    "student_name": name,
+                    "student_email": st.email if st else "",
+                    "attempt_number": att.attempt_number,
+                    "status": att.status,
+                    "score": float(att.score) if att.score is not None else 0.0,
+                    "percentage": pct,
+                    "passed": pct >= float(quiz.pass_percentage),
+                    "started_at": att.started_at.isoformat() if att.started_at else None,
+                    "submitted_at": att.submitted_at.isoformat() if att.submitted_at else None,
+                }
+            )
+        return Response({"quiz_id": quiz.id, "quiz_title": quiz.title, "count": len(results), "attempts": results})
