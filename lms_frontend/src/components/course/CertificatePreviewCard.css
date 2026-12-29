@@ -35,6 +35,13 @@
   object-fit: cover;
 }
 
+.certificate-print-root .certificate-artwork {
+  border: 0;
+  outline: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
 .certificate-brand,
 .certificate-heading,
 .certificate-presentation,

@@ -94,9 +94,9 @@ export const StudentCertificates: React.FC = () => {
           html, body, #root { width: 297mm !important; height: 210mm !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important; background: #fff !important; }
           body * { visibility: hidden !important; }
           .certificate-print-root, .certificate-print-root * { visibility: visible !important; }
-          .certificate-print-root { position: fixed !important; inset: 10mm !important; width: 277mm !important; height: 190mm !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important; }
-          .certificate-print-sheet { display: block !important; width: 277mm !important; height: 190mm !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; break-before: avoid !important; break-after: avoid !important; break-inside: avoid !important; page-break-before: avoid !important; page-break-after: avoid !important; page-break-inside: avoid !important; }
-          .certificate-artwork { display: block !important; width: 277mm !important; height: 190mm !important; min-height: 0 !important; max-height: 190mm !important; aspect-ratio: auto !important; overflow: hidden !important; border-radius: 0 !important; padding: 0 !important; box-shadow: none !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+          .certificate-print-root { position: fixed !important; inset: 0 !important; width: 297mm !important; height: 210mm !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important; border: 0 !important; box-shadow: none !important; }
+          .certificate-print-sheet { display: block !important; width: 100% !important; height: 100% !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; break-before: avoid !important; break-after: avoid !important; break-inside: avoid !important; page-break-before: avoid !important; page-break-after: avoid !important; page-break-inside: avoid !important; }
+          .certificate-print-root .certificate-artwork { display: block !important; width: 100% !important; height: 100% !important; min-height: 0 !important; max-height: none !important; aspect-ratio: auto !important; overflow: hidden !important; border: 0 !important; outline: 0 !important; border-radius: 0 !important; padding: 0 !important; box-shadow: none !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
         }
       `}</style>
       {selectedCertificate ? (
@@ -109,7 +109,7 @@ export const StudentCertificates: React.FC = () => {
             </div>
           </div>
           <div className="print:hidden"><h1 className="text-xl font-bold tracking-tight text-slate-900">Certificate preview</h1><p className="mt-1 text-sm text-slate-500">Review your credential before printing or verifying it.</p></div>
-          <div className="certificate-print-root"><div className="certificate-print-sheet rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5 print:border-0 print:p-0">
+          <div className="certificate-print-root"><div className="certificate-print-sheet">
             <CertificatePreviewCard studentName={selectedCertificate.student_name || 'Graduate Student'} courseTitle={selectedCertificate.course_title} certificateNumber={selectedCertificate.certificate_number} verificationCode={selectedCertificate.verification_code} issueDate={selectedCertificate.issue_date} template={selectedCertificate.template_details} />
           </div></div>
         </div>
