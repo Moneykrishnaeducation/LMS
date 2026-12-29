@@ -14,14 +14,16 @@ import {
   XCircle,
   AlertCircle
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../../services/api';
 import { Certificate } from '../../types';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { CertificatePreviewCard } from '../../components/course/CertificatePreviewCard';
+import { CertificateShareButton } from '../../components/course/CertificateShareButton';
 
 export const StudentCertificates: React.FC = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -53,6 +55,28 @@ export const StudentCertificates: React.FC = () => {
   useEffect(() => {
     loadCertificates();
   }, [loadCertificates]);
+
+  const certificateId = searchParams.get('certificate');
+  useEffect(() => {
+    if (!certificateId) return;
+    const match = certificates.find(cert => String(cert.id) === certificateId &&
+      (cert.status === 'approved' || cert.status === 'issued'));
+    if (match) setSelectedCertificate(match);
+  }, [certificateId, certificates]);
+
+  const viewCertificate = (cert: Certificate) => {
+    setSelectedCertificate(cert);
+    const next = new URLSearchParams(searchParams);
+    next.set('certificate', String(cert.id));
+    setSearchParams(next, { replace: true });
+  };
+
+  const closeCertificate = () => {
+    setSelectedCertificate(null);
+    const next = new URLSearchParams(searchParams);
+    next.delete('certificate');
+    setSearchParams(next, { replace: true });
+  };
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -102,7 +126,7 @@ export const StudentCertificates: React.FC = () => {
       {selectedCertificate ? (
         <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-            <button type="button" onClick={() => setSelectedCertificate(null)} className="inline-flex min-h-10 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-slate-600 transition hover:bg-white hover:text-teal-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"><ArrowLeft className="h-4 w-4" /> Back to certificates</button>
+            <button type="button" onClick={closeCertificate} className="inline-flex min-h-10 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-slate-600 transition hover:bg-white hover:text-teal-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"><ArrowLeft className="h-4 w-4" /> Back to certificates</button>
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={() => setSelectedVerifyCert(selectedCertificate)} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-teal-200 bg-white px-4 text-sm font-semibold text-teal-800 hover:bg-teal-50"><ShieldCheck className="h-4 w-4" /> Verify details</button>
               <button type="button" onClick={handlePrint} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-teal-800 px-4 text-sm font-semibold text-white shadow-sm hover:bg-teal-900"><Printer className="h-4 w-4" /> Print certificate</button>
@@ -141,12 +165,9 @@ export const StudentCertificates: React.FC = () => {
               </div>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {approvedCertificates.map((cert) => (
-                  <button
+                  <article
                     key={cert.id}
-                    type="button"
-                    onClick={() => setSelectedCertificate(cert)}
-                    aria-label={`View certificate for ${cert.course_title}`}
-                    className="group min-w-0 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-teal-200 hover:shadow-lg hover:shadow-teal-950/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2 sm:p-5"
+                    className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm sm:p-5"
                   >
                     <div className="relative overflow-hidden rounded-xl border border-teal-900/10 bg-gradient-to-br from-teal-950 via-teal-900 to-teal-700 px-4 py-5 text-white sm:px-5">
                       <div className="pointer-events-none absolute -right-7 -top-10 h-32 w-32 rounded-full border-[18px] border-white/[0.07]" />
@@ -183,11 +204,15 @@ export const StudentCertificates: React.FC = () => {
                           <p className="mt-1 text-xs font-semibold text-slate-700">{cert.issue_date ? new Date(cert.issue_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Date unavailable'}</p>
                         </div>
                       </div>
-                      <span className="mt-4 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-teal-800 bg-white px-3 py-2.5 text-sm font-semibold text-teal-900 transition group-hover:bg-teal-800 group-hover:text-white">
-                        View certificate <ChevronRight className="h-4 w-4" />
-                      </span>
+                      <div className="mt-4 grid grid-cols-2 items-start gap-2">
+                        <button type="button" onClick={() => viewCertificate(cert)} aria-label={`View certificate for ${cert.course_title}`}
+                          className="inline-flex min-h-10 items-center justify-center gap-1 rounded-xl border border-teal-800 bg-white px-2 py-2.5 text-sm font-semibold text-teal-900 transition hover:bg-teal-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700">
+                          View certificate <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        </button>
+                        <CertificateShareButton certificate={cert} />
+                      </div>
                     </div>
-                  </button>
+                  </article>
                 ))}
               </div>
             </section>

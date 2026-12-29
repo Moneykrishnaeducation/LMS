@@ -21,6 +21,7 @@ import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
 import { StudentDashboardData } from '../../types';
 import { CourseCard } from '../../components/course/CourseCard';
+import { CertificateShareButton } from '../../components/course/CertificateShareButton';
 import { safeHttpsUrl } from '../../utils/externalUrl';
 import { studentLearningPath } from '../../utils/studentLearningPath';
 
@@ -423,9 +424,13 @@ export const StudentDashboard: React.FC = () => {
                       <p className="mt-1 text-xs font-semibold text-slate-700">{certificate.issue_date ? new Date(certificate.issue_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Date unavailable'}</p>
                     </div>
                   </div>
-                  <Link to="/student/certificates" className="mt-4 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-teal-800 bg-white px-3 py-2.5 text-sm font-semibold text-teal-900 transition group-hover:bg-teal-800 group-hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2">
-                    View certificate <ExternalLink className="h-4 w-4" />
-                  </Link>
+                  <div className="mt-4 grid grid-cols-2 items-start gap-2">
+                    <Link to={`/student/certificates?certificate=${encodeURIComponent(String(certificate.id))}`}
+                      className="inline-flex min-h-10 items-center justify-center gap-1 rounded-xl border border-teal-800 bg-white px-2 py-2.5 text-sm font-semibold text-teal-900 transition hover:bg-teal-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2">
+                      View certificate <ExternalLink className="h-4 w-4 shrink-0" />
+                    </Link>
+                    <CertificateShareButton certificate={certificate} />
+                  </div>
                 </div>
               </article>
             ))}
