@@ -8,7 +8,7 @@ from rest_framework.response import Response
 from admin.models import Assignment, AssignmentSubmission, Certificate, Course, CourseEnrollment, Lesson, LessonProgress, LiveSession, Quiz, QuizAnswer, QuizAttempt, QuizOption, Referral, RewardTransaction, StudentCourseProgress, StudentQuery
 from admin.permissions.roles import IsStudentRole
 from admin.serializers.api import StudentCourseSerializer, StudentLessonSerializer, StudentQuizSerializer
-from admin.views.governance_engagement import CertificateActionMixin
+from admin.views.governance_engagement import CertificateActionMixin, issue_certificate_for_completed_course, sync_student_certificates
 from ..serializers import AssignmentSerializer, CertificateSerializer, EnrollmentSerializer, LiveSessionSerializer, ProgressSerializer, QuerySerializer, ReferralSerializer, RewardSerializer, StudentProfileSerializer, SubmissionSerializer, QuizAttemptSerializer
 
 def enrolled_course_ids(user):
@@ -109,6 +109,8 @@ class ProgressViewSet(StudentBaseViewSet):
             status=CourseEnrollment.Status.COMPLETED if new_progress >= 100 else CourseEnrollment.Status.ACTIVE,
             completed_at=timezone.now() if new_progress >= 100 else None,
         )
+        if new_progress >= 100:
+            issue_certificate_for_completed_course(request.user, course)
         return Response({"completed": completed, "newProgress": new_progress})
 
 class QuizView(generics.ListAPIView):
@@ -165,7 +167,8 @@ class CertificateViewSet(CertificateActionMixin, StudentBaseViewSet):
     serializer_class = CertificateSerializer
     http_method_names = ("get", "post", "head", "options")
     def get_queryset(self):
-        return Certificate.objects.filter(student=self.request.user, revoked_at__isnull=True).order_by("-issued_at", "-id")
+        sync_student_certificates(self.request.user)
+        return Certificate.objects.filter(student=self.request.user, revoked_at__isnull=True).select_related("student", "course").order_by("-issued_at", "-id")
 
 class LiveSessionView(generics.ListAPIView):
     serializer_class = LiveSessionSerializer

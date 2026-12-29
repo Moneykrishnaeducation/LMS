@@ -53,10 +53,26 @@ class SubmissionSerializer(serializers.ModelSerializer):
         read_only_fields = ("id", "submitted_at", "status")
 
 class CertificateSerializer(serializers.ModelSerializer):
+    student_name = serializers.SerializerMethodField()
+    course_title = serializers.SerializerMethodField()
+    status = serializers.SerializerMethodField()
+
     class Meta:
         model = Certificate
-        fields = ("id", "course", "certificate_number", "verification_code", "issued_at", "file_url")
+        fields = ("id", "student", "student_name", "course", "course_title", "certificate_number", "verification_code", "issued_at", "file_url", "status")
         read_only_fields = fields
+
+    def get_student_name(self, obj):
+        u = getattr(obj, "student", None)
+        if not u:
+            return "Student"
+        return (u.get_full_name() or "").strip() or u.username or u.email
+
+    def get_course_title(self, obj):
+        return obj.course.title if obj.course else "Course"
+
+    def get_status(self, obj):
+        return "rejected" if obj.revoked_at else "approved"
 
 class LiveSessionSerializer(serializers.ModelSerializer):
     class Meta:

@@ -21,6 +21,7 @@ from admin.models import (
     CourseReview,
     Lesson,
     LessonProgress,
+    StudentCourseProgress,
 )
 from admin.permissions.roles import IsAdminOrStaff, IsAdminRole
 
@@ -260,6 +261,47 @@ class CommunityPostViewSet(viewsets.ModelViewSet):
         return Response(CommunityCommentSerializer(comment_obj).data, status=status.HTTP_201_CREATED)
 
 
+def issue_certificate_for_completed_course(student, course):
+    cert, _ = Certificate.objects.get_or_create(
+        student=student,
+        course=course,
+        defaults={
+            "template": CertificateTemplate.objects.filter(is_active=True).first(),
+            "certificate_number": f"CERT-{course.id}-{student.id}-{uuid.uuid4().hex[:6].upper()}",
+            "verification_code": uuid.uuid4(),
+        },
+    )
+    return cert
+
+
+def sync_student_certificates(student):
+    enrollments = CourseEnrollment.objects.filter(student=student).exclude(
+        status=CourseEnrollment.Status.CANCELLED
+    ).select_related("course")
+    for enr in enrollments:
+        if Certificate.objects.filter(student=student, course=enr.course).exists():
+            continue
+        is_completed = enr.status == CourseEnrollment.Status.COMPLETED
+        if not is_completed:
+            scp = StudentCourseProgress.objects.filter(student=student, course=enr.course).first()
+            if scp and scp.progress_percent is not None and float(scp.progress_percent) >= 100:
+                is_completed = True
+        if not is_completed:
+            total_lessons = Lesson.objects.filter(
+                section__course=enr.course, is_published=True, section__is_published=True
+            ).count()
+            if total_lessons > 0:
+                completed_lessons = LessonProgress.objects.filter(
+                    student=student,
+                    lesson__section__course=enr.course,
+                    status=LessonProgress.Status.COMPLETED,
+                ).count()
+                if completed_lessons >= total_lessons:
+                    is_completed = True
+        if is_completed:
+            issue_certificate_for_completed_course(student, enr.course)
+
+
 class CertificateActionMixin:
     """Adds claim and verify actions to Certificate viewsets."""
 
@@ -283,15 +325,7 @@ class CertificateActionMixin:
         if total_lessons > 0 and completed_lessons < total_lessons and enr.status != CourseEnrollment.Status.COMPLETED:
             return Response({"error": "Complete all lessons before claiming your certificate."}, status=status.HTTP_400_BAD_REQUEST)
 
-        cert, _ = Certificate.objects.get_or_create(
-            student=request.user,
-            course=course,
-            defaults={
-                "template": CertificateTemplate.objects.filter(is_active=True).first(),
-                "certificate_number": f"CERT-{course.id}-{request.user.id}-{uuid.uuid4().hex[:6].upper()}",
-                "verification_code": uuid.uuid4(),
-            },
-        )
+        cert = issue_certificate_for_completed_course(request.user, course)
         return Response(self.get_serializer(cert).data, status=status.HTTP_201_CREATED)
 
     @action(detail=False, methods=["get"], url_path=r"verify/(?P<code>[^/.]+)", permission_classes=[permissions.AllowAny])
