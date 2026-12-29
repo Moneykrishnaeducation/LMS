@@ -125,14 +125,22 @@ class StaffStudentList(generics.ListAPIView):
     serializer_class = StaffStudentSerializer
     permission_classes = (permissions.IsAuthenticated, IsStaffRole)
     def get_queryset(self):
-        return User.objects.filter(role=User.Role.STUDENT).order_by("id")
+        qs = User.objects.filter(role=User.Role.STUDENT)
+        u = self.request.user
+        if not (u.is_superuser or getattr(u, "role", "") == "admin"):
+            qs = qs.filter(created_by=u)
+        return qs.order_by("id")
 
 
 class StaffEnrollmentViewSet(StaffBaseViewSet):
     serializer_class = CourseEnrollmentSerializer
 
     def get_queryset(self):
-        return CourseEnrollment.objects.select_related("student", "course", "enrolled_by").order_by("-id")
+        qs = CourseEnrollment.objects.select_related("student", "course", "enrolled_by").order_by("-id")
+        u = self.request.user
+        if not (u.is_superuser or getattr(u, "role", "") == "admin"):
+            qs = qs.filter(Q(enrolled_by=u) | Q(student__created_by=u))
+        return qs
 
     def perform_create(self, serializer):
         serializer.save(enrolled_by=self.request.user)
@@ -164,7 +172,12 @@ class StaffStudentProfileViewSet(viewsets.ViewSet):
         }
 
     def list(self, request):
-        qs = User.objects.filter(role=User.Role.STUDENT).order_by("-id")
+        is_admin = request.user.is_superuser or getattr(request.user, "role", "") == "admin"
+        base_students = User.objects.filter(role=User.Role.STUDENT)
+        if not is_admin:
+            base_students = base_students.filter(created_by=request.user)
+
+        qs = base_students.order_by("-id")
         search = (request.query_params.get("search") or "").strip()
         if search:
             qs = qs.filter(
@@ -179,17 +192,23 @@ class StaffStudentProfileViewSet(viewsets.ViewSet):
         elif status_filter == "inactive":
             qs = qs.filter(is_active=False)
 
-        all_students = User.objects.filter(role=User.Role.STUDENT)
-        active_count = all_students.filter(is_active=True).count()
-        course_enrollment_count = CourseEnrollment.objects.filter(status=CourseEnrollment.Status.ACTIVE).count()
-        avg_prog = StudentCourseProgress.objects.aggregate(avg=Avg("progress_percent")).get("avg") or 0
+        active_count = base_students.filter(is_active=True).count()
+        student_ids = list(base_students.values_list("id", flat=True))
+        course_enrollment_count = CourseEnrollment.objects.filter(
+            student_id__in=student_ids,
+            status__in=[CourseEnrollment.Status.ACTIVE, CourseEnrollment.Status.COMPLETED],
+        ).count()
+        avg_prog = StudentCourseProgress.objects.filter(student_id__in=student_ids).aggregate(avg=Avg("progress_percent")).get("avg") or 0
 
         paginator = StaffStudentPagination()
         page = paginator.paginate_queryset(qs, request)
         page_ids = [s.id for s in page]
 
         enrollments_by_student = {}
-        for e in CourseEnrollment.objects.filter(student_id__in=page_ids, status=CourseEnrollment.Status.ACTIVE).select_related("course"):
+        for e in CourseEnrollment.objects.filter(
+            student_id__in=page_ids,
+            status__in=[CourseEnrollment.Status.ACTIVE, CourseEnrollment.Status.COMPLETED],
+        ).select_related("course"):
             enrollments_by_student.setdefault(e.student_id, []).append(e.course.title)
 
         progress_by_student = {}
@@ -236,6 +255,7 @@ class StaffStudentProfileViewSet(viewsets.ViewSet):
                 phone_number=(data.get("phone") or "").strip(),
                 role=User.Role.STUDENT,
                 is_active=is_active,
+                created_by=request.user,
             )
             student.set_password(password)
             student.save()

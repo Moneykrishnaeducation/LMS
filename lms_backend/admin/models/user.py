@@ -15,6 +15,7 @@ class User(AbstractUser):
     phone_number = models.CharField(max_length=25, blank=True)
     avatar_url = models.URLField(max_length=1000, blank=True)
     is_email_verified = models.BooleanField(default=False)
+    created_by = models.ForeignKey("self", null=True, blank=True, on_delete=models.SET_NULL, related_name="created_users")
 
     class Meta:
         db_table = "users"
