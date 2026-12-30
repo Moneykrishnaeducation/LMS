@@ -328,6 +328,8 @@ class BaseSignupRequestReviewViewSet(
 
 class AdminSignupRequestViewSet(BaseSignupRequestReviewViewSet):
     permission_classes = (permissions.IsAuthenticated, IsAdminRole)
+    # Allow POST so the DRF @action resend-invitation endpoint is dispatchable.
+    http_method_names = ("get", "post", "patch", "head", "options")
 
     def _send_setup_invitation(self, signup_request):
         user = signup_request.provisioned_user
