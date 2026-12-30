@@ -13,6 +13,8 @@ import {
   EyeOff,
   Check,
   Info,
+  UserPlus,
+  Phone,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
@@ -86,6 +88,18 @@ export const Login: React.FC = () => {
   const [successMessage, setSuccessMessage] = useState('');
   const [googleNotice, setGoogleNotice] = useState('');
 
+  // Public signup request modal state (requests require staff/admin approval).
+  const [signupOpen, setSignupOpen] = useState(false);
+  const [signupLoading, setSignupLoading] = useState(false);
+  const [signupError, setSignupError] = useState('');
+  const [signupForm, setSignupForm] = useState({
+    full_name: '',
+    email: '',
+    phone_number: '',
+    requested_role: 'student' as 'student' | 'staff',
+    message: '',
+  });
+
   // Two-Factor Authentication login challenge state
   const [twoFactorChallenge, setTwoFactorChallenge] = useState<TwoFactorChallengeResponse | null>(null);
   const [twoFactorCode, setTwoFactorCode] = useState('');
@@ -110,8 +124,10 @@ export const Login: React.FC = () => {
   const otpInputRefs = useRef<Array<HTMLInputElement | null>>([]);
   const forgotModalRef = useFocusTrap<HTMLDivElement>(forgotOpen);
   const twoFactorModalRef = useFocusTrap<HTMLDivElement>(Boolean(twoFactorChallenge));
+  const signupModalRef = useFocusTrap<HTMLDivElement>(signupOpen);
   useEscapeKey(forgotOpen, () => setForgotOpen(false));
   useEscapeKey(Boolean(twoFactorChallenge), () => setTwoFactorChallenge(null));
+  useEscapeKey(signupOpen, () => setSignupOpen(false));
 
   useEffect(() => {
     if (resendCooldown <= 0) return;
@@ -227,6 +243,38 @@ export const Login: React.FC = () => {
   const extractApiError = (err: unknown, fallback: string) => {
     const respData = (err as { response?: { data?: { detail?: string; message?: string } } })?.response?.data;
     return respData?.detail || respData?.message || fallback;
+  };
+
+  const handleSignupRequest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSignupLoading(true);
+    setSignupError('');
+    try {
+      const response = await api.submitSignupRequest({
+        full_name: signupForm.full_name.trim(),
+        email: signupForm.email.trim(),
+        phone_number: signupForm.phone_number.trim(),
+        requested_role: signupForm.requested_role,
+        message: signupForm.message.trim(),
+      });
+      setSignupOpen(false);
+      setSignupForm({ full_name: '', email: '', phone_number: '', requested_role: 'student', message: '' });
+      setSuccessMessage(response.message || 'Your signup request has been submitted for review.');
+    } catch (err) {
+      const responseData = (err as { response?: { data?: Record<string, unknown> } })?.response?.data;
+      const firstValidation = responseData
+        ? Object.values(responseData).flatMap((value) => Array.isArray(value) ? value : [value])
+            .find((value) => typeof value === 'string')
+        : undefined;
+      setSignupError(typeof firstValidation === 'string' ? firstValidation : extractApiError(err, 'Unable to submit your request. Please try again.'));
+    } finally {
+      setSignupLoading(false);
+    }
+  };
+
+  const openSignupModal = () => {
+    setSignupError('');
+    setSignupOpen(true);
   };
 
   const openForgotModal = () => {
@@ -504,6 +552,138 @@ export const Login: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Signup Request Modal */}
+      {signupOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 lms-fade-in">
+          <div
+            ref={signupModalRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="signup-request-title"
+            className="w-full max-w-lg overflow-hidden rounded-[28px] border border-slate-200/80 bg-white shadow-[0_24px_60px_-15px_rgba(10,45,105,0.38)] lms-scale-in"
+          >
+            <div className="relative overflow-hidden bg-gradient-to-br from-[#064AB0] via-[#04378A] to-[#03235E] px-6 pb-6 pt-6 text-white">
+              <button
+                type="button"
+                onClick={() => setSignupOpen(false)}
+                aria-label="Close signup request dialog"
+                className="absolute right-5 top-5 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-blue-50">
+                <UserPlus className="h-3.5 w-3.5 text-[#4ADE80]" aria-hidden="true" />
+                Account access
+              </div>
+              <h3 id="signup-request-title" className="pr-10 text-xl font-black tracking-tight">
+                Request an Account
+              </h3>
+              <p className="mt-1 max-w-sm text-xs leading-relaxed text-blue-100/90">
+                Submit your details. Our admin or staff team will review your request before an account is created.
+              </p>
+            </div>
+
+            <form onSubmit={handleSignupRequest} className="space-y-3.5 px-6 py-5">
+              {signupError && (
+                <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-700">
+                  {signupError}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5 sm:col-span-2">
+                  <label htmlFor="signup-full-name" className="text-xs font-bold text-slate-800">Full name</label>
+                  <input
+                    id="signup-full-name"
+                    type="text"
+                    autoFocus
+                    required
+                    maxLength={180}
+                    value={signupForm.full_name}
+                    onChange={(e) => setSignupForm((prev) => ({ ...prev, full_name: e.target.value }))}
+                    placeholder="Enter your full name"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-xs outline-none transition focus:border-[#0C63E4] focus:bg-white focus:ring-4 focus:ring-blue-500/10"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="signup-email" className="text-xs font-bold text-slate-800">Email address</label>
+                  <input
+                    id="signup-email"
+                    type="email"
+                    autoComplete="email"
+                    required
+                    value={signupForm.email}
+                    onChange={(e) => setSignupForm((prev) => ({ ...prev, email: e.target.value }))}
+                    placeholder="you@example.com"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-xs outline-none transition focus:border-[#0C63E4] focus:bg-white focus:ring-4 focus:ring-blue-500/10"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="signup-phone" className="text-xs font-bold text-slate-800">Phone number</label>
+                  <input
+                    id="signup-phone"
+                    type="tel"
+                    autoComplete="tel"
+                    maxLength={25}
+                    value={signupForm.phone_number}
+                    onChange={(e) => setSignupForm((prev) => ({ ...prev, phone_number: e.target.value }))}
+                    placeholder="Enter phone number"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-xs outline-none transition focus:border-[#0C63E4] focus:bg-white focus:ring-4 focus:ring-blue-500/10"
+                  />
+                </div>
+                <div className="space-y-1.5 sm:col-span-2">
+                  <label htmlFor="signup-role" className="text-xs font-bold text-slate-800">Account type</label>
+                  <select
+                    id="signup-role"
+                    value={signupForm.requested_role}
+                    onChange={(e) => setSignupForm((prev) => ({ ...prev, requested_role: e.target.value as 'student' | 'staff' }))}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-xs outline-none transition focus:border-[#0C63E4] focus:bg-white focus:ring-4 focus:ring-blue-500/10"
+                  >
+                    <option value="student">Student</option>
+                    <option value="staff">Staff / Instructor</option>
+                  </select>
+                </div>
+                <div className="space-y-1.5 sm:col-span-2">
+                  <label htmlFor="signup-message" className="text-xs font-bold text-slate-800">Message <span className="font-normal text-slate-400">(optional)</span></label>
+                  <textarea
+                    id="signup-message"
+                    rows={3}
+                    maxLength={2000}
+                    value={signupForm.message}
+                    onChange={(e) => setSignupForm((prev) => ({ ...prev, message: e.target.value }))}
+                    placeholder="Tell us which course or access you need..."
+                    className="w-full resize-y rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-xs outline-none transition focus:border-[#0C63E4] focus:bg-white focus:ring-4 focus:ring-blue-500/10"
+                  />
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-blue-100 bg-blue-50/70 px-3.5 py-3 text-[11px] leading-relaxed text-blue-900">
+                Submitting this form does not create an account immediately. You will receive an update after the team reviews your request.
+              </div>
+
+              <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-3">
+                <button
+                  type="button"
+                  disabled={signupLoading}
+                  onClick={() => setSignupOpen(false)}
+                  className="rounded-full bg-slate-100 px-4 py-2.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-200 disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={signupLoading}
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0956CA] via-[#1B8494] to-[#43B226] px-5 py-2.5 text-xs font-bold text-white shadow-md shadow-blue-500/20 transition-all hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {signupLoading ? 'Submitting...' : 'Submit Request'}
+                  {!signupLoading && <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Forgot Password OTP Modal */}
       {forgotOpen && (
