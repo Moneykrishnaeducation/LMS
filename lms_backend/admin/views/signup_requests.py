@@ -2,12 +2,12 @@
 
 import logging
 import re
-from html import escape
 
 from django.conf import settings
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import EmailMessage, EmailMultiAlternatives
+from django.template.loader import render_to_string
 from admin.models import EmailLog
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, transaction
@@ -29,57 +29,30 @@ logger = logging.getLogger(__name__)
 
 
 def _build_account_invitation_email(*, full_name, setup_url, is_resend=False):
-    """Build the branded HTML and plain-text versions of the student invitation."""
-    safe_name = escape(full_name or "Student")
-    safe_url = escape(setup_url, quote=True)
+    """Render the reusable branded HTML and plain-text student invitation."""
+    display_name = full_name or "Student"
     resend_note = (
-        "If you did not request this email, you can safely ignore it."
-        if not is_resend
-        else "If your previous setup link expired, use this new link instead."
+        "If your previous setup link expired, use this new link instead."
+        if is_resend
+        else "If you did not request this email, you can safely ignore it."
     )
     body_text = (
-        f"Hello {full_name or 'Student'},\n\n"
+        f"Hello {display_name},\\n\\n"
         "Your Moneykrishna Education LMS access request has been approved. "
-        "Set your password using the secure link below:\n\n"
-        f"{setup_url}\n\n"
+        "Set your password using the secure link below:\\n\\n"
+        f"{setup_url}\\n\\n"
         "This link is single-use and expires automatically. "
-        f"{resend_note}\n\n"
+        f"{resend_note}\\n\\n"
         "Moneykrishna Education Support"
     )
-    body_html = f"""<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
-<body style="margin:0;padding:0;background:#f2f6fb;font-family:Arial,Helvetica,sans-serif;color:#17233c;">
-  <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background:#f2f6fb;padding:32px 12px;">
-    <tr><td align="center">
-      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="600" style="width:100%;max-width:600px;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;">
-        <tr><td style="background:#0b2f63;padding:26px 32px;text-align:left;">
-          <div style="font-size:20px;line-height:26px;font-weight:700;color:#ffffff;">Moneykrishna <span style="color:#69c58b;">Education</span></div>
-          <div style="margin-top:6px;font-size:12px;letter-spacing:1.4px;text-transform:uppercase;color:#c7d8f0;">Learning Management System</div>
-        </td></tr>
-        <tr><td style="padding:34px 32px 12px;">
-          <div style="display:inline-block;padding:7px 12px;border-radius:20px;background:#eaf7ef;color:#167344;font-size:12px;font-weight:700;">ACCOUNT APPROVED</div>
-          <h1 style="margin:20px 0 12px;font-size:26px;line-height:34px;color:#102747;">Welcome aboard, {safe_name}!</h1>
-          <p style="margin:0 0 16px;font-size:15px;line-height:25px;color:#52627a;">Your request to access Moneykrishna Education has been approved. You're one step away from getting started.</p>
-          <p style="margin:0 0 24px;font-size:15px;line-height:25px;color:#52627a;">Create your password securely using the button below.</p>
-          <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;"><tr><td align="center" bgcolor="#1769d2" style="border-radius:8px;">
-            <a href="{safe_url}" target="_blank" style="display:inline-block;padding:14px 25px;color:#ffffff;text-decoration:none;font-size:15px;font-weight:700;border-radius:8px;">Set Your Password</a>
-          </td></tr></table>
-          <p style="margin:0 0 10px;font-size:13px;line-height:21px;color:#68778d;">This secure link is single-use and expires automatically. {escape(resend_note)}</p>
-          <p style="margin:20px 0 8px;font-size:12px;line-height:19px;color:#8390a3;">If the button doesn't work, copy and paste this link into your browser:</p>
-          <p style="margin:0 0 24px;word-break:break-all;font-size:12px;line-height:20px;"><a href="{safe_url}" style="color:#1769d2;">{safe_url}</a></p>
-          <p style="margin:0 0 8px;font-size:14px;line-height:23px;color:#52627a;">We're excited to support your learning journey.</p>
-          <p style="margin:0 0 24px;font-size:14px;line-height:23px;font-weight:700;color:#17233c;">Moneykrishna Education Support Team</p>
-        </td></tr>
-        <tr><td style="padding:18px 32px;background:#f8fafc;border-top:1px solid #e8edf4;text-align:center;">
-          <p style="margin:0;font-size:11px;line-height:18px;color:#8793a5;">This is an automated account notification. Please do not reply to this email.</p>
-          <p style="margin:6px 0 0;font-size:11px;color:#a0aaba;">© Moneykrishna Education</p>
-        </td></tr>
-      </table>
-    </td></tr>
-  </table>
-</body>
-</html>"""
+    body_html = render_to_string(
+        "email/account_invitation.html",
+        {
+            "full_name": display_name,
+            "setup_url": setup_url,
+            "is_resend": is_resend,
+        },
+    )
     return body_text, body_html
 
 
