@@ -2,6 +2,7 @@ from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 from .views import StaffAssignmentViewSet, StaffEnrollmentViewSet, StaffGradeViewSet, StaffLessonViewSet, StaffLiveSessionViewSet, StaffQueryViewSet, StaffQuizOptionViewSet, StaffQuizQuestionViewSet, StaffQuizViewSet, StaffStudentList, StaffStudentProfileViewSet, StaffSubmissionViewSet, StaffCourseViewSet, dashboard
 from admin.views.governance_engagement import CommunityPostViewSet, CourseReviewViewSet
+from admin.views.signup_requests import StaffSignupRequestViewSet
 router = DefaultRouter()
 router.register("courses", StaffCourseViewSet, basename="staff-courses")
 router.register("enrollments", StaffEnrollmentViewSet, basename="staff-enrollments")
@@ -17,4 +18,5 @@ router.register("queries", StaffQueryViewSet, basename="staff-queries")
 router.register("student-profiles", StaffStudentProfileViewSet, basename="staff-student-profiles")
 router.register("reviews", CourseReviewViewSet, basename="staff-reviews")
 router.register("community", CommunityPostViewSet, basename="staff-community")
+router.register("signup-requests", StaffSignupRequestViewSet, basename="staff-signup-requests")
 urlpatterns = [path("dashboard/", dashboard, name="dashboard"), path("students/", StaffStudentList.as_view(), name="students"), path("", include(router.urls))]

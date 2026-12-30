@@ -12,6 +12,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { api } from '../../../services/api';
+import { useAuth } from '../../../context/AuthContext';
 import {
   AdminModal,
   AdminSectionHeader,
@@ -33,6 +34,8 @@ export interface SignupRequestRecord {
 }
 
 export const AdminSignupRequests: React.FC = () => {
+  const { role } = useAuth();
+  const isStaffWorkspace = role === 'staff' || role === 'instructor';
   const [requests, setRequests] = useState<SignupRequestRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -55,7 +58,7 @@ export const AdminSignupRequests: React.FC = () => {
     setLoading(true);
     setLoadError(false);
     try {
-      const data = await api.getSignupRequests();
+      const data = await api.getSignupRequests(isStaffWorkspace);
       setRequests(data);
     } catch {
       setRequests([]);
@@ -67,7 +70,7 @@ export const AdminSignupRequests: React.FC = () => {
 
   useEffect(() => {
     loadRequests();
-  }, []);
+  }, [isStaffWorkspace]);
 
   const handleConfirmReview = async () => {
     if (!reviewTarget || submitting) return;
@@ -76,8 +79,7 @@ export const AdminSignupRequests: React.FC = () => {
       const updated = await api.updateSignupRequest(reviewTarget.item.id, {
         status: reviewTarget.decision,
         review_note: reviewTarget.note.trim(),
-        reviewed_at: new Date().toISOString(),
-      });
+      }, isStaffWorkspace);
       if (!updated) {
         showToast({ type: 'error', title: 'Update failed', message: 'Could not update this signup request.' });
         return;
@@ -155,7 +157,7 @@ export const AdminSignupRequests: React.FC = () => {
       <AdminSectionHeader
         eyebrow="Access intake"
         title="Signup requests"
-        description="Review incoming student and staff access requests from the backend."
+        description={isStaffWorkspace ? 'Review incoming student access requests.' : 'Review incoming student and staff access requests.'}
         actions={
           <button
             type="button"

@@ -90,6 +90,8 @@ const AUTH_FAILURE_EXEMPT_PATHS = [
   '/auth/2fa/verify-login/',
   '/auth/2fa/resend-login-otp/',
   '/accounts/auth/register/',
+  '/auth/signup-request/',
+  '/auth/set-password/',
 ];
 
 function isExpectedAuthenticationFailure(url?: string): boolean {
@@ -2985,14 +2987,37 @@ export const api = {
     }
   },
 
-  async getSignupRequests(): Promise<any[]> {
-    const { items } = await fetchAllPages(apiClient, '/api/admin/signup-requests/');
+  async setSignupPassword(data: {
+    uid: string;
+    token: string;
+    password: string;
+    confirm_password: string;
+  }): Promise<{ message: string }> {
+    const res = await apiClient.post('/api/auth/set-password/', data);
+    return res.data;
+  },
+
+  async submitSignupRequest(data: {
+    full_name: string;
+    email: string;
+    phone_number?: string;
+    requested_role: 'student';
+    message?: string;
+  }): Promise<{ message: string; request_id: number; status: string; notification_sent: boolean }> {
+    const res = await apiClient.post('/api/auth/signup-request/', data);
+    return res.data;
+  },
+
+  async getSignupRequests(forStaff = false): Promise<any[]> {
+    const endpoint = forStaff ? '/api/staff/signup-requests/' : '/api/admin/signup-requests/';
+    const { items } = await fetchAllPages(apiClient, endpoint);
     return items;
   },
 
-  async updateSignupRequest(id: number, data: Record<string, any>): Promise<any | null> {
+  async updateSignupRequest(id: number, data: Record<string, any>, forStaff = false): Promise<any | null> {
     try {
-      const res = await apiClient.patch(`/api/admin/signup-requests/${id}/`, data);
+      const endpoint = forStaff ? '/api/staff/signup-requests/' : '/api/admin/signup-requests/';
+      const res = await apiClient.patch(`${endpoint}${id}/`, data);
       return res.data;
     } catch {
       return null;

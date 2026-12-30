@@ -42,6 +42,7 @@ const StaffCourseCreate = lazyNamed(() => import('./pages/staff/StaffCourseCreat
 const StaffCourseEdit = lazyNamed(() => import('./pages/staff/StaffCourseEdit'), 'StaffCourseEdit');
 const StaffLessons = lazyNamed(() => import('./pages/staff/StaffLessons'), 'StaffLessons');
 const StaffStudents = lazyNamed(() => import('./pages/staff/StaffStudents'), 'StaffStudents');
+const StaffSignupRequests = lazyNamed(() => import('./pages/admin/users/AdminSignupRequests'), 'AdminSignupRequests');
 const StaffAssignments = lazyNamed(() => import('./pages/staff/StaffAssignments'), 'StaffAssignments');
 const StaffQuizManagement = lazyNamed(() => import('./pages/staff/StaffQuizManagement'), 'StaffQuizManagement');
 const StaffLiveClasses = lazyNamed(() => import('./pages/staff/StaffLiveClasses'), 'StaffLiveClasses');
@@ -75,6 +76,7 @@ const RouteLoadingFallback: React.FC = () => (
 
 const LandingPage = lazyNamed(() => import('./pages/public/LandingPage'), 'LandingPage');
 const Login = lazyNamed(() => import('./pages/auth/Login'), 'Login');
+const SetPassword = lazyNamed(() => import('./pages/auth/SetPassword'), 'SetPassword');
 
 const StudentOnlyCourseRedirect: React.FC = () => {
   const { id } = useParams();
@@ -103,6 +105,7 @@ const AppRoutes: React.FC = () => {
             <Route path="/certificates/verify/:code" element={<CertificateVerification />} />
             <Route path="/community-reviews" element={<Navigate to="/reviews" replace />} />
             <Route path="/login" element={<Login />} />
+            <Route path="/set-password" element={<SetPassword />} />
             <Route path="/register" element={<Navigate to="/login" replace />} />
           </Route>
 
@@ -143,6 +146,7 @@ const AppRoutes: React.FC = () => {
             <Route path="course-edit/:id" element={<StaffCourseEdit />} />
             <Route path="lessons" element={<StaffLessons />} />
             <Route path="students" element={<StaffStudents />} />
+            <Route path="signup-requests" element={<StaffSignupRequests />} />
             <Route path="enrollments" element={<AdminEnrollments />} />
             <Route path="assignments" element={<StaffAssignments />} />
             <Route path="quiz-management" element={<StaffQuizManagement />} />
