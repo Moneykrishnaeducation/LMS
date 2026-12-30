@@ -53,9 +53,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode; skipInitialAuth
     }
 
     let active = true;
-    setIsLoading(true);
-    api.getCurrentUser()
-      .then((fetchedUser) => {
+    let checking = false;
+
+    const checkSession = async (showLoading = false) => {
+      if (!active || checking) return;
+      checking = true;
+      if (showLoading) setIsLoading(true);
+      try {
+        const fetchedUser = await api.getCurrentUser();
         if (!active) return;
         if (fetchedUser) {
           setStoredUser(fetchedUser);
@@ -67,16 +72,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode; skipInitialAuth
           setToken(null);
           setRole('student');
         }
-      })
-      .finally(() => {
-        if (active) {
-          setIsLoading(false);
-          setIsAuthInitialized(true);
-        }
-      });
+        setIsAuthInitialized(true);
+      } catch {
+        // A network interruption or server error is not proof that the user
+        // has logged out. Keep the current auth state and retry on tab focus
+        // or when the browser comes back online.
+        if (active && !isAuthInitialized) setIsAuthInitialized(false);
+      } finally {
+        checking = false;
+        if (active) setIsLoading(false);
+      }
+    };
+
+    void checkSession(true);
+    const retrySessionCheck = () => {
+      if (document.visibilityState === 'visible') void checkSession(false);
+    };
+    window.addEventListener('focus', retrySessionCheck);
+    window.addEventListener('online', retrySessionCheck);
+    document.addEventListener('visibilitychange', retrySessionCheck);
 
     return () => {
       active = false;
+      window.removeEventListener('focus', retrySessionCheck);
+      window.removeEventListener('online', retrySessionCheck);
+      document.removeEventListener('visibilitychange', retrySessionCheck);
     };
   }, [skipInitialAuthCheck]);
 
