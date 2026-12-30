@@ -14,6 +14,7 @@ from django.utils import timezone
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from rest_framework import mixins, permissions, serializers, status, viewsets
+from rest_framework.decorators import action
 from rest_framework.throttling import AnonRateThrottle
 from rest_framework.authentication import SessionAuthentication
 from rest_framework.response import Response
@@ -306,6 +307,56 @@ class BaseSignupRequestReviewViewSet(
 class AdminSignupRequestViewSet(BaseSignupRequestReviewViewSet):
     permission_classes = (permissions.IsAuthenticated, IsAdminRole)
 
+    def _send_setup_invitation(self, signup_request):
+        user = signup_request.provisioned_user
+        if not user:
+            return False, "No student account is linked to this approved request."
+        if user.has_usable_password():
+            return False, "This account already has a password. A new setup invitation is not required."
+
+        uid = urlsafe_base64_encode(force_bytes(user.pk))
+        token = default_token_generator.make_token(user)
+        setup_url = (
+            f"{settings.FRONTEND_URL.rstrip('/')}/set-password"
+            f"?uid={uid}&token={token}"
+        )
+        send_mail(
+            "Your Moneykrishna Education account is approved — set your password",
+            (
+                f"Hello {signup_request.full_name},\\n\\n"
+                "Your LMS access request has been approved. Use this secure link to set your password "
+                "and activate your login credentials.\\n\\n"
+                f"{setup_url}\\n\\n"
+                "This link is single-use and expires automatically. If it expires, contact the LMS team "
+                "to request a new invitation.\\n\\nMoneykrishna Education"
+            ),
+            settings.DEFAULT_FROM_EMAIL,
+            [user.email],
+            fail_silently=False,
+        )
+        return True, "Account setup invitation sent successfully."
+
+    @action(detail=True, methods=("post",), url_path="resend-invitation")
+    def resend_invitation(self, request, pk=None):
+        signup_request = self.get_object()
+        if signup_request.status != SignupRequest.Status.APPROVED:
+            return Response(
+                {"detail": "Only approved signup requests can receive an account invitation."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        try:
+            sent, message = self._send_setup_invitation(signup_request)
+        except Exception:
+            logger.exception("Could not resend signup invitation for request %s", signup_request.pk)
+            return Response(
+                {"detail": "Email delivery failed. Check SMTP settings and server logs, then try again."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        if not sent:
+            return Response({"detail": message}, status=status.HTTP_409_CONFLICT)
+        return Response({"message": message}, status=status.HTTP_200_OK)
+
 
 class StaffSignupRequestViewSet(BaseSignupRequestReviewViewSet):
     permission_classes = (permissions.IsAuthenticated, IsAdminOrStaff)
+    http_method_names = ("get", "head", "options")
