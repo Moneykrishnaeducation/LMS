@@ -351,7 +351,9 @@ class AdminSignupRequestViewSet(BaseSignupRequestReviewViewSet):
             "This link is single-use and expires automatically. If it expires, contact the LMS team "
             "to request a new invitation.\n\nMoneykrishna Education"
         )
-        _send_and_log_email(recipient=user.email, subject=subject, body=body)
+        sent = _send_and_log_email(recipient=user.email, subject=subject, body=body)
+        if not sent:
+            return False, "Email backend did not confirm delivery. Check email configuration and try again."
         return True, "Account setup invitation sent successfully."
 
     @action(detail=True, methods=("post",), url_path="resend-invitation")
