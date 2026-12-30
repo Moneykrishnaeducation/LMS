@@ -7,6 +7,7 @@ from django.conf import settings
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import EmailMessage, send_mail
+from admin.models import EmailLog
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Q
@@ -24,6 +25,31 @@ from admin.models import SignupRequest, User
 from admin.permissions.roles import IsAdminOrStaff, IsAdminRole
 
 logger = logging.getLogger(__name__)
+
+
+def _send_and_log_email(*, recipient, subject, body):
+    """Persist the outgoing message and record its delivery result."""
+    email_log = EmailLog.objects.create(
+        recipient=recipient,
+        subject=subject,
+        body_text=body,
+        status=EmailLog.Status.QUEUED,
+    )
+    try:
+        sent_count = send_mail(
+            subject, body, settings.DEFAULT_FROM_EMAIL, [recipient], fail_silently=False
+        )
+        email_log.status = EmailLog.Status.SENT if sent_count else EmailLog.Status.FAILED
+        email_log.sent_at = timezone.now() if sent_count else None
+        email_log.error_message = "" if sent_count else "Email backend did not confirm delivery."
+        email_log.save(update_fields=["status", "sent_at", "error_message", "updated_at"])
+        return bool(sent_count)
+    except Exception as exc:
+        email_log.status = EmailLog.Status.FAILED
+        email_log.error_message = str(exc)[:1000]
+        email_log.save(update_fields=["status", "error_message", "updated_at"])
+        raise
+
 
 
 class PublicSignupRequestSerializer(serializers.ModelSerializer):
@@ -284,20 +310,16 @@ class BaseSignupRequestReviewViewSet(
                     f"{settings.FRONTEND_URL.rstrip('/')}/set-password"
                     f"?uid={uid}&token={token}"
                 )
-                send_mail(
-                    "Your Moneykrishna Education account request was approved",
-                    (
-                        f"Hello {instance.full_name},\n\n"
-                        "Your LMS access request has been approved. Use the secure link below to set "
-                        "your password and activate your sign-in credentials.\n\n"
-                        f"{setup_url}\n\n"
-                        "This link is single-use and expires automatically.\n\n"
-                        "Moneykrishna Education"
-                    ),
-                    settings.DEFAULT_FROM_EMAIL,
-                    [instance.email],
-                    fail_silently=False,
+                subject = "Your Moneykrishna Education account request was approved"
+                body = (
+                    f"Hello {instance.full_name},\n\n"
+                    "Your LMS access request has been approved. Use the secure link below to set "
+                    "your password and activate your sign-in credentials.\n\n"
+                    f"{setup_url}\n\n"
+                    "This link is single-use and expires automatically.\n\n"
+                    "Moneykrishna Education"
                 )
+                _send_and_log_email(recipient=instance.email, subject=subject, body=body)
             except Exception:
                 logger.exception("Could not send signup approval email for request %s", instance.pk)
 
@@ -320,20 +342,16 @@ class AdminSignupRequestViewSet(BaseSignupRequestReviewViewSet):
             f"{settings.FRONTEND_URL.rstrip('/')}/set-password"
             f"?uid={uid}&token={token}"
         )
-        send_mail(
-            "Your Moneykrishna Education account is approved — set your password",
-            (
-                f"Hello {signup_request.full_name},\\n\\n"
-                "Your LMS access request has been approved. Use this secure link to set your password "
-                "and activate your login credentials.\\n\\n"
-                f"{setup_url}\\n\\n"
-                "This link is single-use and expires automatically. If it expires, contact the LMS team "
-                "to request a new invitation.\\n\\nMoneykrishna Education"
-            ),
-            settings.DEFAULT_FROM_EMAIL,
-            [user.email],
-            fail_silently=False,
+        subject = "Your Moneykrishna Education account is approved — set your password"
+        body = (
+            f"Hello {signup_request.full_name},\n\n"
+            "Your LMS access request has been approved. Use this secure link to set your password "
+            "and activate your login credentials.\n\n"
+            f"{setup_url}\n\n"
+            "This link is single-use and expires automatically. If it expires, contact the LMS team "
+            "to request a new invitation.\n\nMoneykrishna Education"
         )
+        _send_and_log_email(recipient=user.email, subject=subject, body=body)
         return True, "Account setup invitation sent successfully."
 
     @action(detail=True, methods=("post",), url_path="resend-invitation")
