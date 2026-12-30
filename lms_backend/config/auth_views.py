@@ -20,6 +20,7 @@ from rest_framework.authentication import SessionAuthentication
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
+from rest_framework.exceptions import ValidationError as DRFValidationError
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.serializers import TokenRefreshSerializer
@@ -158,28 +159,55 @@ class CookieLoginView(APIView):
 
 
 class CookieRefreshView(APIView):
+    """Rotate the HttpOnly refresh cookie and issue a fresh access cookie."""
+
     authentication_classes = []
     permission_classes = [permissions.AllowAny]
+
+    @staticmethod
+    def _no_store(response):
+        # Authentication responses must never be cached by browsers or proxies.
+        response["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        response["Pragma"] = "no-cache"
+        response["Vary"] = "Cookie"
+        return response
 
     def post(self, request):
         SessionAuthentication().enforce_csrf(request)
         refresh_token = request.COOKIES.get(settings.AUTH_COOKIE_REFRESH_NAME)
         if not refresh_token:
-            response = Response({"detail": "Refresh cookie is missing."}, status=status.HTTP_401_UNAUTHORIZED)
-            return _clear_auth_cookies(response)
+            response = Response(
+                {"detail": "Refresh cookie is missing."},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+            return self._no_store(_clear_auth_cookies(response))
 
         serializer = TokenRefreshSerializer(data={"refresh": refresh_token})
         try:
             serializer.is_valid(raise_exception=True)
-        except Exception:
-            response = Response({"detail": "Refresh token is invalid or expired."}, status=status.HTTP_401_UNAUTHORIZED)
-            return _clear_auth_cookies(response)
+        except (TokenError, InvalidToken, DRFValidationError):
+            response = Response(
+                {"detail": "Refresh token is invalid or expired."},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+            return self._no_store(_clear_auth_cookies(response))
 
         tokens = serializer.validated_data
         access = tokens.get("access")
         rotated_refresh = tokens.get("refresh") or refresh_token
-        response = Response({"message": "Session refreshed."}, status=status.HTTP_200_OK)
-        return _set_auth_cookies(response, access, rotated_refresh)
+        if not access:
+            response = Response(
+                {"detail": "Refresh token did not produce an access token."},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+            return self._no_store(_clear_auth_cookies(response))
+
+        response = Response(
+            {"message": "Session refreshed."},
+            status=status.HTTP_200_OK,
+        )
+        response = _set_auth_cookies(response, access, rotated_refresh)
+        return self._no_store(response)
 
 
 class CookieLogoutView(APIView):
