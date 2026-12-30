@@ -7,8 +7,9 @@ import { useAuth } from '../../context/AuthContext';
 export const MainLayout: React.FC = () => {
   const { pathname } = useLocation();
   const { isAuthenticated, isLoading } = useAuth();
-  const hideHeader = pathname === '/login';
-  const hideFooter = pathname === '/login';
+  const isPasswordSetup = pathname === '/set-password';
+  const hideHeader = pathname === '/login' || isPasswordSetup;
+  const hideFooter = pathname === '/login' || isPasswordSetup;
   const isCertificateVerification = pathname === '/certificates/verify' || pathname.startsWith('/certificates/verify/');
 
   if (isLoading) {
@@ -17,7 +18,7 @@ export const MainLayout: React.FC = () => {
     );
   }
 
-  if (!isAuthenticated && pathname !== '/' && pathname !== '/login' && !isCertificateVerification) {
+  if (!isAuthenticated && pathname !== '/' && pathname !== '/login' && !isPasswordSetup && !isCertificateVerification) {
     return <Navigate to="/" replace />;
   }
 
