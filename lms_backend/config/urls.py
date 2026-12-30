@@ -16,7 +16,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from admin.views.api import AdminFileUploadView
 from admin.views.zoom import ZoomWebhookView
-from admin.views.signup_requests import PublicSignupRequestView
+from admin.views.signup_requests import PublicSignupRequestView, SignupAccountSetPasswordView
 from config.auth_views import (
     AccountRegisterView,
     CookieLoginView,
@@ -61,6 +61,7 @@ urlpatterns = [
     path("auth/csrf/", csrf_cookie_view, name="auth-csrf"),
     path("auth/login/", CookieLoginView.as_view(), name="auth-login"),
     path("auth/signup-request/", PublicSignupRequestView.as_view(), name="auth-signup-request"),
+    path("auth/set-password/", SignupAccountSetPasswordView.as_view(), name="auth-set-password"),
     path("auth/refresh/", CookieRefreshView.as_view(), name="auth-refresh"),
     path("auth/logout/", CookieLogoutView.as_view(), name="auth-logout"),
     path("accounts/auth/register/", AccountRegisterView.as_view(), name="accounts-auth-register"),
@@ -69,6 +70,7 @@ urlpatterns = [
     path("api/auth/csrf/", csrf_cookie_view, name="api-auth-csrf"),
     path("api/auth/login/", CookieLoginView.as_view(), name="api-auth-login"),
     path("api/auth/signup-request/", PublicSignupRequestView.as_view(), name="api-auth-signup-request"),
+    path("api/auth/set-password/", SignupAccountSetPasswordView.as_view(), name="api-auth-set-password"),
     path("api/auth/refresh/", CookieRefreshView.as_view(), name="api-auth-refresh"),
     path("api/auth/logout/", CookieLogoutView.as_view(), name="api-auth-logout"),
     path("api/accounts/auth/register/", AccountRegisterView.as_view(), name="api-accounts-auth-register"),
@@ -77,6 +79,7 @@ urlpatterns = [
     path("api/v1/auth/csrf/", csrf_cookie_view, name="v1-auth-csrf"),
     path("api/v1/auth/login/", CookieLoginView.as_view(), name="v1-auth-login"),
     path("api/v1/auth/signup-request/", PublicSignupRequestView.as_view(), name="v1-auth-signup-request"),
+    path("api/v1/auth/set-password/", SignupAccountSetPasswordView.as_view(), name="v1-auth-set-password"),
     path("api/v1/auth/refresh/", CookieRefreshView.as_view(), name="v1-auth-refresh"),
     path("api/v1/auth/logout/", CookieLogoutView.as_view(), name="v1-auth-logout"),
     path("api/v1/accounts/auth/register/", AccountRegisterView.as_view(), name="v1-accounts-auth-register"),
