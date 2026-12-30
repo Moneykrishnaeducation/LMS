@@ -24,6 +24,8 @@ function syncDistToBackendStatic() {
 
 // https://vite.dev/config/
 export default defineConfig({
+  // Django serves the production build from the same origin on port 8000.
+  base: '/',
   plugins: [
     react(),
     tailwindcss(),
