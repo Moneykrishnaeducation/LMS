@@ -735,17 +735,21 @@ export const api = {
   },
 
   // Courses
-  async getCourses(params?: { category?: string; level?: string; search?: string; approval_status?: string; instructor?: string | number }, options: { throwOnError?: boolean } = {}): Promise<Course[]> {
+  async getCourses(
+    params?: { category?: string; level?: string; search?: string; approval_status?: string; instructor?: string | number },
+    options: { throwOnError?: boolean; includeRelated?: boolean } = {}
+  ): Promise<Course[]> {
     try {
       const scope = getCurrentRoleScope();
+      const includeRelated = options.includeRelated !== false;
       const coursesEndpoint = scope === 'admin' ? '/api/admin/courses/' : scope === 'staff' ? '/api/staff/courses/' : '/api/student/courses/';
       const [coursesRes, catsRes, usersRes, enrollmentsRes] = await Promise.all([
         fetchAllPages(apiClient, coursesEndpoint),
-        scope === 'admin' ? fetchAllPages(apiClient, '/api/admin/categories/').catch(() => ({ items: [], totalCount: 0 })) : Promise.resolve({ items: [], totalCount: 0 }),
-        scope === 'admin' ? fetchAllPages(apiClient, '/api/admin/users/').catch(() => ({ items: [], totalCount: 0 })) : Promise.resolve({ items: [], totalCount: 0 }),
-        scope === 'admin'
+        includeRelated && scope === 'admin' ? fetchAllPages(apiClient, '/api/admin/categories/').catch(() => ({ items: [], totalCount: 0 })) : Promise.resolve({ items: [], totalCount: 0 }),
+        includeRelated && scope === 'admin' ? fetchAllPages(apiClient, '/api/admin/users/').catch(() => ({ items: [], totalCount: 0 })) : Promise.resolve({ items: [], totalCount: 0 }),
+        includeRelated && scope === 'admin'
           ? fetchAllPages(apiClient, '/api/admin/enrollments/').catch(() => ({ items: [], totalCount: 0 }))
-          : scope === 'staff'
+          : includeRelated && scope === 'staff'
             ? fetchAllPages(apiClient, '/api/staff/enrollments/').catch(() => ({ items: [], totalCount: 0 }))
             : Promise.resolve({ items: [], totalCount: 0 }),
       ]);

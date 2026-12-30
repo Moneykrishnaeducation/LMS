@@ -87,9 +87,9 @@ export const StaffLessons: React.FC = () => {
   const [hasChanges, setHasChanges] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const loadCourseLessons = async (courseId: number, fallbackCourse?: Course) => {
+  const loadCourseLessons = async (courseId: number, fallbackCourse?: Course, refreshCourse = false) => {
     const [detailed, lessons] = await Promise.all([
-      api.getCourseById(courseId),
+      refreshCourse ? api.getCourseById(courseId) : Promise.resolve(null),
       api.getLessons({ course: courseId }).catch(() => [] as ApiLessonRecord[]),
     ]);
     const baseCourse = detailed || fallbackCourse || null;
@@ -101,7 +101,7 @@ export const StaffLessons: React.FC = () => {
     const load = async () => {
       try {
         setErrorMessage(null);
-        const data = await api.getCourses();
+        const data = await api.getCourses(undefined, { includeRelated: false });
         setCourses(data);
         if (data.length > 0) {
           setSelectedCourseId(data[0].id);
@@ -233,9 +233,10 @@ export const StaffLessons: React.FC = () => {
     try {
       await api.updateCourse(currentCourse.id, { sections: currentCourse.sections || [] });
 
-      const refreshed = await loadCourseLessons(currentCourse.id, currentCourse);
+      const refreshed = await loadCourseLessons(currentCourse.id, currentCourse, true);
       if (refreshed) {
         setCurrentCourse(refreshed);
+        setCourses((prev) => prev.map((c) => (c.id === refreshed.id ? refreshed : c)));
       }
       setHasChanges(false);
       setSaveSuccess(true);
