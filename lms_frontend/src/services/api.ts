@@ -91,6 +91,7 @@ const AUTH_FAILURE_EXEMPT_PATHS = [
   '/auth/2fa/resend-login-otp/',
   '/accounts/auth/register/',
   '/auth/signup-request/',
+  '/auth/set-password/',
 ];
 
 function isExpectedAuthenticationFailure(url?: string): boolean {
@@ -2981,6 +2982,16 @@ export const api = {
     } catch {
       return null;
     }
+  },
+
+  async setSignupPassword(data: {
+    uid: string;
+    token: string;
+    password: string;
+    confirm_password: string;
+  }): Promise<{ message: string }> {
+    const res = await apiClient.post('/api/auth/set-password/', data);
+    return res.data;
   },
 
   async submitSignupRequest(data: {
