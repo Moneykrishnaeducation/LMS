@@ -444,10 +444,11 @@ export const AdminEmailMarketing: React.FC = () => {
                   showToast({ type: 'error', title: 'Send failed', message: 'Could not dispatch emails. Check SMTP settings or recipients.' });
                   return;
                 }
+                const firstErr = res.errors?.[0]?.error;
                 showToast({
                   type: res.failed_count > 0 ? 'warning' : 'success',
                   title: 'Emails dispatched',
-                  message: `Sent ${res.sent_count} of ${res.total_recipients} email(s).${res.failed_count > 0 ? ` ${res.failed_count} failed.` : ''}`,
+                  message: `Sent ${res.sent_count} of ${res.total_recipients} email(s).${res.failed_count > 0 ? ` ${res.failed_count} failed${firstErr ? `: ${firstErr}` : '.'}` : ''}`,
                 });
                 setSendingCampaign(null);
                 loadCampaigns();

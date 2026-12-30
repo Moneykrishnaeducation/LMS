@@ -2978,7 +2978,7 @@ export const api = {
   async sendCampaign(
     id: number,
     data: { audience: 'all' | 'students' | 'staff' | 'custom'; emails?: string }
-  ): Promise<{ sent_count: number; failed_count: number; total_recipients: number } | null> {
+  ): Promise<{ sent_count: number; failed_count: number; total_recipients: number; errors?: Array<{ recipient: string; error: string }> } | null> {
     try {
       const res = await apiClient.post(`/api/admin/email-templates/${id}/send/`, data);
       return res.data;

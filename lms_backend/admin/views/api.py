@@ -185,8 +185,9 @@ class EmailTemplateViewSet(AdminModelViewSet):
 
     @action(detail=True, methods=["post"], url_path="send")
     def send(self, request, pk=None):
+        import smtplib
         from django.conf import settings
-        from django.core.mail import send_mail
+        from django.core.mail import EmailMultiAlternatives, get_connection
 
         template = self.get_object()
         audience = (request.data.get("audience") or "students").strip().lower()
@@ -212,19 +213,29 @@ class EmailTemplateViewSet(AdminModelViewSet):
 
         sent_count = 0
         failed_count = 0
+        errors = []
         body_text = template.body_text or template.subject
         html_msg = template.body_html or None
+        connection = get_connection(fail_silently=False)
 
         for email in recipients:
+            msg = EmailMultiAlternatives(
+                subject=template.subject,
+                body=body_text,
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                to=[email],
+                connection=connection,
+            )
+            if html_msg:
+                msg.attach_alternative(html_msg, "text/html")
+
             try:
-                send_mail(
-                    subject=template.subject,
-                    message=body_text,
-                    from_email=settings.DEFAULT_FROM_EMAIL,
-                    recipient_list=[email],
-                    html_message=html_msg,
-                    fail_silently=False,
-                )
+                try:
+                    msg.send(fail_silently=False)
+                except smtplib.SMTPServerDisconnected:
+                    connection.close()
+                    connection.open()
+                    msg.send(fail_silently=False)
                 EmailLog.objects.create(
                     recipient=email,
                     subject=template.subject,
@@ -234,20 +245,28 @@ class EmailTemplateViewSet(AdminModelViewSet):
                 )
                 sent_count += 1
             except Exception as exc:
+                err_text = str(exc)[:1000]
+                errors.append({"recipient": email, "error": err_text})
                 EmailLog.objects.create(
                     recipient=email,
                     subject=template.subject,
                     template=template,
                     status=EmailLog.Status.FAILED,
-                    error_message=str(exc)[:1000],
+                    error_message=err_text,
                 )
                 failed_count += 1
+
+        try:
+            connection.close()
+        except Exception:
+            pass
 
         return Response(
             {
                 "sent_count": sent_count,
                 "failed_count": failed_count,
                 "total_recipients": len(recipients),
+                "errors": errors[:10],
             }
         )
 EmailLogViewSet = admin_viewset(EmailLog, EmailLogSerializer)
