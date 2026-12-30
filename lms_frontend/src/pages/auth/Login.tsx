@@ -14,7 +14,6 @@ import {
   Check,
   Info,
   UserPlus,
-  Phone,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
@@ -544,10 +543,19 @@ export const Login: React.FC = () => {
               </button>
             </form>
 
-            
+            <div className="pt-1 text-center">
+              <button
+                type="button"
+                onClick={openSignupModal}
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-5 py-2.5 text-xs font-bold text-[#0956CA] transition-all hover:border-blue-300 hover:bg-blue-100 focus:outline-none focus:ring-4 focus:ring-blue-500/10"
+              >
+                <UserPlus className="h-4 w-4" aria-hidden="true" />
+                Request an Account
+              </button>
+            </div>
 
             <p className="text-center text-[11px] text-slate-500 pt-1">
-              Student accounts are created by staff or administrators.
+              New accounts are reviewed and created by staff or administrators.
             </p>
           </div>
         </div>
