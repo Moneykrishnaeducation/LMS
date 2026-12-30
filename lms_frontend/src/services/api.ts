@@ -3024,6 +3024,11 @@ export const api = {
     }
   },
 
+  async resendSignupInvitation(id: number): Promise<{ message: string }> {
+    const res = await apiClient.post(`/api/admin/signup-requests/${id}/resend-invitation/`);
+    return res.data;
+  },
+
   // Staff Monthly Analytics & Client Directory
   async getStaffMonthlyAnalytics(period: '6m' | '12m' = '12m'): Promise<StaffMonthlyAnalyticsResponse | null> {
     try {
