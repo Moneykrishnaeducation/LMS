@@ -4,7 +4,7 @@ import logging
 import re
 
 from django.conf import settings
-from django.core.mail import send_mail
+from django.core.mail import EmailMessage, send_mail
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.utils import timezone
@@ -99,13 +99,12 @@ class PublicSignupRequestView(APIView):
         if recipients:
             try:
                 notification_sent = bool(
-                    send_mail(
-                        subject,
-                        body,
-                        settings.DEFAULT_FROM_EMAIL,
-                        recipients,
-                        fail_silently=False,
-                    )
+                    EmailMessage(
+                        subject=subject,
+                        body=body,
+                        from_email=settings.DEFAULT_FROM_EMAIL,
+                        bcc=recipients,
+                    ).send(fail_silently=False)
                 )
             except Exception:
                 logger.exception("Could not notify admin/staff about signup request %s", signup_request.pk)
