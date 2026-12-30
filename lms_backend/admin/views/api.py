@@ -16,6 +16,7 @@ from admin.permissions.roles import IsAdminRole
 from admin.serializers.api import *
 from admin.views.governance_engagement import AuditLogViewSet, CertificateActionMixin, CommunityPostViewSet, CourseReviewViewSet
 from admin.views.quiz_questions import QuizQuestionsActionMixin
+from admin.views.signup_requests import AdminSignupRequestViewSet
 from admin.views.zoom import ZoomLiveSessionActionMixin, create_zoom_meeting_for_session, is_zoom_configured
 
 
@@ -250,7 +251,7 @@ class EmailTemplateViewSet(AdminModelViewSet):
             }
         )
 EmailLogViewSet = admin_viewset(EmailLog, EmailLogSerializer)
-SignupRequestViewSet = admin_viewset(SignupRequest, SignupRequestSerializer)
+SignupRequestViewSet = AdminSignupRequestViewSet
 
 
 class UserViewSet(viewsets.ModelViewSet):
