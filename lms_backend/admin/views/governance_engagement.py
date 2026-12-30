@@ -163,8 +163,14 @@ class CourseReviewViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         qs = CourseReview.objects.select_related("course__category", "student", "responded_by").order_by("-created_at", "-id")
         u = self.request.user
-        is_mod = u.is_superuser or getattr(u, "role", "") in ("admin", "staff")
-        if not is_mod:
+        path = getattr(self.request, "path", "") or ""
+        is_admin = u.is_superuser or getattr(u, "role", "") == "admin"
+        is_staff = getattr(u, "role", "") == "staff"
+        if path.startswith("/api/staff/") and not is_admin:
+            from admin.models import CourseStaff
+            assigned_ids = CourseStaff.objects.filter(staff=u).values_list("course_id", flat=True)
+            qs = qs.filter(Q(course_id__in=assigned_ids) | Q(course__created_by=u))
+        elif not (is_admin or is_staff):
             qs = qs.filter(Q(is_approved=True) | Q(student=u))
         course_id = self.request.query_params.get("course")
         is_approved = self.request.query_params.get("is_approved")
@@ -175,7 +181,7 @@ class CourseReviewViewSet(viewsets.ModelViewSet):
         return qs
 
     def perform_create(self, serializer):
-        serializer.save(student=self.request.user)
+        serializer.save(student=self.request.user, is_approved=True, response="", responded_by=None)
 
     def _ensure_owner_or_mod(self, obj):
         u = self.request.user
@@ -186,6 +192,10 @@ class CourseReviewViewSet(viewsets.ModelViewSet):
 
     def perform_update(self, serializer):
         self._ensure_owner_or_mod(serializer.instance)
+        u = self.request.user
+        if not (u.is_superuser or getattr(u, "role", "") in ("admin", "staff")):
+            for mod_field in ("is_approved", "response", "responded_by"):
+                serializer.validated_data.pop(mod_field, None)
         serializer.save()
 
     def perform_destroy(self, instance):
@@ -279,7 +289,15 @@ class CommunityPostViewSet(viewsets.ModelViewSet):
         return super().get_permissions()
 
     def get_queryset(self):
-        return CommunityPost.objects.select_related("author", "course").prefetch_related("comments__author").order_by("-is_pinned", "-created_at", "-id")
+        qs = CommunityPost.objects.select_related("author", "course").prefetch_related("comments__author").order_by("-is_pinned", "-created_at", "-id")
+        u = self.request.user
+        path = getattr(self.request, "path", "") or ""
+        is_admin = u.is_superuser or getattr(u, "role", "") == "admin"
+        if path.startswith("/api/staff/") and not is_admin:
+            from admin.models import CourseStaff
+            assigned_ids = CourseStaff.objects.filter(staff=u).values_list("course_id", flat=True)
+            qs = qs.filter(Q(course_id__in=assigned_ids) | Q(course__created_by=u) | Q(course__isnull=True) | Q(author=u))
+        return qs
 
     def perform_create(self, serializer):
         serializer.save(author=self.request.user)
@@ -301,10 +319,15 @@ class CommunityPostViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=["post"], url_path="upvote")
     def upvote(self, request, pk=None):
+        from django.core.cache import cache
+
         post = self.get_object()
+        cache_key = f"community_upvote:{post.id}:{request.user.id}"
+        if not cache.add(cache_key, 1, timeout=60 * 60 * 24 * 30):
+            return Response({"upvotes": post.upvotes, "already_upvoted": True})
         post.upvotes += 1
         post.save(update_fields=["upvotes", "updated_at"])
-        return Response({"upvotes": post.upvotes})
+        return Response({"upvotes": post.upvotes, "already_upvoted": False})
 
     @action(detail=True, methods=["post"], url_path="reply")
     def reply(self, request, pk=None):

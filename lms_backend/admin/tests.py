@@ -291,3 +291,99 @@ class AdminWorkflowAuditTests(APITestCase):
         res = self.client.get("/api/admin/audit-logs/export_csv/")
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertIn("'=CMD('calc')", res.content.decode("utf-8"))
+
+    def test_partial_curriculum_update_preserves_omitted_sections_and_blocks_cross_course_id(self):
+        self.client.force_authenticate(user=self.admin)
+        c1 = self.client.post(
+            "/api/admin/courses/",
+            {
+                "title": "Course One",
+                "category": self.category.id,
+                "sections": [
+                    {"title": "Keep Me", "lessons": [{"title": "L1"}]},
+                    {"title": "Update Me", "lessons": [{"title": "L2"}]},
+                ],
+            },
+            format="json",
+        ).data
+        keep_id = c1["sections"][0]["id"]
+        upd_id = c1["sections"][1]["id"]
+
+        patch_res = self.client.patch(
+            f"/api/admin/courses/{c1['id']}/",
+            {"sections": [{"id": upd_id, "title": "Updated"}]},
+            format="json",
+        )
+        self.assertEqual(patch_res.status_code, status.HTTP_200_OK)
+        sec_ids = [s["id"] for s in patch_res.data["sections"]]
+        self.assertIn(keep_id, sec_ids)
+        self.assertIn(upd_id, sec_ids)
+
+        c2 = self.client.post(
+            "/api/admin/courses/",
+            {"title": "Course Two", "category": self.category.id},
+            format="json",
+        ).data
+        bad_patch = self.client.patch(
+            f"/api/admin/courses/{c2['id']}/",
+            {"sections": [{"id": keep_id, "title": "Hijack"}]},
+            format="json",
+        )
+        self.assertEqual(bad_patch.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_user_created_by_is_immutable(self):
+        self.client.force_authenticate(user=self.superuser)
+        res = self.client.patch(
+            f"/api/admin/users/{self.student1.id}/",
+            {"created_by": self.staff.id},
+            format="json",
+        )
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.student1.refresh_from_db()
+        self.assertIsNone(self.student1.created_by_id)
+
+    def test_student_cannot_modify_review_moderation_fields(self):
+        review = CourseReview.objects.create(
+            course=self.course,
+            student=self.student1,
+            rating=4,
+            comment="Initial",
+            is_approved=False,
+        )
+        self.client.force_authenticate(user=self.student1)
+        res = self.client.patch(
+            f"/api/student/reviews/{review.id}/",
+            {"comment": "Edited", "is_approved": True, "response": "Fake staff reply"},
+            format="json",
+        )
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        review.refresh_from_db()
+        self.assertEqual(review.comment, "Edited")
+        self.assertFalse(review.is_approved)
+        self.assertEqual(review.response, "")
+
+    def test_community_upvote_is_idempotent_per_user(self):
+        from admin.models import CommunityPost
+        post = CommunityPost.objects.create(author=self.student1, title="Help", content="Question")
+        self.client.force_authenticate(user=self.student2)
+        r1 = self.client.post(f"/api/student/community/{post.id}/upvote/")
+        r2 = self.client.post(f"/api/student/community/{post.id}/upvote/")
+        self.assertEqual(r1.status_code, status.HTTP_200_OK)
+        self.assertEqual(r2.status_code, status.HTTP_200_OK)
+        post.refresh_from_db()
+        self.assertEqual(post.upvotes, 1)
+
+    def test_staff_reviews_scoped_to_assigned_courses(self):
+        other_course = Course.objects.create(
+            title="Other Course",
+            slug="other-course",
+            category=self.category,
+            status=Course.Status.PUBLISHED,
+            created_by=self.admin,
+        )
+        CourseReview.objects.create(course=other_course, student=self.student1, rating=5, comment="Hidden")
+        self.client.force_authenticate(user=self.staff)
+        res = self.client.get("/api/staff/reviews/")
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        items = res.data.get("results", res.data) if isinstance(res.data, dict) else res.data
+        self.assertEqual(len(items), 0)

@@ -76,11 +76,13 @@ def _resolve_user(request):
 
 
 def _get_client_ip(request):
-    if getattr(settings, "USE_X_FORWARDED_HOST", False):
+    remote_addr = request.META.get("REMOTE_ADDR")
+    trusted_proxies = getattr(settings, "TRUSTED_PROXIES", []) or []
+    if trusted_proxies and remote_addr in trusted_proxies:
         xff = request.META.get("HTTP_X_FORWARDED_FOR")
         if xff:
             return xff.split(",")[0].strip()
-    return request.META.get("REMOTE_ADDR")
+    return remote_addr
 
 
 class UserApiAuditMiddleware(MiddlewareMixin):
@@ -107,7 +109,6 @@ class UserApiAuditMiddleware(MiddlewareMixin):
     def process_exception(self, request, exception):
         request._audit_exception = {
             "type": type(exception).__name__,
-            "message": str(exception)[:300],
         }
         return None
 

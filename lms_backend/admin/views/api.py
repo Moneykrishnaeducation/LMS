@@ -152,13 +152,27 @@ class LiveSessionViewSet(ZoomLiveSessionActionMixin, AdminModelViewSet):
     queryset = LiveSession.objects.all().order_by("-starts_at", "-id")
     serializer_class = LiveSessionSerializer
 
-    def perform_create(self, serializer):
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
         session = serializer.save()
+        zoom_status = "skipped"
+        zoom_error = None
         if not session.join_url and is_zoom_configured():
             try:
                 create_zoom_meeting_for_session(session)
-            except Exception:
-                pass
+                zoom_status = "provisioned"
+            except Exception as exc:
+                import logging
+                logging.getLogger(__name__).warning("Zoom meeting provisioning failed for session %s: %s", session.id, type(exc).__name__)
+                zoom_status = "failed"
+                zoom_error = "Zoom meeting provisioning failed. Check Zoom credentials or retry from the session."
+        data = self.get_serializer(session).data
+        data["zoom_provisioning_status"] = zoom_status
+        if zoom_error:
+            data["zoom_provisioning_error"] = zoom_error
+        headers = self.get_success_headers(data)
+        return Response(data, status=status.HTTP_201_CREATED, headers=headers)
 LiveSessionRegistrationViewSet = admin_viewset(LiveSessionRegistration, LiveSessionRegistrationSerializer)
 LiveSessionAttendanceViewSet = admin_viewset(LiveSessionAttendance, LiveSessionAttendanceSerializer)
 ReferralCodeViewSet = admin_viewset(ReferralCode, ReferralCodeSerializer)

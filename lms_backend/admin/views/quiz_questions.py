@@ -416,7 +416,23 @@ class QuizQuestionsActionMixin:
     @action(detail=True, methods=["post"], url_path="batch-save-questions")
     def batch_save_questions(self, request, pk=None):
         quiz = self.get_object()
-        questions = request.data.get("questions") or []
+        questions = request.data.get("questions")
+        if not isinstance(questions, list):
+            return Response({"success": False, "error": "questions must be a list."}, status=status.HTTP_400_BAD_REQUEST)
+        if len(questions) > self.MAX_QUIZ_QUESTIONS:
+            return Response(
+                {"success": False, "error": f"Cannot save more than {self.MAX_QUIZ_QUESTIONS} questions at once."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        for q in questions:
+            if not isinstance(q, dict):
+                return Response({"success": False, "error": "Each question must be an object."}, status=status.HTTP_400_BAD_REQUEST)
+            text = str(q.get("question") or q.get("question_text") or "")
+            if len(text) > 5000:
+                return Response({"success": False, "error": "Question text exceeds 5000 characters."}, status=status.HTTP_400_BAD_REQUEST)
+            opts = q.get("options") or []
+            if not isinstance(opts, list) or len(opts) > 10:
+                return Response({"success": False, "error": "Options must be a list of at most 10 items."}, status=status.HTTP_400_BAD_REQUEST)
         replace_existing = bool(request.data.get("replace_existing", False))
         try:
             count = save_quiz_questions(quiz, questions, replace_existing=replace_existing)

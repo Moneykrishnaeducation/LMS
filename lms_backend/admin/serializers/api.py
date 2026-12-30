@@ -16,9 +16,7 @@ from admin.models import (
 
 
 class UserSerializer(serializers.ModelSerializer):
-    created_by = serializers.PrimaryKeyRelatedField(
-        queryset=User.objects.all(), required=False, allow_null=True
-    )
+    created_by = serializers.PrimaryKeyRelatedField(read_only=True)
 
     class Meta:
         model = User
@@ -62,6 +60,7 @@ class CourseSerializer(serializers.ModelSerializer):
     category_id = serializers.IntegerField(required=False, allow_null=True, write_only=True)
     slug = serializers.SlugField(required=False, allow_blank=True, max_length=240)
     sections = serializers.ListField(required=False, write_only=True)
+    replace_sections = serializers.BooleanField(required=False, default=False, write_only=True)
     created_by = serializers.PrimaryKeyRelatedField(read_only=True)
 
     class Meta:
@@ -101,7 +100,7 @@ class CourseSerializer(serializers.ModelSerializer):
             idx += 1
         return candidate
 
-    def _sync_sections(self, course: Course, sections_data: list):
+    def _sync_sections(self, course: Course, sections_data: list, replace_sections: bool = False):
         existing_sections = {s.id: s for s in course.sections.prefetch_related("lessons").all()}
         kept_section_ids = set()
 
@@ -110,12 +109,14 @@ class CourseSerializer(serializers.ModelSerializer):
                 continue
             sec_title = (sec.get("title") or f"Section {s_idx + 1}").strip()[:220]
             sec_desc = (sec.get("description") or "").strip()
-            sec_pos = int(sec.get("sort_order") or sec.get("position") or (s_idx + 1))
-            sec_pub = bool(sec.get("is_published", True))
-
             raw_sec_id = sec.get("id")
             sec_id = int(raw_sec_id) if raw_sec_id and str(raw_sec_id).isdigit() else None
-            if sec_id and sec_id in existing_sections:
+            default_sec_pos = existing_sections[sec_id].position if (sec_id and sec_id in existing_sections) else (s_idx + 1)
+            sec_pos = int(sec.get("sort_order") or sec.get("position") or default_sec_pos)
+            sec_pub = bool(sec.get("is_published", existing_sections[sec_id].is_published if (sec_id and sec_id in existing_sections) else True))
+            if sec_id:
+                if sec_id not in existing_sections:
+                    raise serializers.ValidationError({"sections": f"Section #{sec_id} does not belong to this course."})
                 section_obj = existing_sections[sec_id]
                 section_obj.title = sec_title
                 section_obj.description = sec_desc
@@ -141,13 +142,15 @@ class CourseSerializer(serializers.ModelSerializer):
                 les_desc = (les.get("description") or "").strip()
                 content_url = (les.get("content_url") or les.get("video_url") or les.get("attachment_url") or "").strip()[:2000]
                 dur_sec = int(les.get("duration_seconds") or 0)
-                les_pos = int(les.get("sort_order") or les.get("position") or (l_idx + 1))
-                les_prev = bool(les.get("is_preview", False))
-                les_pub = bool(les.get("is_published", True))
-
                 raw_les_id = les.get("id")
                 les_id = int(raw_les_id) if raw_les_id and str(raw_les_id).isdigit() else None
-                if les_id and les_id in existing_lessons:
+                default_les_pos = existing_lessons[les_id].position if (les_id and les_id in existing_lessons) else (l_idx + 1)
+                les_pos = int(les.get("sort_order") or les.get("position") or default_les_pos)
+                les_prev = bool(les.get("is_preview", existing_lessons[les_id].is_preview if (les_id and les_id in existing_lessons) else False))
+                les_pub = bool(les.get("is_published", existing_lessons[les_id].is_published if (les_id and les_id in existing_lessons) else True))
+                if les_id:
+                    if les_id not in existing_lessons:
+                        raise serializers.ValidationError({"sections": f"Lesson #{les_id} does not belong to section #{section_obj.id}."})
                     lesson_obj = existing_lessons[les_id]
                     lesson_obj.title = les_title
                     lesson_obj.description = les_desc
@@ -175,29 +178,33 @@ class CourseSerializer(serializers.ModelSerializer):
                     )
                 kept_lesson_ids.add(lesson_obj.id)
 
-            for old_les_id, old_les in existing_lessons.items():
-                if old_les_id not in kept_lesson_ids:
-                    old_les.delete()
+            if replace_sections:
+                for old_les_id, old_les in existing_lessons.items():
+                    if old_les_id not in kept_lesson_ids:
+                        old_les.delete()
 
-        for old_sec_id, old_sec in existing_sections.items():
-            if old_sec_id not in kept_section_ids:
-                old_sec.delete()
+        if replace_sections:
+            for old_sec_id, old_sec in existing_sections.items():
+                if old_sec_id not in kept_section_ids:
+                    old_sec.delete()
 
     @transaction.atomic
     def create(self, validated_data):
         sections_data = validated_data.pop("sections", None)
+        validated_data.pop("replace_sections", None)
         validated_data["slug"] = self._unique_slug(
             validated_data.get("title", ""),
             validated_data.get("slug", ""),
         )
         course = super().create(validated_data)
         if isinstance(sections_data, list):
-            self._sync_sections(course, sections_data)
+            self._sync_sections(course, sections_data, replace_sections=True)
         return course
 
     @transaction.atomic
     def update(self, instance, validated_data):
         sections_data = validated_data.pop("sections", None)
+        replace_sections = bool(validated_data.pop("replace_sections", False))
         if validated_data.get("slug"):
             validated_data["slug"] = self._unique_slug(
                 validated_data.get("title", instance.title),
@@ -205,7 +212,7 @@ class CourseSerializer(serializers.ModelSerializer):
             )
         course = super().update(instance, validated_data)
         if isinstance(sections_data, list):
-            self._sync_sections(course, sections_data)
+            self._sync_sections(course, sections_data, replace_sections=replace_sections)
         return course
 
     def to_representation(self, instance):
