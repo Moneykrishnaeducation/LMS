@@ -154,14 +154,45 @@ apiClient.interceptors.request.use(async (config) => {
   return config;
 });
 
+// Keep refresh requests single-flight so simultaneous expired API calls do not
+// rotate the same refresh cookie more than once.
+let refreshRequest: Promise<void> | null = null;
+
 apiClient.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
     const code = error.response?.status;
-    if (code === 401 && !isExpectedAuthenticationFailure(error.config?.url)) {
-      expireAuthSession();
+    const originalRequest = error.config as (typeof error.config & { _authRetry?: boolean }) | undefined;
+    const requestUrl = originalRequest?.url;
+
+    if (code !== 401 || !originalRequest || isExpectedAuthenticationFailure(requestUrl)) {
+      return Promise.reject(error);
     }
-    return Promise.reject(error);
+
+    // A refresh failure is the only 401 that should end the session.
+    if (requestUrl?.split('?')[0].endsWith('/auth/refresh/')) {
+      expireAuthSession();
+      return Promise.reject(error);
+    }
+
+    if (originalRequest._authRetry) {
+      expireAuthSession();
+      return Promise.reject(error);
+    }
+
+    originalRequest._authRetry = true;
+    try {
+      if (!refreshRequest) {
+        refreshRequest = apiClient.post('/auth/refresh/', {}).then(() => undefined).finally(() => {
+          refreshRequest = null;
+        });
+      }
+      await refreshRequest;
+      return apiClient(originalRequest);
+    } catch (refreshError) {
+      expireAuthSession();
+      return Promise.reject(refreshError);
+    }
   }
 );
 
@@ -373,8 +404,11 @@ export const api = {
         ...res.data,
         role: res.data.role || (res.data.is_superuser ? 'admin' : res.data.is_staff ? 'instructor' : 'student'),
       };
-    } catch {
-      return null;
+    } catch (error: any) {
+      // A confirmed authentication failure is handled by the response interceptor.
+      // Network errors and server failures must not be interpreted as logout.
+      if (error?.response?.status === 401) return null;
+      throw error;
     }
   },
 
