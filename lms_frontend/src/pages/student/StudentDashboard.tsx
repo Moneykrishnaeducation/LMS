@@ -112,7 +112,7 @@ export const StudentDashboard: React.FC = () => {
   ];
 
   return (
-    <div className="mx-auto w-full max-w-[1440px] space-y-6 pb-8 sm:space-y-7">
+    <div className="w-full min-w-0 space-y-6 pb-8 sm:space-y-7">
       <section className="relative overflow-hidden rounded-2xl border border-teal-100 bg-gradient-to-br from-[#f0fdfa] via-white to-[#f8fafc] px-5 py-5 shadow-sm sm:px-7 sm:py-6">
         <div className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full border-[36px] border-teal-900/[0.035]" />
         <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
