@@ -1,0 +1,158 @@
+import hmac
+import hashlib
+import json
+
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import override_settings
+from rest_framework import status
+from rest_framework.test import APITestCase
+
+from admin.models import (
+    AuditLog,
+    Certificate,
+    Course,
+    CourseCategory,
+    CourseReview,
+    User,
+)
+from admin.views.governance_engagement import issue_certificate_for_completed_course
+
+
+class AdminWorkflowAuditTests(APITestCase):
+    def setUp(self):
+        self.superuser = User.objects.create_user(
+            username="superadmin",
+            email="super@example.com",
+            password="StrongPassword123!",
+            role=User.Role.ADMIN,
+            is_staff=True,
+            is_superuser=True,
+        )
+        self.admin = User.objects.create_user(
+            username="adminuser",
+            email="admin@example.com",
+            password="StrongPassword123!",
+            role=User.Role.ADMIN,
+            is_staff=True,
+            is_superuser=False,
+        )
+        self.staff = User.objects.create_user(
+            username="staffuser",
+            email="staff@example.com",
+            password="StrongPassword123!",
+            role=User.Role.STAFF,
+            is_staff=True,
+            is_superuser=False,
+        )
+        self.student1 = User.objects.create_user(
+            username="student1",
+            email="student1@example.com",
+            password="StrongPassword123!",
+            role=User.Role.STUDENT,
+        )
+        self.student2 = User.objects.create_user(
+            username="student2",
+            email="student2@example.com",
+            password="StrongPassword123!",
+            role=User.Role.STUDENT,
+        )
+        self.category = CourseCategory.objects.create(name="Tech", slug="tech", is_active=True)
+        self.course = Course.objects.create(
+            title="Audit Course",
+            slug="audit-course",
+            category=self.category,
+            status=Course.Status.PUBLISHED,
+            created_by=self.admin,
+        )
+
+    def test_admin_endpoints_reject_student_and_staff(self):
+        for user in (self.student1, self.staff):
+            self.client.force_authenticate(user=user)
+            res = self.client.get("/api/admin/users/")
+            self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_invalid_refresh_returns_401(self):
+        self.client.cookies["lms_refresh"] = "invalid-token"
+        res = self.client.post("/api/auth/refresh/")
+        self.assertEqual(res.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_non_superuser_cannot_grant_superuser_or_self_delete(self):
+        self.client.force_authenticate(user=self.admin)
+        res = self.client.patch(
+            f"/api/admin/users/{self.student1.id}/",
+            {"is_superuser": True},
+            format="json",
+        )
+        self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
+
+        res_del = self.client.delete(f"/api/admin/users/{self.admin.id}/")
+        self.assertEqual(res_del.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_upload_rejects_disallowed_extension(self):
+        self.client.force_authenticate(user=self.admin)
+        bad_file = SimpleUploadedFile("evil.html", b"<script>alert(1)</script>", content_type="text/html")
+        res = self.client.post("/api/admin/upload/", {"file": bad_file}, format="multipart")
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+
+    @override_settings(ZOOM_WEBHOOK_SECRET_TOKEN="zoom_secret_test")
+    def test_zoom_webhook_signature_validation(self):
+        body = json.dumps({"event": "meeting.started", "payload": {"object": {"id": "123"}}})
+        res_bad = self.client.post(
+            "/api/webhooks/zoom/",
+            data=body,
+            content_type="application/json",
+            HTTP_X_ZM_REQUEST_TIMESTAMP="1700000000",
+            HTTP_X_ZM_SIGNATURE="v0=bad",
+        )
+        self.assertEqual(res_bad.status_code, status.HTTP_401_UNAUTHORIZED)
+
+        msg = b"v0:1700000000:" + body.encode("utf-8")
+        good_sig = "v0=" + hmac.new(b"zoom_secret_test", msg, hashlib.sha256).hexdigest()
+        res_ok = self.client.post(
+            "/api/webhooks/zoom/",
+            data=body,
+            content_type="application/json",
+            HTTP_X_ZM_REQUEST_TIMESTAMP="1700000000",
+            HTTP_X_ZM_SIGNATURE=good_sig,
+        )
+        self.assertEqual(res_ok.status_code, status.HTTP_200_OK)
+
+    def test_review_ownership_and_moderation(self):
+        review = CourseReview.objects.create(
+            course=self.course,
+            student=self.student1,
+            rating=5,
+            comment="Great course",
+            is_approved=True,
+        )
+        self.client.force_authenticate(user=self.student2)
+        res = self.client.patch(
+            f"/api/student/reviews/{review.id}/",
+            {"comment": "Tampered"},
+            format="json",
+        )
+        self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
+
+        self.client.force_authenticate(user=self.admin)
+        res_mod = self.client.post(f"/api/admin/reviews/{review.id}/reject/")
+        self.assertEqual(res_mod.status_code, status.HTTP_200_OK)
+        review.refresh_from_db()
+        self.assertFalse(review.is_approved)
+
+    def test_certificate_issuance_is_idempotent(self):
+        c1 = issue_certificate_for_completed_course(self.student1, self.course)
+        c2 = issue_certificate_for_completed_course(self.student1, self.course)
+        self.assertEqual(c1.id, c2.id)
+        self.assertEqual(Certificate.objects.filter(student=self.student1, course=self.course).count(), 1)
+
+    def test_audit_middleware_redacts_secrets(self):
+        self.client.force_authenticate(user=self.admin)
+        self.client.post(
+            "/api/admin/users/",
+            {"email": "new@example.com", "password": "SuperSecretPassword!", "api_key": "secret123"},
+            format="json",
+        )
+        log = AuditLog.objects.order_by("-id").first()
+        self.assertIsNotNone(log)
+        self.assertEqual(log.payload.get("password"), "***")
+        self.assertEqual(log.payload.get("api_key"), "***")
