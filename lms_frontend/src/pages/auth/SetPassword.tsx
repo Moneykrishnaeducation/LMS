@@ -59,10 +59,8 @@ export const SetPassword: React.FC = () => {
   };
 
   return (
-    <main className="relative flex min-h-[calc(100vh-84px)] items-center justify-center overflow-hidden bg-[#eaf3ff] px-4 py-10">
-      <div className="pointer-events-none absolute -left-24 top-10 h-72 w-72 rounded-full bg-blue-300/25 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-28 -right-16 h-80 w-80 rounded-full bg-emerald-300/25 blur-3xl" />
-      <section className="relative w-full max-w-md overflow-hidden rounded-[28px] border border-slate-200/80 bg-white shadow-[0_24px_60px_-15px_rgba(10,45,105,0.28)]">
+    <main className="relative flex min-h-[calc(100vh-84px)] items-center justify-center bg-white px-4 py-10">
+      <section className="relative w-full max-w-md overflow-hidden rounded-[28px] border border-slate-200/80 bg-white shadow-[0_18px_48px_-20px_rgba(10,45,105,0.22)]">
         <header className="relative overflow-hidden bg-gradient-to-br from-[#064AB0] via-[#04378A] to-[#03235E] px-7 pb-8 pt-7 text-center text-white">
           <div className="absolute -right-10 -top-10 h-36 w-36 rounded-full bg-cyan-400/15 blur-2xl" />
           <div className="relative mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/20 bg-white/15">
