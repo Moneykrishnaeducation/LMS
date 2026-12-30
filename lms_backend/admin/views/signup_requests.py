@@ -46,7 +46,7 @@ def _build_account_invitation_email(*, full_name, setup_url, is_resend=False):
         "Moneykrishna Education Support"
     )
     body_html = render_to_string(
-        "email/account_invitation.html",
+        "emails/account_invitation.html",
         {
             "full_name": display_name,
             "setup_url": setup_url,
@@ -164,7 +164,7 @@ class PublicSignupRequestView(APIView):
             "Open the LMS Signup Requests workspace to review it."
         )
         body_html = render_to_string(
-            "email/signup_request_notification.html",
+            "emails/signup_request_notification.html",
             {
                 "full_name": signup_request.full_name,
                 "email": signup_request.email,
