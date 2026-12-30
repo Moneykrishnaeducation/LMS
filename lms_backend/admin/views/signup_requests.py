@@ -150,7 +150,8 @@ class BaseSignupRequestReviewViewSet(
         requested_status = self.request.query_params.get("status")
         if requested_status in SignupRequest.Status.values:
             queryset = queryset.filter(status=requested_status)
-        if getattr(self.request.user, "role", "") == User.Role.STAFF and not self.request.user.is_superuser:
+        user = self.request.user
+        if not (user.is_superuser or getattr(user, "role", "") == User.Role.ADMIN):
             queryset = queryset.filter(requested_role=User.Role.STUDENT)
         return queryset
 
