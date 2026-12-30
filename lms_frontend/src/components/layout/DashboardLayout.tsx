@@ -2,13 +2,15 @@ import React, { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { Navbar } from './Navbar';
 import { Sidebar } from './Sidebar';
+import { useAuth } from '../../context/AuthContext';
 
 export const DashboardLayout: React.FC = () => {
+  const { role } = useAuth();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
 
   return (
-    <div className="lms-workspace min-h-screen flex bg-[#f4f8f5] text-slate-900">
+    <div className={`lms-workspace min-h-screen flex bg-[#f4f8f5] text-slate-900 ${role === 'student' ? 'lms-student-workspace' : ''}`}>
       <a
         href="#workspace-main"
         className="lms-skip-link"
