@@ -8,6 +8,7 @@ from django.http import HttpResponse
 from django.utils import timezone
 from rest_framework import permissions, serializers, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 
 from admin.models import (
@@ -149,6 +150,10 @@ class CourseReviewViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         qs = CourseReview.objects.select_related("course__category", "student", "responded_by").order_by("-created_at", "-id")
+        u = self.request.user
+        is_mod = u.is_superuser or getattr(u, "role", "") in ("admin", "staff")
+        if not is_mod:
+            qs = qs.filter(Q(is_approved=True) | Q(student=u))
         course_id = self.request.query_params.get("course")
         is_approved = self.request.query_params.get("is_approved")
         if course_id:
@@ -159,6 +164,21 @@ class CourseReviewViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         serializer.save(student=self.request.user)
+
+    def _ensure_owner_or_mod(self, obj):
+        u = self.request.user
+        if u.is_superuser or getattr(u, "role", "") in ("admin", "staff"):
+            return
+        if obj.student_id != u.id:
+            raise PermissionDenied("You can only modify your own review.")
+
+    def perform_update(self, serializer):
+        self._ensure_owner_or_mod(serializer.instance)
+        serializer.save()
+
+    def perform_destroy(self, instance):
+        self._ensure_owner_or_mod(instance)
+        instance.delete()
 
     @action(detail=True, methods=["post"], url_path="approve", permission_classes=[permissions.IsAuthenticated, IsAdminOrStaff])
     def approve(self, request, pk=None):
@@ -243,6 +263,21 @@ class CommunityPostViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         serializer.save(author=self.request.user)
+
+    def _ensure_author_or_mod(self, obj):
+        u = self.request.user
+        if u.is_superuser or getattr(u, "role", "") in ("admin", "staff"):
+            return
+        if obj.author_id != u.id:
+            raise PermissionDenied("You can only modify your own post.")
+
+    def perform_update(self, serializer):
+        self._ensure_author_or_mod(serializer.instance)
+        serializer.save()
+
+    def perform_destroy(self, instance):
+        self._ensure_author_or_mod(instance)
+        instance.delete()
 
     @action(detail=True, methods=["post"], url_path="upvote")
     def upvote(self, request, pk=None):

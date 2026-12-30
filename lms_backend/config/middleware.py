@@ -2,11 +2,16 @@
 
 import json
 import time
-import traceback
 
+from django.conf import settings
 from django.utils.deprecation import MiddlewareMixin
 
-SENSITIVE_KEYS = {"password", "new_password", "old_password", "token", "access", "refresh", "secret", "otp", "code"}
+SENSITIVE_KEYS = {
+    "password", "password_confirm", "new_password", "old_password",
+    "token", "access", "refresh", "secret", "client_secret", "api_key",
+    "private_key", "otp", "code", "authorization", "cookie", "csrf",
+    "setup_token", "reset_token", "signature",
+}
 TRACKED_PREFIXES = ("/api/", "/auth/", "/accounts/", "/staff/", "/student/")
 SKIP_PATHS = ("/api/admin/audit-logs/", "/health/", "/auth/csrf/", "/api/auth/csrf/")
 
@@ -71,9 +76,10 @@ def _resolve_user(request):
 
 
 def _get_client_ip(request):
-    xff = request.META.get("HTTP_X_FORWARDED_FOR")
-    if xff:
-        return xff.split(",")[0].strip()
+    if getattr(settings, "USE_X_FORWARDED_HOST", False):
+        xff = request.META.get("HTTP_X_FORWARDED_FOR")
+        if xff:
+            return xff.split(",")[0].strip()
     return request.META.get("REMOTE_ADDR")
 
 
@@ -101,8 +107,7 @@ class UserApiAuditMiddleware(MiddlewareMixin):
     def process_exception(self, request, exception):
         request._audit_exception = {
             "type": type(exception).__name__,
-            "message": str(exception)[:500],
-            "traceback": traceback.format_exc()[-2000:],
+            "message": str(exception)[:300],
         }
         return None
 

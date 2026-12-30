@@ -179,12 +179,22 @@ class ZoomWebhookView(APIView):
     def post(self, request):
         event = request.data.get("event")
         payload = request.data.get("payload") or {}
+        secret_str = getattr(settings, "ZOOM_WEBHOOK_SECRET_TOKEN", "") or ""
 
         if event == "endpoint.url_validation":
             plain_token = payload.get("plainToken", "")
-            secret = (getattr(settings, "ZOOM_WEBHOOK_SECRET_TOKEN", "") or "").encode("utf-8")
+            secret = secret_str.encode("utf-8")
             encrypted = hmac.new(secret, plain_token.encode("utf-8"), hashlib.sha256).hexdigest()
             return Response({"plainToken": plain_token, "encryptedToken": encrypted})
+
+        if secret_str:
+            ts = request.headers.get("x-zm-request-timestamp", "")
+            sig = request.headers.get("x-zm-signature", "")
+            raw_body = request.body.decode("utf-8", errors="replace")
+            msg = f"v0:{ts}:{raw_body}".encode("utf-8")
+            expected = "v0=" + hmac.new(secret_str.encode("utf-8"), msg, hashlib.sha256).hexdigest()
+            if not sig or not hmac.compare_digest(sig, expected):
+                return Response({"detail": "Invalid Zoom webhook signature."}, status=status.HTTP_401_UNAUTHORIZED)
 
         obj = payload.get("object") or {}
         meeting_id = str(obj.get("id") or "").strip()
