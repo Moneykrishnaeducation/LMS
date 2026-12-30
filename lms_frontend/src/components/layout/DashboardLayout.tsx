@@ -31,7 +31,7 @@ export const DashboardLayout: React.FC = () => {
         <main
           id="workspace-main"
           tabIndex={-1}
-          className="lms-workspace-main flex-1 p-4 sm:p-5 lg:p-6 w-full max-w-[1680px] mx-auto min-w-0 outline-none"
+          className="lms-workspace-main flex-1 w-full min-w-0 p-3 sm:p-5 lg:p-6 xl:p-7 outline-none"
         >
           <Outlet />
         </main>
