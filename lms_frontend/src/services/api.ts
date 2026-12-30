@@ -2998,7 +2998,7 @@ export const api = {
     full_name: string;
     email: string;
     phone_number?: string;
-    requested_role: 'student' | 'staff';
+    requested_role: 'student';
     message?: string;
   }): Promise<{ message: string; request_id: number; status: string; notification_sent: boolean }> {
     const res = await apiClient.post('/api/auth/signup-request/', data);
