@@ -604,6 +604,7 @@ class EmailLog(TimestampedModel):
 
     recipient = models.EmailField(db_index=True)
     subject = models.CharField(max_length=255)
+    body_text = models.TextField(blank=True, help_text="Plain-text email body. Invitation URLs are retained for audit history.")
     template = models.ForeignKey(EmailTemplate, null=True, blank=True, on_delete=models.SET_NULL, related_name="email_logs")
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.QUEUED, db_index=True)
     provider_message_id = models.CharField(max_length=255, blank=True, db_index=True)
