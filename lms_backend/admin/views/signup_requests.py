@@ -4,10 +4,15 @@ import logging
 import re
 
 from django.conf import settings
+from django.contrib.auth.password_validation import validate_password
+from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import EmailMessage, send_mail
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.utils import timezone
+from django.utils.encoding import force_bytes, force_str
+from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from rest_framework import mixins, permissions, serializers, status, viewsets
 from rest_framework.throttling import AnonRateThrottle
 from rest_framework.authentication import SessionAuthentication
@@ -120,6 +125,59 @@ class PublicSignupRequestView(APIView):
         )
 
 
+class SignupAccountSetPasswordView(APIView):
+    """Set an approved account password with a single-use, expiring token."""
+
+    authentication_classes = []
+    permission_classes = [permissions.AllowAny]
+    throttle_classes = [AnonRateThrottle]
+
+    def post(self, request):
+        SessionAuthentication().enforce_csrf(request)
+        uid = (request.data.get("uid") or "").strip()
+        token = (request.data.get("token") or "").strip()
+        password = request.data.get("password") or ""
+        confirm_password = request.data.get("confirm_password") or ""
+
+        if not uid or not token or not password or not confirm_password:
+            return Response(
+                {"detail": "Invitation token and both password fields are required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if password != confirm_password:
+            return Response(
+                {"confirm_password": ["Passwords do not match."]},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            user_id = force_str(urlsafe_base64_decode(uid))
+            user = User.objects.get(pk=user_id, is_active=True)
+        except (TypeError, ValueError, OverflowError, User.DoesNotExist):
+            return Response(
+                {"detail": "This account setup link is invalid or has expired."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if not default_token_generator.check_token(user, token):
+            return Response(
+                {"detail": "This account setup link is invalid or has expired."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            validate_password(password, user=user)
+        except DjangoValidationError as exc:
+            return Response({"password": list(exc.messages)}, status=status.HTTP_400_BAD_REQUEST)
+
+        user.set_password(password)
+        user.save(update_fields=["password"])
+        return Response(
+            {"message": "Your password has been set successfully. You can now sign in."},
+            status=status.HTTP_200_OK,
+        )
+
+
 class SignupRequestReviewSerializer(serializers.ModelSerializer):
     class Meta:
         model = SignupRequest
@@ -219,14 +277,21 @@ class BaseSignupRequestReviewViewSet(
 
         if applicant_user:
             try:
-                login_url = f"{settings.FRONTEND_URL.rstrip('/')}/login"
+                uid = urlsafe_base64_encode(force_bytes(applicant_user.pk))
+                token = default_token_generator.make_token(applicant_user)
+                setup_url = (
+                    f"{settings.FRONTEND_URL.rstrip('/')}/set-password"
+                    f"?uid={uid}&token={token}"
+                )
                 send_mail(
                     "Your Moneykrishna Education account request was approved",
                     (
                         f"Hello {instance.full_name},\n\n"
-                        "Your LMS access request has been approved and your account is ready. "
-                        "Visit the login page and use 'Forgot password?' to securely set your password.\n\n"
-                        f"{login_url}\n\nMoneykrishna Education"
+                        "Your LMS access request has been approved. Use the secure link below to set "
+                        "your password and activate your sign-in credentials.\n\n"
+                        f"{setup_url}\n\n"
+                        "This link is single-use and expires automatically.\n\n"
+                        "Moneykrishna Education"
                     ),
                     settings.DEFAULT_FROM_EMAIL,
                     [instance.email],
