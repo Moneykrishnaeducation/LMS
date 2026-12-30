@@ -152,27 +152,40 @@ class PublicSignupRequestView(APIView):
         )
 
         subject = f"New LMS signup request — {signup_request.full_name}"
+        submitted_at = timezone.localtime(signup_request.created_at).strftime("%d %b %Y, %I:%M %p")
         body = (
-            "A new signup request has been submitted.\n\n"
-            f"Name: {signup_request.full_name}\n"
-            f"Email: {signup_request.email}\n"
-            f"Phone: {signup_request.phone_number or 'Not provided'}\n"
-            f"Requested access: {signup_request.get_requested_role_display()}\n"
-            f"Message: {signup_request.message or 'Not provided'}\n"
-            f"Submitted: {timezone.localtime(signup_request.created_at).strftime('%d %b %Y, %I:%M %p')}\n\n"
+            "A new signup request has been submitted.\\n\\n"
+            f"Name: {signup_request.full_name}\\n"
+            f"Email: {signup_request.email}\\n"
+            f"Phone: {signup_request.phone_number or 'Not provided'}\\n"
+            f"Requested access: {signup_request.get_requested_role_display()}\\n"
+            f"Message: {signup_request.message or 'Not provided'}\\n"
+            f"Submitted: {submitted_at}\\n\\n"
             "Open the LMS Signup Requests workspace to review it."
+        )
+        body_html = render_to_string(
+            "email/signup_request_notification.html",
+            {
+                "full_name": signup_request.full_name,
+                "email": signup_request.email,
+                "phone_number": signup_request.phone_number or "Not provided",
+                "requested_role": signup_request.get_requested_role_display(),
+                "message": signup_request.message or "Not provided",
+                "submitted_at": submitted_at,
+                "review_url": f"{settings.FRONTEND_URL.rstrip('/')}/admin/signup-requests",
+            },
         )
         notification_sent = False
         if recipients:
             try:
-                notification_sent = bool(
-                    EmailMessage(
-                        subject=subject,
-                        body=body,
-                        from_email=settings.DEFAULT_FROM_EMAIL,
-                        bcc=recipients,
-                    ).send(fail_silently=False)
+                message = EmailMultiAlternatives(
+                    subject=subject,
+                    body=body,
+                    from_email=settings.DEFAULT_FROM_EMAIL,
+                    bcc=recipients,
                 )
+                message.attach_alternative(body_html, "text/html")
+                notification_sent = bool(message.send(fail_silently=False))
             except Exception:
                 logger.exception("Could not notify admin/staff about signup request %s", signup_request.pk)
 
