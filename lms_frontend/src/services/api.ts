@@ -2731,8 +2731,11 @@ export const api = {
         email: s.email || s.user_email || '',
         avatar: s.avatar || s.profile_image,
         enrolled_courses: Array.isArray(s.enrolled_courses) ? s.enrolled_courses : [],
+        assigned_courses: Array.isArray(s.assigned_courses) ? s.assigned_courses : [],
         progress_average: typeof s.progress_average === 'number' ? s.progress_average : 0,
         last_active: s.last_active || 'Active',
+        created_at: s.created_at || null,
+        created_date: s.created_date || '—',
         status: s.status || 'active',
       })),
       stats: {

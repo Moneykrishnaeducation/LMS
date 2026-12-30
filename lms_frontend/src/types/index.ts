@@ -837,14 +837,27 @@ export interface AttendanceRecord {
 }
 
 // Staff Students
+export interface StaffAssignedCourse {
+  id: number;
+  course_id: number;
+  course_title: string;
+  status: string;
+  enrolled_at: string;
+  enrolled_by_name: string;
+  progress_percent: number;
+}
+
 export interface StaffStudent {
   id: number;
   name: string;
   email: string;
   avatar?: string;
   enrolled_courses: string[];
+  assigned_courses?: StaffAssignedCourse[];
   progress_average: number;
   last_active: string;
+  created_at?: string | null;
+  created_date?: string;
   status: 'active' | 'inactive';
   email_sent?: boolean;
   email_error?: string | null;

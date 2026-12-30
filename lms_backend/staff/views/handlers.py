@@ -165,7 +165,7 @@ class StaffStudentPagination(PageNumberPagination):
 class StaffStudentProfileViewSet(viewsets.ViewSet):
     permission_classes = (permissions.IsAuthenticated, IsAdminOrStaff)
 
-    def _serialize_student(self, student, enrollments_by_student, progress_by_student):
+    def _serialize_student(self, student, enrollments_by_student, progress_by_student, enrollment_details_by_student=None):
         full_name = f"{student.first_name or ''} {student.last_name or ''}".strip() or student.username or student.email
         return {
             "id": student.id,
@@ -176,8 +176,11 @@ class StaffStudentProfileViewSet(viewsets.ViewSet):
             "avatar": student.avatar_url or None,
             "profile_image": student.avatar_url or None,
             "enrolled_courses": enrollments_by_student.get(student.id, []),
+            "assigned_courses": (enrollment_details_by_student or {}).get(student.id, []),
             "progress_average": round(progress_by_student.get(student.id, 0)),
             "last_active": student.last_login.strftime("%b %d, %Y") if student.last_login else "Never",
+            "created_at": student.date_joined.isoformat() if student.date_joined else None,
+            "created_date": student.date_joined.strftime("%b %d, %Y") if student.date_joined else "—",
             "status": "active" if student.is_active else "inactive",
         }
 
@@ -214,18 +217,44 @@ class StaffStudentProfileViewSet(viewsets.ViewSet):
         page = paginator.paginate_queryset(qs, request)
         page_ids = [s.id for s in page]
 
+        progress_by_student_course = {}
+        progress_totals = {}
+        for row in StudentCourseProgress.objects.filter(student_id__in=page_ids).values("student_id", "course_id", "progress_percent"):
+            pct = float(row["progress_percent"] or 0)
+            progress_by_student_course[(row["student_id"], row["course_id"])] = pct
+            progress_totals.setdefault(row["student_id"], []).append(pct)
+
+        progress_by_student = {
+            sid: sum(vals) / len(vals) for sid, vals in progress_totals.items() if vals
+        }
+
         enrollments_by_student = {}
+        enrollment_details_by_student = {}
         for e in CourseEnrollment.objects.filter(
             student_id__in=page_ids,
             status__in=[CourseEnrollment.Status.ACTIVE, CourseEnrollment.Status.COMPLETED],
-        ).select_related("course"):
+        ).select_related("course", "enrolled_by").order_by("-enrolled_at", "-id"):
             enrollments_by_student.setdefault(e.student_id, []).append(e.course.title)
+            enrolled_by = e.enrolled_by
+            enrolled_by_name = (
+                ((enrolled_by.get_full_name() or "").strip() or enrolled_by.username or enrolled_by.email)
+                if enrolled_by
+                else "—"
+            )
+            enrollment_details_by_student.setdefault(e.student_id, []).append({
+                "id": e.id,
+                "course_id": e.course_id,
+                "course_title": e.course.title,
+                "status": e.status,
+                "enrolled_at": e.enrolled_at.strftime("%b %d, %Y") if e.enrolled_at else "—",
+                "enrolled_by_name": enrolled_by_name,
+                "progress_percent": round(progress_by_student_course.get((e.student_id, e.course_id), 0)),
+            })
 
-        progress_by_student = {}
-        for row in StudentCourseProgress.objects.filter(student_id__in=page_ids).values("student_id").annotate(avg=Avg("progress_percent")):
-            progress_by_student[row["student_id"]] = float(row["avg"] or 0)
-
-        results = [self._serialize_student(s, enrollments_by_student, progress_by_student) for s in page]
+        results = [
+            self._serialize_student(s, enrollments_by_student, progress_by_student, enrollment_details_by_student)
+            for s in page
+        ]
         response = paginator.get_paginated_response(results)
         response.data["stats"] = {
             "active_count": active_count,
