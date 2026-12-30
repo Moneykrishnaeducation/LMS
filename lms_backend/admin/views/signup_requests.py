@@ -29,7 +29,7 @@ class PublicSignupRequestSerializer(serializers.ModelSerializer):
     full_name = serializers.CharField(max_length=180, trim_whitespace=True)
     email = serializers.EmailField()
     phone_number = serializers.CharField(max_length=25, required=False, allow_blank=True)
-    requested_role = serializers.ChoiceField(choices=("student", "staff"))
+    requested_role = serializers.ChoiceField(choices=("student",), default="student")
     message = serializers.CharField(required=False, allow_blank=True, max_length=2000)
 
     class Meta:
