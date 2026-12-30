@@ -527,3 +527,58 @@ The admin page barrel currently exports Dashboard, Reports Analytics, Users, Ver
 Source inspected for this re-audit: admin router, role permissions, admin API view module, governance/engagement views, quiz-question actions, signup-request views, Zoom integration, admin serializers, admin API adapter, admin page barrel, current admin workflow audit and admin model definitions relevant to the workflows above.
 
 Not executed: Django checks, migrations, unit/API tests, frontend typecheck/build, browser interaction, database query profiling, deployed storage checks, Zoom/email provider calls, production environment verification or authorization penetration tests. Findings labelled as risks require the stated test or deployment evidence before being treated as confirmed runtime vulnerabilities.
+
+
+---
+
+## 9. Re-audit addendum — 2026-12-30
+
+**Audited ref:** `feature/eight-app-backend-restructure`  
+**Audited commit:** `320b3713880668c256743039b0db09c895ddb01b`  
+**Previous audit baseline:** `306d5242c1c2a1c80bec779135bec9ad29faa8fa`
+
+This addendum records findings from the latest code update. It does not replace the earlier workflow inventory and risk analysis.
+
+### 9.1 Confirmed regression: user-account logic was added to CourseViewSet
+
+The latest change in `lms_backend/admin/views/api.py` adds `perform_create`, `perform_update` and `perform_destroy` implementations to both `CourseViewSet` and `UserViewSet`. The implementations are account-management logic, but the first copy is attached to `CourseViewSet`.
+
+Evidence:
+- `CourseViewSet` uses `CourseSerializer` and is registered as the `courses` route in `lms_backend/admin/urls.py`.
+- The `Course` model in `lms_backend/admin/models/lms.py` has `created_by`, but no `is_staff`, `is_superuser` or `role` fields.
+- `CourseSerializer` is a model serializer for `Course`.
+
+Impact:
+- **Create:** when `is_staff` is absent from course input (the normal case), `perform_create` passes `is_staff=False` to `serializer.save()`. DRF passes this as an extra model creation kwarg; the Course model does not accept it. Course creation is therefore expected to fail with a model-constructor `TypeError`.
+- **Update:** `perform_update` evaluates `target.is_superuser` for a Course instance. The attribute does not exist, so course updates are expected to fail with `AttributeError`.
+- **Delete:** `perform_destroy` also evaluates `instance.is_superuser`, so course deletion is expected to fail with `AttributeError`.
+
+**ADM-NEW-01 — Critical — Confirmed source-level regression.** Remove the account privilege methods from `CourseViewSet`; retain course-specific behavior only. Add API regression tests for course create, update and delete before considering the issue resolved.
+
+### 9.2 User management: staff-role consistency and privilege policy
+
+The updated `UserViewSet` blocks a non-superuser from explicitly setting `is_superuser=True`, and blocks non-superusers from modifying or deleting an existing superuser. It also prevents self-deletion. These are useful controls, but they do not establish a complete role policy.
+
+Evidence:
+- `UserSerializer.Meta` excludes password, groups and user permissions, but otherwise exposes model fields, including `role`, `is_staff` and `is_superuser`.
+- `UserViewSet.perform_create` derives `is_staff` from role only when the request does not supply `is_staff`.
+- `perform_update` derives `is_staff` from role only when role is supplied and `is_staff` is omitted.
+- `IsRole._effective_role` treats explicit `role="staff"` or `is_staff=True` as staff, while explicit `role="admin"` or `is_superuser=True` is admin.
+- The separate `AccountRegisterView` explicitly permits an admin actor to provision admin and staff accounts and sets both Django flags according to the requested role.
+
+Risks and policy questions:
+- A payload can set `role="student"` with `is_staff=True`. The user then resolves to the staff role in `IsRole`, despite the stored explicit role saying student.
+- A payload can set a role and a contradictory explicit `is_staff` value. The current methods preserve the caller-supplied flag rather than enforcing one canonical mapping.
+- The code permits admin actors to set `role="admin"` while keeping `is_superuser=False`; this still grants admin API access because `IsRole` treats explicit admin role as admin. The separate account-registration flow also allows admin actors to create admin accounts, so whether this is a defect depends on the intended delegation policy. It must be documented and tested, not assumed.
+
+**ADM-NEW-02 — High — Confirmed role-invariant gap; authorization impact depends on intended policy.** Define one canonical role transition policy and enforce it server-side. Do not accept contradictory role/flag combinations. Decide explicitly whether a non-superuser admin may create, promote, modify or deactivate another admin, and whether superuser creation is restricted to superusers. Add a matrix covering role, `is_staff`, `is_superuser`, actor role and target role for create/update/delete.
+
+### 9.3 Previous finding status update
+
+- **ADM-R01 (refresh handler import):** the current `lms_backend/config/auth_views.py` imports `InvalidToken` and `TokenError` from SimpleJWT. The earlier missing-import concern is no longer present in the inspected current source. Keep regression coverage for invalid/expired refresh tokens; do not retain this as an active confirmed defect.
+- **ADM-R03 through ADM-R15:** remain open as audit risks or verification requirements from the prior register unless separately closed with code and test evidence.
+- **ADM-R02:** remains an active broad-serializer review item. The new user-management methods do not narrow the writable fields in `UserSerializer`.
+
+### 9.4 Verification limits
+
+This re-audit is a static source inspection of the current GitHub branch. Django tests, API requests, migrations, frontend build/typecheck and browser workflows were not executed in this environment. The CourseViewSet failures follow directly from the inspected model/serializer/view contracts, but should still be reproduced in automated API tests. No application code was changed as part of this audit addendum.
