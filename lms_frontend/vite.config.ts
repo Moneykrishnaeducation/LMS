@@ -29,6 +29,27 @@ export default defineConfig({
     tailwindcss(),
     syncDistToBackendStatic(),
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return;
+          if (id.includes('react-dom') || id.includes('node_modules/react/') || id.includes('node_modules\\react\\') || id.includes('scheduler')) {
+            return 'vendor-react';
+          }
+          if (id.includes('react-router')) {
+            return 'vendor-router';
+          }
+          if (id.includes('axios')) {
+            return 'vendor-http';
+          }
+          if (id.includes('clsx') || id.includes('tailwind-merge')) {
+            return 'vendor-ui';
+          }
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     proxy: {

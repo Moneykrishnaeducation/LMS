@@ -2,14 +2,16 @@ import React, { Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { MainLayout } from './components/layout/MainLayout';
-import { DashboardLayout } from './components/layout/DashboardLayout';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
-import { StudentFeatureUnavailable } from './components/student/StudentFeatureUnavailable';
 
-const lazyNamed = <TKey extends string, TComponent extends React.ComponentType>(
+const lazyNamed = <TKey extends string, TComponent extends React.ComponentType<any>>(
   loader: () => Promise<Record<TKey, TComponent>>,
   exportName: TKey
 ) => React.lazy(() => loader().then((module) => ({ default: module[exportName] })));
+
+// Layouts & shared route fallbacks (lazy-loaded when entering authenticated panels)
+const DashboardLayout = lazyNamed(() => import('./components/layout/DashboardLayout'), 'DashboardLayout');
+const StudentFeatureUnavailable = lazyNamed(() => import('./components/student/StudentFeatureUnavailable'), 'StudentFeatureUnavailable');
 
 // Public pages (lazy-loaded)
 const CourseCatalog = lazyNamed(() => import('./pages/public/CourseCatalog'), 'CourseCatalog');

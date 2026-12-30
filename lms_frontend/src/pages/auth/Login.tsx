@@ -21,7 +21,7 @@ import { TwoFactorChallengeResponse, User } from '../../types';
 import { checkStrongPassword, getStrongPasswordError } from '../../utils/passwordValidation';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
-import loginBgImage from '../../public/login_bg.png';
+import loginBgImage from '../../public/login_bg.webp';
 
 const MkeBrandMark: React.FC<{ className?: string }> = ({ className = 'w-8 h-8' }) => (
   <svg viewBox="0 0 48 44" fill="none" xmlns="http://www.w3.org/2000/svg" className={className} aria-hidden="true">
