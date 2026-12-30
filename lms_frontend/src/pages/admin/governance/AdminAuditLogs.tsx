@@ -99,6 +99,95 @@ const isErrorLog = (l: AuditLogEntry): boolean => {
   );
 };
 
+const summarizeUserAgent = (ua: string): string => {
+  if (!ua) return 'Unknown device';
+  const browser = ua.includes('Edg/')
+    ? 'Microsoft Edge'
+    : ua.includes('Chrome/')
+      ? 'Google Chrome'
+      : ua.includes('Firefox/')
+        ? 'Mozilla Firefox'
+        : ua.includes('Safari/')
+          ? 'Safari'
+          : 'Browser';
+  const os = ua.includes('Windows')
+    ? 'Windows'
+    : ua.includes('Mac OS')
+      ? 'macOS'
+      : ua.includes('Android')
+        ? 'Android'
+        : ua.includes('iPhone') || ua.includes('iPad')
+          ? 'iOS'
+          : ua.includes('Linux')
+            ? 'Linux'
+            : '';
+  return os ? `${browser} on ${os}` : browser;
+};
+
+const formatHumanLabel = (key: string): string => {
+  const map: Record<string, string> = {
+    method: 'HTTP Method',
+    path: 'Endpoint Path',
+    status_code: 'Response Status',
+    duration_ms: 'Response Time',
+    description: 'Summary',
+    payload: 'Request Data',
+    query: 'Query Filters',
+    error: 'Error Details',
+    user_agent: 'Client Browser',
+  };
+  if (map[key]) return map[key];
+  return key
+    .split(/[_-]/)
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ');
+};
+
+const formatHumanValue = (key: string, val: unknown): string => {
+  if (val === null || val === undefined || val === '') return '—';
+  if (key === 'duration_ms') return `${val} ms`;
+  if (key === 'user_agent') return summarizeUserAgent(String(val));
+  if (Array.isArray(val)) return val.map((v) => formatHumanValue('', v)).join(', ');
+  if (typeof val === 'object') {
+    const entries = Object.entries(val as Record<string, unknown>);
+    if (entries.length === 0) return 'None';
+    return entries
+      .map(([k, v]) => `${formatHumanLabel(k)}: ${formatHumanValue(k, v)}`)
+      .join(' · ');
+  }
+  return String(val);
+};
+
+const describeAuditRecord = (log: AuditLogEntry): string => {
+  const actor = log.user_name || log.user_email || 'System';
+  const role = log.user_role ? ` (${log.user_role})` : '';
+  const mod = formatModuleName(log.module);
+  const act = (log.action || 'VIEW').toUpperCase();
+  const nv = (log.new_values || {}) as Record<string, unknown>;
+  const method = nv.method ? String(nv.method) : '';
+  const path = nv.path ? String(nv.path) : log.object_type || '';
+  const status = nv.status_code ?? log.object_id;
+  const duration = nv.duration_ms !== undefined ? ` in ${nv.duration_ms} ms` : '';
+
+  const verb =
+    act === 'CREATE' ? 'created a record in'
+    : act === 'UPDATE' ? 'updated a record in'
+    : act === 'DELETE' ? 'deleted a record in'
+    : act === 'LOGIN' ? 'signed in via'
+    : act === 'LOGOUT' ? 'signed out via'
+    : act === 'REGISTER' ? 'registered an account in'
+    : act === 'UPLOAD' ? 'uploaded a file in'
+    : act === 'APPROVE' ? 'approved an item in'
+    : act === 'REJECT' ? 'rejected an item in'
+    : act === 'ERROR' || act === 'FAILED' ? 'encountered an error in'
+    : 'viewed';
+
+  const endpoint = method && path ? ` using ${method} ${path}` : path ? ` (${path})` : '';
+  const statusText = status ? ` with status ${status}` : '';
+  return `${actor}${role} ${verb} ${mod}${endpoint}, completing${statusText}${duration}.`;
+};
+
 // Accurately classifies an audit log entry into Client, Staff, or Admin role category
 export const getLogRoleCategory = (log: AuditLogEntry): 'client' | 'staff' | 'admin' => {
   const role = (log.user_role || '').toUpperCase().trim();
@@ -1194,43 +1283,81 @@ export const AdminAuditLogs: React.FC = () => {
                 </span>
               </div>
 
-              {/* Mutation Payloads */}
+              {/* Activity Description & Structured Details */}
               <div className="space-y-4">
-                {/* Post-mutation values */}
-                <div>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <span className="font-bold text-slate-800 text-xs flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                      Post-Mutation State (new_values)
-                    </span>
-                    <span className="text-[10px] text-slate-400 font-mono">
-                      {Object.keys(selectedLog.new_values || {}).length} recorded
-                    </span>
-                  </div>
-                  <pre className="p-3.5 rounded-xl bg-slate-900 text-emerald-400 font-mono text-[11px] overflow-x-auto max-h-48 border border-slate-800">
-                    {Object.keys(selectedLog.new_values || {}).length > 0 
-                      ? JSON.stringify(selectedLog.new_values, null, 2)
-                      : '// No post-mutation payload recorded'}
-                  </pre>
+                <div className="p-4 rounded-xl border border-emerald-200/80 bg-emerald-50/60">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 block mb-1">
+                    Activity Description
+                  </span>
+                  <p className="text-xs font-medium text-slate-800 leading-relaxed">
+                    {describeAuditRecord(selectedLog)}
+                  </p>
                 </div>
 
-                {/* Pre-mutation values */}
+                {/* Request & Event Details */}
                 <div>
-                  <div className="flex items-center justify-between mb-1.5">
+                  <div className="flex items-center justify-between mb-2">
                     <span className="font-bold text-slate-800 text-xs flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-slate-400" />
-                      Pre-Mutation Baseline (old_values)
+                      <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                      Recorded Details
                     </span>
-                    <span className="text-[10px] text-slate-400 font-mono">
-                      {Object.keys(selectedLog.old_values || {}).length} recorded
+                    <span className="text-[10px] text-slate-400">
+                      {Object.keys(selectedLog.new_values || {}).length} items
                     </span>
                   </div>
-                  <pre className="p-3.5 rounded-xl bg-slate-900 text-slate-300 font-mono text-[11px] overflow-x-auto max-h-36 border border-slate-800">
-                    {Object.keys(selectedLog.old_values || {}).length > 0 
-                      ? JSON.stringify(selectedLog.old_values, null, 2)
-                      : '// No preceding baseline state captured'}
-                  </pre>
+                  {Object.keys(selectedLog.new_values || {}).length > 0 ? (
+                    <div className="rounded-xl border border-slate-200 bg-slate-50/70 divide-y divide-slate-200/70">
+                      {Object.entries(selectedLog.new_values || {})
+                        .filter(([k]) => k !== 'description')
+                        .map(([key, val]) => {
+                          const isErr = key === 'error';
+                          return (
+                            <div
+                              key={key}
+                              className={`px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-start gap-1 sm:gap-4 ${
+                                isErr ? 'bg-rose-50/70' : ''
+                              }`}
+                            >
+                              <span className={`text-[11px] font-semibold sm:w-36 shrink-0 ${isErr ? 'text-rose-700' : 'text-slate-500'}`}>
+                                {formatHumanLabel(key)}
+                              </span>
+                              <span className={`text-xs font-medium break-words ${isErr ? 'text-rose-800' : 'text-slate-900'}`}>
+                                {formatHumanValue(key, val)}
+                              </span>
+                            </div>
+                          );
+                        })}
+                    </div>
+                  ) : (
+                    <p className="p-3.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-500">
+                      No additional details recorded for this event.
+                    </p>
+                  )}
                 </div>
+
+                {/* Client / Baseline Details */}
+                {Object.keys(selectedLog.old_values || {}).length > 0 && (
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="font-bold text-slate-800 text-xs flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full bg-slate-400" />
+                        Client &amp; Baseline Info
+                      </span>
+                    </div>
+                    <div className="rounded-xl border border-slate-200 bg-slate-50/70 divide-y divide-slate-200/70">
+                      {Object.entries(selectedLog.old_values || {}).map(([key, val]) => (
+                        <div key={key} className="px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-start gap-1 sm:gap-4">
+                          <span className="text-[11px] font-semibold text-slate-500 sm:w-36 shrink-0">
+                            {formatHumanLabel(key)}
+                          </span>
+                          <span className="text-xs font-medium text-slate-800 break-words">
+                            {formatHumanValue(key, val)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
