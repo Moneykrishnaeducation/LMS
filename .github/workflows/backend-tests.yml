@@ -50,7 +50,7 @@ jobs:
           DB_HOST: 127.0.0.1
           DB_PORT: "5432"
         run: python manage.py check
-      - name: Generate initial migrations for legacy apps without migration files
+      - name: Verify committed migrations are up to date
         working-directory: lms_backend
         env:
           SECRET_KEY: ci-only-secret-key
@@ -60,7 +60,7 @@ jobs:
           DB_PASSWORD: postgres
           DB_HOST: 127.0.0.1
           DB_PORT: "5432"
-        run: python manage.py makemigrations --noinput
+        run: python manage.py makemigrations --check --dry-run
       - name: Apply migrations before tests
         working-directory: lms_backend
         env:

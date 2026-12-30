@@ -45,39 +45,7 @@ class CourseViewSet(AdminModelViewSet):
     serializer_class = CourseSerializer
 
     def perform_create(self, serializer):
-        from rest_framework.exceptions import PermissionDenied
-
-        actor = self.request.user
-        if not actor.is_superuser and serializer.validated_data.get("is_superuser"):
-            raise PermissionDenied("Only a superuser can grant superuser privileges.")
-        role = serializer.validated_data.get("role", User.Role.STUDENT)
-        extra = {"created_by": actor}
-        if "is_staff" not in serializer.validated_data:
-            extra["is_staff"] = role in (User.Role.ADMIN, User.Role.STAFF)
-        serializer.save(**extra)
-
-    def perform_update(self, serializer):
-        from rest_framework.exceptions import PermissionDenied
-
-        actor = self.request.user
-        target = serializer.instance
-        if target.is_superuser and not actor.is_superuser:
-            raise PermissionDenied("Only a superuser can modify a superuser account.")
-        if not actor.is_superuser and serializer.validated_data.get("is_superuser"):
-            raise PermissionDenied("Only a superuser can grant superuser privileges.")
-        extra = {}
-        if "role" in serializer.validated_data and "is_staff" not in serializer.validated_data:
-            extra["is_staff"] = serializer.validated_data["role"] in (User.Role.ADMIN, User.Role.STAFF)
-        serializer.save(**extra)
-
-    def perform_destroy(self, instance):
-        from rest_framework.exceptions import PermissionDenied
-
-        if instance.is_superuser and not self.request.user.is_superuser:
-            raise PermissionDenied("Only a superuser can delete a superuser account.")
-        if instance.id == self.request.user.id:
-            raise PermissionDenied("You cannot delete your own account.")
-        instance.delete()
+        serializer.save(created_by=self.request.user)
 
 
 class CourseEnrollmentViewSet(AdminModelViewSet):
@@ -314,36 +282,46 @@ class UserViewSet(viewsets.ModelViewSet):
     ordering_fields = ("id", "date_joined", "last_login")
 
     def perform_create(self, serializer):
-        from rest_framework.exceptions import PermissionDenied
+        from rest_framework.exceptions import PermissionDenied, ValidationError
 
         actor = self.request.user
-        if not actor.is_superuser and serializer.validated_data.get("is_superuser"):
-            raise PermissionDenied("Only a superuser can grant superuser privileges.")
         role = serializer.validated_data.get("role", User.Role.STUDENT)
-        extra = {"created_by": actor}
-        if "is_staff" not in serializer.validated_data:
-            extra["is_staff"] = role in (User.Role.ADMIN, User.Role.STAFF)
-        serializer.save(**extra)
+        is_super = bool(serializer.validated_data.get("is_superuser", False))
+        if not actor.is_superuser and (is_super or role == User.Role.ADMIN):
+            raise PermissionDenied("Only a superuser can create administrator or superuser accounts.")
+        if is_super and role != User.Role.ADMIN:
+            raise ValidationError({"role": "A superuser must have the admin role."})
+        serializer.save(
+            created_by=actor,
+            is_staff=role in (User.Role.ADMIN, User.Role.STAFF),
+            is_superuser=is_super,
+        )
 
     def perform_update(self, serializer):
-        from rest_framework.exceptions import PermissionDenied
+        from rest_framework.exceptions import PermissionDenied, ValidationError
 
         actor = self.request.user
         target = serializer.instance
-        if target.is_superuser and not actor.is_superuser:
-            raise PermissionDenied("Only a superuser can modify a superuser account.")
-        if not actor.is_superuser and serializer.validated_data.get("is_superuser"):
-            raise PermissionDenied("Only a superuser can grant superuser privileges.")
-        extra = {}
-        if "role" in serializer.validated_data and "is_staff" not in serializer.validated_data:
-            extra["is_staff"] = serializer.validated_data["role"] in (User.Role.ADMIN, User.Role.STAFF)
-        serializer.save(**extra)
+        if (target.is_superuser or target.role == User.Role.ADMIN) and not actor.is_superuser and target.id != actor.id:
+            raise PermissionDenied("Only a superuser can modify an administrator account.")
+        role = serializer.validated_data.get("role", target.role)
+        is_super = serializer.validated_data.get("is_superuser", target.is_superuser)
+        if not actor.is_superuser and (
+            serializer.validated_data.get("is_superuser") or serializer.validated_data.get("role") == User.Role.ADMIN
+        ):
+            raise PermissionDenied("Only a superuser can grant administrator or superuser privileges.")
+        if is_super and role != User.Role.ADMIN:
+            raise ValidationError({"role": "A superuser must have the admin role."})
+        serializer.save(
+            is_staff=role in (User.Role.ADMIN, User.Role.STAFF),
+            is_superuser=is_super,
+        )
 
     def perform_destroy(self, instance):
         from rest_framework.exceptions import PermissionDenied
 
-        if instance.is_superuser and not self.request.user.is_superuser:
-            raise PermissionDenied("Only a superuser can delete a superuser account.")
+        if (instance.is_superuser or instance.role == User.Role.ADMIN) and not self.request.user.is_superuser:
+            raise PermissionDenied("Only a superuser can delete an administrator account.")
         if instance.id == self.request.user.id:
             raise PermissionDenied("You cannot delete your own account.")
         instance.delete()

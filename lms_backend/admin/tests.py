@@ -156,3 +156,72 @@ class AdminWorkflowAuditTests(APITestCase):
         self.assertIsNotNone(log)
         self.assertEqual(log.payload.get("password"), "***")
         self.assertEqual(log.payload.get("api_key"), "***")
+
+    def test_course_crud_flow(self):
+        self.client.force_authenticate(user=self.admin)
+        create_res = self.client.post(
+            "/api/admin/courses/",
+            {"title": "New Course", "category": self.category.id, "status": "published"},
+            format="json",
+        )
+        self.assertEqual(create_res.status_code, status.HTTP_201_CREATED)
+        cid = create_res.data["id"]
+
+        get_res = self.client.get(f"/api/admin/courses/{cid}/")
+        self.assertEqual(get_res.status_code, status.HTTP_200_OK)
+
+        patch_res = self.client.patch(
+            f"/api/admin/courses/{cid}/",
+            {"title": "Updated Course"},
+            format="json",
+        )
+        self.assertEqual(patch_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(patch_res.data["title"], "Updated Course")
+
+        del_res = self.client.delete(f"/api/admin/courses/{cid}/")
+        self.assertEqual(del_res.status_code, status.HTTP_204_NO_CONTENT)
+
+    def test_user_role_invariants_and_transition_matrix(self):
+        self.client.force_authenticate(user=self.admin)
+        res_contradict = self.client.patch(
+            f"/api/admin/users/{self.student1.id}/",
+            {"role": "student", "is_staff": True},
+            format="json",
+        )
+        self.assertEqual(res_contradict.status_code, status.HTTP_200_OK)
+        self.student1.refresh_from_db()
+        self.assertFalse(self.student1.is_staff)
+
+        res_promote_admin = self.client.patch(
+            f"/api/admin/users/{self.student1.id}/",
+            {"role": "admin"},
+            format="json",
+        )
+        self.assertEqual(res_promote_admin.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_anonymous_and_inactive_rejected_across_admin_routes(self):
+        routes = [
+            "/api/admin/users/",
+            "/api/admin/courses/",
+            "/api/admin/enrollments/",
+            "/api/admin/audit-logs/",
+            "/api/admin/dashboard/",
+        ]
+        self.client.force_authenticate(user=None)
+        for route in routes:
+            self.assertEqual(self.client.get(route).status_code, status.HTTP_401_UNAUTHORIZED)
+
+        inactive_admin = User.objects.create_user(
+            username="inactive_admin",
+            email="inactive@example.com",
+            password="StrongPassword123!",
+            role=User.Role.ADMIN,
+            is_staff=True,
+            is_active=False,
+        )
+        self.client.force_authenticate(user=inactive_admin)
+        for route in routes:
+            self.assertIn(
+                self.client.get(route).status_code,
+                (status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN),
+            )
