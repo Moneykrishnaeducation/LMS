@@ -66,6 +66,14 @@
   width: 100%;
 }
 
+/* Student route pages should use the full workspace width, not a centered page shell. */
+.lms-student-workspace .lms-workspace-main > * {
+  width: 100%;
+  max-width: none;
+  margin-left: 0;
+  margin-right: 0;
+}
+
 /* Shared controls and data surfaces in the admin workspaces. */
 .admin-workspace :is(input[type="text"], input[type="search"], input[type="email"], input[type="number"], input[type="date"], input[type="datetime-local"], select, textarea),
 .admin-dialog :is(input[type="text"], input[type="search"], input[type="email"], input[type="number"], input[type="date"], input[type="datetime-local"], select, textarea) {
