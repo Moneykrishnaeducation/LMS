@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, Eye, EyeOff, Lock, ShieldCheck } from 'lucide-react';
 import { api } from '../../services/api';
 import { checkStrongPassword, getStrongPasswordError } from '../../utils/passwordValidation';
+import loginBgImage from '../../public/login_bg.webp';
 
 export const SetPassword: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -59,8 +60,14 @@ export const SetPassword: React.FC = () => {
   };
 
   return (
-    <main className="relative flex min-h-[calc(100vh-84px)] items-center justify-center bg-white px-4 py-10">
-      <section className="relative w-full max-w-md overflow-hidden rounded-[28px] border border-slate-200/80 bg-white shadow-[0_18px_48px_-20px_rgba(10,45,105,0.22)]">
+    <main className="relative isolate flex min-h-screen items-center justify-center overflow-hidden bg-slate-900 px-4 py-10">
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 scale-105 bg-cover bg-center bg-no-repeat blur-md"
+        style={{ backgroundImage: `url(${loginBgImage})` }}
+      />
+      <div aria-hidden="true" className="absolute inset-0 bg-slate-950/35 backdrop-blur-[3px]" />
+      <section className="relative z-10 w-full max-w-md overflow-hidden rounded-[28px] border border-white/50 bg-white/95 shadow-[0_24px_70px_-18px_rgba(10,35,75,0.45)] backdrop-blur-xl">
         <header className="relative overflow-hidden bg-gradient-to-br from-[#064AB0] via-[#04378A] to-[#03235E] px-7 pb-8 pt-7 text-center text-white">
           <div className="absolute -right-10 -top-10 h-36 w-36 rounded-full bg-cyan-400/15 blur-2xl" />
           <div className="relative mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/20 bg-white/15">
