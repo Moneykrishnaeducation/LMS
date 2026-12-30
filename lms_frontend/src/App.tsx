@@ -76,6 +76,7 @@ const RouteLoadingFallback: React.FC = () => (
 
 const LandingPage = lazyNamed(() => import('./pages/public/LandingPage'), 'LandingPage');
 const Login = lazyNamed(() => import('./pages/auth/Login'), 'Login');
+const SetPassword = lazyNamed(() => import('./pages/auth/SetPassword'), 'SetPassword');
 
 const StudentOnlyCourseRedirect: React.FC = () => {
   const { id } = useParams();
@@ -104,6 +105,7 @@ const AppRoutes: React.FC = () => {
             <Route path="/certificates/verify/:code" element={<CertificateVerification />} />
             <Route path="/community-reviews" element={<Navigate to="/reviews" replace />} />
             <Route path="/login" element={<Login />} />
+            <Route path="/set-password" element={<SetPassword />} />
             <Route path="/register" element={<Navigate to="/login" replace />} />
           </Route>
 
