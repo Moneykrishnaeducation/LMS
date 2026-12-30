@@ -9,6 +9,7 @@ from django.contrib import admin as django_admin
 from django.http import FileResponse, Http404, HttpResponse
 from django.urls import include, path, re_path
 from django.utils._os import safe_join
+from django.views.static import serve as static_serve
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -96,7 +97,41 @@ urlpatterns = [
     path("staff/lessons/upload/", AdminFileUploadView.as_view(), name="legacy-lesson-upload"),
 ]
 
-urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+def serve_protected_media(request, path=""):
+    """Serve media files, enforcing auth + ownership for private folders."""
+    clean = (path or "").lstrip("/")
+    if clean.startswith(("assignments/", "verifications/")):
+        from config.cookie_auth import CookieJWTAuthentication
+        from config.auth_views import resolve_user_role
+
+        user = getattr(request, "user", None)
+        if not (user and getattr(user, "is_authenticated", False)):
+            try:
+                auth_res = CookieJWTAuthentication().authenticate(request)
+                if auth_res:
+                    user = auth_res[0]
+            except Exception:
+                user = None
+        if not (user and getattr(user, "is_authenticated", False)):
+            return HttpResponse("Authentication required.", status=401)
+        role = resolve_user_role(user)
+        if role not in ("admin", "staff"):
+            if clean.startswith("assignments/"):
+                from admin.models import AssignmentSubmission
+
+                owns = AssignmentSubmission.objects.filter(
+                    student=user, file_url__icontains=clean
+                ).exists()
+                if not owns:
+                    return HttpResponse("Forbidden.", status=403)
+            else:
+                return HttpResponse("Forbidden.", status=403)
+    return static_serve(request, clean, document_root=settings.MEDIA_ROOT)
+
+
+urlpatterns += [
+    re_path(r"^media/(?P<path>.*)$", serve_protected_media, name="protected-media"),
+]
 
 urlpatterns += [
     path("", serve_frontend_app, {"path": ""}, name="frontend-root"),
