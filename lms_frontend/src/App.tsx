@@ -42,6 +42,7 @@ const StaffCourseCreate = lazyNamed(() => import('./pages/staff/StaffCourseCreat
 const StaffCourseEdit = lazyNamed(() => import('./pages/staff/StaffCourseEdit'), 'StaffCourseEdit');
 const StaffLessons = lazyNamed(() => import('./pages/staff/StaffLessons'), 'StaffLessons');
 const StaffStudents = lazyNamed(() => import('./pages/staff/StaffStudents'), 'StaffStudents');
+const StaffSignupRequests = lazyNamed(() => import('./pages/admin/users/AdminSignupRequests'), 'AdminSignupRequests');
 const StaffAssignments = lazyNamed(() => import('./pages/staff/StaffAssignments'), 'StaffAssignments');
 const StaffQuizManagement = lazyNamed(() => import('./pages/staff/StaffQuizManagement'), 'StaffQuizManagement');
 const StaffLiveClasses = lazyNamed(() => import('./pages/staff/StaffLiveClasses'), 'StaffLiveClasses');
@@ -143,6 +144,7 @@ const AppRoutes: React.FC = () => {
             <Route path="course-edit/:id" element={<StaffCourseEdit />} />
             <Route path="lessons" element={<StaffLessons />} />
             <Route path="students" element={<StaffStudents />} />
+            <Route path="signup-requests" element={<StaffSignupRequests />} />
             <Route path="enrollments" element={<AdminEnrollments />} />
             <Route path="assignments" element={<StaffAssignments />} />
             <Route path="quiz-management" element={<StaffQuizManagement />} />
