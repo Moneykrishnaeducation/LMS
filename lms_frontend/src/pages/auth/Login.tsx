@@ -95,7 +95,7 @@ export const Login: React.FC = () => {
     full_name: '',
     email: '',
     phone_number: '',
-    requested_role: 'student' as 'student' | 'staff',
+    requested_role: 'student' as const,
     message: '',
   });
 
@@ -640,18 +640,7 @@ export const Login: React.FC = () => {
                     className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-xs outline-none transition focus:border-[#0C63E4] focus:bg-white focus:ring-4 focus:ring-blue-500/10"
                   />
                 </div>
-                <div className="space-y-1.5 sm:col-span-2">
-                  <label htmlFor="signup-role" className="text-xs font-bold text-slate-800">Account type</label>
-                  <select
-                    id="signup-role"
-                    value={signupForm.requested_role}
-                    onChange={(e) => setSignupForm((prev) => ({ ...prev, requested_role: e.target.value as 'student' | 'staff' }))}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-xs outline-none transition focus:border-[#0C63E4] focus:bg-white focus:ring-4 focus:ring-blue-500/10"
-                  >
-                    <option value="student">Student</option>
-                    <option value="staff">Staff / Instructor</option>
-                  </select>
-                </div>
+                
                 <div className="space-y-1.5 sm:col-span-2">
                   <label htmlFor="signup-message" className="text-xs font-bold text-slate-800">Message <span className="font-normal text-slate-400">(optional)</span></label>
                   <textarea
