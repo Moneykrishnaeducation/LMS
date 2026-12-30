@@ -66,10 +66,26 @@ class AdminWorkflowAuditTests(APITestCase):
         )
 
     def test_admin_endpoints_reject_student_and_staff(self):
+        admin_routes = [
+            "/api/admin/users/",
+            "/api/admin/categories/",
+            "/api/admin/courses/",
+            "/api/admin/enrollments/",
+            "/api/admin/quizzes/",
+            "/api/admin/assignments/",
+            "/api/admin/live-sessions/",
+            "/api/admin/certificates/",
+            "/api/admin/audit-logs/",
+            "/api/admin/email-templates/",
+            "/api/admin/email-logs/",
+            "/api/admin/reviews/",
+            "/api/admin/community/",
+        ]
         for user in (self.student1, self.staff):
             self.client.force_authenticate(user=user)
-            res = self.client.get("/api/admin/users/")
-            self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
+            for route in admin_routes:
+                res = self.client.get(route)
+                self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN, msg=f"{user.role} accessed {route}")
 
     def test_invalid_refresh_returns_401(self):
         self.client.cookies["lms_refresh"] = "invalid-token"
@@ -225,3 +241,53 @@ class AdminWorkflowAuditTests(APITestCase):
                 self.client.get(route).status_code,
                 (status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN),
             )
+
+    def test_course_curriculum_update_preserves_section_and_lesson_ids(self):
+        self.client.force_authenticate(user=self.admin)
+        create_res = self.client.post(
+            "/api/admin/courses/",
+            {
+                "title": "Curriculum Course",
+                "category": self.category.id,
+                "sections": [{"title": "Sec 1", "lessons": [{"title": "Les 1", "content_url": "https://youtu.be/abc12345"}]}],
+            },
+            format="json",
+        )
+        self.assertEqual(create_res.status_code, status.HTTP_201_CREATED)
+        cid = create_res.data["id"]
+        sec_id = create_res.data["sections"][0]["id"]
+        les_id = create_res.data["sections"][0]["lessons"][0]["id"]
+
+        patch_res = self.client.patch(
+            f"/api/admin/courses/{cid}/",
+            {
+                "sections": [
+                    {
+                        "id": sec_id,
+                        "title": "Sec 1 Renamed",
+                        "lessons": [{"id": les_id, "title": "Les 1 Renamed", "content_url": "https://youtu.be/abc12345"}],
+                    }
+                ]
+            },
+            format="json",
+        )
+        self.assertEqual(patch_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(patch_res.data["sections"][0]["id"], sec_id)
+        self.assertEqual(patch_res.data["sections"][0]["lessons"][0]["id"], les_id)
+
+    def test_audit_csv_neutralizes_formula_injection(self):
+        AuditLog.objects.create(
+            user=self.admin,
+            user_name="=CMD('calc')",
+            user_email="admin@example.com",
+            user_role="admin",
+            action="VIEW",
+            module="users",
+            method="GET",
+            path="/api/admin/users/",
+            status_code=200,
+        )
+        self.client.force_authenticate(user=self.admin)
+        res = self.client.get("/api/admin/audit-logs/export_csv/")
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertIn("'=CMD('calc')", res.content.decode("utf-8"))

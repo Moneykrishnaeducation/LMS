@@ -102,33 +102,86 @@ class CourseSerializer(serializers.ModelSerializer):
         return candidate
 
     def _sync_sections(self, course: Course, sections_data: list):
+        existing_sections = {s.id: s for s in course.sections.prefetch_related("lessons").all()}
+        kept_section_ids = set()
+
         for s_idx, sec in enumerate(sections_data or []):
             if not isinstance(sec, dict):
                 continue
-            sec_title = (sec.get("title") or f"Section {s_idx + 1}").strip()
+            sec_title = (sec.get("title") or f"Section {s_idx + 1}").strip()[:220]
+            sec_desc = (sec.get("description") or "").strip()
             sec_pos = int(sec.get("sort_order") or sec.get("position") or (s_idx + 1))
-            section_obj = CourseSection.objects.create(
-                course=course,
-                title=sec_title[:220],
-                description=(sec.get("description") or "").strip(),
-                position=sec_pos,
-                is_published=bool(sec.get("is_published", True)),
-            )
+            sec_pub = bool(sec.get("is_published", True))
+
+            raw_sec_id = sec.get("id")
+            sec_id = int(raw_sec_id) if raw_sec_id and str(raw_sec_id).isdigit() else None
+            if sec_id and sec_id in existing_sections:
+                section_obj = existing_sections[sec_id]
+                section_obj.title = sec_title
+                section_obj.description = sec_desc
+                section_obj.position = sec_pos
+                section_obj.is_published = sec_pub
+                section_obj.save(update_fields=["title", "description", "position", "is_published", "updated_at"])
+            else:
+                section_obj = CourseSection.objects.create(
+                    course=course,
+                    title=sec_title,
+                    description=sec_desc,
+                    position=sec_pos,
+                    is_published=sec_pub,
+                )
+            kept_section_ids.add(section_obj.id)
+
+            existing_lessons = {l.id: l for l in section_obj.lessons.all()}
+            kept_lesson_ids = set()
             for l_idx, les in enumerate(sec.get("lessons") or []):
                 if not isinstance(les, dict):
                     continue
-                les_title = (les.get("title") or f"Lesson {l_idx + 1}").strip()
-                content_url = (les.get("content_url") or les.get("video_url") or les.get("attachment_url") or "").strip()
-                Lesson.objects.create(
-                    section=section_obj,
-                    title=les_title[:220],
-                    description=(les.get("description") or "").strip(),
-                    content_url=content_url[:2000],
-                    duration_seconds=int(les.get("duration_seconds") or 0),
-                    position=int(les.get("sort_order") or les.get("position") or (l_idx + 1)),
-                    is_preview=bool(les.get("is_preview", False)),
-                    is_published=bool(les.get("is_published", True)),
-                )
+                les_title = (les.get("title") or f"Lesson {l_idx + 1}").strip()[:220]
+                les_desc = (les.get("description") or "").strip()
+                content_url = (les.get("content_url") or les.get("video_url") or les.get("attachment_url") or "").strip()[:2000]
+                dur_sec = int(les.get("duration_seconds") or 0)
+                les_pos = int(les.get("sort_order") or les.get("position") or (l_idx + 1))
+                les_prev = bool(les.get("is_preview", False))
+                les_pub = bool(les.get("is_published", True))
+
+                raw_les_id = les.get("id")
+                les_id = int(raw_les_id) if raw_les_id and str(raw_les_id).isdigit() else None
+                if les_id and les_id in existing_lessons:
+                    lesson_obj = existing_lessons[les_id]
+                    lesson_obj.title = les_title
+                    lesson_obj.description = les_desc
+                    lesson_obj.content_url = content_url
+                    lesson_obj.duration_seconds = dur_sec
+                    lesson_obj.position = les_pos
+                    lesson_obj.is_preview = les_prev
+                    lesson_obj.is_published = les_pub
+                    lesson_obj.save(
+                        update_fields=[
+                            "title", "description", "content_url", "duration_seconds",
+                            "position", "is_preview", "is_published", "updated_at",
+                        ]
+                    )
+                else:
+                    lesson_obj = Lesson.objects.create(
+                        section=section_obj,
+                        title=les_title,
+                        description=les_desc,
+                        content_url=content_url,
+                        duration_seconds=dur_sec,
+                        position=les_pos,
+                        is_preview=les_prev,
+                        is_published=les_pub,
+                    )
+                kept_lesson_ids.add(lesson_obj.id)
+
+            for old_les_id, old_les in existing_lessons.items():
+                if old_les_id not in kept_lesson_ids:
+                    old_les.delete()
+
+        for old_sec_id, old_sec in existing_sections.items():
+            if old_sec_id not in kept_section_ids:
+                old_sec.delete()
 
     @transaction.atomic
     def create(self, validated_data):
@@ -152,7 +205,6 @@ class CourseSerializer(serializers.ModelSerializer):
             )
         course = super().update(instance, validated_data)
         if isinstance(sections_data, list):
-            course.sections.all().delete()
             self._sync_sections(course, sections_data)
         return course
 

@@ -90,6 +90,10 @@ class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
 
     @action(detail=False, methods=["get"], url_path="export_csv")
     def export_csv(self, request):
+        def _csv_safe(val):
+            s = "" if val is None else str(val)
+            return "'" + s if s.startswith(("=", "+", "-", "@", "\t", "\r")) else s
+
         qs = self.get_queryset()[:1000]
         response = HttpResponse(content_type="text/csv")
         response["Content-Disposition"] = 'attachment; filename="api_audit_logs.csv"'
@@ -99,16 +103,16 @@ class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
             writer.writerow([
                 row.id,
                 row.created_at.isoformat() if row.created_at else "",
-                row.user_name,
-                row.user_email,
-                row.user_role,
-                row.method,
-                row.path,
-                row.action,
-                row.module,
+                _csv_safe(row.user_name),
+                _csv_safe(row.user_email),
+                _csv_safe(row.user_role),
+                _csv_safe(row.method),
+                _csv_safe(row.path),
+                _csv_safe(row.action),
+                _csv_safe(row.module),
                 row.status_code,
                 row.duration_ms,
-                row.ip_address or "",
+                _csv_safe(row.ip_address or ""),
             ])
         return response
 
@@ -147,6 +151,14 @@ class CourseReviewSerializer(serializers.ModelSerializer):
 class CourseReviewViewSet(viewsets.ModelViewSet):
     permission_classes = (permissions.IsAuthenticated,)
     serializer_class = CourseReviewSerializer
+
+    def get_permissions(self):
+        path = getattr(self.request, "path", "") or ""
+        if path.startswith("/api/admin/"):
+            return [permissions.IsAuthenticated(), IsAdminRole()]
+        if path.startswith("/api/staff/"):
+            return [permissions.IsAuthenticated(), IsAdminOrStaff()]
+        return super().get_permissions()
 
     def get_queryset(self):
         qs = CourseReview.objects.select_related("course__category", "student", "responded_by").order_by("-created_at", "-id")
@@ -257,6 +269,14 @@ class CommunityPostSerializer(serializers.ModelSerializer):
 class CommunityPostViewSet(viewsets.ModelViewSet):
     permission_classes = (permissions.IsAuthenticated,)
     serializer_class = CommunityPostSerializer
+
+    def get_permissions(self):
+        path = getattr(self.request, "path", "") or ""
+        if path.startswith("/api/admin/"):
+            return [permissions.IsAuthenticated(), IsAdminRole()]
+        if path.startswith("/api/staff/"):
+            return [permissions.IsAuthenticated(), IsAdminOrStaff()]
+        return super().get_permissions()
 
     def get_queryset(self):
         return CommunityPost.objects.select_related("author", "course").prefetch_related("comments__author").order_by("-is_pinned", "-created_at", "-id")

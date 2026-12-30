@@ -191,6 +191,8 @@ class EmailTemplateViewSet(AdminModelViewSet):
 
         template = self.get_object()
         audience = (request.data.get("audience") or "students").strip().lower()
+        if audience not in {"all", "students", "staff", "custom"}:
+            return Response({"detail": "Invalid audience. Expected all, students, staff, or custom."}, status=400)
         custom_raw = request.data.get("emails") or ""
 
         recipients = []
@@ -205,9 +207,9 @@ class EmailTemplateViewSet(AdminModelViewSet):
                 qs = qs.filter(role=User.Role.STUDENT)
             elif audience == "staff":
                 qs = qs.filter(role=User.Role.STAFF)
-            recipients = list(qs.values_list("email", flat=True).distinct())
+            recipients = list(qs.values_list("email", flat=True).distinct()[:500])
 
-        recipients = list(dict.fromkeys([r for r in recipients if "@" in r]))
+        recipients = list(dict.fromkeys([r for r in recipients if "@" in r]))[:500]
         if not recipients:
             return Response({"detail": "No valid recipients found for the selected audience."}, status=400)
 
@@ -246,7 +248,7 @@ class EmailTemplateViewSet(AdminModelViewSet):
                 sent_count += 1
             except Exception as exc:
                 err_text = str(exc)[:1000]
-                errors.append({"recipient": email, "error": err_text})
+                errors.append({"recipient": email, "error": "Delivery failed"})
                 EmailLog.objects.create(
                     recipient=email,
                     subject=template.subject,

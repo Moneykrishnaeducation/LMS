@@ -326,6 +326,9 @@ def build_sample_template_response(file_format="docx"):
 class QuizQuestionsActionMixin:
     """Mixin adding parse-document, upload-questions, batch-save-questions, and sample-template endpoints."""
 
+    MAX_QUIZ_UPLOAD_BYTES = 5 * 1024 * 1024
+    MAX_QUIZ_QUESTIONS = 200
+
     @action(
         detail=False,
         methods=["post"],
@@ -336,13 +339,20 @@ class QuizQuestionsActionMixin:
         upload_file = request.FILES.get("file")
         if not upload_file:
             return Response({"error": "No file was uploaded."}, status=status.HTTP_400_BAD_REQUEST)
+        if getattr(upload_file, "size", 0) > self.MAX_QUIZ_UPLOAD_BYTES:
+            return Response({"error": "File exceeds the 5 MB upload limit."}, status=status.HTTP_400_BAD_REQUEST)
         try:
             questions = parse_quiz_document(upload_file)
+            if len(questions) > self.MAX_QUIZ_QUESTIONS:
+                return Response(
+                    {"error": f"Document exceeds the maximum of {self.MAX_QUIZ_QUESTIONS} questions."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
         except ValueError as exc:
             return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
-        except Exception as exc:
+        except Exception:
             return Response(
-                {"error": f"Failed to parse document: {exc}"},
+                {"error": "Failed to parse quiz document."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         return Response({"questions": questions, "count": len(questions)})
@@ -361,6 +371,11 @@ class QuizQuestionsActionMixin:
                 {"success": False, "error": "Please attach a .docx or .txt questions file."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        if getattr(upload_file, "size", 0) > self.MAX_QUIZ_UPLOAD_BYTES:
+            return Response(
+                {"success": False, "error": "File exceeds the 5 MB upload limit."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         replace_raw = str(request.data.get("replace_existing", "false")).strip().lower()
         replace_existing = replace_raw in ("true", "1", "yes")
@@ -375,12 +390,17 @@ class QuizQuestionsActionMixin:
                     },
                     status=status.HTTP_400_BAD_REQUEST,
                 )
+            if len(questions) > self.MAX_QUIZ_QUESTIONS:
+                return Response(
+                    {"success": False, "error": f"Document exceeds the maximum of {self.MAX_QUIZ_QUESTIONS} questions."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
             count = save_quiz_questions(quiz, questions, replace_existing=replace_existing)
         except ValueError as exc:
             return Response({"success": False, "error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
-        except Exception as exc:
+        except Exception:
             return Response(
-                {"success": False, "error": f"Failed to upload questions: {exc}"},
+                {"success": False, "error": "Failed to upload questions."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
