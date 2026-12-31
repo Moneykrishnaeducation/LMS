@@ -375,6 +375,24 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
         }
       }
 
+      // Date.now() IDs are only React-side keys. The API treats numeric IDs
+      // as existing database records and rejects them when creating a course.
+      // Remove all temporary section/lesson relationship IDs from this POST.
+      const curriculumPayload = curriculumSections.map((section) => {
+        const { id: _temporarySectionId, course_id: _temporaryCourseId, ...sectionData } = section;
+        return {
+          ...sectionData,
+          lessons: (section.lessons || []).map((lesson) => {
+            const {
+              id: _temporaryLessonId,
+              section_id: _temporarySectionId,
+              ...lessonData
+            } = lesson;
+            return lessonData;
+          }),
+        };
+      });
+
       const payload: Partial<Course> = {
         title: title.trim(),
         subtitle: subtitle.trim(),
@@ -384,7 +402,7 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
         category_id: categoryId,
         course_level: level,
         language,
-        sections: curriculumSections,
+        sections: curriculumPayload as CourseSection[],
         status: 'published',
       };
 
