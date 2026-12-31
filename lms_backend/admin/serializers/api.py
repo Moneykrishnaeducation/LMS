@@ -1,6 +1,6 @@
 import uuid
 from django.db import transaction
-from django.db.models import Avg, Count
+from django.db.models import Avg, Count, Q
 from django.utils.text import slugify
 from rest_framework import serializers
 from admin.models import (
@@ -16,7 +16,13 @@ from admin.models import (
 
 
 class UserSerializer(serializers.ModelSerializer):
-    created_by = serializers.PrimaryKeyRelatedField(read_only=True)
+    created_by = serializers.PrimaryKeyRelatedField(
+        queryset=User.objects.filter(
+            Q(role__in=[User.Role.ADMIN, User.Role.STAFF]) | Q(is_superuser=True) | Q(is_staff=True)
+        ),
+        required=False,
+        allow_null=True,
+    )
 
     class Meta:
         model = User

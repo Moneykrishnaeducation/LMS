@@ -1465,7 +1465,7 @@ export const AdminUsers: React.FC = () => {
                         className="h-11 w-full appearance-none rounded-xl border border-emerald-100 bg-[#f7fbf9] pl-3.5 pr-9 text-sm font-semibold text-slate-900 outline-none transition focus:border-[#0a6d3e] focus:bg-white focus:ring-2 focus:ring-[#0a6d3e]/15 cursor-pointer"
                       >
                         <option value="">Self / System (Unassigned)</option>
-                        {editForm.created_by && !creatorOptions.some((c) => c.id === editForm.created_by) && (
+                        {editForm.created_by && creatorOptions.length === 0 && (
                           <option value={editForm.created_by}>
                             {editingUser.created_by_name || `User #${editForm.created_by}`}
                             {editingUser.created_by_email ? ` (${editingUser.created_by_email})` : ''}
