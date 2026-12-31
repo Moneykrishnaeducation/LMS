@@ -545,12 +545,58 @@ class StudentLessonSerializer(serializers.ModelSerializer):
 
 class StudentQuizSerializer(serializers.ModelSerializer):
     questions = serializers.SerializerMethodField()
+    attempt_count = serializers.SerializerMethodField()
+    has_attempted = serializers.SerializerMethodField()
+    completed = serializers.SerializerMethodField()
+    latest_score = serializers.SerializerMethodField()
+    latest_percentage = serializers.SerializerMethodField()
+    latest_passed = serializers.SerializerMethodField()
 
     class Meta:
         model = Quiz
-        fields = ("id", "course", "title", "description", "pass_percentage",
-                  "time_limit_seconds", "max_attempts", "questions")
+        fields = (
+            "id", "course", "title", "description", "pass_percentage",
+            "time_limit_seconds", "max_attempts", "questions",
+            "attempt_count", "has_attempted", "completed",
+            "latest_score", "latest_percentage", "latest_passed",
+        )
         read_only_fields = fields
+
+    def _latest_attempt(self, obj):
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+        if not user or not user.is_authenticated:
+            return None
+        cache = self.context.setdefault("_student_quiz_attempts", {})
+        if obj.pk not in cache:
+            cache[obj.pk] = obj.attempts.filter(student=user).order_by("-submitted_at", "-id").first()
+        return cache[obj.pk]
+
+    def get_attempt_count(self, obj):
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+        if not user or not user.is_authenticated:
+            return 0
+        return obj.attempts.filter(student=user).count()
+
+    def get_has_attempted(self, obj):
+        return self.get_attempt_count(obj) > 0
+
+    def get_completed(self, obj):
+        # Completion means an attempt was submitted, regardless of pass/fail.
+        return self._latest_attempt(obj) is not None
+
+    def get_latest_score(self, obj):
+        attempt = self._latest_attempt(obj)
+        return float(attempt.score or 0) if attempt else None
+
+    def get_latest_percentage(self, obj):
+        attempt = self._latest_attempt(obj)
+        return float(attempt.percentage or 0) if attempt else None
+
+    def get_latest_passed(self, obj):
+        attempt = self._latest_attempt(obj)
+        return bool(float(attempt.percentage or 0) >= float(obj.pass_percentage)) if attempt else None
 
     def get_questions(self, obj):
         qs = obj.questions.prefetch_related("options").order_by("position", "id")
