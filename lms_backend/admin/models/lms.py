@@ -363,6 +363,24 @@ class LiveSessionAttendance(TimestampedModel):
         db_table = "live_session_attendance"
 
 
+class ZoomLiveParticipant(TimestampedModel):
+    """Tracks every Zoom attendee, including hosts and guests without LMS accounts."""
+    session = models.ForeignKey(LiveSession, on_delete=models.CASCADE, related_name="zoom_participants")
+    participant_key = models.CharField(max_length=160)
+    display_name = models.CharField(max_length=255, blank=True)
+    email = models.EmailField(blank=True)
+    is_host = models.BooleanField(default=False)
+    is_present = models.BooleanField(default=True, db_index=True)
+    joined_at = models.DateTimeField(default=timezone.now)
+    left_at = models.DateTimeField(null=True, blank=True)
+    duration_seconds = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        db_table = "zoom_live_participants"
+        constraints = [models.UniqueConstraint(fields=["session", "participant_key"], name="uq_zoom_session_participant")]
+        indexes = [models.Index(fields=["session", "is_present"])]
+
+
 class ReferralCode(TimestampedModel):
     owner = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="referral_code_record")
     code = models.CharField(max_length=32, unique=True, db_index=True)
