@@ -1,5 +1,5 @@
 import uuid
-from django.db import transaction
+from django.db import OperationalError, ProgrammingError, transaction
 from django.db.models import Avg, Count, Q
 from django.utils.text import slugify
 from rest_framework import serializers
@@ -354,15 +354,22 @@ class LiveSessionSerializer(serializers.ModelSerializer):
         fields = "__all__"
 
     def get_participants_count(self, obj):
-        # Count everyone reported by Zoom, including host, staff and guests.
-        return obj.zoom_participants.count()
+        try:
+            return obj.zoom_participants.count()
+        except (ProgrammingError, OperationalError):
+            return obj.registrations.count()
 
     def get_attended_count(self, obj):
-        # Count everyone Zoom has recorded as having joined.
-        return obj.zoom_participants.filter(joined_at__isnull=False).count()
+        try:
+            return obj.zoom_participants.filter(joined_at__isnull=False).count()
+        except (ProgrammingError, OperationalError):
+            return obj.attendances.filter(is_present=True).count()
 
     def get_watching_count(self, obj):
-        return obj.zoom_participants.filter(is_present=True).count()
+        try:
+            return obj.zoom_participants.filter(is_present=True).count()
+        except (ProgrammingError, OperationalError):
+            return 0
 
 class LiveSessionRegistrationSerializer(serializer_for(LiveSessionRegistration)): pass
 class LiveSessionAttendanceSerializer(serializer_for(LiveSessionAttendance)): pass

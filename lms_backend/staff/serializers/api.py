@@ -1,3 +1,4 @@
+from django.db import OperationalError, ProgrammingError
 from rest_framework import serializers
 from admin.models import Assignment, AssignmentGrade, AssignmentSubmission, Course, Lesson, LiveSession, QueryReply, Quiz, StudentQuery, User, ZoomLiveParticipant
 
@@ -164,16 +165,22 @@ class StaffLiveSessionSerializer(serializers.ModelSerializer):
         read_only_fields = ("id", "host", "created_at", "updated_at")
 
     def get_participants_count(self, obj):
-        # Count everyone reported by Zoom, including host, staff and guests.
-        return obj.zoom_participants.count()
+        try:
+            return obj.zoom_participants.count()
+        except (ProgrammingError, OperationalError):
+            return obj.registrations.count()
 
     def get_attended_count(self, obj):
-        # Count everyone Zoom has recorded as having joined.
-        return obj.zoom_participants.filter(joined_at__isnull=False).count()
+        try:
+            return obj.zoom_participants.filter(joined_at__isnull=False).count()
+        except (ProgrammingError, OperationalError):
+            return obj.attendances.filter(is_present=True).count()
 
     def get_watching_count(self, obj):
-        # Includes Zoom host, staff, students and guests, not only LMS registrations.
-        return obj.zoom_participants.filter(is_present=True).count()
+        try:
+            return obj.zoom_participants.filter(is_present=True).count()
+        except (ProgrammingError, OperationalError):
+            return 0
 
 class StaffQuerySerializer(serializers.ModelSerializer):
     author_name = serializers.SerializerMethodField()
