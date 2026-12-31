@@ -317,6 +317,64 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
         }
       }
 
+      // The course-level preview upload is not a curriculum lesson. The
+      // backend persists lesson media through sections[].lessons[].video_url.
+      // If the creator uploaded a course video but did not add a lesson row,
+      // attach that video to a lesson so it is not silently discarded.
+      let curriculumSections: CourseSection[] = sections.map((section) => ({
+        ...section,
+        lessons: Array.isArray(section.lessons) ? [...section.lessons] : [],
+      }));
+
+      const hasLessonMedia = curriculumSections.some((section) =>
+        section.lessons.some((lesson) =>
+          Boolean(
+            (lesson.video_url || (lesson as any).content_url || lesson.attachment_url || '').trim()
+          )
+        )
+      );
+
+      if (finalPreviewVideo && !hasLessonMedia) {
+        if (curriculumSections.length === 0) {
+          curriculumSections = [{
+            id: Date.now(),
+            course_id: 0,
+            title: 'Course Content',
+            description: '',
+            sort_order: 1,
+            is_published: true,
+            lessons: [],
+          }];
+        }
+
+        const firstSection = curriculumSections[0];
+        const emptyLessonIndex = firstSection.lessons.findIndex((lesson) =>
+          !String(lesson.video_url || (lesson as any).content_url || lesson.attachment_url || '').trim()
+        );
+
+        if (emptyLessonIndex >= 0) {
+          firstSection.lessons[emptyLessonIndex] = {
+            ...firstSection.lessons[emptyLessonIndex],
+            video_url: finalPreviewVideo,
+            lesson_type: 'video',
+            is_published: true,
+          };
+        } else {
+          firstSection.lessons.push({
+            id: Date.now() + 1,
+            section_id: firstSection.id,
+            title: 'Course Introduction',
+            lesson_type: 'video',
+            video_url: finalPreviewVideo,
+            duration_seconds: 0,
+            sort_order: firstSection.lessons.length + 1,
+            is_preview: true,
+            is_downloadable: false,
+            is_published: true,
+          });
+        }
+      }
+
       const payload: Partial<Course> = {
         title: title.trim(),
         subtitle: subtitle.trim(),
@@ -326,7 +384,7 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
         category_id: categoryId,
         course_level: level,
         language,
-        sections,
+        sections: curriculumSections,
         status: 'published',
       };
 
