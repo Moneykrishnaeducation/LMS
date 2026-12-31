@@ -592,6 +592,7 @@ export const AdminCertificates: React.FC = () => {
               courseTitle={previewCert?.course_title || previewTemplate?.course_title || 'Sample Course Program'}
               certificateNumber={previewCert?.certificate_number || 'CERT-PREVIEW-001'}
               verificationCode={previewCert?.verification_code}
+              verificationUrl={previewCert?.verification_url}
               issueDate={previewCert?.issue_date}
               gradePercentage={previewCert?.grade_percentage}
               template={previewCert?.template_details || previewTemplate}
