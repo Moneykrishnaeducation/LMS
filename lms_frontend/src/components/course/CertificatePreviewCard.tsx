@@ -62,7 +62,7 @@ export const CertificatePreviewCard: React.FC<CertificatePreviewCardProps> = ({
   };
   const renderedBody = (template?.body_text ||
     'This is to certify that {student_name} has successfully completed {course_title}.')
-    .replace(/\\{\\s*([a-z_]+)\\s*\\}/gi, (match, key: string) =>
+    .replace(/\{\s*([a-z_]+)\s*\}/gi, (match, key: string) =>
       Object.prototype.hasOwnProperty.call(placeholders, key.toLowerCase())
         ? placeholders[key.toLowerCase()]
         : match
