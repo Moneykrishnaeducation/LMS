@@ -361,6 +361,7 @@ export interface LiveClass {
   status: 'scheduled' | 'live' | 'completed' | 'cancelled';
   participants_count: number;
   attended_count?: number;
+  watching_count?: number;
   is_registered?: boolean;
   zoom_synced?: boolean;
   zoom_ended?: boolean;
