@@ -247,7 +247,31 @@ class RequestViewSet(AdminModelViewSet):
 
 
 RequestStatusHistoryViewSet = admin_viewset(RequestStatusHistory, RequestStatusHistorySerializer)
-StudentQueryViewSet = admin_viewset(StudentQuery, StudentQuerySerializer)
+class StudentQueryViewSet(AdminModelViewSet):
+    queryset = StudentQuery.objects.select_related("student", "course", "lesson").prefetch_related("replies__author").all().order_by("-created_at", "-id")
+    serializer_class = StudentQuerySerializer
+
+    @action(detail=True, methods=["post"], url_path="reply")
+    def reply(self, request, pk=None):
+        query = self.get_object()
+        message = str(request.data.get("message") or "").strip()
+        if not message:
+            return Response({"detail": "Reply message is required."}, status=status.HTTP_400_BAD_REQUEST)
+        if query.status in (StudentQuery.Status.RESOLVED, StudentQuery.Status.CLOSED):
+            return Response({"detail": "This discussion is closed."}, status=status.HTTP_400_BAD_REQUEST)
+        reply_obj = QueryReply.objects.create(query=query, author=request.user, message=message)
+        author_name = (request.user.get_full_name() or "").strip() or request.user.username or request.user.email
+        return Response({
+            "id": reply_obj.id,
+            "query": query.id,
+            "author": request.user.id,
+            "author_name": author_name,
+            "author_role": "Admin",
+            "message": reply_obj.message,
+            "created_at": reply_obj.created_at.isoformat() if reply_obj.created_at else None,
+        }, status=status.HTTP_201_CREATED)
+
+
 QueryReplyViewSet = admin_viewset(QueryReply, QueryReplySerializer)
 class EmailTemplateViewSet(AdminModelViewSet):
     queryset = EmailTemplate.objects.all().order_by("-id")
