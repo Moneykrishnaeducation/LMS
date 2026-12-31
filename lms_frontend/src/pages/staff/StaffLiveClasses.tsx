@@ -688,7 +688,7 @@ export const StaffLiveClasses: React.FC = () => {
                           </span>
                           <span className="inline-flex items-center gap-1.5 text-emerald-700">
                             <Users className="h-3.5 w-3.5" />
-                            {liveClass.attended_count || 0} attended · {liveClass.participants_count || 0} registered
+                            {liveClass.watching_count || 0} watching now · {liveClass.attended_count || 0} attended · {liveClass.participants_count || 0} registered
                           </span>
                           {liveClass.staff_report && (
                             <span className="inline-flex items-center gap-1 text-emerald-700">
