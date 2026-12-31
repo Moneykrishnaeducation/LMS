@@ -59,7 +59,7 @@ export const AdminToast: React.FC<AdminToastProps> = ({ toast, onDismiss }) => {
         aria-live={toast.type === 'error' ? 'assertive' : 'polite'}
         className={`${
           isConfirm
-            ? 'fixed left-1/2 top-1/2 z-[80] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2'
+            ? 'fixed left-1/2 top-1/2 z-[80] w-fit max-w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2'
             : 'fixed right-4 top-20 z-[80] max-w-md lms-slide-in sm:right-6'
         } flex items-start gap-3 rounded-2xl border px-4 py-3.5 shadow-xl backdrop-blur-md ${tone.box}`}
       >
