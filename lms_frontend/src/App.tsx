@@ -53,6 +53,7 @@ const StaffReviews = lazyNamed(() => import('./pages/staff/StaffReviews'), 'Staf
 const StaffReports = lazyNamed(() => import('./pages/staff/StaffReports'), 'StaffReports');
 const StaffProfile = lazyNamed(() => import('./pages/staff/StaffProfile'), 'StaffProfile');
 const AdminEnrollments = lazyNamed(() => import('./pages/admin/learning/AdminEnrollments'), 'AdminEnrollments');
+const AdminCourseEnrollmentRequests = lazyNamed(() => import('./pages/admin/learning/AdminCourseEnrollmentRequests'), 'AdminCourseEnrollmentRequests');
 
 // Super Admin Console pages (lazy-loaded)
 const AdminDashboard = lazyNamed(() => import('./pages/admin/dashboard/AdminDashboard'), 'AdminDashboard');
@@ -172,6 +173,7 @@ const AppRoutes: React.FC = () => {
 
             {/* Primary Tabbed Workspaces */}
             <Route path="users" element={<AdminUsersWorkspace />} />
+            <Route path="enrollment-requests" element={<AdminCourseEnrollmentRequests />} />
             <Route path="courses" element={<AdminCoursesWorkspace />} />
             <Route path="course-edit/:id" element={<StaffCourseEdit />} />
             <Route path="assessments" element={<AdminAssessmentsWorkspace />} />
