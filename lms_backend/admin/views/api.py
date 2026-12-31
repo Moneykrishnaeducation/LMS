@@ -88,7 +88,7 @@ class AdminFileUploadView(APIView):
         "archives": {".zip", ".rar", ".tar", ".gz", ".7z"},
         "documents": {".doc", ".docx", ".xls", ".xlsx", ".csv", ".txt", ".md", ".rtf"},
     }
-    MAX_MEDIA_BYTES = 100 * 1024 * 1024
+    MAX_MEDIA_BYTES = settings.LMS_MAX_MEDIA_UPLOAD_BYTES
     MAX_DOC_BYTES = 25 * 1024 * 1024
 
     def post(self, request, *args, **kwargs):
