@@ -539,7 +539,9 @@ export const AdminEmailLogs: React.FC = () => {
 
             {(() => {
               const linkedTpl = inspectLog.template ? templateMap.get(inspectLog.template) : undefined;
-              const mailBody = (inspectLog.body_text || linkedTpl?.body_text || '').trim();
+              const rawBody = (inspectLog.body_text || linkedTpl?.body_text || '').trim();
+              const mailBody = rawBody.replace(/\\r\\n/g, '\n').replace(/\\n/g, '\n');
+              const paragraphs = mailBody ? mailBody.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean) : [];
               return (
                 <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
                   <div className="flex items-center justify-between gap-2 border-b border-slate-100 bg-slate-50 px-4 py-2.5">
@@ -558,12 +560,35 @@ export const AdminEmailLogs: React.FC = () => {
                       </button>
                     )}
                   </div>
-                  <div className="border-b border-slate-100 bg-slate-50/40 px-4 py-2 text-[11px] text-slate-600 space-y-0.5">
+                  <div className="border-b border-slate-100 bg-slate-50/40 px-4 py-2.5 text-[11px] text-slate-600 space-y-1">
                     <p><span className="font-semibold text-slate-500">To:</span> {inspectLog.recipient}</p>
                     <p><span className="font-semibold text-slate-500">Subject:</span> {inspectLog.subject}</p>
                   </div>
-                  <div className="max-h-60 overflow-y-auto p-4 text-xs leading-relaxed text-slate-800 whitespace-pre-wrap break-words">
-                    {mailBody || (
+                  <div className="max-h-64 overflow-y-auto p-4 space-y-3 text-xs leading-relaxed text-slate-800">
+                    {paragraphs.length > 0 ? (
+                      paragraphs.map((para, idx) => {
+                        const isUrlOnly = /^https?:\/\/\S+$/i.test(para);
+                        if (isUrlOnly) {
+                          return (
+                            <div key={idx} className="rounded-lg border border-teal-200 bg-teal-50/70 px-3 py-2">
+                              <a
+                                href={para}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="font-mono text-[11px] font-semibold text-teal-800 underline break-all hover:text-teal-950"
+                              >
+                                {para}
+                              </a>
+                            </div>
+                          );
+                        }
+                        return (
+                          <p key={idx} className="whitespace-pre-line break-words text-slate-700">
+                            {para}
+                          </p>
+                        );
+                      })
+                    ) : (
                       <span className="italic text-slate-400">No email body content was recorded for this log.</span>
                     )}
                   </div>

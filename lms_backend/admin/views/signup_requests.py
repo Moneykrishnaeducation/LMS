@@ -37,12 +37,12 @@ def _build_account_invitation_email(*, full_name, setup_url, is_resend=False):
         else "If you did not request this email, you can safely ignore it."
     )
     body_text = (
-        f"Hello {display_name},\\n\\n"
+        f"Hello {display_name},\n\n"
         "Your Moneykrishna Education LMS access request has been approved. "
-        "Set your password using the secure link below:\\n\\n"
-        f"{setup_url}\\n\\n"
+        "Set your password using the secure link below:\n\n"
+        f"{setup_url}\n\n"
         "This link is single-use and expires automatically. "
-        f"{resend_note}\\n\\n"
+        f"{resend_note}\n\n"
         "Moneykrishna Education Support"
     )
     body_html = render_to_string(
