@@ -349,7 +349,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 {isDesktopMenuOpen ? <X className="w-4 h-4 stroke-[2.5]" aria-hidden="true" /> : <Menu className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />}
               </button>
             )}
-            <Link to="/" className={`flex items-center group py-1 shrink-0 ${fluid && isDesktopMenuOpen ? 'md:hidden' : ''}`}>
+            {/* <Link to="/" className={`flex items-center group py-1 shrink-0 ${fluid && isDesktopMenuOpen ? 'md:hidden' : ''}`}>
               <img 
                 src="/logo_of_MKE.webp" 
                 alt="Money Krishna Education" 
@@ -357,7 +357,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 height={126}
                 className="h-6 sm:h-7 2xl:h-8 w-auto max-w-[145px] sm:max-w-[175px] 2xl:max-w-[195px] object-contain transition-all duration-200 group-hover:opacity-95" 
               />
-            </Link>
+            </Link> */}
 
             {/* {fluid && isAdminHeader && (
               <form onSubmit={handleSearch} className="hidden sm:block relative w-full max-w-[260px] lg:max-w-[320px]" role="search">

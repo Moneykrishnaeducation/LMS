@@ -118,18 +118,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
           className="flex items-center gap-2.5 group min-w-0"
         >
           <img
-            src="/MKE.png"
+            src="/logo_of_MKE.webp"
             alt="Moneykrishna Education"
-            className="h-9 w-9 shrink-0 object-contain"
+            width={750}
+            height={126}
+            className="h-8 w-auto max-w-[190px] object-contain"
           />
-          <div className="leading-[1.1] min-w-0">
+          {/* <div className="leading-[1.1] min-w-0">
             <span className="block text-[15px] font-black tracking-tight text-[#064e27]">
               Moneykrishna
             </span>
             <span className={`block text-[14px] font-extrabold tracking-tight ${isAdmin ? 'text-[#0d6e2e]' : 'text-[#0a7a34]'}`}>
               Education
             </span>
-          </div>
+          </div> */}
         </Link>
         {(mobile || onDesktopClose) && (
           <button
