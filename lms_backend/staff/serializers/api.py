@@ -164,8 +164,8 @@ class StaffQuerySerializer(serializers.ModelSerializer):
     author_role = serializers.SerializerMethodField()
     comments = serializers.SerializerMethodField()
     is_pinned = serializers.SerializerMethodField()
-    course_title = serializers.CharField(source='course.title', read_only=True)
-    lesson_title = serializers.CharField(source='lesson.title', read_only=True)
+    course_title = serializers.CharField(source='course.title', read_only=True, allow_null=True)
+    lesson_title = serializers.CharField(source='lesson.title', read_only=True, allow_null=True)
 
     class Meta:
         model = StudentQuery
