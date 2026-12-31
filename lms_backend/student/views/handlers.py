@@ -245,9 +245,16 @@ class QueryViewSet(StudentBaseViewSet):
     serializer_class = QuerySerializer
 
     def get_queryset(self):
-        return StudentQuery.objects.filter(student=self.request.user).select_related(
+        queryset = StudentQuery.objects.filter(student=self.request.user).select_related(
             "course", "lesson", "assigned_to"
         ).prefetch_related("replies__author").order_by("-created_at", "-id")
+        course_id = self.request.query_params.get("course")
+        lesson_id = self.request.query_params.get("lesson")
+        if course_id:
+            queryset = queryset.filter(course_id=course_id)
+        if lesson_id:
+            queryset = queryset.filter(lesson_id=lesson_id)
+        return queryset
 
     def perform_create(self, serializer):
         course = serializer.validated_data.get("course")
