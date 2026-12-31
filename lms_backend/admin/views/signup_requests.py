@@ -28,6 +28,15 @@ from admin.permissions.roles import IsAdminOrStaff, IsAdminRole
 logger = logging.getLogger(__name__)
 
 
+def _get_frontend_base_url(request=None) -> str:
+    configured = (getattr(settings, "FRONTEND_URL", "") or "").strip().rstrip("/")
+    if configured and configured != "http://localhost:5173":
+        return configured
+    if request is not None:
+        return request.build_absolute_uri("/").rstrip("/")
+    return configured or "http://localhost:8000"
+
+
 def _build_account_invitation_email(*, full_name, setup_url, is_resend=False):
     """Render the reusable branded HTML and plain-text student invitation."""
     display_name = full_name or "Student"
@@ -172,7 +181,7 @@ class PublicSignupRequestView(APIView):
                 "requested_role": signup_request.get_requested_role_display(),
                 "message": signup_request.message or "Not provided",
                 "submitted_at": submitted_at,
-                "review_url": f"{settings.FRONTEND_URL.rstrip('/')}/admin/signup-requests",
+                "review_url": f"{_get_frontend_base_url(request)}/admin/signup-requests",
             },
         )
         notification_sent = False
@@ -355,7 +364,7 @@ class BaseSignupRequestReviewViewSet(
                 uid = urlsafe_base64_encode(force_bytes(applicant_user.pk))
                 token = default_token_generator.make_token(applicant_user)
                 setup_url = (
-                    f"{settings.FRONTEND_URL.rstrip('/')}/set-password"
+                    f"{_get_frontend_base_url(request)}/set-password"
                     f"?uid={uid}&token={token}"
                 )
                 subject = "Your Moneykrishna Education account request was approved"
@@ -390,7 +399,7 @@ class AdminSignupRequestViewSet(BaseSignupRequestReviewViewSet):
         uid = urlsafe_base64_encode(force_bytes(user.pk))
         token = default_token_generator.make_token(user)
         setup_url = (
-            f"{settings.FRONTEND_URL.rstrip('/')}/set-password"
+            f"{_get_frontend_base_url(getattr(self, 'request', None))}/set-password"
             f"?uid={uid}&token={token}"
         )
         subject = "Your Moneykrishna Education account is approved — set your password"
