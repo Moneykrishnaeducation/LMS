@@ -154,10 +154,26 @@ class StaffGradeSerializer(serializers.ModelSerializer):
         read_only_fields = ("id", "graded_by", "graded_at", "created_at", "updated_at")
 
 class StaffLiveSessionSerializer(serializers.ModelSerializer):
+    participants_count = serializers.SerializerMethodField()
+    attended_count = serializers.SerializerMethodField()
+    watching_count = serializers.SerializerMethodField()
+
     class Meta:
         model = LiveSession
         fields = "__all__"
         read_only_fields = ("id", "host", "created_at", "updated_at")
+
+    def get_participants_count(self, obj):
+        return obj.registrations.count()
+
+    def get_attended_count(self, obj):
+        return obj.registrations.filter(attendance__attendance_status="attended").count()
+
+    def get_watching_count(self, obj):
+        return obj.registrations.filter(
+            attendance__attendance_status="attending",
+            attendance__left_at__isnull=True,
+        ).count()
 
 class StaffQuerySerializer(serializers.ModelSerializer):
     author_name = serializers.SerializerMethodField()
