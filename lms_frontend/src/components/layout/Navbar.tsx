@@ -23,7 +23,8 @@ import {
   Info,
   FileCheck2,
   Megaphone,
-  ChevronDown
+  ChevronDown,
+  ChevronRight
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
@@ -274,11 +275,40 @@ export const Navbar: React.FC<NavbarProps> = ({
     <header
       className={
         fluid
-          ? 'sticky top-0 z-30 w-full border-b border-emerald-100/70 bg-white/95 backdrop-blur-md shadow-[0_4px_20px_-8px_rgba(4,80,35,0.08)]'
+          ? isAdminHeader
+            ? 'sticky top-0 z-30 w-full overflow-x-clip border-b border-emerald-200/70 bg-gradient-to-r from-[#f3fbf5] via-[#eefaf2] to-[#dcf5e4] shadow-[0_4px_20px_-8px_rgba(4,80,35,0.12)]'
+            : 'sticky top-0 z-30 w-full border-b border-emerald-100/70 bg-white/95 backdrop-blur-md shadow-[0_4px_20px_-8px_rgba(4,80,35,0.08)]'
           : 'sticky top-0 z-40 w-full pt-2.5 px-3 sm:px-5 pointer-events-none'
       }
     >
-      {fluid && (
+      {fluid && isAdminHeader && (
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 1200 72"
+          className="pointer-events-none absolute inset-0 h-full w-full"
+          preserveAspectRatio="none"
+        >
+          <defs>
+            <linearGradient id="adminHdrWave1" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="#86efac" stopOpacity="0.0" />
+              <stop offset="45%" stopColor="#4ade80" stopOpacity="0.22" />
+              <stop offset="80%" stopColor="#16a34a" stopOpacity="0.28" />
+              <stop offset="100%" stopColor="#86efac" stopOpacity="0.16" />
+            </linearGradient>
+            <linearGradient id="adminHdrWave2" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="#22c55e" stopOpacity="0.0" />
+              <stop offset="55%" stopColor="#16a34a" stopOpacity="0.34" />
+              <stop offset="85%" stopColor="#22c55e" stopOpacity="0.14" />
+              <stop offset="100%" stopColor="#bbf7d0" stopOpacity="0.0" />
+            </linearGradient>
+          </defs>
+          <path d="M 380 72 C 520 55, 650 18, 860 0 L 1060 0 C 890 22, 760 58, 610 72 Z" fill="url(#adminHdrWave1)" />
+          <path d="M 540 72 C 660 40, 790 8, 990 0 L 1140 0 C 990 22, 850 56, 720 72 Z" fill="url(#adminHdrWave2)" />
+          <path d="M 760 72 C 880 34, 1020 12, 1200 0 L 1200 72 Z" fill="#4ade80" fillOpacity="0.14" />
+          <path d="M 650 72 C 740 48, 860 22, 1010 0" fill="none" stroke="#ffffff" strokeOpacity="0.65" strokeWidth="1.5" />
+        </svg>
+      )}
+      {fluid && !isAdminHeader && (
         <svg
           aria-hidden="true"
           viewBox="0 0 110 72"
@@ -293,14 +323,16 @@ export const Navbar: React.FC<NavbarProps> = ({
       <div
         className={
           fluid
-            ? `relative w-full px-3 sm:px-5 lg:px-6 ${isDesktopMenuOpen ? 'md:pl-16' : 'md:pl-20'}`
+            ? isAdminHeader
+              ? 'relative w-full px-3 sm:px-5 lg:px-6'
+              : `relative w-full px-3 sm:px-5 lg:px-6 ${isDesktopMenuOpen ? 'md:pl-16' : 'md:pl-20'}`
             : 'relative pointer-events-auto w-full lg:w-[96%] max-w-[1600px] mx-auto bg-white/95 backdrop-blur-md rounded-2xl border border-slate-200/80 shadow-[0_8px_28px_-6px_rgba(15,45,105,0.12)] px-3.5 sm:px-5 lg:px-6'
         }
       >
         <div className="flex items-center justify-between h-14 sm:h-16 gap-2 sm:gap-3 xl:gap-4 min-w-0">
           
-          {/* Left area: sidebar open/close toggle (desktop workspace) + mobile logo */}
-          <div className="flex items-center gap-2.5 min-w-0">
+          {/* Left area: sidebar open/close toggle (desktop workspace) + mobile logo + admin search */}
+          <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1">
             {fluid && onDesktopMenuToggle && (
               <button
                 type="button"
@@ -308,9 +340,13 @@ export const Navbar: React.FC<NavbarProps> = ({
                 aria-label={isDesktopMenuOpen ? 'Close sidebar' : 'Open sidebar'}
                 aria-expanded={isDesktopMenuOpen}
                 title={isDesktopMenuOpen ? 'Close sidebar' : 'Open sidebar'}
-                className="hidden md:inline-flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-100 bg-white text-[#065f29] hover:bg-[#eefaf2] transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#057a34]"
+                className={
+                  isAdminHeader
+                    ? 'hidden md:inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#0d6e2e] hover:bg-[#0a5824] text-white shadow-sm shadow-emerald-950/20 transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#057a34] focus-visible:ring-offset-2'
+                    : 'hidden md:inline-flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-100 bg-white text-[#065f29] hover:bg-[#eefaf2] transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#057a34]'
+                }
               >
-                {isDesktopMenuOpen ? <X className="w-4 h-4" aria-hidden="true" /> : <Menu className="w-4 h-4" aria-hidden="true" />}
+                {isDesktopMenuOpen ? <X className="w-4 h-4 stroke-[2.5]" aria-hidden="true" /> : <Menu className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />}
               </button>
             )}
             <Link to="/" className={`flex items-center group py-1 shrink-0 ${fluid && isDesktopMenuOpen ? 'md:hidden' : ''}`}>
@@ -322,6 +358,23 @@ export const Navbar: React.FC<NavbarProps> = ({
                 className="h-6 sm:h-7 2xl:h-8 w-auto max-w-[145px] sm:max-w-[175px] 2xl:max-w-[195px] object-contain transition-all duration-200 group-hover:opacity-95" 
               />
             </Link>
+
+            {/* {fluid && isAdminHeader && (
+              <form onSubmit={handleSearch} className="hidden sm:block relative w-full max-w-[260px] lg:max-w-[320px]" role="search">
+                <label htmlFor="admin-navbar-search" className="sr-only">
+                  Search admin courses
+                </label>
+                <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+                <input
+                  id="admin-navbar-search"
+                  type="search"
+                  placeholder="Search..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="h-10 w-full rounded-full border border-emerald-200/80 bg-white pl-10 pr-4 text-xs font-medium text-slate-800 shadow-[0_2px_10px_-4px_rgba(4,80,35,0.14)] outline-none transition placeholder:text-slate-400 focus:border-[#0d6e2e] focus:ring-2 focus:ring-[#16a34a]/20"
+                />
+              </form>
+            )} */}
           </div>
 
           {/* Authenticated workspace navigation is provided by the role sidebar. */}
@@ -396,9 +449,9 @@ export const Navbar: React.FC<NavbarProps> = ({
             {role === 'admin' && (
               <Link
                 to="/admin/courses?tab=courses&action=create"
-                className="hidden xl:inline-flex items-center gap-1.5 whitespace-nowrap px-3.5 py-2 bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold rounded-xl shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
+                className="hidden lg:inline-flex items-center gap-1.5 whitespace-nowrap px-4 py-2 bg-[#0d6e2e] hover:bg-[#0a5824] text-white text-xs font-semibold rounded-full shadow-sm shadow-emerald-950/20 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0d6e2e] focus-visible:ring-offset-2"
               >
-                <PlusCircle aria-hidden="true" className="w-3.5 h-3.5" />
+                <PlusCircle aria-hidden="true" className="w-4 h-4" />
                 <span>Create Course</span>
               </Link>
             )}
@@ -549,7 +602,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* User Profile Dropdown or Auth Buttons */}
             {isAuthenticated ? (
               <div className="flex items-center gap-1.5 sm:gap-2.5">
-                {fluid && <span className="hidden sm:block h-6 w-px bg-slate-200" aria-hidden="true" />}
+                {fluid && <span className={`hidden sm:block h-7 w-px ${isAdminHeader ? 'bg-emerald-300/60' : 'bg-slate-200'}`} aria-hidden="true" />}
                 <div className="relative" ref={dropdownRef}>
                   <button
                     type="button"
@@ -560,179 +613,277 @@ export const Navbar: React.FC<NavbarProps> = ({
                       setDropdownOpen(!dropdownOpen);
                       setNotificationsOpen(false);
                     }}
-                    className="flex items-center gap-2 p-0.5 sm:p-1 sm:pl-2 text-sm rounded-full hover:bg-[#eefaf2] transition-colors shrink-0 cursor-pointer"
+                    className={`flex items-center gap-2 p-0.5 sm:p-1 sm:pl-2.5 text-sm rounded-full transition-all shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0d6e2e] focus-visible:ring-offset-1 ${
+                      isAdminHeader
+                        ? dropdownOpen
+                          ? 'bg-white/90 shadow-sm ring-1 ring-emerald-200/80'
+                          : 'hover:bg-white/75'
+                        : 'hover:bg-[#eefaf2]'
+                    }`}
                   >
-                    <span className="hidden xl:flex items-center gap-1 text-xs font-bold text-slate-800 max-w-[150px] 2xl:max-w-[190px]">
+                    <span className="hidden xl:flex items-center gap-1 text-xs font-bold text-[#0b2e19] max-w-[150px] 2xl:max-w-[190px]">
                       <span className="truncate">{user?.first_name || user?.username} {user?.last_name || ''}</span>
-                      <ChevronDown className="w-3.5 h-3.5 shrink-0 text-slate-500" aria-hidden="true" />
+                      <ChevronDown
+                        className={`w-3.5 h-3.5 shrink-0 text-[#244c33] transition-transform duration-150 ${dropdownOpen ? 'rotate-180' : ''}`}
+                        aria-hidden="true"
+                      />
                     </span>
                     {user?.profile_image ? (
                       <img
                         src={user.profile_image}
                         alt={user.first_name || user.username}
-                        className="w-9 h-9 rounded-full object-cover ring-2 ring-emerald-200 shadow-2xs"
+                        className="w-9 h-9 rounded-full object-cover ring-2 ring-white shadow-sm"
                         onError={(e) => {
                           e.currentTarget.style.display = 'none';
                         }}
                       />
                     ) : (
-                      <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#067a31] to-[#044d1f] text-white flex items-center justify-center font-bold text-xs ring-2 ring-emerald-100 shadow-xs">
+                      <div className={`w-9 h-9 rounded-full text-white flex items-center justify-center font-bold text-xs shadow-sm ${
+                        isAdminHeader
+                          ? 'bg-[#0d6e2e] ring-2 ring-white/90'
+                          : 'bg-gradient-to-br from-[#067a31] to-[#044d1f] ring-2 ring-emerald-100'
+                      }`}>
                         {(user?.first_name?.[0] || user?.username?.[0] || 'U').toUpperCase()}
                       </div>
                     )}
                   </button>
 
                 {dropdownOpen && (
-                  <div className="absolute right-0 mt-2 w-64 rounded-xl bg-white shadow-xl border border-slate-200 py-2 z-50 lms-slide-in">
-                    <div className="px-4 py-3 border-b border-slate-100 flex items-center gap-3">
-                      {user?.profile_image ? (
-                        <img
-                          src={user.profile_image}
-                          alt={user.first_name || user.username}
-                          className="w-10 h-10 rounded-full object-cover ring-2 ring-emerald-100 shrink-0"
-                          onError={(e) => {
-                            e.currentTarget.style.display = 'none';
-                          }}
-                        />
-                      ) : (
-                        <div className="w-10 h-10 rounded-full bg-teal-700 text-white flex items-center justify-center font-bold text-sm shrink-0">
-                          {(user?.first_name?.[0] || user?.username?.[0] || 'U').toUpperCase()}
+                  <div
+                    role="menu"
+                    className={`absolute right-0 mt-2.5 overflow-hidden rounded-2xl border bg-white z-50 lms-slide-in ${
+                      isAdminHeader
+                        ? 'w-72 border-emerald-200/80 shadow-[0_22px_50px_-14px_rgba(4,57,28,0.28)] ring-1 ring-emerald-950/5'
+                        : 'w-64 border-slate-200 shadow-xl py-2'
+                    }`}
+                  >
+                    {isAdminHeader ? (
+                      <>
+                        {/* Admin Profile Banner */}
+                        <div className="relative overflow-hidden bg-gradient-to-br from-[#04391c] via-[#065227] to-[#0d6e2e] px-4 py-4 text-white">
+                          <svg
+                            aria-hidden="true"
+                            viewBox="0 0 280 76"
+                            className="pointer-events-none absolute inset-x-0 bottom-0 h-14 w-full"
+                            preserveAspectRatio="none"
+                          >
+                            <path d="M 0 54 C 70 18, 170 70, 280 28 L 280 76 L 0 76 Z" fill="#22c55e" fillOpacity="0.18" />
+                            <path d="M 0 64 C 95 36, 195 76, 280 48 L 280 76 L 0 76 Z" fill="#4ade80" fillOpacity="0.14" />
+                          </svg>
+                          <div className="relative flex items-center gap-3">
+                            <div className="relative shrink-0">
+                              {user?.profile_image ? (
+                                <img
+                                  src={user.profile_image}
+                                  alt={user.first_name || user.username}
+                                  className="h-11 w-11 rounded-full object-cover ring-2 ring-white/90 shadow-md"
+                                  onError={(e) => {
+                                    e.currentTarget.style.display = 'none';
+                                  }}
+                                />
+                              ) : (
+                                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-sm font-black text-white ring-2 ring-emerald-200/70 backdrop-blur-xs shadow-md">
+                                  {(user?.first_name?.[0] || user?.username?.[0] || 'U').toUpperCase()}
+                                </div>
+                              )}
+                              <span
+                                aria-hidden="true"
+                                className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-lime-400 ring-2 ring-[#054421]"
+                              />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-sm font-extrabold leading-tight text-white">
+                                {user?.first_name || user?.username} {user?.last_name || ''}
+                              </p>
+                              <p className="mt-0.5 truncate text-[11px] text-emerald-100/80">
+                                {user?.email}
+                              </p>
+                              <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-[#facc15]/15 px-2.5 py-0.5 text-[9.5px] font-extrabold uppercase tracking-[0.12em] text-[#fde047] ring-1 ring-[#facc15]/35">
+                                <span className="h-1.5 w-1.5 rounded-full bg-[#facc15]" aria-hidden="true" />
+                                {role}
+                              </span>
+                            </div>
+                          </div>
                         </div>
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs font-semibold text-slate-900 truncate">
-                          {user?.first_name || user?.username} {user?.last_name || ''}
-                        </p>
-                        <p className="text-xs text-slate-500 truncate">{user?.email}</p>
-                        <span className="inline-block mt-0.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 uppercase">
-                          {role}
-                        </span>
-                      </div>
-                    </div>
 
-                    <div className="py-1">
-                      {role === 'admin' ? (
-                        <>
-                          <Link
-                            to="/admin/dashboard"
-                            onClick={() => setDropdownOpen(false)}
-                            className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
-                          >
-                            <LayoutDashboard className="w-4 h-4 text-slate-400" />
-                            <span>Admin Dashboard</span>
-                          </Link>
-                          <Link
-                            to="/admin/users"
-                            onClick={() => setDropdownOpen(false)}
-                            className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
-                          >
-                            <Users className="w-4 h-4 text-slate-400" />
-                            <span>User Management</span>
-                          </Link>
-                          <Link
-                            to="/admin/governance?tab=reports"
-                            onClick={() => setDropdownOpen(false)}
-                            className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
-                          >
-                            <ShieldCheck className="w-4 h-4 text-slate-400" />
-                            <span>Reports & Analytics</span>
-                          </Link>
-                        </>
-                      ) : (role === 'instructor' || role === 'staff') ? (
-                        <>
-                          <Link
-                            to="/staff/dashboard"
-                            onClick={() => setDropdownOpen(false)}
-                            className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
-                          >
-                            <LayoutDashboard className="w-4 h-4 text-slate-400" />
-                            <span>Staff Dashboard</span>
-                          </Link>
-                          <Link
-                            to="/staff/my-courses"
-                            onClick={() => setDropdownOpen(false)}
-                            className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
-                          >
-                            <BookOpen className="w-4 h-4 text-slate-400" />
-                            <span>Course Management</span>
-                          </Link>
-                          <Link
-                            to="/staff/students"
-                            onClick={() => setDropdownOpen(false)}
-                            className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
-                          >
-                            <Users className="w-4 h-4 text-slate-400" />
-                            <span>Student Directory</span>
-                          </Link>
-                        </>
-                      ) : (
-                        <>
-                          <Link
-                            to="/student/dashboard"
-                            onClick={() => setDropdownOpen(false)}
-                            className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
-                          >
-                            <LayoutDashboard className="w-4 h-4 text-slate-400" />
-                            <span>Student Dashboard</span>
-                          </Link>
-                          <Link
-                            to="/student/profile"
-                            onClick={() => setDropdownOpen(false)}
-                            className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
-                          >
-                            <UserIcon className="w-4 h-4 text-slate-400" />
-                            <span>My Profile</span>
-                          </Link>
-                          <Link
-                            to="/student/my-courses"
-                            onClick={() => setDropdownOpen(false)}
-                            className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
-                          >
-                            <BookOpen className="w-4 h-4 text-slate-400" />
-                            <span>My Enrolled Courses</span>
-                          </Link>
-                          <Link
-                            to="/student/certificates"
-                            onClick={() => setDropdownOpen(false)}
-                            className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
-                          >
-                            <Award className="w-4 h-4 text-slate-400" />
-                            <span>My Certificates</span>
-                          </Link>
-                          <Link
-                            to="/student/live-classes"
-                            onClick={() => setDropdownOpen(false)}
-                            className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
-                          >
-                            <Video className="w-4 h-4 text-slate-400" />
-                            <span>Live Classes</span>
-                          </Link>
-                          <Link
-                            to="/student/settings"
-                            onClick={() => setDropdownOpen(false)}
-                            className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
-                          >
-                            <Settings className="w-4 h-4 text-slate-400" />
-                            <span>Account Settings</span>
-                          </Link>
-                        </>
-                      )}
-                    </div>
+                        {/* Admin Quick Links */}
+                        <div className="p-2 space-y-0.5">
+                          {[
+                            { to: '/admin/dashboard', label: 'Admin Dashboard', desc: 'Overview & live metrics', icon: LayoutDashboard },
+                            { to: '/admin/users', label: 'User Management', desc: 'Accounts & role access', icon: Users },
+                            { to: '/admin/governance?tab=reports', label: 'Reports & Analytics', desc: 'Performance & governance', icon: ShieldCheck },
+                          ].map(({ to, label, desc, icon: Icon }) => (
+                            <Link
+                              key={to}
+                              to={to}
+                              role="menuitem"
+                              onClick={() => setDropdownOpen(false)}
+                              className="group flex items-center gap-3 rounded-xl px-2.5 py-2 transition-colors hover:bg-emerald-50/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0d6e2e]"
+                            >
+                              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-[#0d6e2e] ring-1 ring-emerald-200/70 transition-colors group-hover:bg-[#0d6e2e] group-hover:text-white group-hover:ring-[#0d6e2e]">
+                                <Icon className="h-4 w-4" aria-hidden="true" />
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate text-xs font-bold text-slate-900 group-hover:text-[#064e27]">
+                                  {label}
+                                </span>
+                                <span className="block truncate text-[10.5px] text-slate-500">
+                                  {desc}
+                                </span>
+                              </span>
+                              <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-[#0d6e2e]" aria-hidden="true" />
+                            </Link>
+                          ))}
+                        </div>
 
-                    <div className="pt-1 border-t border-slate-100">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setDropdownOpen(false);
-                          logout();
-                          navigate('/login');
-                        }}
-                        className="w-full flex items-center gap-2.5 px-4 py-2 text-xs text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                      >
-                        <LogOut className="w-4 h-4" />
-                        <span>Sign Out</span>
-                      </button>
-                    </div>
+                        {/* Admin Sign Out Footer */}
+                        <div className="border-t border-slate-100 bg-slate-50/80 p-2">
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setDropdownOpen(false);
+                              setNotificationsOpen(false);
+                              setLogoutModalOpen(true);
+                            }}
+                            className="group flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 cursor-pointer"
+                          >
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-600 ring-1 ring-rose-200/70 transition-colors group-hover:bg-rose-600 group-hover:text-white group-hover:ring-rose-600">
+                              <LogOut className="h-4 w-4" aria-hidden="true" />
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block text-xs font-bold text-rose-600">Sign Out</span>
+                              <span className="block text-[10.5px] text-slate-500">End your current session</span>
+                            </span>
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <div className="px-4 py-3 border-b border-slate-100 flex items-center gap-3">
+                          {user?.profile_image ? (
+                            <img
+                              src={user.profile_image}
+                              alt={user.first_name || user.username}
+                              className="w-10 h-10 rounded-full object-cover ring-2 ring-emerald-100 shrink-0"
+                              onError={(e) => {
+                                e.currentTarget.style.display = 'none';
+                              }}
+                            />
+                          ) : (
+                            <div className="w-10 h-10 rounded-full bg-teal-700 text-white flex items-center justify-center font-bold text-sm shrink-0">
+                              {(user?.first_name?.[0] || user?.username?.[0] || 'U').toUpperCase()}
+                            </div>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-semibold text-slate-900 truncate">
+                              {user?.first_name || user?.username} {user?.last_name || ''}
+                            </p>
+                            <p className="text-xs text-slate-500 truncate">{user?.email}</p>
+                            <span className="inline-block mt-0.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 uppercase">
+                              {role}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="py-1">
+                          {(role === 'instructor' || role === 'staff') ? (
+                            <>
+                              <Link
+                                to="/staff/dashboard"
+                                onClick={() => setDropdownOpen(false)}
+                                className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
+                              >
+                                <LayoutDashboard className="w-4 h-4 text-slate-400" />
+                                <span>Staff Dashboard</span>
+                              </Link>
+                              <Link
+                                to="/staff/my-courses"
+                                onClick={() => setDropdownOpen(false)}
+                                className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
+                              >
+                                <BookOpen className="w-4 h-4 text-slate-400" />
+                                <span>Course Management</span>
+                              </Link>
+                              <Link
+                                to="/staff/students"
+                                onClick={() => setDropdownOpen(false)}
+                                className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
+                              >
+                                <Users className="w-4 h-4 text-slate-400" />
+                                <span>Student Directory</span>
+                              </Link>
+                            </>
+                          ) : (
+                            <>
+                              <Link
+                                to="/student/dashboard"
+                                onClick={() => setDropdownOpen(false)}
+                                className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
+                              >
+                                <LayoutDashboard className="w-4 h-4 text-slate-400" />
+                                <span>Student Dashboard</span>
+                              </Link>
+                              <Link
+                                to="/student/profile"
+                                onClick={() => setDropdownOpen(false)}
+                                className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
+                              >
+                                <UserIcon className="w-4 h-4 text-slate-400" />
+                                <span>My Profile</span>
+                              </Link>
+                              <Link
+                                to="/student/my-courses"
+                                onClick={() => setDropdownOpen(false)}
+                                className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
+                              >
+                                <BookOpen className="w-4 h-4 text-slate-400" />
+                                <span>My Enrolled Courses</span>
+                              </Link>
+                              <Link
+                                to="/student/certificates"
+                                onClick={() => setDropdownOpen(false)}
+                                className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
+                              >
+                                <Award className="w-4 h-4 text-slate-400" />
+                                <span>My Certificates</span>
+                              </Link>
+                              <Link
+                                to="/student/live-classes"
+                                onClick={() => setDropdownOpen(false)}
+                                className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
+                              >
+                                <Video className="w-4 h-4 text-slate-400" />
+                                <span>Live Classes</span>
+                              </Link>
+                              <Link
+                                to="/student/settings"
+                                onClick={() => setDropdownOpen(false)}
+                                className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
+                              >
+                                <Settings className="w-4 h-4 text-slate-400" />
+                                <span>Account Settings</span>
+                              </Link>
+                            </>
+                          )}
+                        </div>
+
+                        <div className="pt-1 border-t border-slate-100">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDropdownOpen(false);
+                              logout();
+                              navigate('/login');
+                            }}
+                            className="w-full flex items-center gap-2.5 px-4 py-2 text-xs text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                          >
+                            <LogOut className="w-4 h-4" />
+                            <span>Sign Out</span>
+                          </button>
+                        </div>
+                      </>
+                    )}
                   </div>
                 )}
                 </div>
@@ -762,7 +913,11 @@ export const Navbar: React.FC<NavbarProps> = ({
                   setNotificationsOpen(false);
                   setLogoutModalOpen(true);
                 }}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full text-slate-600 hover:text-rose-600 hover:bg-rose-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 shrink-0 cursor-pointer"
+                className={`inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 shrink-0 cursor-pointer ${
+                  isAdminHeader
+                    ? 'text-[#0b3d1e] hover:bg-white/70 hover:text-rose-600'
+                    : 'text-slate-600 hover:text-rose-600 hover:bg-rose-50'
+                }`}
               >
                 <LogOut className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -853,7 +1008,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
     {logoutModalOpen && (
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm lms-fade-in"
         onClick={closeLogoutModal}
       >
         <div
@@ -862,44 +1017,85 @@ export const Navbar: React.FC<NavbarProps> = ({
           role="dialog"
           aria-modal="true"
           aria-labelledby="logout-modal-title"
-          className="relative w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl focus:outline-none"
+          aria-describedby="logout-modal-desc"
+          className="relative w-full max-w-[380px] overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-[0_28px_60px_-15px_rgba(15,23,42,0.45)] focus:outline-none lms-slide-in"
           onClick={(e) => e.stopPropagation()}
         >
-          <button
-            type="button"
-            onClick={closeLogoutModal}
-            aria-label="Close modal"
-            className="absolute right-4 top-4 rounded-full p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          {/* Top Accent Header */}
+          <div className="relative bg-gradient-to-b from-rose-50/90 via-rose-50/35 to-white px-6 pb-5 pt-7 text-center">
+            <div aria-hidden="true" className="pointer-events-none absolute -top-12 left-1/2 h-32 w-56 -translate-x-1/2 rounded-full bg-rose-200/45 blur-2xl" />
 
-          <div className="flex flex-col items-center text-center">
-            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
-              <LogOut className="h-5 w-5" />
-            </div>
-            <h2 id="logout-modal-title" className="text-lg font-black text-slate-900">
-              Sign out?
-            </h2>
-            <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
-              Are you sure you want to sign out of your account? You will need to sign in again to access your workspace.
-            </p>
-          </div>
-
-          <div className="mt-6 flex items-center gap-3">
             <button
               type="button"
               onClick={closeLogoutModal}
-              className="flex-1 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-50 cursor-pointer"
+              aria-label="Close modal"
+              className="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-slate-400 ring-1 ring-slate-200/80 transition hover:bg-white hover:text-slate-700 hover:ring-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 cursor-pointer"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+
+            <div className="relative mx-auto mb-4 flex h-14 w-14 items-center justify-center">
+              <span aria-hidden="true" className="absolute inset-0 rounded-2xl bg-rose-200/60 blur-md" />
+              <span className="relative flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-500 to-red-600 text-white shadow-lg shadow-rose-500/30 ring-4 ring-white">
+                <LogOut className="h-6 w-6 translate-x-0.5" aria-hidden="true" />
+              </span>
+            </div>
+
+            <h2 id="logout-modal-title" className="relative text-xl font-black tracking-tight text-slate-950">
+              Sign out of your account?
+            </h2>
+            <p id="logout-modal-desc" className="relative mt-1.5 text-xs leading-relaxed text-slate-500">
+              You will be signed out of this session and will need to sign in again to access your workspace.
+            </p>
+
+            {/* Current Account Chip */}
+            {user && (
+              <div className="relative mt-4 inline-flex max-w-full items-center gap-2.5 rounded-2xl border border-slate-200/90 bg-white px-3 py-2 text-left shadow-2xs">
+                {user.profile_image ? (
+                  <img
+                    src={user.profile_image}
+                    alt={user.first_name || user.username}
+                    className="h-8 w-8 shrink-0 rounded-full object-cover ring-1 ring-slate-200"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                    }}
+                  />
+                ) : (
+                  <span
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-extrabold text-white ${
+                      isAdminHeader ? 'bg-[#0d6e2e]' : 'bg-teal-700'
+                    }`}
+                  >
+                    {(user.first_name?.[0] || user.username?.[0] || 'U').toUpperCase()}
+                  </span>
+                )}
+                <div className="min-w-0 pr-1">
+                  <p className="truncate text-xs font-bold leading-tight text-slate-900">
+                    {user.first_name || user.username} {user.last_name || ''}
+                  </p>
+                  <p className="truncate text-[11px] leading-tight text-slate-500">
+                    {user.email}
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Action Footer */}
+          <div className="flex items-center gap-3 border-t border-slate-100 bg-slate-50/80 px-6 py-4">
+            <button
+              type="button"
+              onClick={closeLogoutModal}
+              className="flex-1 min-h-10 rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 shadow-2xs transition hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="button"
               onClick={handleConfirmLogout}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm shadow-rose-600/20 transition hover:bg-rose-700 cursor-pointer"
+              className="flex-1 min-h-10 inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 px-4 text-xs font-bold text-white shadow-md shadow-rose-600/25 transition hover:from-rose-700 hover:to-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 cursor-pointer"
             >
-              <LogOut className="h-3.5 w-3.5" />
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Sign Out</span>
             </button>
           </div>
