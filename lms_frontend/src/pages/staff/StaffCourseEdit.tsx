@@ -30,21 +30,18 @@ import { Course, CourseSection, CourseLesson, CourseLevel } from '../../types';
 import { LessonMediaUploader } from '../../components/course/LessonMediaUploader';
 import { captureVideoFrameToFile, captureVideoFrameToDataUrl } from '../../utils/videoThumbnail';
 
-function extractYouTubeId(rawUrl?: string | null): string | null {
+function extractYouTubeEmbedUrl(rawUrl?: string | null): string | null {
   const url = (rawUrl || '').trim();
   if (!url) return null;
   const match = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
-  return match ? match[1] : null;
+  return match ? `https://www.youtube.com/embed/${match[1]}` : null;
 }
 
 function extractYouTubeThumbnailUrl(rawUrl?: string | null): string | null {
-  const id = extractYouTubeId(rawUrl);
-  return id ? `https://img.youtube.com/vi/${id}/hqdefault.jpg` : null;
-}
-
-function extractYouTubeEmbedUrl(rawUrl?: string | null): string | null {
-  const id = extractYouTubeId(rawUrl);
-  return id ? `https://www.youtube.com/embed/${id}` : null;
+  const url = (rawUrl || '').trim();
+  if (!url) return null;
+  const match = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+  return match ? `https://img.youtube.com/vi/${match[1]}/hqdefault.jpg` : null;
 }
 import { useAuth } from '../../context/AuthContext';
 
@@ -138,8 +135,6 @@ export const StaffCourseEdit: React.FC = () => {
     if (typeof targetSource === 'string') {
       const ytThumb = extractYouTubeThumbnailUrl(targetSource);
       if (ytThumb) {
-        setErrorMessage(null);
-        setWarningMessage(null);
         setThumbnail(ytThumb);
         return;
       }
@@ -754,7 +749,14 @@ export const StaffCourseEdit: React.FC = () => {
                 <input
                   type="text"
                   value={previewVideo}
-                  onChange={(e) => setPreviewVideo(e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setPreviewVideo(val);
+                    const ytThumb = extractYouTubeThumbnailUrl(val);
+                    if (ytThumb && (!thumbnail || thumbnail.includes('img.youtube.com/vi/'))) {
+                      setThumbnail(ytThumb);
+                    }
+                  }}
                   placeholder="Or paste video URL..."
                   className="w-full px-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none font-mono text-[11px]"
                 />
@@ -784,24 +786,24 @@ export const StaffCourseEdit: React.FC = () => {
                       <iframe
                         src={ytEmbedUrl}
                         title="Course Promotional Trailer"
-                        className="w-full h-full border-0"
+                        className="w-full h-full"
                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                         allowFullScreen
                       />
                     ) : (
-                      <video
+                      <video 
                         ref={previewVideoPlayerRef}
-                        src={previewVideo}
-                        controls
-                        className="w-full h-full object-contain"
+                        src={previewVideo} 
+                        controls 
+                        className="w-full h-full object-contain" 
                       />
                     )}
                   </div>
-                  {isAdmin && (
+                  {isAdmin && !ytEmbedUrl && (
                     <button
                       type="button"
                       onClick={() => {
-                        if (!ytEmbedUrl && previewVideoPlayerRef.current) {
+                        if (previewVideoPlayerRef.current) {
                           handleGenerateThumbnailFromVideo(undefined, previewVideoPlayerRef.current);
                         } else {
                           handleGenerateThumbnailFromVideo(previewVideo);
@@ -818,7 +820,7 @@ export const StaffCourseEdit: React.FC = () => {
                       ) : (
                         <>
                           <Camera className="w-3.5 h-3.5" />
-                          <span>{ytEmbedUrl ? '📸 Use YouTube Thumbnail' : '📸 Capture Frame from this Video as Course Thumbnail'}</span>
+                          <span>📸 Capture Frame from this Video as Course Thumbnail</span>
                         </>
                       )}
                     </button>
@@ -845,24 +847,26 @@ export const StaffCourseEdit: React.FC = () => {
 
               {isAdmin && (
                 <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-                  <button
-                    type="button"
-                    onClick={() => handleGenerateThumbnailFromVideo()}
-                    disabled={generatingThumbnail || (!previewVideo && allUploadedLessonVideos.length === 0)}
-                    className="px-4 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50 shadow-2xs"
-                  >
-                    {generatingThumbnail ? (
-                      <>
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        <span>Generating Thumbnail...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Camera className="w-3.5 h-3.5" />
-                        <span>📸 Generate from Video</span>
-                      </>
-                    )}
-                  </button>
+                  {!extractYouTubeEmbedUrl(previewVideo) && (
+                    <button
+                      type="button"
+                      onClick={() => handleGenerateThumbnailFromVideo()}
+                      disabled={generatingThumbnail || (!previewVideo && allUploadedLessonVideos.length === 0)}
+                      className="px-4 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50 shadow-2xs"
+                    >
+                      {generatingThumbnail ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          <span>Generating Thumbnail...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Camera className="w-3.5 h-3.5" />
+                          <span>📸 Generate from Video</span>
+                        </>
+                      )}
+                    </button>
+                  )}
 
                   <button
                     type="button"
