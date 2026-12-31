@@ -10,6 +10,11 @@ type EnrollmentRequest = {
   status: string;
   created_at: string;
   metadata?: { course_id?: number; course_title?: string };
+  requester_details?: { id: number; name: string; username?: string; email?: string; phone_number?: string; role?: string; date_joined?: string } | null;
+  assigned_to_details?: { id: number; name: string; email?: string } | null;
+  request_type_details?: { id: number; name: string; code: string } | null;
+  course_details?: { id: number; title: string; slug?: string; status?: string; access_type?: string; estimated_duration_minutes?: number; available?: boolean } | null;
+  resolved_at?: string | null;
 };
 
 export const AdminCourseEnrollmentRequests: React.FC = () => {
@@ -62,7 +67,7 @@ export const AdminCourseEnrollmentRequests: React.FC = () => {
   const filteredRequests = useMemo(() => {
     const query = search.trim().toLowerCase();
     return requests.filter(item => {
-      const student = studentLabel(item.requester).toLowerCase();
+      const student = [studentLabel(item.requester), item.requester_details?.email, item.requester_details?.phone_number].filter(Boolean).join(' ').toLowerCase();
       const course = (item.metadata?.course_title || item.subject || '').toLowerCase();
       const message = (item.description || '').toLowerCase();
       const matchesSearch = !query || student.includes(query) || course.includes(query) || message.includes(query) || String(item.id).includes(query);
@@ -119,10 +124,10 @@ export const AdminCourseEnrollmentRequests: React.FC = () => {
           <div className="px-4 py-16 text-center"><BookOpen className="mx-auto h-9 w-9 text-slate-300" /><h3 className="mt-3 font-semibold text-slate-800">{requests.length ? 'No matching requests' : 'No enrollment requests yet'}</h3><p className="mt-1 text-sm text-slate-500">{requests.length ? 'Try changing your search or status filter.' : 'New student requests will appear here.'}</p></div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[980px] divide-y divide-slate-200 text-left">
+            <table className="w-full min-w-[1320px] divide-y divide-slate-200 text-left">
               <thead className="bg-slate-50">
                 <tr className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                  <th className="px-4 py-3">Request</th><th className="px-4 py-3">Student</th><th className="px-4 py-3">Course</th><th className="px-4 py-3">Message</th><th className="px-4 py-3">Requested on</th><th className="px-4 py-3">Status</th><th className="px-4 py-3 text-right">Actions</th>
+                  <th className="px-4 py-3">Request</th><th className="px-4 py-3">Student details</th><th className="px-4 py-3">Course details</th><th className="px-4 py-3">Request details</th><th className="px-4 py-3">Timeline</th><th className="px-4 py-3">Status / Assigned to</th><th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -131,11 +136,11 @@ export const AdminCourseEnrollmentRequests: React.FC = () => {
                   return (
                     <tr key={item.id} className="align-top transition hover:bg-slate-50/70">
                       <td className="whitespace-nowrap px-4 py-4 text-sm font-semibold text-slate-700">#REQ-{String(item.id).padStart(4, '0')}</td>
-                      <td className="px-4 py-4"><div className="flex items-center gap-2.5"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-teal-50 text-teal-700"><UserRound className="h-4 w-4" /></span><span className="max-w-[170px] truncate text-sm font-semibold text-slate-800">{studentLabel(item.requester)}</span></div></td>
-                      <td className="max-w-[190px] px-4 py-4"><p className="line-clamp-2 text-sm font-semibold text-slate-800">{item.metadata?.course_title || item.subject || 'Course request'}</p>{item.metadata?.course_id && <p className="mt-1 text-xs text-slate-400">Course #{item.metadata.course_id}</p>}</td>
-                      <td className="max-w-[220px] px-4 py-4"><p title={item.description || ''} className="line-clamp-2 text-sm text-slate-600">{item.description || <span className="text-slate-400">No message</span>}</p></td>
-                      <td className="whitespace-nowrap px-4 py-4"><span className="flex items-center gap-1.5 text-xs text-slate-500"><Clock3 className="h-3.5 w-3.5" />{item.created_at ? new Date(item.created_at).toLocaleString() : '—'}</span></td>
-                      <td className="whitespace-nowrap px-4 py-4"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold capitalize ring-1 ring-inset ${statusClass(item.status)}`}>{item.status.replace('_', ' ')}</span></td>
+                      <td className="px-4 py-4"><div className="flex items-start gap-2.5"><span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-teal-50 text-teal-700"><UserRound className="h-4 w-4" /></span><div className="min-w-[150px]"><p className="text-sm font-semibold text-slate-800">{item.requester_details?.name || studentLabel(item.requester)}</p><p className="mt-1 text-xs text-slate-500">{item.requester_details?.email || 'Email not provided'}</p><p className="mt-1 text-xs text-slate-500">{item.requester_details?.phone_number || 'Phone not provided'}</p><p className="mt-1 text-[11px] text-slate-400">Student ID: {item.requester_details?.id || (typeof item.requester === 'number' ? item.requester : item.requester.id)}</p></div></div></td>
+                      <td className="px-4 py-4"><div className="min-w-[150px]"><p className="text-sm font-semibold text-slate-800">{item.course_details?.title || item.metadata?.course_title || item.subject || 'Course request'}</p><p className="mt-1 text-xs text-slate-500">Course ID: {item.course_details?.id || item.metadata?.course_id || '—'}</p><p className="mt-1 text-xs capitalize text-slate-500">Access: {item.course_details?.access_type || '—'}</p><p className="mt-1 text-xs capitalize text-slate-500">Course status: {item.course_details?.status || '—'}</p></div></td>
+                      <td className="px-4 py-4"><div className="min-w-[190px] max-w-[280px]"><p className="text-xs font-semibold text-slate-700">{item.request_type_details?.name || 'Course enrollment'}</p><p className="mt-1 whitespace-normal break-words text-sm text-slate-600">{item.description || 'No message provided'}</p><p className="mt-2 text-[11px] text-slate-400">Request ID: #{item.id}</p></div></td>
+                      <td className="whitespace-nowrap px-4 py-4"><div className="space-y-1.5 text-xs text-slate-500"><p className="flex items-center gap-1.5"><Clock3 className="h-3.5 w-3.5" />Submitted: {item.created_at ? new Date(item.created_at).toLocaleString() : '—'}</p>{item.resolved_at && <p>Resolved: {new Date(item.resolved_at).toLocaleString()}</p>}</div></td>
+                      <td className="px-4 py-4"><div className="min-w-[120px]"><span className={\`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold capitalize ring-1 ring-inset \${statusClass(item.status)}\`}>{item.status.replace('_', ' ')}</span><p className="mt-2 text-xs text-slate-500">Assigned: {item.assigned_to_details?.name || 'Not assigned'}</p>{item.assigned_to_details?.email && <p className="mt-1 text-[11px] text-slate-400">{item.assigned_to_details.email}</p>}</div></td>
                       <td className="whitespace-nowrap px-4 py-4"><div className="flex justify-end gap-2">{isPending ? <><button type="button" disabled={busyId === item.id} onClick={() => void decide(item.id, 'reject')} className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-50"><X className="h-3.5 w-3.5" />Reject</button><button type="button" disabled={busyId === item.id} onClick={() => void decide(item.id, 'approve')} className="inline-flex items-center gap-1 rounded-lg bg-teal-700 px-2.5 py-2 text-xs font-semibold text-white transition hover:bg-teal-800 disabled:opacity-50">{busyId === item.id ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}Approve</button></> : <span className="pr-2 text-xs text-slate-400">No actions</span>}</div></td>
                     </tr>
                   );
