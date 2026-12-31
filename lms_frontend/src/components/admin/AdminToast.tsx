@@ -43,12 +43,26 @@ export const AdminToast: React.FC<AdminToastProps> = ({ toast, onDismiss }) => {
               icon: <XCircle className="h-4 w-4" aria-hidden="true" />,
             };
 
+  const isConfirm = Boolean(toast.onConfirm);
+
   return (
-    <div
-      role={toast.type === 'error' ? 'alert' : 'status'}
-      aria-live={toast.type === 'error' ? 'assertive' : 'polite'}
-      className={`fixed right-4 top-20 z-[80] flex max-w-md items-start gap-3 rounded-2xl border px-4 py-3.5 shadow-xl backdrop-blur-md lms-slide-in sm:right-6 ${tone.box}`}
-    >
+    <>
+      {isConfirm && (
+        <div
+          className="fixed inset-0 z-[79] bg-slate-900/25 backdrop-blur-[1px]"
+          onClick={onDismiss}
+          aria-hidden="true"
+        />
+      )}
+      <div
+        role={toast.type === 'error' ? 'alert' : 'status'}
+        aria-live={toast.type === 'error' ? 'assertive' : 'polite'}
+        className={`${
+          isConfirm
+            ? 'fixed left-1/2 top-1/2 z-[80] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2'
+            : 'fixed right-4 top-20 z-[80] max-w-md lms-slide-in sm:right-6'
+        } flex items-start gap-3 rounded-2xl border px-4 py-3.5 shadow-xl backdrop-blur-md ${tone.box}`}
+      >
       <span className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${tone.iconWrap}`}>
         {tone.icon}
       </span>
@@ -88,6 +102,7 @@ export const AdminToast: React.FC<AdminToastProps> = ({ toast, onDismiss }) => {
       >
         <X className="h-4 w-4" aria-hidden="true" />
       </button>
-    </div>
+      </div>
+    </>
   );
 };
