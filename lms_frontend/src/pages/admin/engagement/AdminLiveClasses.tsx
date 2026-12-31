@@ -1,4 +1,3 @@
-import { AdminMetricGrid } from '../../../components/admin';
 import React, { useState, useEffect, useMemo } from 'react';
 import { 
   Video, 
@@ -22,7 +21,6 @@ import {
   Eye,
   AlertCircle,
   X,
-  Sparkles,
   ChevronLeft,
   ChevronRight,
   BookOpen,
@@ -46,7 +44,6 @@ import {
 import { api } from '../../../services/api';
 import { LiveClass, LiveClassesPageStats, Course, User as UserType, LiveClassParticipant, ZoomIntegrationStatus, ZoomWebhookLog, ZoomRecording } from '../../../types';
 import { useAuth } from '../../../context/AuthContext';
-import { AdminSectionHeader } from '../../../components/admin';
 import { useEscapeKey } from '../../../hooks/useEscapeKey';
 import { useFocusTrap } from '../../../hooks/useFocusTrap';
 
@@ -1077,71 +1074,102 @@ export const AdminLiveClasses: React.FC = () => {
         </div>
       )}
 
-      {/* Header */}
-      <AdminSectionHeader
-        eyebrow="Live broadcasting"
-        title="Live classes & webinars"
-        description="Schedule sessions, manage meeting links, assign hosts, and monitor attendance."
-        actions={
-          <>
-            <button
-              type="button"
-              onClick={handleOpenZoomSetup}
-              title="View Zoom Server-to-Server OAuth status & webhook logs"
-              className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold shadow-2xs transition-colors ${
-                zoomStatus?.configured
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
-                  : 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
-              }`}
-            >
-              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-              <span>{zoomStatus?.configured ? 'Zoom connected' : 'Zoom setup'}</span>
-            </button>
+      {/* Editorial Header */}
+      <header className="flex flex-col gap-3 border-b border-slate-200/80 pb-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex min-w-0 items-center gap-3.5">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#0d3b2e] text-emerald-100 shadow-sm">
+            <Video className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-emerald-800">Live Broadcasting</p>
+            <h2 className="text-xl font-extrabold tracking-tight text-slate-950 sm:text-2xl">Live classes &amp; webinars</h2>
+            <p className="mt-0.5 text-xs text-slate-500">Schedule sessions, manage meeting links, assign hosts, and monitor attendance.</p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleOpenZoomSetup}
+            title="View Zoom Server-to-Server OAuth status & webhook logs"
+            className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold shadow-2xs transition cursor-pointer ${
+              zoomStatus?.configured
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                : 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
+            }`}
+          >
+            <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+            <span>{zoomStatus?.configured ? 'Zoom connected' : 'Zoom setup'}</span>
+          </button>
 
-            <button
-              type="button"
-              onClick={() => loadAll(true)}
-              disabled={refreshing || loading}
-              title="Refresh live class schedules"
-              aria-label="Refresh live classes"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-2xs transition hover:bg-slate-50 disabled:opacity-50"
-            >
-              <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin text-teal-700' : ''}`} aria-hidden="true" />
-            </button>
+          <button
+            type="button"
+            onClick={() => loadAll(true)}
+            disabled={refreshing || loading}
+            title="Refresh live class schedules"
+            aria-label="Refresh live classes"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-2xs transition hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+          >
+            <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin text-[#0d3b2e]' : ''}`} aria-hidden="true" />
+          </button>
 
-            <button
-              type="button"
-              onClick={handleExportCSV}
-              title="Export live sessions to CSV"
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50"
-            >
-              <Download className="h-4 w-4 text-slate-500" aria-hidden="true" />
-              <span>Export CSV</span>
-            </button>
+          <button
+            type="button"
+            onClick={handleExportCSV}
+            title="Export live sessions to CSV"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-700 shadow-2xs transition hover:bg-slate-50 cursor-pointer"
+          >
+            <Download className="h-4 w-4 text-slate-500" aria-hidden="true" />
+            <span>Export CSV</span>
+          </button>
 
-            <button
-              type="button"
-              onClick={() => setShowCreateModal(true)}
-              className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-teal-700 px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-teal-800"
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>Schedule session</span>
-            </button>
-          </>
-        }
-      />
+          <button
+            type="button"
+            onClick={() => setShowCreateModal(true)}
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#0d3b2e] px-4 text-xs font-bold text-white shadow-sm transition hover:bg-[#134e3e] cursor-pointer"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span>Schedule session</span>
+          </button>
+        </div>
+      </header>
 
-      <AdminMetricGrid label="Live session metrics" metrics={[
-        { label: "Sessions", value: loading ? "—" : (totalCount), detail: `${completedCount} completed`, icon: Video, tone: "teal" },
-        { label: "Live now", value: loading ? "—" : (liveCount), detail: "Active broadcasts", icon: Video, tone: "rose" },
-        { label: "Scheduled", value: loading ? "—" : (upcomingCount), detail: "Upcoming sessions", icon: Calendar, tone: "blue" },
-        { label: "Registrations", value: loading ? "—" : (totalAttendees), detail: "Across sessions", icon: Users, tone: "violet" },
-        { label: "Completion rate", value: loading || !totalCount ? "—" : (completionRate + '%'), detail: totalCount ? "Session completion" : "No sessions yet", icon: Sparkles, tone: "amber" }
-      ]} />
+      {/* Architectural Bento KPI Strip */}
+      <section aria-label="Live session metrics" className="grid grid-cols-2 divide-x divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm lg:grid-cols-5 lg:divide-y-0">
+        <div className="space-y-1 p-4">
+          <span className="block h-1 w-7 rounded-full bg-slate-800" />
+          <p className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">Sessions</p>
+          <p className="text-2xl font-extrabold tabular-nums tracking-tight text-slate-950">{loading ? '—' : totalCount}</p>
+          <p className="text-[11px] font-medium text-slate-400">{completedCount} completed</p>
+        </div>
+        <div className="space-y-1 p-4">
+          <span className="block h-1 w-7 rounded-full bg-rose-500" />
+          <p className="text-[10.5px] font-semibold uppercase tracking-wider text-rose-700">Live now</p>
+          <p className="text-2xl font-extrabold tabular-nums tracking-tight text-rose-600">{loading ? '—' : liveCount}</p>
+          <p className="text-[11px] font-medium text-slate-400">Active broadcasts</p>
+        </div>
+        <div className="space-y-1 p-4">
+          <span className="block h-1 w-7 rounded-full bg-sky-500" />
+          <p className="text-[10.5px] font-semibold uppercase tracking-wider text-sky-700">Scheduled</p>
+          <p className="text-2xl font-extrabold tabular-nums tracking-tight text-sky-700">{loading ? '—' : upcomingCount}</p>
+          <p className="text-[11px] font-medium text-slate-400">Upcoming sessions</p>
+        </div>
+        <div className="space-y-1 p-4">
+          <span className="block h-1 w-7 rounded-full bg-violet-500" />
+          <p className="text-[10.5px] font-semibold uppercase tracking-wider text-violet-700">Registrations</p>
+          <p className="text-2xl font-extrabold tabular-nums tracking-tight text-violet-700">{loading ? '—' : totalAttendees}</p>
+          <p className="text-[11px] font-medium text-slate-400">Across sessions</p>
+        </div>
+        <div className="col-span-2 space-y-1 p-4 lg:col-span-1">
+          <span className="block h-1 w-7 rounded-full bg-emerald-600" />
+          <p className="text-[10.5px] font-semibold uppercase tracking-wider text-emerald-700">Completion rate</p>
+          <p className="text-2xl font-extrabold tabular-nums tracking-tight text-emerald-700">{loading || !totalCount ? '—' : `${completionRate}%`}</p>
+          <p className="text-[11px] font-medium text-slate-400">{totalCount ? 'Session completion' : 'No sessions yet'}</p>
+        </div>
+      </section>
 
-      {/* Search, Filter & Toolbar */}
-      <div className="flex flex-col gap-3 bg-white p-4 rounded-3xl border border-slate-200 shadow-2xs">
-        <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+      {/* Search, Filter & Segmented Toolbar */}
+      <div className="space-y-2.5 rounded-2xl border border-slate-200/90 bg-slate-50/70 p-3">
+        <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2.5">
           {/* Search Bar */}
           <div className="w-full lg:w-96 relative">
             <input aria-label="Search by topic, instructor, course, or provider"
@@ -1152,16 +1180,16 @@ export const AdminLiveClasses: React.FC = () => {
                 setSearch(e.target.value);
                 setCurrentPage(1);
               }}
-              className="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none transition-all"
+              className="h-10 w-full pl-9 pr-8 text-xs font-medium text-slate-800 bg-white border border-slate-200 rounded-xl shadow-2xs focus:border-[#0d3b2e] focus:ring-2 focus:ring-[#0d3b2e]/15 outline-none transition-all"
             />
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             {search && (
               <button 
                 onClick={() => {
                   setSearch('');
                   setCurrentPage(1);
                 }}
-                className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 text-xs cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -1169,16 +1197,16 @@ export const AdminLiveClasses: React.FC = () => {
           </div>
 
           {/* Status Filter Tabs */}
-          <div className="flex items-center gap-1 overflow-x-auto pb-1 lg:pb-0 bg-slate-100 p-1 rounded-2xl text-xs font-bold">
+          <div className="flex items-center gap-1 overflow-x-auto bg-slate-200/70 p-1 rounded-xl text-[11px] font-bold">
             <button
               onClick={() => {
                 setStatusFilter('all');
                 setCurrentPage(1);
               }}
-              className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
+              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap ${
                 statusFilter === 'all' 
-                  ? 'bg-white text-emerald-800 shadow-xs' 
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-[#0d3b2e] text-white shadow-sm' 
+                  : 'text-slate-600 hover:bg-white/70 hover:text-slate-900'
               }`}
             >
               All ({totalCount})
@@ -1188,10 +1216,10 @@ export const AdminLiveClasses: React.FC = () => {
                 setStatusFilter('scheduled');
                 setCurrentPage(1);
               }}
-              className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
+              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap ${
                 statusFilter === 'scheduled' 
-                  ? 'bg-white text-emerald-800 shadow-xs' 
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-[#0d3b2e] text-white shadow-sm' 
+                  : 'text-slate-600 hover:bg-white/70 hover:text-slate-900'
               }`}
             >
               Scheduled ({upcomingCount})
@@ -1201,13 +1229,13 @@ export const AdminLiveClasses: React.FC = () => {
                 setStatusFilter('live');
                 setCurrentPage(1);
               }}
-              className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
                 statusFilter === 'live' 
-                  ? 'bg-white text-rose-600 shadow-xs' 
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-rose-600 text-white shadow-sm' 
+                  : 'text-slate-600 hover:bg-white/70 hover:text-slate-900'
               }`}
             >
-              {liveCount > 0 && <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>}
+              {liveCount > 0 && <span className={`w-2 h-2 rounded-full animate-pulse ${statusFilter === 'live' ? 'bg-white' : 'bg-rose-500'}`}></span>}
               Live Now ({liveCount})
             </button>
             <button
@@ -1215,10 +1243,10 @@ export const AdminLiveClasses: React.FC = () => {
                 setStatusFilter('completed');
                 setCurrentPage(1);
               }}
-              className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
+              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap ${
                 statusFilter === 'completed' 
-                  ? 'bg-white text-emerald-800 shadow-xs' 
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-[#0d3b2e] text-white shadow-sm' 
+                  : 'text-slate-600 hover:bg-white/70 hover:text-slate-900'
               }`}
             >
               Completed ({completedCount})
@@ -1228,10 +1256,10 @@ export const AdminLiveClasses: React.FC = () => {
                 setStatusFilter('cancelled');
                 setCurrentPage(1);
               }}
-              className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
+              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap ${
                 statusFilter === 'cancelled' 
-                  ? 'bg-white text-slate-800 shadow-xs' 
-                  : 'text-slate-500 hover:text-slate-800'
+                  ? 'bg-slate-800 text-white shadow-sm' 
+                  : 'text-slate-500 hover:bg-white/70 hover:text-slate-800'
               }`}
             >
               Cancelled ({cancelledCount})
@@ -1240,7 +1268,7 @@ export const AdminLiveClasses: React.FC = () => {
         </div>
 
         {/* Secondary Filter Row: Provider, Course, Sort */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2.5 border-t border-slate-200/80 text-xs">
           <div className="flex flex-wrap items-center gap-3">
             {/* Provider Filter */}
             <div className="flex items-center gap-1.5">
@@ -1304,7 +1332,7 @@ export const AdminLiveClasses: React.FC = () => {
       </div>
 
       {/* Main Table / Mobile Cards */}
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-2xs overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
         {loading ? (
           <div className="px-6 py-16 text-center text-slate-400" role="status">
             <div className="flex flex-col items-center justify-center gap-2">
@@ -1360,8 +1388,14 @@ export const AdminLiveClasses: React.FC = () => {
                 return (
                   <article
                     key={item.id}
-                    className={`rounded-2xl border p-4 shadow-2xs space-y-3 ${
-                      isLive ? 'border-rose-200 bg-rose-50/20' : 'border-slate-200 bg-white'
+                    className={`rounded-2xl border border-l-4 p-4 shadow-2xs space-y-3 ${
+                      isLive
+                        ? 'border-rose-200 border-l-rose-500 bg-rose-50/20'
+                        : isScheduled
+                        ? 'border-slate-200 border-l-sky-500 bg-white'
+                        : isCompleted
+                        ? 'border-slate-200 border-l-emerald-600 bg-white'
+                        : 'border-slate-200 border-l-slate-400 bg-white'
                     }`}
                   >
                     {/* Header: Session + Status */}
@@ -1576,15 +1610,15 @@ export const AdminLiveClasses: React.FC = () => {
             {/* Desktop Table */}
             <div className="hidden overflow-x-auto lg:block">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider border-b border-slate-100">
+                <thead className="bg-[#0d3b2e] text-[10.5px] font-bold uppercase tracking-[0.08em] text-emerald-50">
                   <tr>
-                    <th className="px-6 py-4">Session & Parent Course</th>
-                    <th className="px-6 py-4">Host Instructor</th>
-                    <th className="px-6 py-4">Broadcast Timing</th>
-                    <th className="px-6 py-4">Provider & Bridge</th>
-                    <th className="px-6 py-4">Attendees</th>
-                    <th className="px-6 py-4">Status</th>
-                    <th className="px-6 py-4 text-right">Actions</th>
+                    <th className="px-6 py-3.5">Session & Parent Course</th>
+                    <th className="px-6 py-3.5">Host Instructor</th>
+                    <th className="px-6 py-3.5">Broadcast Timing</th>
+                    <th className="px-6 py-3.5">Provider & Bridge</th>
+                    <th className="px-6 py-3.5">Attendees</th>
+                    <th className="px-6 py-3.5">Status</th>
+                    <th className="px-6 py-3.5 text-right">Actions</th>
                   </tr>
                 </thead>
 
@@ -2390,14 +2424,14 @@ export const AdminLiveClasses: React.FC = () => {
                     )}
                     <div className="max-h-56 overflow-y-auto">
                       <table className="w-full text-left text-xs">
-                        <thead className="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider border-b border-slate-100 sticky top-0">
+                        <thead className="bg-[#0d3b2e] text-[10.5px] font-bold uppercase tracking-[0.08em] text-emerald-50 sticky top-0">
                           <tr>
-                            <th className="px-5 py-2.5">Attendee Name</th>
-                            <th className="px-5 py-2.5">Email</th>
-                            <th className="px-5 py-2.5">Status</th>
-                            <th className="px-5 py-2.5">Joined / Left</th>
-                            <th className="px-5 py-2.5 text-right">Duration</th>
-                            <th className="px-5 py-2.5 text-right">Action</th>
+                            <th className="px-5 py-3">Attendee Name</th>
+                            <th className="px-5 py-3">Email</th>
+                            <th className="px-5 py-3">Status</th>
+                            <th className="px-5 py-3">Joined / Left</th>
+                            <th className="px-5 py-3 text-right">Duration</th>
+                            <th className="px-5 py-3 text-right">Action</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100 font-medium text-slate-700">

@@ -13,6 +13,7 @@ import {
   Search,
   Send,
   User as UserIcon,
+  ChevronRight,
 } from 'lucide-react';
 import { api, apiClient } from '../../../services/api';
 import {
@@ -24,7 +25,6 @@ import type { Course, User } from '../../../types';
 import { useAuth } from '../../../context/AuthContext';
 import {
   AdminModal,
-  AdminSectionHeader,
   AdminToast,
   AdminToastMessage,
 } from '../../../components/admin';
@@ -398,49 +398,62 @@ export const AdminStudentQueries: React.FC = () => {
     <div className="space-y-6">
       <AdminToast toast={toast} onDismiss={() => setToast(null)} />
 
-      <AdminSectionHeader
-        eyebrow="Support desk"
-        title="Student queries"
-        description="Triage learner questions, assign staff owners, update resolution status, and reply in thread."
-        actions={
-          <button
-            type="button"
-            onClick={loadData}
-            disabled={loading}
-            className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50 disabled:opacity-60"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin text-teal-700' : ''}`} aria-hidden="true" />
-            <span>Refresh</span>
-          </button>
-        }
-      />
+      {/* Editorial Header */}
+      <header className="flex flex-col gap-3 border-b border-slate-200/80 pb-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 items-center gap-3.5">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#0d3b2e] text-emerald-100 shadow-sm">
+            <LifeBuoy className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-emerald-800">Support Desk</p>
+            <h2 className="text-xl font-extrabold tracking-tight text-slate-950 sm:text-2xl">Student queries</h2>
+            <p className="mt-0.5 text-xs text-slate-500">Triage learner questions, assign owners, and reply in thread.</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={loadData}
+          disabled={loading}
+          className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 self-start rounded-xl bg-[#0d3b2e] px-4 text-xs font-bold text-white shadow-sm transition hover:bg-[#134e3e] disabled:opacity-60 cursor-pointer sm:self-center"
+        >
+          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+          <span>Refresh</span>
+        </button>
+      </header>
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
-          <p className="text-xs text-slate-500">Total queries</p>
-          <p className="mt-1 text-2xl font-bold text-slate-900">{counts.all}</p>
+      {/* Architectural Bento KPI Strip */}
+      <div className="grid grid-cols-2 divide-x divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm lg:grid-cols-5 lg:divide-y-0">
+        <div className="space-y-1 p-4">
+          <span className="block h-1 w-7 rounded-full bg-slate-800" />
+          <p className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">Total</p>
+          <p className="text-2xl font-extrabold tabular-nums tracking-tight text-slate-950">{counts.all}</p>
         </div>
-        <div className="rounded-2xl border border-amber-200 bg-white p-4 shadow-2xs">
-          <p className="text-xs font-medium text-amber-700">Open</p>
-          <p className="mt-1 text-2xl font-bold text-amber-600">{counts.open}</p>
+        <div className="space-y-1 p-4">
+          <span className="block h-1 w-7 rounded-full bg-amber-500" />
+          <p className="text-[10.5px] font-semibold uppercase tracking-wider text-amber-700">Open</p>
+          <p className="text-2xl font-extrabold tabular-nums tracking-tight text-amber-600">{counts.open}</p>
         </div>
-        <div className="rounded-2xl border border-teal-200 bg-white p-4 shadow-2xs">
-          <p className="text-xs font-medium text-teal-700">In progress</p>
-          <p className="mt-1 text-2xl font-bold text-teal-700">{counts.in_progress}</p>
+        <div className="space-y-1 p-4">
+          <span className="block h-1 w-7 rounded-full bg-teal-600" />
+          <p className="text-[10.5px] font-semibold uppercase tracking-wider text-teal-700">In progress</p>
+          <p className="text-2xl font-extrabold tabular-nums tracking-tight text-teal-700">{counts.in_progress}</p>
         </div>
-        <div className="rounded-2xl border border-sky-200 bg-white p-4 shadow-2xs">
-          <p className="text-xs font-medium text-sky-700">Waiting</p>
-          <p className="mt-1 text-2xl font-bold text-sky-700">{counts.waiting}</p>
+        <div className="space-y-1 p-4">
+          <span className="block h-1 w-7 rounded-full bg-sky-500" />
+          <p className="text-[10.5px] font-semibold uppercase tracking-wider text-sky-700">Waiting</p>
+          <p className="text-2xl font-extrabold tabular-nums tracking-tight text-sky-700">{counts.waiting}</p>
         </div>
-        <div className="col-span-2 rounded-2xl border border-emerald-200 bg-white p-4 shadow-2xs lg:col-span-1">
-          <p className="text-xs font-medium text-emerald-700">Resolved</p>
-          <p className="mt-1 text-2xl font-bold text-emerald-700">{counts.resolved}</p>
+        <div className="col-span-2 space-y-1 p-4 lg:col-span-1">
+          <span className="block h-1 w-7 rounded-full bg-emerald-600" />
+          <p className="text-[10.5px] font-semibold uppercase tracking-wider text-emerald-700">Resolved</p>
+          <p className="text-2xl font-extrabold tabular-nums tracking-tight text-emerald-700">{counts.resolved}</p>
         </div>
       </div>
 
-      <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="relative w-full sm:w-80">
+      {/* Segmented Toolbar */}
+      <div className="space-y-2.5 rounded-2xl border border-slate-200/90 bg-slate-50/70 p-3">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="relative w-full sm:max-w-sm">
             <label htmlFor="student-queries-search" className="sr-only">
               Search student queries
             </label>
@@ -450,20 +463,18 @@ export const AdminStudentQueries: React.FC = () => {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search subject, student, course, or assignee..."
-              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-4 text-xs outline-none focus:border-teal-600 focus:bg-white focus:ring-2 focus:ring-teal-600/15"
+              className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-4 text-xs font-medium text-slate-800 shadow-2xs outline-none transition focus:border-[#0d3b2e] focus:ring-2 focus:ring-[#0d3b2e]/15"
             />
-            <Search className="absolute left-3 top-3 h-4 w-4 text-slate-400" aria-hidden="true" />
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
           </div>
 
-          <div className="flex items-center gap-2">
-            <label htmlFor="student-queries-priority" className="text-xs font-semibold text-slate-500">
-              Priority
-            </label>
+          <label className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 shadow-2xs sm:justify-start">
+            <span className="shrink-0 text-[10.5px] uppercase tracking-wider text-slate-400">Priority</span>
             <select
               id="student-queries-priority"
               value={priorityFilter}
               onChange={(e) => setPriorityFilter(e.target.value as 'all' | QueryPriority)}
-              className="h-10 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-700 outline-none focus:border-teal-600 focus:bg-white focus:ring-2 focus:ring-teal-600/15"
+              className="h-10 bg-transparent text-xs font-bold text-slate-900 outline-none cursor-pointer"
             >
               {PRIORITY_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -471,19 +482,19 @@ export const AdminStudentQueries: React.FC = () => {
                 </option>
               ))}
             </select>
-          </div>
+          </label>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1 rounded-xl bg-slate-200/70 p-1">
           {(['all', 'open', 'in_progress', 'waiting', 'resolved', 'closed'] as const).map((st) => (
             <button
               key={st}
               type="button"
               onClick={() => setStatusFilter(st)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold capitalize transition ${
+              className={`rounded-lg px-3 py-1.5 text-[11px] font-bold capitalize transition cursor-pointer ${
                 statusFilter === st
-                  ? 'bg-teal-700 text-white shadow-2xs'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  ? 'bg-[#0d3b2e] text-white shadow-sm'
+                  : 'text-slate-600 hover:bg-white/70 hover:text-slate-900'
               }`}
             >
               {st.replace('_', ' ')} ({counts[st]})
@@ -493,27 +504,27 @@ export const AdminStudentQueries: React.FC = () => {
       </div>
 
       {loading ? (
-        <div role="status" className="rounded-2xl border border-slate-200 bg-white p-12 text-center text-xs text-slate-500">
-          <Loader2 className="mx-auto mb-2 h-5 w-5 animate-spin text-teal-700" aria-hidden="true" />
+        <div role="status" className="rounded-2xl border border-slate-200 bg-white p-12 text-center text-xs font-medium text-slate-500">
+          <Loader2 className="mx-auto mb-2 h-5 w-5 animate-spin text-[#0d3b2e]" aria-hidden="true" />
           Loading student queries...
         </div>
       ) : loadError ? (
         <div role="alert" className="space-y-2 rounded-2xl border border-rose-200 bg-white p-10 text-center">
           <AlertCircle className="mx-auto h-8 w-8 text-rose-500" aria-hidden="true" />
-          <p className="text-sm font-semibold text-slate-800">Could not load student queries</p>
+          <p className="text-sm font-bold text-slate-800">Could not load student queries</p>
           <p className="text-xs text-slate-500">Check your connection or permissions and try again.</p>
           <button
             type="button"
             onClick={loadData}
-            className="inline-flex min-h-9 items-center rounded-lg bg-teal-700 px-3.5 text-xs font-semibold text-white hover:bg-teal-800"
+            className="inline-flex min-h-9 items-center rounded-xl bg-[#0d3b2e] px-4 text-xs font-bold text-white hover:bg-[#134e3e] cursor-pointer"
           >
             Retry
           </button>
         </div>
       ) : filtered.length === 0 ? (
-        <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-12 text-center">
+        <div className="space-y-2 rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
           <LifeBuoy className="mx-auto h-9 w-9 text-slate-300" aria-hidden="true" />
-          <p className="text-sm font-semibold text-slate-700">No student queries found</p>
+          <p className="text-sm font-bold text-slate-700">No student queries found</p>
           <p className="text-xs text-slate-500">
             {queries.length === 0
               ? 'Learner support queries will appear here once submitted.'
@@ -521,71 +532,24 @@ export const AdminStudentQueries: React.FC = () => {
           </p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs">
-          {/* Mobile cards */}
-          <div className="space-y-3 p-3 lg:hidden">
-            {filtered.map((q) => {
-              const student = userMap.get(q.student);
-              const course = q.course ? courseMap.get(q.course) : undefined;
-              const assignee = q.assigned_to ? userMap.get(q.assigned_to) : undefined;
-              return (
-                <article key={q.id} className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-semibold text-slate-400">Query #{q.id}</p>
-                      <h3 className="truncate text-sm font-bold text-slate-900">{q.subject}</h3>
-                    </div>
-                    {statusBadge(q.status)}
-                  </div>
-
-                  <p className="line-clamp-2 text-xs leading-relaxed text-slate-600">{q.description}</p>
-
-                  <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-600">
-                    {priorityBadge(q.priority)}
-                    <span className="inline-flex items-center gap-1">
-                      <UserIcon className="h-3 w-3 text-slate-400" aria-hidden="true" />
-                      {userDisplayName(student, q.student)}
-                    </span>
-                    {course && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
-                        <BookOpen className="h-3 w-3" aria-hidden="true" />
-                        {course.title}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
-                    <span className="text-[11px] text-slate-500">
-                      {assignee ? `Owner: ${userDisplayName(assignee, q.assigned_to)}` : 'Unassigned'} &bull;{' '}
-                      {formatDateShort(q.created_at)}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => openThread(q)}
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-teal-700 px-3 text-xs font-semibold text-white hover:bg-teal-800"
-                    >
-                      <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
-                      View thread
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
+        <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm">
+          <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-semibold text-slate-600 lg:hidden">
+            <span>Swipe horizontally to view all columns</span>
+            <ChevronRight aria-hidden="true" className="h-3.5 w-3.5" />
           </div>
 
-          {/* Desktop table */}
-          <div className="hidden overflow-x-auto lg:block">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-100 bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+          <div className="overflow-x-auto overscroll-x-contain">
+            <table className="w-full min-w-[920px] text-left text-xs">
+              <thead className="bg-[#0d3b2e] text-[10.5px] font-bold uppercase tracking-[0.08em] text-emerald-50">
                 <tr>
-                  <th className="px-5 py-3.5">Query</th>
-                  <th className="px-5 py-3.5">Student</th>
-                  <th className="px-5 py-3.5">Course</th>
-                  <th className="px-5 py-3.5">Assignee</th>
-                  <th className="px-5 py-3.5">Priority</th>
-                  <th className="px-5 py-3.5">Status</th>
-                  <th className="px-5 py-3.5">Created</th>
-                  <th className="px-5 py-3.5 text-right">Action</th>
+                  <th className="whitespace-nowrap px-4 py-3.5 sm:px-5">Query</th>
+                  <th className="whitespace-nowrap px-4 py-3.5 sm:px-5">Student</th>
+                  <th className="whitespace-nowrap px-4 py-3.5 sm:px-5">Course</th>
+                  <th className="whitespace-nowrap px-4 py-3.5 sm:px-5">Assignee</th>
+                  <th className="whitespace-nowrap px-4 py-3.5 sm:px-5">Priority</th>
+                  <th className="whitespace-nowrap px-4 py-3.5 sm:px-5">Status</th>
+                  <th className="whitespace-nowrap px-4 py-3.5 sm:px-5">Created</th>
+                  <th className="whitespace-nowrap px-4 py-3.5 text-right sm:px-5">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-slate-700">
@@ -594,34 +558,40 @@ export const AdminStudentQueries: React.FC = () => {
                   const course = q.course ? courseMap.get(q.course) : undefined;
                   const assignee = q.assigned_to ? userMap.get(q.assigned_to) : undefined;
                   return (
-                    <tr key={q.id} className="hover:bg-slate-50/70">
-                      <td className="max-w-xs px-5 py-4">
+                    <tr key={q.id} className="align-middle transition-colors odd:bg-white even:bg-slate-50/40 hover:bg-emerald-50/40">
+                      <td className="max-w-xs px-4 py-3.5 sm:px-5">
                         <p className="font-bold text-slate-900">
-                          <span className="mr-1.5 font-mono text-[11px] font-semibold text-slate-400">
+                          <span className="mr-1.5 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-600">
                             #{q.id}
                           </span>
                           {q.subject}
                         </p>
                         <p className="mt-0.5 line-clamp-1 text-[11px] text-slate-500">{q.description}</p>
                       </td>
-                      <td className="px-5 py-4">
-                        <p className="font-semibold text-slate-900">{userDisplayName(student, q.student)}</p>
+                      <td className="px-4 py-3.5 sm:px-5">
+                        <p className="font-bold text-slate-900">{userDisplayName(student, q.student)}</p>
                         {student?.email && <p className="text-[11px] text-slate-500">{student.email}</p>}
                       </td>
-                      <td className="px-5 py-4 text-[11px] text-slate-600">
-                        {course ? course.title : <span className="text-slate-400">—</span>}
+                      <td className="px-4 py-3.5 text-[11px] text-slate-600 sm:px-5">
+                        {course ? (
+                          <span className="inline-flex rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700">
+                            {course.title}
+                          </span>
+                        ) : (
+                          <span className="text-slate-400">—</span>
+                        )}
                       </td>
-                      <td className="px-5 py-4 text-[11px] text-slate-600">
+                      <td className="px-4 py-3.5 text-[11px] text-slate-600 sm:px-5">
                         {assignee ? (
-                          <span className="font-medium text-slate-800">
+                          <span className="font-semibold text-slate-800">
                             {userDisplayName(assignee, q.assigned_to)}
                           </span>
                         ) : (
                           <span className="text-slate-400">Unassigned</span>
                         )}
                       </td>
-                      <td className="px-5 py-4">{priorityBadge(q.priority)}</td>
-                      <td className="px-5 py-4">
+                      <td className="whitespace-nowrap px-4 py-3.5 sm:px-5">{priorityBadge(q.priority)}</td>
+                      <td className="whitespace-nowrap px-4 py-3.5 sm:px-5">
                         <label htmlFor={`query-status-${q.id}`} className="sr-only">
                           Status for query #{q.id}
                         </label>
@@ -632,7 +602,7 @@ export const AdminStudentQueries: React.FC = () => {
                           onChange={(e) =>
                             handleUpdateQuery(q, { status: e.target.value as QueryStatus })
                           }
-                          className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-semibold text-slate-700 outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-600/15 disabled:opacity-60"
+                          className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-bold text-slate-800 outline-none focus:border-[#0d3b2e] focus:ring-2 focus:ring-[#0d3b2e]/15 disabled:opacity-60 cursor-pointer"
                         >
                           {STATUS_OPTIONS.map((opt) => (
                             <option key={opt.value} value={opt.value}>
@@ -641,14 +611,14 @@ export const AdminStudentQueries: React.FC = () => {
                           ))}
                         </select>
                       </td>
-                      <td className="px-5 py-4 text-[11px] text-slate-500 whitespace-nowrap">
+                      <td className="whitespace-nowrap px-4 py-3.5 text-[11px] tabular-nums text-slate-500 sm:px-5">
                         {formatDateShort(q.created_at)}
                       </td>
-                      <td className="px-5 py-4 text-right whitespace-nowrap">
+                      <td className="whitespace-nowrap px-4 py-3.5 text-right sm:px-5">
                         <button
                           type="button"
                           onClick={() => openThread(q)}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-teal-800"
+                          className="inline-flex min-h-8 items-center gap-1.5 rounded-xl bg-[#0d3b2e] px-3 text-[11px] font-bold text-white shadow-2xs transition hover:bg-[#134e3e] cursor-pointer"
                         >
                           <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
                           Thread

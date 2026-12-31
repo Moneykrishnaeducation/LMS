@@ -1,5 +1,4 @@
-import { AdminMetricGrid } from '../../../components/admin';
-import { BookOpen, CheckCircle, ChevronDown, ChevronRight } from 'lucide-react';
+import { BookOpen, CheckCircle, ChevronDown, ChevronRight, ArrowRight, SlidersHorizontal } from 'lucide-react';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   HelpCircle,
@@ -22,7 +21,7 @@ import {
 } from 'lucide-react';
 import { api } from '../../../services/api';
 import { Quiz, Course } from '../../../types';
-import { AdminSectionHeader, AdminToast, AdminToastMessage } from '../../../components/admin';
+import { AdminToast, AdminToastMessage } from '../../../components/admin';
 import { useEscapeKey } from '../../../hooks/useEscapeKey';
 import { useFocusTrap } from '../../../hooks/useFocusTrap';
 
@@ -443,215 +442,255 @@ export const AdminQuizzes: React.FC = () => {
       <AdminToast toast={toast} onDismiss={() => setToast(null)} />
 
       {/* Header */}
-      <AdminSectionHeader
-        eyebrow="Question bank"
-        title="Quizzes & assessment bank"
-        description="Create assessments, upload Word/PDF question banks, and review passing thresholds."
-        actions={
-          <>
-            <button
-              type="button"
-              onClick={() => handleDownloadTemplate('docx')}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50"
-            >
-              <Download className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
-              <span>Word template (.docx)</span>
-            </button>
+      <header className="flex flex-col gap-3 pt-1 lg:flex-row lg:items-end lg:justify-between">
+        <div className="min-w-0">
+          <p className="mb-1 flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#08683a]">
+            <span aria-hidden="true" className="inline-block h-3.5 w-1 rounded-full bg-[#0a6d3e]" />
+            <span>Question bank</span>
+          </p>
+          <h2 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-[30px] sm:leading-tight">
+            Quizzes &amp; assessment bank
+          </h2>
+          <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-600 sm:text-sm">
+            Create assessments, upload Word/PDF question banks, and review passing thresholds.
+          </p>
+        </div>
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:shrink-0 sm:items-center">
+          <button
+            type="button"
+            onClick={() => handleDownloadTemplate('docx')}
+            className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-emerald-200/90 bg-[#f4faf6] px-3.5 text-xs font-bold text-[#075832] shadow-2xs transition hover:border-emerald-300 hover:bg-emerald-50 cursor-pointer sm:px-4"
+          >
+            <Download className="h-3.5 w-3.5 shrink-0 text-[#0c7a45]" aria-hidden="true" />
+            <span className="truncate">Word template</span>
+          </button>
 
-            <button
-              type="button"
-              onClick={openCreateQuizModal}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-teal-700 px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-teal-800"
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>Create assessment</span>
-            </button>
-          </>
-        }
-      />
+          <button
+            type="button"
+            onClick={openCreateQuizModal}
+            className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#0c7a45] via-[#08663a] to-[#044f2b] px-4 text-xs font-bold text-white shadow-[0_4px_12px_-3px_rgba(4,79,43,0.45)] transition hover:from-[#0e8a4e] hover:to-[#066035] cursor-pointer sm:px-5"
+          >
+            <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="truncate">Create assessment</span>
+          </button>
+        </div>
+      </header>
 
-      <AdminMetricGrid label="Assessment metrics" metrics={[
-        { label: "Quizzes", value: loading ? "—" : (quizzes.length), detail: "Assessment bank", icon: HelpCircle, tone: "teal" },
-        { label: "Questions", value: loading ? "—" : (quizzes.reduce((sum, q) => sum + (q.questions?.length || 0), 0)), detail: "Across all quizzes", icon: FileText, tone: "blue" },
-        { label: "Average pass score", value: loading ? "—" : (quizzes.length ? Math.round(quizzes.reduce((sum, q) => sum + (q.pass_percentage || 0), 0) / quizzes.length) + '%' : '—'), detail: "Passing threshold", icon: CheckCircle, tone: "violet" },
-        { label: "Questions per quiz", value: loading ? "—" : (quizzes.length ? (quizzes.reduce((sum, q) => sum + (q.questions?.length || 0), 0) / quizzes.length).toFixed(1) : '—'), detail: "Average bank size", icon: BookOpen, tone: "amber" }
-      ]} />
+      {/* Wavy KPI Summary Cards */}
+      <div aria-label="Assessment metrics" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div
+          className="relative flex min-h-[100px] min-w-0 items-center gap-3.5 overflow-hidden rounded-2xl border border-emerald-100/90 px-4 py-3.5 shadow-[0_4px_16px_-6px_rgba(4,79,43,0.14)]"
+          style={{ background: 'linear-gradient(135deg, #f3fcf7 0%, #ffffff 55%, #dff6e8 100%)' }}
+        >
+          <svg aria-hidden="true" viewBox="0 0 220 90" preserveAspectRatio="none" className="pointer-events-none absolute bottom-0 right-0 h-16 w-40">
+            <path d="M0 90 C65 78, 120 26, 220 12 L220 90 Z" fill="#9de5be" opacity="0.45" />
+            <path d="M45 90 C105 70, 155 42, 220 38 L220 90 Z" fill="#5bd193" opacity="0.32" />
+          </svg>
+          <span className="relative z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-100/90 text-[#0c9452] shadow-inner">
+            <HelpCircle aria-hidden="true" className="h-5 w-5" />
+          </span>
+          <div className="relative z-10 min-w-0 flex-1">
+            <p className="truncate text-xs font-bold text-slate-800">Quizzes</p>
+            <p className="mt-0.5 text-2xl font-extrabold leading-tight text-slate-950">{loading ? '—' : quizzes.length}</p>
+            <p className="mt-0.5 truncate text-[11px] font-medium text-slate-600">Assessment bank</p>
+          </div>
+          <span aria-hidden="true" className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-emerald-200/80 bg-white/90 text-[#08683a] shadow-2xs">
+            <ArrowRight className="h-4 w-4" />
+          </span>
+        </div>
+
+        <div
+          className="relative flex min-h-[100px] min-w-0 items-center gap-3.5 overflow-hidden rounded-2xl border border-sky-100/90 px-4 py-3.5 shadow-[0_4px_16px_-6px_rgba(12,123,212,0.14)]"
+          style={{ background: 'linear-gradient(135deg, #f0f8ff 0%, #ffffff 52%, #d4efee 100%)' }}
+        >
+          <svg aria-hidden="true" viewBox="0 0 220 90" preserveAspectRatio="none" className="pointer-events-none absolute bottom-0 right-0 h-16 w-40">
+            <path d="M0 90 C65 74, 128 28, 220 14 L220 90 Z" fill="#8ad4df" opacity="0.44" />
+            <path d="M50 90 C115 68, 162 44, 220 40 L220 90 Z" fill="#52b8d8" opacity="0.28" />
+          </svg>
+          <span className="relative z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sky-100/95 text-[#0c78d1] shadow-inner">
+            <FileText aria-hidden="true" className="h-5 w-5" />
+          </span>
+          <div className="relative z-10 min-w-0 flex-1">
+            <p className="truncate text-xs font-bold text-slate-800">Questions</p>
+            <p className="mt-0.5 text-2xl font-extrabold leading-tight text-slate-950">{loading ? '—' : quizzes.reduce((sum, q) => sum + (q.questions?.length || 0), 0)}</p>
+            <p className="mt-0.5 truncate text-[11px] font-medium text-slate-600">Across all quizzes</p>
+          </div>
+          <span aria-hidden="true" className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-emerald-200/80 bg-white/90 text-[#08683a] shadow-2xs">
+            <ArrowRight className="h-4 w-4" />
+          </span>
+        </div>
+
+        <div
+          className="relative flex min-h-[100px] min-w-0 items-center gap-3.5 overflow-hidden rounded-2xl border border-emerald-200/80 px-4 py-3.5 shadow-[0_4px_16px_-6px_rgba(4,79,43,0.16)]"
+          style={{ background: 'linear-gradient(135deg, #ecfbf1 0%, #f8fef9 48%, #c9efd2 100%)' }}
+        >
+          <svg aria-hidden="true" viewBox="0 0 220 90" preserveAspectRatio="none" className="pointer-events-none absolute bottom-0 right-0 h-16 w-44">
+            <path d="M0 90 C60 66, 125 22, 220 10 L220 90 Z" fill="#84dd9b" opacity="0.48" />
+            <path d="M50 90 C110 64, 160 40, 220 34 L220 90 Z" fill="#46c26e" opacity="0.28" />
+          </svg>
+          <span className="relative z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-100/95 text-[#08683a] shadow-inner">
+            <CheckCircle aria-hidden="true" className="h-5 w-5" />
+          </span>
+          <div className="relative z-10 min-w-0 flex-1">
+            <p className="truncate text-xs font-bold text-slate-800">Avg Pass Score</p>
+            <p className="mt-0.5 text-2xl font-extrabold leading-tight text-slate-950">
+              {loading ? '—' : (quizzes.length ? Math.round(quizzes.reduce((sum, q) => sum + (q.pass_percentage || 0), 0) / quizzes.length) + '%' : '—')}
+            </p>
+            <p className="mt-0.5 truncate text-[11px] font-medium text-slate-600">Passing threshold</p>
+          </div>
+          <span aria-hidden="true" className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-emerald-200/80 bg-white/90 text-[#08683a] shadow-2xs">
+            <ArrowRight className="h-4 w-4" />
+          </span>
+        </div>
+
+        <div
+          className="relative flex min-h-[100px] min-w-0 items-center gap-3.5 overflow-hidden rounded-2xl border border-amber-100/90 px-4 py-3.5 shadow-[0_4px_16px_-6px_rgba(180,83,9,0.12)]"
+          style={{ background: 'linear-gradient(135deg, #fffdf5 0%, #ffffff 55%, #fef1d3 100%)' }}
+        >
+          <svg aria-hidden="true" viewBox="0 0 220 90" preserveAspectRatio="none" className="pointer-events-none absolute bottom-0 right-0 h-16 w-40">
+            <path d="M0 90 C70 72, 130 34, 220 18 L220 90 Z" fill="#fcd34d" opacity="0.34" />
+            <path d="M55 90 C115 68, 165 44, 220 42 L220 90 Z" fill="#f59e0b" opacity="0.2" />
+          </svg>
+          <span className="relative z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-amber-100/90 text-amber-700 shadow-inner">
+            <BookOpen aria-hidden="true" className="h-5 w-5" />
+          </span>
+          <div className="relative z-10 min-w-0 flex-1">
+            <p className="truncate text-xs font-bold text-slate-800">Questions / Quiz</p>
+            <p className="mt-0.5 text-2xl font-extrabold leading-tight text-amber-700">
+              {loading ? '—' : (quizzes.length ? (quizzes.reduce((sum, q) => sum + (q.questions?.length || 0), 0) / quizzes.length).toFixed(1) : '—')}
+            </p>
+            <p className="mt-0.5 truncate text-[11px] font-medium text-slate-600">Average bank size</p>
+          </div>
+          <span aria-hidden="true" className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-amber-200/80 bg-white/90 text-amber-700 shadow-2xs">
+            <ArrowRight className="h-4 w-4" />
+          </span>
+        </div>
+      </div>
 
       {/* Search */}
-      <div className="flex items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
-        <div className="w-full sm:w-80 relative">
-          <input aria-label="Search quizzes by title or course"
-            type="text"
+      <div className="flex flex-col gap-2.5 rounded-2xl border border-emerald-100/90 bg-white p-3.5 shadow-[0_4px_16px_-8px_rgba(4,79,43,0.12)] sm:flex-row sm:items-center sm:justify-between sm:p-4">
+        <div className="relative w-full sm:w-80">
+          <input
+            aria-label="Search quizzes by title or course"
+            type="search"
             placeholder="Search quizzes by title or course..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none"
+            className="min-h-10 w-full rounded-xl border border-emerald-100 bg-[#f7fbf9] pl-9 pr-4 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#0a6d3e] focus:bg-white focus:ring-2 focus:ring-[#0a6d3e]/15"
           />
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+          <Search aria-hidden="true" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#0c7a45]/70" />
         </div>
-        <span className="text-xs font-medium text-slate-500">
-          <strong className="text-slate-900">{filtered.length}</strong> of {quizzes.length} assessments
+        <span className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full border border-emerald-200/80 bg-emerald-50/80 px-3 py-1 text-xs font-bold text-[#08683a] sm:self-center">
+          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+          <span>{filtered.length} of {quizzes.length} assessments</span>
         </span>
       </div>
 
-      {/* Table / Mobile Cards */}
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-2xs overflow-hidden">
+      {/* Table (all screen sizes including mobile) */}
+      <div className="overflow-hidden rounded-2xl border border-emerald-100/90 bg-white shadow-[0_8px_28px_-12px_rgba(4,79,43,0.16)]">
         {loading ? (
-          <div className="px-6 py-8 text-center text-xs text-slate-400" role="status">
+          <div className="px-6 py-10 text-center text-xs font-medium text-slate-500" role="status">
             Loading quizzes from database...
           </div>
         ) : filtered.length === 0 ? (
-          <div className="px-6 py-10 text-center text-xs text-slate-400 space-y-3">
+          <div className="space-y-3 px-6 py-10 text-center text-xs text-slate-500">
             <p>No quizzes found.</p>
             <button
               type="button"
               onClick={openCreateQuizModal}
-              className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2"
+              className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#0c7a45] to-[#044f2b] px-5 py-2 text-xs font-bold text-white shadow-sm transition hover:from-[#0e8a4e] hover:to-[#066035] cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Create First Assessment</span>
             </button>
           </div>
         ) : (
           <div>
-            {/* Mobile & Tablet Cards */}
-            <div className="space-y-3 p-3 lg:hidden">
-              {filtered.map((quiz) => (
-                <article
-                  key={quiz.id}
-                  className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs space-y-3"
-                >
-                  <div className="space-y-1">
-                    <h3 className="text-sm font-bold text-slate-900 leading-snug">{quiz.title}</h3>
-                    {quiz.description && (
-                      <p className="text-xs text-slate-500 line-clamp-2">{quiz.description}</p>
-                    )}
-                    <span className="inline-block rounded-lg border border-teal-100 bg-teal-50 px-2 py-0.5 text-[10px] font-bold text-teal-800">
-                      {quiz.course_title || 'General Curriculum'}
-                    </span>
-                  </div>
-
-                  <dl className="grid grid-cols-3 gap-2 border-t border-slate-100 pt-3 text-xs">
-                    <div>
-                      <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Questions</dt>
-                      <dd className="mt-0.5 font-bold text-slate-900">
-                        {(quiz.questions || []).length} items
-                      </dd>
-                      <dd className="text-[10px] text-slate-500">{quiz.total_marks || 0} marks</dd>
-                    </div>
-                    <div>
-                      <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Duration</dt>
-                      <dd className="mt-0.5 flex items-center gap-1 font-semibold text-slate-700">
-                        <Clock className="h-3 w-3 text-slate-400 shrink-0" aria-hidden="true" />
-                        <span>{quiz.duration_minutes || 0} min</span>
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Pass score</dt>
-                      <dd className="mt-0.5 font-bold text-teal-700">{quiz.pass_percentage}%</dd>
-                    </div>
-                  </dl>
-
-                  <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
-                    <button
-                      type="button"
-                      onClick={() => handleOpenQuestionManager(quiz)}
-                      aria-label={`Manage questions for ${quiz.title}`}
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-teal-700 px-3 text-xs font-bold text-white shadow-2xs transition-colors hover:bg-teal-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-1"
-                    >
-                      <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Questions</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setSelectedQuiz(quiz)}
-                      aria-label={`Inspect question bank for ${quiz.title}`}
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-teal-50 px-3 text-xs font-bold text-teal-800 transition-colors hover:bg-teal-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
-                    >
-                      <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Inspect</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => openEditQuizModal(quiz)}
-                      aria-label={`Edit settings for ${quiz.title}`}
-                      className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-teal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
-                    >
-                      <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setDeletingQuiz(quiz)}
-                      aria-label={`Delete quiz ${quiz.title}`}
-                      className="ml-auto inline-flex h-9 w-9 items-center justify-center rounded-xl border border-rose-200 bg-white text-rose-600 transition-colors hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                  </div>
-                </article>
-              ))}
+            <div className="flex items-center justify-between border-b border-emerald-100 bg-emerald-50/70 px-3 py-1.5 text-[11px] font-semibold text-[#08683a] lg:hidden">
+              <span>Swipe horizontally to view all columns</span>
+              <ChevronRight aria-hidden="true" className="h-3.5 w-3.5" />
             </div>
 
-            {/* Desktop Table */}
-            <div className="hidden overflow-x-auto lg:block">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-100">
+            <div className="overflow-x-auto overscroll-x-contain">
+              <table className="w-full min-w-[920px] text-left text-xs">
+                <thead className="border-b border-emerald-200/80 bg-gradient-to-r from-[#e7f6ee] via-[#f1fbf5] to-[#e1f3e9] text-[10.5px] font-extrabold uppercase tracking-[0.09em] text-[#075832]">
                   <tr>
-                    <th className="px-6 py-3.5">Quiz Assessment</th>
-                    <th className="px-6 py-3.5">Course Program</th>
-                    <th className="px-6 py-3.5">Questions</th>
-                    <th className="px-6 py-3.5">Duration</th>
-                    <th className="px-6 py-3.5">Pass Requirement</th>
-                    <th className="px-6 py-3.5 text-right">Actions</th>
+                    <th className="whitespace-nowrap px-4 py-3.5 sm:px-5">
+                      <span className="inline-flex items-center gap-1.5">
+                        <HelpCircle aria-hidden="true" className="h-3.5 w-3.5 text-[#0c7a45]/75" />
+                        <span>Quiz Assessment</span>
+                      </span>
+                    </th>
+                    <th className="whitespace-nowrap px-4 py-3.5 sm:px-5">
+                      <span className="inline-flex items-center gap-1.5">
+                        <BookOpen aria-hidden="true" className="h-3.5 w-3.5 text-[#0c7a45]/75" />
+                        <span>Course Program</span>
+                      </span>
+                    </th>
+                    <th className="whitespace-nowrap px-4 py-3.5 sm:px-5">Questions</th>
+                    <th className="whitespace-nowrap px-4 py-3.5 sm:px-5">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Clock aria-hidden="true" className="h-3.5 w-3.5 text-[#0c7a45]/75" />
+                        <span>Duration</span>
+                      </span>
+                    </th>
+                    <th className="whitespace-nowrap px-4 py-3.5 sm:px-5">Pass Score</th>
+                    <th className="whitespace-nowrap px-4 py-3.5 text-right sm:px-5">
+                      <span className="inline-flex items-center justify-end gap-1.5">
+                        <SlidersHorizontal aria-hidden="true" className="h-3 w-3 text-[#0c7a45]/75" />
+                        <span>Actions</span>
+                      </span>
+                    </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
+                <tbody className="divide-y divide-emerald-100/70 font-medium text-slate-700">
                   {filtered.map((quiz) => {
                     const isExpanded = expandedQuizId === quiz.id;
                     const rowAttempts = inlineAttempts[quiz.id] || [];
                     return (
                     <React.Fragment key={quiz.id}>
-                    <tr className={`transition-colors ${isExpanded ? 'bg-teal-50/40' : 'hover:bg-slate-50/70'}`}>
-                      <td className="px-6 py-4">
+                    <tr className={`align-middle transition-colors ${isExpanded ? 'bg-[#eaf8f0]' : 'odd:bg-white even:bg-[#fafdfb] hover:bg-[#eef9f2]'}`}>
+                      <td className="px-4 py-3.5 sm:px-5">
                         <p className="font-bold text-slate-900">{quiz.title}</p>
-                        <p className="text-[11px] text-slate-400 font-normal line-clamp-1 mt-0.5">
-                          {quiz.description}
-                        </p>
+                        {quiz.description && (
+                          <p className="mt-0.5 line-clamp-1 max-w-xs text-[11px] font-normal text-slate-500">
+                            {quiz.description}
+                          </p>
+                        )}
                       </td>
 
-                      <td className="px-6 py-4 font-bold text-slate-800">
-                        {quiz.course_title || 'General Curriculum'}
-                      </td>
-
-                      <td className="px-6 py-4">
-                        <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-800 font-bold text-[10px]">
-                          {(quiz.questions || []).length} Items ({quiz.total_marks || 0} Marks)
+                      <td className="whitespace-nowrap px-4 py-3.5 sm:px-5">
+                        <span className="inline-flex rounded-full border border-emerald-200/70 bg-emerald-50/70 px-2.5 py-1 text-[10px] font-bold text-[#075832]">
+                          {quiz.course_title || 'General Curriculum'}
                         </span>
                       </td>
 
-                      <td className="px-6 py-4 text-slate-600">
-                        <span className="flex items-center gap-1 font-semibold">
-                          <Clock className="w-3.5 h-3.5 text-slate-400" />
-                          {quiz.duration_minutes || 0} Minutes
+                      <td className="whitespace-nowrap px-4 py-3.5 sm:px-5">
+                        <span className="inline-flex rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-bold text-slate-700">
+                          {(quiz.questions || []).length} items ({quiz.total_marks || 0} marks)
                         </span>
                       </td>
 
-                      <td className="px-6 py-4 font-bold text-emerald-600">
-                        {quiz.pass_percentage}% Score
+                      <td className="whitespace-nowrap px-4 py-3.5 text-slate-600 sm:px-5">
+                        <span className="inline-flex items-center gap-1 font-semibold">
+                          <Clock className="h-3.5 w-3.5 text-slate-400" />
+                          {quiz.duration_minutes || 0} min
+                        </span>
                       </td>
 
-                      <td className="px-6 py-4 text-right whitespace-nowrap">
+                      <td className="whitespace-nowrap px-4 py-3.5 font-extrabold text-emerald-700 sm:px-5">
+                        {quiz.pass_percentage}%
+                      </td>
+
+                      <td className="whitespace-nowrap px-4 py-3.5 text-right sm:px-5">
                         <div className="inline-flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => handleOpenQuestionManager(quiz)}
-                            className="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white inline-flex items-center gap-1 transition-colors cursor-pointer shadow-2xs"
+                            className="inline-flex min-h-8 items-center gap-1 rounded-full bg-gradient-to-r from-[#0c7a45] to-[#055830] px-3 text-[10px] font-bold text-white shadow-xs transition hover:from-[#0e8a4e] hover:to-[#066638] cursor-pointer"
                             title="Upload / Edit Questions"
                           >
-                            <Upload className="w-3.5 h-3.5" />
+                            <Upload className="h-3 w-3" />
                             <span>Questions</span>
                           </button>
 
@@ -661,10 +700,10 @@ export const AdminQuizzes: React.FC = () => {
                               setInspectTab('questions');
                               setSelectedQuiz(quiz);
                             }}
-                            className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 inline-flex items-center gap-1 transition-colors cursor-pointer"
+                            className="inline-flex min-h-8 items-center gap-1 rounded-full border border-slate-200 bg-white px-3 text-[10px] font-bold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-[#08683a] cursor-pointer"
                             title="Inspect Question Bank"
                           >
-                            <Eye className="w-3.5 h-3.5" />
+                            <Eye className="h-3 w-3" />
                             <span>Inspect</span>
                           </button>
 
@@ -683,48 +722,48 @@ export const AdminQuizzes: React.FC = () => {
                                 setLoadingInlineId(null);
                               }
                             }}
-                            className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 inline-flex items-center gap-1 transition-colors cursor-pointer"
+                            className="inline-flex min-h-8 items-center gap-1 rounded-full border border-emerald-200/80 bg-emerald-50/70 px-3 text-[10px] font-bold text-[#075832] transition hover:bg-emerald-100 cursor-pointer"
                             title="View Submitted Students"
                           >
                             <span>Submissions ({(quiz as any).attempts_count ?? 0})</span>
-                            {isExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+                            {isExpanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
                           </button>
 
                           <button
                             type="button"
                             onClick={() => openEditQuizModal(quiz)}
                             aria-label={`Edit settings for ${quiz.title}`}
-                            className="p-1.5 rounded-lg text-slate-500 hover:text-teal-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-[#08683a] cursor-pointer"
                             title="Edit Quiz Settings"
                           >
-                            <Edit3 className="w-3.5 h-3.5" />
+                            <Edit3 className="h-3.5 w-3.5" />
                           </button>
 
                           <button
                             type="button"
                             onClick={() => setDeletingQuiz(quiz)}
                             aria-label={`Delete quiz ${quiz.title}`}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-rose-200 bg-white text-rose-600 transition hover:bg-rose-50 cursor-pointer"
                             title="Delete Quiz"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 className="h-3.5 w-3.5" />
                           </button>
                         </div>
                       </td>
                     </tr>
                     {isExpanded && (
                       <tr>
-                        <td colSpan={6} className="bg-slate-50/90 px-5 py-4 border-t border-slate-200/80">
+                        <td colSpan={6} className="border-t border-emerald-100 bg-[#f4faf6] px-4 py-4 sm:px-5">
                           {loadingInlineId === quiz.id ? (
                             <p className="py-4 text-center text-xs text-slate-500">Loading submitted students...</p>
                           ) : rowAttempts.length === 0 ? (
-                            <div className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-5 text-center text-xs text-slate-500">
+                            <div className="rounded-xl border border-dashed border-emerald-200 bg-white px-4 py-5 text-center text-xs text-slate-500">
                               No students have submitted <strong>{quiz.title}</strong> yet.
                             </div>
                           ) : (
-                            <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+                            <div className="overflow-x-auto rounded-2xl border border-emerald-100 bg-white">
                               <table className="w-full text-left text-xs">
-                                <thead className="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-100">
+                                <thead className="border-b border-emerald-100 bg-emerald-50/60 text-[10px] font-bold uppercase tracking-wider text-[#075832]">
                                   <tr>
                                     <th className="px-4 py-2.5">Student</th>
                                     <th className="px-4 py-2.5">Attempt</th>
@@ -733,9 +772,9 @@ export const AdminQuizzes: React.FC = () => {
                                     <th className="px-4 py-2.5">Submitted</th>
                                   </tr>
                                 </thead>
-                                <tbody className="divide-y divide-slate-100">
+                                <tbody className="divide-y divide-emerald-100/70">
                                   {rowAttempts.map((att: any) => (
-                                    <tr key={att.id} className="hover:bg-slate-50/70">
+                                    <tr key={att.id} className="hover:bg-[#eef9f2]">
                                       <td className="px-4 py-2.5">
                                         <p className="font-bold text-slate-900">{att.student_name}</p>
                                         <p className="text-[11px] text-slate-500">{att.student_email}</p>
@@ -745,7 +784,7 @@ export const AdminQuizzes: React.FC = () => {
                                         {att.score} ({Math.round(att.percentage)}%)
                                       </td>
                                       <td className="px-4 py-2.5">
-                                        <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${att.passed ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}`}>
+                                        <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold ${att.passed ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-rose-200 bg-rose-50 text-rose-700'}`}>
                                           {att.passed ? 'Passed' : 'Failed'}
                                         </span>
                                       </td>

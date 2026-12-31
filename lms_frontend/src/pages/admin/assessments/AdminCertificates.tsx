@@ -12,11 +12,19 @@ import {
   Plus,
   Layers,
   Trash2,
-  Edit3
+  Edit3,
+  ArrowRight,
+  ChevronRight,
+  ChevronDown,
+  Hash,
+  BookOpen,
+  Calendar,
+  SlidersHorizontal,
+  Users
 } from 'lucide-react';
 import { api } from '../../../services/api';
 import { Certificate, CertificateTemplate, Course } from '../../../types';
-import { AdminConfirmDialog, AdminMetricGrid, AdminSectionHeader, AdminToast, AdminToastMessage } from '../../../components/admin';
+import { AdminConfirmDialog, AdminToast, AdminToastMessage } from '../../../components/admin';
 import { CertificatePreviewCard } from '../../../components/course/CertificatePreviewCard';
 import { CertificatePreviewDialog } from '../../../components/course/CertificatePreviewDialog';
 import { certificateVerificationPath } from '../../../utils/certificateVerification';
@@ -47,6 +55,8 @@ export const AdminCertificates: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'approved' | 'rejected'>('all');
   const [processingId, setProcessingId] = useState<number | null>(null);
   const [rejectTarget, setRejectTarget] = useState<Certificate | null>(null);
+  const [deleteTemplateTarget, setDeleteTemplateTarget] = useState<CertificateTemplate | null>(null);
+  const [deletingTemplate, setDeletingTemplate] = useState(false);
   const [toast, setToast] = useState<AdminToastMessage | null>(null);
 
   const showToast = (next: AdminToastMessage) => {
@@ -145,11 +155,20 @@ export const AdminCertificates: React.FC = () => {
     }
   };
 
-  const handleDeleteTemplate = async (tpl: CertificateTemplate) => {
-    const ok = await api.deleteCertificateTemplate(tpl.id);
-    if (ok) {
-      setTemplates((prev) => prev.filter((t) => t.id !== tpl.id));
-      showToast({ type: 'success', message: 'Template deleted.' });
+  const handleConfirmDeleteTemplate = async () => {
+    if (!deleteTemplateTarget || deletingTemplate) return;
+    setDeletingTemplate(true);
+    try {
+      const ok = await api.deleteCertificateTemplate(deleteTemplateTarget.id);
+      if (ok) {
+        setTemplates((prev) => prev.filter((t) => t.id !== deleteTemplateTarget.id));
+        setDeleteTemplateTarget(null);
+        showToast({ type: 'success', message: 'Template deleted.' });
+      } else {
+        showToast({ type: 'error', title: 'Delete failed', message: 'Could not delete certificate template.' });
+      }
+    } finally {
+      setDeletingTemplate(false);
     }
   };
 
@@ -213,102 +232,118 @@ export const AdminCertificates: React.FC = () => {
       <AdminToast toast={toast} onDismiss={() => setToast(null)} />
 
       {/* Header */}
-      <AdminSectionHeader
-        eyebrow="Digital credentials"
-        title="Certificate approval ledger"
-        description="Manage per-course certificate templates, preview student credentials, and verify issued awards."
-      />
+      <header className="flex flex-col gap-2 pt-1 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <p className="mb-1 flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#08683a]">
+            <span aria-hidden="true" className="inline-block h-3.5 w-1 rounded-full bg-[#0a6d3e]" />
+            <span>Digital credentials</span>
+          </p>
+          <h2 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-[30px] sm:leading-tight">
+            Certificate approval ledger
+          </h2>
+          <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-600 sm:text-sm">
+            Manage per-course certificate templates, preview student credentials, and verify issued awards.
+          </p>
+        </div>
+        <p className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full border border-emerald-200/80 bg-emerald-50/80 px-3 py-1 text-xs font-bold text-[#08683a] sm:self-center" role="status">
+          <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${loading ? 'animate-pulse bg-amber-500' : 'bg-emerald-500'}`} />
+          <span>{loading ? 'Loading…' : `${certificates.length} ${certificates.length === 1 ? 'certificate' : 'certificates'}`}</span>
+        </p>
+      </header>
 
-      <div className="flex items-center gap-2 border-b border-slate-200 pb-3">
+      <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-emerald-100/90 bg-white p-1.5 shadow-[0_4px_16px_-8px_rgba(4,79,43,0.12)] sm:inline-flex sm:w-auto sm:gap-2">
         <button
           type="button"
           onClick={() => setActiveTab('certificates')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+          className={`inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-bold transition-all cursor-pointer sm:px-5 ${
             activeTab === 'certificates'
-              ? 'bg-teal-700 text-white shadow-xs'
-              : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+              ? 'bg-gradient-to-r from-[#0c7a45] via-[#08663a] to-[#044f2b] text-white shadow-[0_4px_12px_-3px_rgba(4,79,43,0.45)]'
+              : 'text-slate-700 hover:bg-emerald-50 hover:text-[#075832]'
           }`}
         >
-          <Award className="w-3.5 h-3.5" />
-          Issued Certificates ({certificates.length})
+          <Award className="h-3.5 w-3.5 shrink-0" />
+          <span className="truncate">Issued ({certificates.length})</span>
         </button>
         <button
           type="button"
           onClick={() => setActiveTab('templates')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+          className={`inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-bold transition-all cursor-pointer sm:px-5 ${
             activeTab === 'templates'
-              ? 'bg-teal-700 text-white shadow-xs'
-              : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+              ? 'bg-gradient-to-r from-[#0c7a45] via-[#08663a] to-[#044f2b] text-white shadow-[0_4px_12px_-3px_rgba(4,79,43,0.45)]'
+              : 'text-slate-700 hover:bg-emerald-50 hover:text-[#075832]'
           }`}
         >
-          <Layers className="w-3.5 h-3.5" />
-          Course Templates ({templates.length})
+          <Layers className="h-3.5 w-3.5 shrink-0" />
+          <span className="truncate">Templates ({templates.length})</span>
         </button>
       </div>
 
       {activeTab === 'templates' && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-            <div>
-              <h3 className="text-sm font-bold text-slate-900">Per-Course Certificate Templates</h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Stored in certificate_templates and automatically applied to student certificates for each course.
+          <div className="flex flex-col gap-3 rounded-2xl border border-emerald-100/90 bg-white p-4 shadow-[0_4px_16px_-8px_rgba(4,79,43,0.12)] sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <h3 className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
+                <span aria-hidden="true" className="inline-block h-3.5 w-1 rounded-full bg-[#0a6d3e]" />
+                <span>Per-Course Certificate Templates</span>
+              </h3>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Automatically applied to student certificates issued for each course.
               </p>
             </div>
             <button
               type="button"
               onClick={openCreateTemplate}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 px-3.5 py-2 text-xs font-bold text-white cursor-pointer"
+              className="inline-flex min-h-10 w-full shrink-0 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#0c7a45] via-[#08663a] to-[#044f2b] px-5 text-xs font-bold text-white shadow-[0_4px_12px_-3px_rgba(4,79,43,0.45)] transition hover:from-[#0e8a4e] hover:to-[#066035] cursor-pointer sm:w-auto"
             >
-              <Plus className="w-4 h-4" /> New Template
+              <Plus className="h-4 w-4" /> New Template
             </button>
           </div>
 
           {templates.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-xs text-slate-500">
-              No certificate templates configured yet. Click "New Template" to create one for a course.
+            <div className="rounded-2xl border border-dashed border-emerald-200 bg-white p-10 text-center text-xs font-medium text-slate-500">
+              No certificate templates configured yet. Click &ldquo;New Template&rdquo; to create one for a course.
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               {templates.map((tpl) => (
-                <div key={tpl.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
+                <div key={tpl.id} className="space-y-3 rounded-2xl border border-emerald-100/90 bg-white p-5 shadow-[0_4px_16px_-8px_rgba(4,79,43,0.12)] transition hover:border-emerald-200">
                   <div className="flex items-start justify-between gap-3">
-                    <div>
+                    <div className="min-w-0">
                       <span
-                        className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold text-white mb-1.5"
-                        style={{ backgroundColor: tpl.accent_color || '#0f766e' }}
+                        className="mb-1.5 inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold text-white"
+                        style={{ backgroundColor: tpl.accent_color || '#0a6d3e' }}
                       >
                         {tpl.course_title || 'All Courses (Default)'}
                       </span>
-                      <h4 className="text-sm font-bold text-slate-900">{tpl.name}</h4>
-                      <p className="text-xs text-slate-500">{tpl.subtitle || 'Certificate of Completion'}</p>
+                      <h4 className="truncate text-sm font-extrabold text-slate-900">{tpl.name}</h4>
+                      <p className="truncate text-xs text-slate-500">{tpl.subtitle || 'Certificate of Completion'}</p>
                     </div>
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${tpl.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
+                    <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${tpl.is_active ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-slate-50 text-slate-500'}`}>
                       {tpl.is_active ? 'Active' : 'Inactive'}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-600 line-clamp-2">{tpl.body_text}</p>
-                  <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                  <p className="line-clamp-2 text-xs text-slate-600">{tpl.body_text}</p>
+                  <div className="flex flex-wrap items-center justify-end gap-1.5 border-t border-emerald-100/80 pt-3">
                     <button
                       type="button"
                       onClick={() => setPreviewTemplate(tpl)}
-                      className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                      className="inline-flex min-h-8 items-center gap-1 rounded-full border border-slate-200 bg-white px-3 text-[11px] font-bold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-[#08683a] cursor-pointer"
                     >
-                      <Eye className="w-3.5 h-3.5" /> Preview
+                      <Eye className="h-3.5 w-3.5" /> Preview
                     </button>
                     <button
                       type="button"
                       onClick={() => openEditTemplate(tpl)}
-                      className="px-2.5 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                      className="inline-flex min-h-8 items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-3 text-[11px] font-bold text-[#075832] transition hover:bg-emerald-100 cursor-pointer"
                     >
-                      <Edit3 className="w-3.5 h-3.5" /> Edit
+                      <Edit3 className="h-3.5 w-3.5" /> Edit
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleDeleteTemplate(tpl)}
-                      className="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                      onClick={() => setDeleteTemplateTarget(tpl)}
+                      className="inline-flex min-h-8 items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-3 text-[11px] font-bold text-rose-700 transition hover:bg-rose-100 cursor-pointer"
                     >
-                      <Trash2 className="w-3.5 h-3.5" /> Delete
+                      <Trash2 className="h-3.5 w-3.5" /> Delete
                     </button>
                   </div>
                 </div>
@@ -319,127 +354,197 @@ export const AdminCertificates: React.FC = () => {
       )}
 
       {activeTab === 'certificates' && (
-        <div className="space-y-6">
+        <div className="space-y-5">
 
-      <AdminMetricGrid label="Certificate status filters" metrics={[
-        { label: 'All certificates', value: loading ? '—' : certificates.length, detail: 'All records', icon: Award, selected: statusFilter === 'all', onSelect: () => setStatusFilter('all') },
-        { label: 'Pending', value: loading ? '—' : pendingCount, detail: 'Awaiting review', icon: Clock, tone: 'amber', selected: statusFilter === 'pending', onSelect: () => setStatusFilter('pending') },
-        { label: 'Approved', value: loading ? '—' : approvedCount, detail: 'Issued credentials', icon: CheckCircle, tone: 'teal', selected: statusFilter === 'approved', onSelect: () => setStatusFilter('approved') },
-        { label: 'Rejected', value: loading ? '—' : rejectedCount, detail: 'Rejected records', icon: XCircle, tone: 'rose', selected: statusFilter === 'rejected', onSelect: () => setStatusFilter('rejected') },
-      ]} />
+      {/* Wavy clickable KPI filter cards */}
+      <div aria-label="Certificate status filters" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <button
+          type="button"
+          onClick={() => setStatusFilter('all')}
+          className={`relative flex min-h-[100px] min-w-0 items-center gap-3.5 overflow-hidden rounded-2xl border px-4 py-3.5 text-left transition cursor-pointer ${
+            statusFilter === 'all'
+              ? 'border-[#0a6d3e] ring-2 ring-[#0a6d3e]/20 shadow-[0_8px_20px_-8px_rgba(4,79,43,0.28)]'
+              : 'border-emerald-100/90 shadow-[0_4px_16px_-6px_rgba(4,79,43,0.14)] hover:border-emerald-300'
+          }`}
+          style={{ background: 'linear-gradient(135deg, #f3fcf7 0%, #ffffff 55%, #dff6e8 100%)' }}
+        >
+          <svg aria-hidden="true" viewBox="0 0 220 90" preserveAspectRatio="none" className="pointer-events-none absolute bottom-0 right-0 h-16 w-40">
+            <path d="M0 90 C65 78, 120 26, 220 12 L220 90 Z" fill="#9de5be" opacity="0.45" />
+            <path d="M45 90 C105 70, 155 42, 220 38 L220 90 Z" fill="#5bd193" opacity="0.32" />
+          </svg>
+          <span className="relative z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-100/90 text-[#0c9452] shadow-inner">
+            <Award aria-hidden="true" className="h-5 w-5" />
+          </span>
+          <div className="relative z-10 min-w-0 flex-1">
+            <p className="truncate text-xs font-bold text-slate-800">All Certificates</p>
+            <p className="mt-0.5 text-2xl font-extrabold leading-tight text-slate-950">{loading ? '—' : certificates.length}</p>
+            <p className="mt-0.5 truncate text-[11px] font-medium text-slate-600">All records</p>
+          </div>
+          <span aria-hidden="true" className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-emerald-200/80 bg-white/90 text-[#08683a] shadow-2xs">
+            <ArrowRight className="h-4 w-4" />
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setStatusFilter('pending')}
+          className={`relative flex min-h-[100px] min-w-0 items-center gap-3.5 overflow-hidden rounded-2xl border px-4 py-3.5 text-left transition cursor-pointer ${
+            statusFilter === 'pending'
+              ? 'border-amber-500 ring-2 ring-amber-400/25 shadow-[0_8px_20px_-8px_rgba(180,83,9,0.22)]'
+              : 'border-amber-100/90 shadow-[0_4px_16px_-6px_rgba(180,83,9,0.12)] hover:border-amber-300'
+          }`}
+          style={{ background: 'linear-gradient(135deg, #fffdf5 0%, #ffffff 55%, #fef1d3 100%)' }}
+        >
+          <svg aria-hidden="true" viewBox="0 0 220 90" preserveAspectRatio="none" className="pointer-events-none absolute bottom-0 right-0 h-16 w-40">
+            <path d="M0 90 C70 72, 130 34, 220 18 L220 90 Z" fill="#fcd34d" opacity="0.34" />
+            <path d="M55 90 C115 68, 165 44, 220 42 L220 90 Z" fill="#f59e0b" opacity="0.2" />
+          </svg>
+          <span className="relative z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-amber-100/90 text-amber-700 shadow-inner">
+            <Clock aria-hidden="true" className="h-5 w-5" />
+          </span>
+          <div className="relative z-10 min-w-0 flex-1">
+            <p className="truncate text-xs font-bold text-slate-800">Pending</p>
+            <p className="mt-0.5 text-2xl font-extrabold leading-tight text-amber-700">{loading ? '—' : pendingCount}</p>
+            <p className="mt-0.5 truncate text-[11px] font-medium text-slate-600">Awaiting review</p>
+          </div>
+          <span aria-hidden="true" className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-amber-200/80 bg-white/90 text-amber-700 shadow-2xs">
+            <ArrowRight className="h-4 w-4" />
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setStatusFilter('approved')}
+          className={`relative flex min-h-[100px] min-w-0 items-center gap-3.5 overflow-hidden rounded-2xl border px-4 py-3.5 text-left transition cursor-pointer ${
+            statusFilter === 'approved'
+              ? 'border-[#0a6d3e] ring-2 ring-[#0a6d3e]/20 shadow-[0_8px_20px_-8px_rgba(4,79,43,0.28)]'
+              : 'border-emerald-200/80 shadow-[0_4px_16px_-6px_rgba(4,79,43,0.16)] hover:border-emerald-300'
+          }`}
+          style={{ background: 'linear-gradient(135deg, #ecfbf1 0%, #f8fef9 48%, #c9efd2 100%)' }}
+        >
+          <svg aria-hidden="true" viewBox="0 0 220 90" preserveAspectRatio="none" className="pointer-events-none absolute bottom-0 right-0 h-16 w-44">
+            <path d="M0 90 C60 66, 125 22, 220 10 L220 90 Z" fill="#84dd9b" opacity="0.48" />
+            <path d="M50 90 C110 64, 160 40, 220 34 L220 90 Z" fill="#46c26e" opacity="0.28" />
+          </svg>
+          <span className="relative z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-100/95 text-[#08683a] shadow-inner">
+            <CheckCircle aria-hidden="true" className="h-5 w-5" />
+          </span>
+          <div className="relative z-10 min-w-0 flex-1">
+            <p className="truncate text-xs font-bold text-slate-800">Approved</p>
+            <p className="mt-0.5 text-2xl font-extrabold leading-tight text-slate-950">{loading ? '—' : approvedCount}</p>
+            <p className="mt-0.5 truncate text-[11px] font-medium text-slate-600">Issued credentials</p>
+          </div>
+          <span aria-hidden="true" className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-emerald-200/80 bg-white/90 text-[#08683a] shadow-2xs">
+            <ArrowRight className="h-4 w-4" />
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setStatusFilter('rejected')}
+          className={`relative flex min-h-[100px] min-w-0 items-center gap-3.5 overflow-hidden rounded-2xl border px-4 py-3.5 text-left transition cursor-pointer ${
+            statusFilter === 'rejected'
+              ? 'border-rose-500 ring-2 ring-rose-400/25 shadow-[0_8px_20px_-8px_rgba(190,18,60,0.22)]'
+              : 'border-rose-100/90 shadow-[0_4px_16px_-6px_rgba(190,18,60,0.1)] hover:border-rose-300'
+          }`}
+          style={{ background: 'linear-gradient(135deg, #fff5f6 0%, #ffffff 55%, #fde2e5 100%)' }}
+        >
+          <svg aria-hidden="true" viewBox="0 0 220 90" preserveAspectRatio="none" className="pointer-events-none absolute bottom-0 right-0 h-16 w-40">
+            <path d="M0 90 C65 74, 128 28, 220 14 L220 90 Z" fill="#fda4af" opacity="0.35" />
+            <path d="M50 90 C115 68, 162 44, 220 40 L220 90 Z" fill="#f43f5e" opacity="0.16" />
+          </svg>
+          <span className="relative z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-rose-100/90 text-rose-600 shadow-inner">
+            <XCircle aria-hidden="true" className="h-5 w-5" />
+          </span>
+          <div className="relative z-10 min-w-0 flex-1">
+            <p className="truncate text-xs font-bold text-slate-800">Rejected</p>
+            <p className="mt-0.5 text-2xl font-extrabold leading-tight text-rose-700">{loading ? '—' : rejectedCount}</p>
+            <p className="mt-0.5 truncate text-[11px] font-medium text-slate-600">Rejected records</p>
+          </div>
+          <span aria-hidden="true" className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-rose-200/80 bg-white/90 text-rose-600 shadow-2xs">
+            <ArrowRight className="h-4 w-4" />
+          </span>
+        </button>
+      </div>
 
       {/* Results toolbar */}
-      <div className="flex flex-col items-stretch justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center">
-        <div>
-          <h3 className="text-sm font-semibold text-slate-900">Certificate records</h3>
-          <p className="mt-0.5 text-xs text-slate-500" role="status">{filtered.length} matching records</p>
+      <div className="flex flex-col items-stretch justify-between gap-3 rounded-2xl border border-emerald-100/90 bg-white p-3.5 shadow-[0_4px_16px_-8px_rgba(4,79,43,0.12)] sm:flex-row sm:items-center sm:p-4">
+        <div className="flex items-center justify-between gap-2 sm:block">
+          <h3 className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
+            <span aria-hidden="true" className="inline-block h-3.5 w-1 rounded-full bg-[#0a6d3e]" />
+            <span>Certificate records</span>
+          </h3>
+          <p className="text-xs font-semibold text-[#08683a] sm:mt-0.5" role="status">
+            {filtered.length} matching {filtered.length === 1 ? 'record' : 'records'}
+          </p>
         </div>
 
-        <div className="w-full sm:w-80 relative">
-          <input aria-label="Search certificate #, student, course"
-            type="text"
+        <div className="relative w-full sm:w-80">
+          <input
+            aria-label="Search certificate #, student, course"
+            type="search"
             placeholder="Search certificate #, student, course..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-600 outline-none"
+            className="min-h-10 w-full rounded-xl border border-emerald-100 bg-[#f7fbf9] pl-9 pr-4 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#0a6d3e] focus:bg-white focus:ring-2 focus:ring-[#0a6d3e]/15"
           />
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+          <Search aria-hidden="true" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#0c7a45]/70" />
         </div>
       </div>
 
-      {/* Table */}
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-2xs overflow-hidden">
-        {/* Mobile Cards */}
-        <div className="space-y-3 p-3 lg:hidden">
-          {loading ? (
-            <p className="py-8 text-center text-xs text-slate-400">Loading certificate records...</p>
-          ) : filtered.length === 0 ? (
-            <p className="py-8 text-center text-xs text-slate-400">No certificates found matching criteria.</p>
-          ) : (
-            filtered.map((cert) => {
-              const isPending = cert.status === 'pending';
-              const isApproved = cert.status === 'approved' || cert.status === 'issued';
-              const isRejected = cert.status === 'rejected';
-              const isProcessing = processingId === cert.id;
-              return (
-                <article key={cert.id} className="rounded-xl border border-slate-200 bg-white p-4 space-y-2.5">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="font-mono text-xs font-bold text-teal-800">{cert.certificate_number}</p>
-                      <h3 className="truncate text-sm font-bold text-slate-900">{cert.student_name}</h3>
-                    </div>
-                    {isPending && <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold text-amber-800">Pending</span>}
-                    {isApproved && <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800">Approved</span>}
-                    {isRejected && <span className="rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-[10px] font-bold text-rose-800">Rejected</span>}
-                  </div>
-                  <p className="truncate text-xs font-medium text-slate-700">{cert.course_title}</p>
-                  <p className="text-[11px] text-slate-500">
-                    {cert.grade_percentage || 100}% &bull; {cert.issue_date ? new Date(cert.issue_date).toLocaleDateString() : '—'}
-                  </p>
-                  <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-2.5">
-                    <button type="button" onClick={() => setPreviewCert(cert)}
-                      className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-teal-200 bg-teal-50 px-3 text-xs font-semibold text-teal-800 hover:bg-teal-100">
-                      <Eye className="h-3.5 w-3.5" aria-hidden="true" /> Preview
-                    </button>
-                    {!isApproved && (
-                      <button
-                        type="button"
-                        disabled={isProcessing}
-                        onClick={() => handleApprove(cert.id)}
-                        className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
-                      >
-                        <Check className="h-3.5 w-3.5" aria-hidden="true" /> {isRejected ? 'Re-Approve' : 'Approve'}
-                      </button>
-                    )}
-                    {!isRejected && (
-                      <button
-                        type="button"
-                        disabled={isProcessing}
-                        onClick={() => setRejectTarget(cert)}
-                        className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
-                      >
-                        <X className="h-3.5 w-3.5" aria-hidden="true" /> {isApproved ? 'Revoke' : 'Reject'}
-                      </button>
-                    )}
-                    {isApproved && (
-                      <a
-                        href={certificateVerificationPath(cert)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-teal-50 px-3 text-xs font-semibold text-teal-800 hover:bg-teal-100"
-                      >
-                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /> Verify
-                      </a>
-                    )}
-                  </div>
-                </article>
-              );
-            })
-          )}
+      {/* Table (all screen sizes including mobile) */}
+      <div className="overflow-hidden rounded-2xl border border-emerald-100/90 bg-white shadow-[0_8px_28px_-12px_rgba(4,79,43,0.16)]">
+        <div className="flex items-center justify-between border-b border-emerald-100 bg-emerald-50/70 px-3 py-1.5 text-[11px] font-semibold text-[#08683a] lg:hidden">
+          <span>Swipe horizontally to view all columns</span>
+          <ChevronRight aria-hidden="true" className="h-3.5 w-3.5" />
         </div>
 
-        {/* Desktop Table */}
-        <div className="hidden overflow-x-auto lg:block">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-100">
+        <div className="overflow-x-auto overscroll-x-contain">
+          <table className="w-full min-w-[900px] text-left text-xs">
+            <thead className="border-b border-emerald-200/80 bg-gradient-to-r from-[#e7f6ee] via-[#f1fbf5] to-[#e1f3e9] text-[10.5px] font-extrabold uppercase tracking-[0.09em] text-[#075832]">
               <tr>
-                <th className="px-6 py-3.5">Certificate Serial</th>
-                <th className="px-6 py-3.5">Graduate Recipient</th>
-                <th className="px-6 py-3.5">Curriculum Completed</th>
-                <th className="px-6 py-3.5">Score</th>
-                <th className="px-6 py-3.5">Approval Status</th>
-                <th className="px-6 py-3.5">Submission Date</th>
-                <th className="px-6 py-3.5 text-right">Admin Actions</th>
+                <th className="whitespace-nowrap px-4 py-3.5 sm:px-5">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Hash aria-hidden="true" className="h-3 w-3 text-[#0c7a45]/75" />
+                    <span>Serial</span>
+                  </span>
+                </th>
+                <th className="whitespace-nowrap px-4 py-3.5 sm:px-5">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Users aria-hidden="true" className="h-3.5 w-3.5 text-[#0c7a45]/75" />
+                    <span>Recipient</span>
+                  </span>
+                </th>
+                <th className="whitespace-nowrap px-4 py-3.5 sm:px-5">
+                  <span className="inline-flex items-center gap-1.5">
+                    <BookOpen aria-hidden="true" className="h-3.5 w-3.5 text-[#0c7a45]/75" />
+                    <span>Curriculum</span>
+                  </span>
+                </th>
+                <th className="whitespace-nowrap px-4 py-3.5 sm:px-5">Score</th>
+                <th className="whitespace-nowrap px-4 py-3.5 sm:px-5">Status</th>
+                <th className="whitespace-nowrap px-4 py-3.5 sm:px-5">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Calendar aria-hidden="true" className="h-3 w-3 text-[#0c7a45]/75" />
+                    <span>Issued</span>
+                  </span>
+                </th>
+                <th className="whitespace-nowrap px-4 py-3.5 text-right sm:px-5">
+                  <span className="inline-flex items-center justify-end gap-1.5">
+                    <SlidersHorizontal aria-hidden="true" className="h-3 w-3 text-[#0c7a45]/75" />
+                    <span>Actions</span>
+                  </span>
+                </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
+            <tbody className="divide-y divide-emerald-100/70 font-medium text-slate-700">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="px-6 py-8 text-center text-slate-400">Loading certificate records from database...</td>
+                  <td colSpan={7} className="px-6 py-10 text-center text-slate-500">Loading certificate records...</td>
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-6 py-8 text-center text-slate-400">No certificates found matching criteria.</td>
+                  <td colSpan={7} className="px-6 py-10 text-center text-slate-500">No certificates found matching criteria.</td>
                 </tr>
               ) : (
                 filtered.map((cert) => {
@@ -448,75 +553,79 @@ export const AdminCertificates: React.FC = () => {
                   const isRejected = cert.status === 'rejected';
                   const isProcessing = processingId === cert.id;
                   return (
-                    <React.Fragment key={cert.id}>
-                    <tr className="transition-colors hover:bg-slate-50/70">
-                      <td className="px-6 py-4 font-mono font-bold text-teal-800">
-                        {cert.certificate_number}
+                    <tr key={cert.id} className="align-middle odd:bg-white even:bg-[#fafdfb] transition-colors hover:bg-[#eef9f2]">
+                      <td className="whitespace-nowrap px-4 py-3.5 sm:px-5">
+                        <span className="inline-flex rounded-lg border border-emerald-200/70 bg-emerald-50/70 px-2 py-1 font-mono text-[10px] font-bold text-[#075832]">
+                          {cert.certificate_number}
+                        </span>
                       </td>
 
-                      <td className="px-6 py-4">
+                      <td className="px-4 py-3.5 sm:px-5">
                         <p className="font-bold text-slate-900">{cert.student_name}</p>
-                        <p className="text-[11px] text-slate-400">{cert.instructor_name}</p>
+                        <p className="text-[11px] text-slate-500">{cert.instructor_name}</p>
                       </td>
 
-                      <td className="px-6 py-4 font-bold text-slate-800 max-w-xs truncate">
+                      <td className="max-w-xs truncate px-4 py-3.5 font-bold text-slate-800 sm:px-5">
                         {cert.course_title}
                       </td>
 
-                      <td className="px-6 py-4 font-bold text-emerald-600">
+                      <td className="whitespace-nowrap px-4 py-3.5 font-extrabold text-emerald-700 sm:px-5">
                         {cert.grade_percentage || 100}%
                       </td>
 
-                      <td className="px-6 py-4">
+                      <td className="whitespace-nowrap px-4 py-3.5 sm:px-5">
                         {isPending && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                            <Clock className="w-3 h-3 text-amber-600" />
-                            <span>Pending Review</span>
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[10px] font-bold text-amber-800">
+                            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                            <span>Pending</span>
                           </span>
                         )}
                         {isApproved && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                            <CheckCircle className="w-3 h-3 text-emerald-600" />
-                            <span>Approved & Issued</span>
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-800">
+                            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                            <span>Approved</span>
                           </span>
                         )}
                         {isRejected && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-50 text-rose-800 border border-rose-200">
-                            <XCircle className="w-3 h-3 text-rose-600" />
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-[10px] font-bold text-rose-800">
+                            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-rose-500" />
                             <span>Rejected</span>
                           </span>
                         )}
                       </td>
 
-                      <td className="px-6 py-4 text-slate-500 text-[11px]">
+                      <td className="whitespace-nowrap px-4 py-3.5 text-[11px] text-slate-600 sm:px-5">
                         {cert.issue_date ? new Date(cert.issue_date).toLocaleDateString() : '—'}
                       </td>
 
-                      <td className="px-6 py-4 text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          <button type="button" onClick={() => setPreviewCert(cert)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-teal-200 bg-teal-50 px-2.5 py-1.5 text-[11px] font-bold text-teal-800 hover:bg-teal-100">
-                            <Eye className="h-3.5 w-3.5" aria-hidden="true" /> Preview
+                      <td className="whitespace-nowrap px-4 py-3.5 text-right sm:px-5">
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setPreviewCert(cert)}
+                            className="inline-flex min-h-8 items-center gap-1 rounded-full border border-slate-200 bg-white px-3 text-[10px] font-bold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-[#08683a] cursor-pointer"
+                          >
+                            <Eye className="h-3 w-3" aria-hidden="true" /> Preview
                           </button>
                           {isPending && (
                             <>
                               <button
                                 onClick={() => handleApprove(cert.id)}
                                 disabled={isProcessing}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
+                                className="inline-flex min-h-8 items-center gap-1 rounded-full bg-gradient-to-r from-[#0c7a45] to-[#055830] px-3 text-[10px] font-bold text-white shadow-xs transition hover:from-[#0e8a4e] hover:to-[#066638] cursor-pointer disabled:opacity-50"
                                 title="Approve & Publish to Student"
                               >
-                                <Check className="w-3.5 h-3.5" />
+                                <Check className="h-3 w-3" />
                                 <span>Approve</span>
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setRejectTarget(cert)}
                                 disabled={isProcessing}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs transition-colors cursor-pointer disabled:opacity-50"
+                                className="inline-flex min-h-8 items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-3 text-[10px] font-bold text-rose-700 transition hover:bg-rose-100 cursor-pointer disabled:opacity-50"
                                 title="Reject Certificate"
                               >
-                                <X className="w-3.5 h-3.5" />
+                                <X className="h-3 w-3" />
                                 <span>Reject</span>
                               </button>
                             </>
@@ -528,18 +637,19 @@ export const AdminCertificates: React.FC = () => {
                                 type="button"
                                 onClick={() => setRejectTarget(cert)}
                                 disabled={isProcessing}
-                                className="px-2 py-1 rounded-lg text-rose-600 hover:bg-rose-50 border border-rose-200 text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                                className="inline-flex min-h-8 items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-3 text-[10px] font-bold text-rose-700 transition hover:bg-rose-100 cursor-pointer disabled:opacity-50"
                                 title="Revoke / Reject Certificate"
                               >
-                                Revoke
+                                <X className="h-3 w-3" />
+                                <span>Revoke</span>
                               </button>
                               <a
                                 href={certificateVerificationPath(cert)}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 font-bold text-[11px] inline-flex items-center gap-1 transition-colors"
+                                className="inline-flex min-h-8 items-center gap-1 rounded-full border border-emerald-200/80 bg-emerald-50/70 px-3 text-[10px] font-bold text-[#075832] transition hover:bg-emerald-100"
                               >
-                                <ExternalLink className="w-3 h-3" />
+                                <ExternalLink className="h-3 w-3" />
                                 <span>Verify</span>
                               </a>
                             </>
@@ -549,17 +659,16 @@ export const AdminCertificates: React.FC = () => {
                             <button
                               onClick={() => handleApprove(cert.id)}
                               disabled={isProcessing}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold text-xs transition-colors cursor-pointer disabled:opacity-50"
+                              className="inline-flex min-h-8 items-center gap-1 rounded-full bg-gradient-to-r from-[#0c7a45] to-[#055830] px-3 text-[10px] font-bold text-white shadow-xs transition hover:from-[#0e8a4e] hover:to-[#066638] cursor-pointer disabled:opacity-50"
                               title="Re-approve Certificate"
                             >
-                              <Check className="w-3.5 h-3.5" />
+                              <Check className="h-3 w-3" />
                               <span>Re-Approve</span>
                             </button>
                           )}
                         </div>
                       </td>
                     </tr>
-                    </React.Fragment>
                   );
                 })
               )}
@@ -579,6 +688,17 @@ export const AdminCertificates: React.FC = () => {
       />
         </div>
       )}
+
+      <AdminConfirmDialog
+        open={Boolean(deleteTemplateTarget)}
+        title="Delete certificate template?"
+        description={`Template "${deleteTemplateTarget?.name || ''}" will be permanently removed.`}
+        confirmLabel="Delete template"
+        loading={deletingTemplate}
+        onCancel={() => !deletingTemplate && setDeleteTemplateTarget(null)}
+        onConfirm={handleConfirmDeleteTemplate}
+        titleId="delete-template-confirm-title"
+      />
 
       {/* Preview Certificate / Template Modal */}
       {(previewCert || previewTemplate) && (
@@ -602,118 +722,143 @@ export const AdminCertificates: React.FC = () => {
 
       {/* Create / Edit Template Modal */}
       {showTemplateModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-xs sm:p-4 lms-fade-in"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !savingTemplate) setShowTemplateModal(false);
+          }}
+        >
           <form
             onSubmit={handleSaveTemplate}
-            className="bg-white rounded-3xl max-w-xl w-full p-6 space-y-4 shadow-2xl border border-slate-200 max-h-[92vh] overflow-y-auto"
+            className="flex max-h-[92dvh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-emerald-200/80 bg-white shadow-2xl sm:rounded-3xl lms-scale-in"
           >
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="text-base font-bold text-slate-900">
-                {editingTemplate ? 'Edit Certificate Template' : 'New Certificate Template'}
-              </h3>
+            <header
+              className="flex shrink-0 items-center justify-between gap-3 border-b border-emerald-200/70 px-5 py-4 sm:px-6"
+              style={{
+                background: 'linear-gradient(115deg, #e3f7eb 0%, #f1fbf5 48%, #b9e8cc 78%, #1c9159 100%)',
+              }}
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border-2 border-white/80 bg-gradient-to-br from-[#0c7a45] to-[#044f2b] text-white shadow-md">
+                  <Award className="h-5 w-5" aria-hidden="true" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#08683a]">Certificate Design</p>
+                  <h3 className="truncate text-base font-extrabold tracking-tight text-slate-950">
+                    {editingTemplate ? 'Edit Certificate Template' : 'New Certificate Template'}
+                  </h3>
+                </div>
+              </div>
               <button
                 type="button"
+                disabled={savingTemplate}
                 onClick={() => setShowTemplateModal(false)}
-                className="p-1.5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+                aria-label="Close template modal"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/80 bg-white/85 text-slate-700 shadow-sm transition hover:bg-white hover:text-slate-950 cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="h-4 w-4" />
               </button>
+            </header>
+
+            <div className="min-h-0 flex-1 overflow-y-auto p-5 sm:p-6">
+              <div className="grid grid-cols-1 gap-3.5 text-xs sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-bold uppercase tracking-wide text-slate-600">Template Name *</label>
+                  <input
+                    required
+                    value={tplForm.name}
+                    onChange={(e) => setTplForm({ ...tplForm, name: e.target.value })}
+                    placeholder="e.g. Python Mastery Certificate"
+                    className="h-11 w-full rounded-xl border border-emerald-100 bg-[#f7fbf9] px-3.5 text-sm font-medium text-slate-900 outline-none transition focus:border-[#0a6d3e] focus:bg-white focus:ring-2 focus:ring-[#0a6d3e]/15"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-bold uppercase tracking-wide text-slate-600">Course</label>
+                  <div className="relative">
+                    <select
+                      value={tplForm.course}
+                      onChange={(e) => setTplForm({ ...tplForm, course: e.target.value })}
+                      className="h-11 w-full appearance-none rounded-xl border border-emerald-100 bg-[#f7fbf9] pl-3.5 pr-9 text-sm font-semibold text-slate-900 outline-none transition focus:border-[#0a6d3e] focus:bg-white focus:ring-2 focus:ring-[#0a6d3e]/15 cursor-pointer"
+                    >
+                      <option value="">All Courses (Default)</option>
+                      {courses.map((c) => (
+                        <option key={c.id} value={c.id}>{c.title}</option>
+                      ))}
+                    </select>
+                    <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#08683a]/70" />
+                  </div>
+                </div>
+                <div className="space-y-1.5 sm:col-span-2">
+                  <label className="block text-[11px] font-bold uppercase tracking-wide text-slate-600">Certificate Subtitle</label>
+                  <input
+                    value={tplForm.subtitle}
+                    onChange={(e) => setTplForm({ ...tplForm, subtitle: e.target.value })}
+                    className="h-11 w-full rounded-xl border border-emerald-100 bg-[#f7fbf9] px-3.5 text-sm font-medium text-slate-900 outline-none transition focus:border-[#0a6d3e] focus:bg-white focus:ring-2 focus:ring-[#0a6d3e]/15"
+                  />
+                </div>
+                <div className="space-y-1.5 sm:col-span-2">
+                  <label className="block text-[11px] font-bold uppercase tracking-wide text-slate-600">Body Text</label>
+                  <textarea
+                    rows={2}
+                    value={tplForm.body_text}
+                    onChange={(e) => setTplForm({ ...tplForm, body_text: e.target.value })}
+                    className="w-full rounded-xl border border-emerald-100 bg-[#f7fbf9] px-3.5 py-2.5 text-sm font-medium text-slate-900 outline-none transition focus:border-[#0a6d3e] focus:bg-white focus:ring-2 focus:ring-[#0a6d3e]/15"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-bold uppercase tracking-wide text-slate-600">Signatory Name</label>
+                  <input
+                    value={tplForm.signatory_name}
+                    onChange={(e) => setTplForm({ ...tplForm, signatory_name: e.target.value })}
+                    className="h-11 w-full rounded-xl border border-emerald-100 bg-[#f7fbf9] px-3.5 text-sm font-medium text-slate-900 outline-none transition focus:border-[#0a6d3e] focus:bg-white focus:ring-2 focus:ring-[#0a6d3e]/15"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-bold uppercase tracking-wide text-slate-600">Signatory Title</label>
+                  <input
+                    value={tplForm.signatory_title}
+                    onChange={(e) => setTplForm({ ...tplForm, signatory_title: e.target.value })}
+                    className="h-11 w-full rounded-xl border border-emerald-100 bg-[#f7fbf9] px-3.5 text-sm font-medium text-slate-900 outline-none transition focus:border-[#0a6d3e] focus:bg-white focus:ring-2 focus:ring-[#0a6d3e]/15"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-bold uppercase tracking-wide text-slate-600">Accent Color</label>
+                  <input
+                    type="color"
+                    value={tplForm.accent_color}
+                    onChange={(e) => setTplForm({ ...tplForm, accent_color: e.target.value })}
+                    className="h-11 w-full cursor-pointer rounded-xl border border-emerald-100 bg-[#f7fbf9] p-1"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-bold uppercase tracking-wide text-slate-600">Background Image URL</label>
+                  <input
+                    type="url"
+                    value={tplForm.background_url}
+                    onChange={(e) => setTplForm({ ...tplForm, background_url: e.target.value })}
+                    placeholder="https://..."
+                    className="h-11 w-full rounded-xl border border-emerald-100 bg-[#f7fbf9] px-3.5 text-sm font-medium text-slate-900 outline-none transition focus:border-[#0a6d3e] focus:bg-white focus:ring-2 focus:ring-[#0a6d3e]/15"
+                  />
+                </div>
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div className="space-y-1">
-                <label className="font-bold text-slate-700">Template Name *</label>
-                <input
-                  required
-                  value={tplForm.name}
-                  onChange={(e) => setTplForm({ ...tplForm, name: e.target.value })}
-                  placeholder="e.g. Python Mastery Certificate"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50"
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="font-bold text-slate-700">Course</label>
-                <select
-                  value={tplForm.course}
-                  onChange={(e) => setTplForm({ ...tplForm, course: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50"
-                >
-                  <option value="">All Courses (Default)</option>
-                  {courses.map((c) => (
-                    <option key={c.id} value={c.id}>{c.title}</option>
-                  ))}
-                </select>
-              </div>
-              <div className="space-y-1 sm:col-span-2">
-                <label className="font-bold text-slate-700">Certificate Subtitle</label>
-                <input
-                  value={tplForm.subtitle}
-                  onChange={(e) => setTplForm({ ...tplForm, subtitle: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50"
-                />
-              </div>
-              <div className="space-y-1 sm:col-span-2">
-                <label className="font-bold text-slate-700">Body Text</label>
-                <textarea
-                  rows={2}
-                  value={tplForm.body_text}
-                  onChange={(e) => setTplForm({ ...tplForm, body_text: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50"
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="font-bold text-slate-700">Signatory Name</label>
-                <input
-                  value={tplForm.signatory_name}
-                  onChange={(e) => setTplForm({ ...tplForm, signatory_name: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50"
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="font-bold text-slate-700">Signatory Title</label>
-                <input
-                  value={tplForm.signatory_title}
-                  onChange={(e) => setTplForm({ ...tplForm, signatory_title: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50"
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="font-bold text-slate-700">Accent Color</label>
-                <input
-                  type="color"
-                  value={tplForm.accent_color}
-                  onChange={(e) => setTplForm({ ...tplForm, accent_color: e.target.value })}
-                  className="w-full h-9 rounded-xl border border-slate-200 bg-slate-50 p-1"
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="font-bold text-slate-700">Background Image URL (Optional)</label>
-                <input
-                  type="url"
-                  value={tplForm.background_url}
-                  onChange={(e) => setTplForm({ ...tplForm, background_url: e.target.value })}
-                  placeholder="https://..."
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50"
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+            <footer className="flex shrink-0 flex-col-reverse gap-2 border-t border-emerald-100 bg-gradient-to-r from-[#f8fcfa] via-white to-[#f4faf6] px-5 py-3.5 sm:flex-row sm:items-center sm:justify-end sm:px-6">
               <button
                 type="button"
                 onClick={() => setShowTemplateModal(false)}
-                className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 cursor-pointer"
+                className="inline-flex min-h-10 w-full items-center justify-center rounded-full border border-slate-200 bg-white px-5 text-xs font-bold text-slate-700 transition hover:bg-slate-50 cursor-pointer sm:w-auto"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={savingTemplate}
-                className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                className="inline-flex min-h-10 w-full items-center justify-center rounded-full bg-gradient-to-r from-[#0c7a45] via-[#08663a] to-[#044f2b] px-6 text-xs font-bold text-white shadow-[0_4px_12px_-3px_rgba(4,79,43,0.45)] transition hover:from-[#0e8a4e] hover:to-[#066035] cursor-pointer disabled:opacity-50 sm:w-auto"
               >
-                {savingTemplate ? 'Saving...' : 'Save Template'}
+                {savingTemplate ? 'Saving…' : 'Save Template'}
               </button>
-            </div>
+            </footer>
           </form>
         </div>
       )}
