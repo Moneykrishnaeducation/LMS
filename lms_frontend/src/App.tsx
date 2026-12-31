@@ -173,7 +173,7 @@ const AppRoutes: React.FC = () => {
 
             {/* Primary Tabbed Workspaces */}
             <Route path="users" element={<AdminUsersWorkspace />} />
-            <Route path="enrollment-requests" element={<AdminCourseEnrollmentRequests />} />
+            <Route path="enrollment-requests" element={<Navigate to="/admin/courses?tab=enrollment-requests" replace />} />
             <Route path="courses" element={<AdminCoursesWorkspace />} />
             <Route path="course-edit/:id" element={<StaffCourseEdit />} />
             <Route path="assessments" element={<AdminAssessmentsWorkspace />} />
