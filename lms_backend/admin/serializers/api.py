@@ -8,7 +8,7 @@ from admin.models import (
     CertificateTemplate, Course, CourseCategory, CourseEnrollment,
     CourseSection, CourseStaff, EmailLog, EmailTemplate, Game, GameSession,
     Lesson, LessonProgress, LiveSession, LiveSessionAttendance,
-    LiveSessionRegistration, QueryReply, Quiz, QuizAnswer, QuizAttempt,
+    LiveSessionRegistration, ZoomLiveParticipant, QueryReply, Quiz, QuizAnswer, QuizAttempt,
     QuizOption, QuizQuestion, Referral, ReferralCode, ReferralReward,
     Request, RequestStatusHistory, RequestType, RewardRule, RewardTransaction,
     SignupRequest, StudentCourseProgress, StudentQuery, User, VideoAsset,
@@ -344,7 +344,24 @@ class QuizAttemptSerializer(serializer_for(QuizAttempt)): pass
 class QuizAnswerSerializer(serializer_for(QuizAnswer)): pass
 class GameSerializer(serializer_for(Game)): pass
 class GameSessionSerializer(serializer_for(GameSession)): pass
-class LiveSessionSerializer(serializer_for(LiveSession)): pass
+class LiveSessionSerializer(serializers.ModelSerializer):
+    participants_count = serializers.SerializerMethodField()
+    attended_count = serializers.SerializerMethodField()
+    watching_count = serializers.SerializerMethodField()
+
+    class Meta:
+        model = LiveSession
+        fields = "__all__"
+
+    def get_participants_count(self, obj):
+        return obj.registrations.count()
+
+    def get_attended_count(self, obj):
+        return obj.registrations.filter(attendance__attendance_status="attended").count()
+
+    def get_watching_count(self, obj):
+        return obj.zoom_participants.filter(is_present=True).count()
+
 class LiveSessionRegistrationSerializer(serializer_for(LiveSessionRegistration)): pass
 class LiveSessionAttendanceSerializer(serializer_for(LiveSessionAttendance)): pass
 class ReferralCodeSerializer(serializer_for(ReferralCode)): pass
