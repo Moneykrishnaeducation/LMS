@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useId } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { BarChart3 } from 'lucide-react';
 import { MonthlyAnalyticsSummary, MonthlyCourseData } from '../../types';
 
@@ -16,13 +16,12 @@ interface MonthlyPerformanceChartProps {
   refreshing?: boolean;
 }
 
-const SVG_WIDTH = 820;
+const DEFAULT_SVG_WIDTH = 820;
 const SVG_HEIGHT = 240;
-const PAD_LEFT = 46;
-const PAD_RIGHT = 24;
+const PAD_LEFT = 32;
+const PAD_RIGHT = 12;
 const PAD_TOP = 24;
 const PAD_BOTTOM = 36;
-const PLOT_W = SVG_WIDTH - PAD_LEFT - PAD_RIGHT;
 const PLOT_H = SVG_HEIGHT - PAD_TOP - PAD_BOTTOM;
 const BASE_Y = PAD_TOP + PLOT_H;
 
@@ -80,7 +79,25 @@ export const MonthlyPerformanceChart: React.FC<MonthlyPerformanceChartProps> = (
   refreshing = false,
 }) => {
   const [activeHoverIndex, setActiveHoverIndex] = useState<number | null>(null);
+  const [svgWidth, setSvgWidth] = useState<number>(DEFAULT_SVG_WIDTH);
+  const chartContainerRef = useRef<HTMLDivElement | null>(null);
   const gradientId = useId().replace(/:/g, '');
+
+  useEffect(() => {
+    const el = chartContainerRef.current;
+    if (!el) return;
+    const updateWidth = () => {
+      const next = Math.max(320, Math.round(el.clientWidth));
+      setSvgWidth((prev) => (prev === next ? prev : next));
+    };
+    updateWidth();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(updateWidth);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [monthlyData.length]);
+
+  const plotW = Math.max(120, svgWidth - PAD_LEFT - PAD_RIGHT);
 
   const isPercent = selectedMetric === 'completion';
 
@@ -122,15 +139,15 @@ export const MonthlyPerformanceChart: React.FC<MonthlyPerformanceChartProps> = (
       const ratio = ceiling > 0 ? Math.min(1, Math.max(0, value / ceiling)) : 0;
       const x =
         monthlyData.length === 1
-          ? PAD_LEFT + PLOT_W / 2
-          : PAD_LEFT + (idx / (monthlyData.length - 1)) * PLOT_W;
+          ? PAD_LEFT + plotW / 2
+          : PAD_LEFT + (idx / (monthlyData.length - 1)) * plotW;
       const y = BASE_Y - ratio * PLOT_H;
       return { x, y, value, data: d };
     });
 
     const { linePath, areaPath } = buildSmoothPath(points);
     return { points, linePath, areaPath };
-  }, [monthlyData, isPercent, ceiling]);
+  }, [monthlyData, isPercent, ceiling, plotW]);
 
   const activePoint =
     activeHoverIndex !== null ? geometry.points[activeHoverIndex] ?? null : null;
@@ -235,13 +252,13 @@ export const MonthlyPerformanceChart: React.FC<MonthlyPerformanceChartProps> = (
             <p className="text-[11px] text-slate-400">Trends appear automatically as learners enroll.</p>
           </div>
         ) : (
-          <div className="relative w-full">
+          <div ref={chartContainerRef} className="relative w-full">
             {/* Hover Tooltip */}
             {activePoint && (
               <div
                 className="absolute z-30 pointer-events-none transition-all duration-150 ease-out"
                 style={{
-                  left: `clamp(110px, ${(activePoint.x / SVG_WIDTH) * 100}%, calc(100% - 110px))`,
+                  left: `clamp(110px, ${(activePoint.x / svgWidth) * 100}%, calc(100% - 110px))`,
                   top: `${Math.max(0, (activePoint.y / SVG_HEIGHT) * 100)}%`,
                   transform:
                     activePoint.y < 105
@@ -307,11 +324,11 @@ export const MonthlyPerformanceChart: React.FC<MonthlyPerformanceChartProps> = (
             <svg
               role="group"
               aria-label={`Monthly ${isPercent ? 'average progress' : 'enrollment'} trajectory`}
-              viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
-              className={`w-full h-auto max-h-72 overflow-visible transition-opacity ${
+              viewBox={`0 0 ${svgWidth} ${SVG_HEIGHT}`}
+              className={`w-full h-[240px] overflow-visible transition-opacity ${
                 refreshing ? 'opacity-60' : 'opacity-100'
               }`}
-              preserveAspectRatio="xMidYMid meet"
+              preserveAspectRatio="none"
               onMouseLeave={() => setActiveHoverIndex(null)}
             >
               <defs>
@@ -328,14 +345,14 @@ export const MonthlyPerformanceChart: React.FC<MonthlyPerformanceChartProps> = (
                   <line
                     x1={PAD_LEFT}
                     y1={tick.y}
-                    x2={SVG_WIDTH - PAD_RIGHT}
+                    x2={svgWidth - PAD_RIGHT}
                     y2={tick.y}
                     stroke={tick.ratio === 0 ? '#cbd5e1' : '#e2e8f0'}
                     strokeWidth={tick.ratio === 0 ? 1.2 : 1}
                     strokeDasharray={tick.ratio === 0 ? undefined : '4 4'}
                   />
                   <text
-                    x={PAD_LEFT - 10}
+                    x={PAD_LEFT - 8}
                     y={tick.y + 4}
                     fill="#94a3b8"
                     fontSize="11"
@@ -386,8 +403,8 @@ export const MonthlyPerformanceChart: React.FC<MonthlyPerformanceChartProps> = (
                 const isHovered = activeHoverIndex === idx;
                 const stepW =
                   geometry.points.length > 1
-                    ? PLOT_W / (geometry.points.length - 1)
-                    : PLOT_W;
+                    ? plotW / (geometry.points.length - 1)
+                    : plotW;
                 return (
                   <g
                     key={`${pt.data.month}-${pt.data.year}`}
