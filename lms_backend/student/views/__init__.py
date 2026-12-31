@@ -3,6 +3,7 @@ from .handlers import (
     CertificateViewSet,
     CourseCatalogView,
     EnrollmentViewSet,
+    EnrollmentRequestView,
     LessonViewSet,
     LiveSessionView,
     ProfileView,
