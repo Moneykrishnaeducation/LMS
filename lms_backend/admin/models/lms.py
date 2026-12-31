@@ -422,6 +422,21 @@ class RewardTransaction(TimestampedModel):
         indexes = [models.Index(fields=["user", "created_at"])]
 
 
+class RewardRule(TimestampedModel):
+    """Admin-configurable rules for automatically awarding learning stars."""
+    code = models.SlugField(max_length=60, unique=True)
+    name = models.CharField(max_length=120)
+    description = models.CharField(max_length=255, blank=True)
+    points = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True, db_index=True)
+
+    class Meta:
+        db_table = "reward_rules"
+        ordering = ("name",)
+
+    def __str__(self):
+        return f"{self.name} ({self.points} stars)"
+
 class Assignment(TimestampedModel):
     course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name="assignments")
     lesson = models.ForeignKey(Lesson, null=True, blank=True, on_delete=models.SET_NULL, related_name="assignments")
