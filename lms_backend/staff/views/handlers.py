@@ -329,8 +329,16 @@ class StaffLiveSessionViewSet(ZoomLiveSessionActionMixin, StaffBaseViewSet):
 
 class StaffQueryViewSet(StaffBaseViewSet):
     serializer_class = StaffQuerySerializer
+
     def get_queryset(self):
-        return StudentQuery.objects.select_related("student", "course").prefetch_related("replies__author").order_by("-id")
+        qs = StudentQuery.objects.select_related("student", "course").prefetch_related("replies__author").order_by("-id")
+        u = self.request.user
+        if not (u.is_superuser or getattr(u, "role", None) == User.Role.ADMIN):
+            enrolled_ids = CourseEnrollment.objects.filter(enrolled_by=u).values_list("student_id", flat=True)
+            qs = qs.filter(
+                Q(student__created_by=u) | Q(student_id__in=enrolled_ids) | Q(assigned_to=u)
+            ).distinct()
+        return qs
     def perform_create(self, serializer):
         serializer.save(student=self.request.user)
     def perform_update(self, serializer):

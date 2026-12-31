@@ -146,6 +146,7 @@ const AppRoutes: React.FC = () => {
             <Route path="course-create" element={<StaffCourseCreate />} />
             <Route path="course-edit/:id" element={<StaffCourseEdit />} />
             <Route path="lessons" element={<StaffLessons />} />
+            <Route path="lesson-qa" element={<StaffLessonQandA />} />
             <Route path="students" element={<StaffStudents />} />
             <Route path="signup-requests" element={<StaffSignupRequests />} />
             <Route path="enrollments" element={<AdminEnrollments />} />
