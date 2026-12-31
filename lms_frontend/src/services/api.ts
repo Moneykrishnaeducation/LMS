@@ -1406,6 +1406,14 @@ export const api = {
     }
   },
 
+  async requestCourseEnrollment(courseId: number, message = ''): Promise<{ id: number; status: string; detail: string }> {
+    const res = await apiClient.post('/api/student/enrollment-requests/', {
+      course_id: courseId,
+      message,
+    });
+    return res.data;
+  },
+
   async enroll(courseId: number, studentId?: number): Promise<Enrollment> {
     const currentUser = getStoredUser<User>();
     const payload: { course: number; student: number } = {
