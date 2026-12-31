@@ -194,8 +194,8 @@ export const AdminUsers: React.FC = () => {
   }, []);
 
   const handleOpenEditModal = (user: User) => {
-    if (!isSuperuser && (user.is_superuser || user.role === 'admin')) {
-      showToast('error', 'Protected account', 'Only a superuser can edit administrator accounts.');
+    if (!isSuperuser && user.is_superuser) {
+      showToast('error', 'Protected account', 'Only a superuser can edit superuser accounts.');
       return;
     }
     setEditingUser(user);
@@ -315,7 +315,7 @@ export const AdminUsers: React.FC = () => {
   }, [currentPage, pageSize, debouncedSearch, roleFilter, statusFilter, reloadKey]);
 
   const handleOpenStatusConfirm = (user: User) => {
-    if (user.id === currentUser?.id || (!isSuperuser && (user.is_superuser || user.role === 'admin'))) {
+    if (user.id === currentUser?.id || (!isSuperuser && user.is_superuser)) {
       showToast('error', 'Protected account', 'This account cannot be suspended from the directory.');
       return;
     }
@@ -324,7 +324,7 @@ export const AdminUsers: React.FC = () => {
 
   const handleConfirmToggleActive = async () => {
     if (!statusConfirmUser || statusLoading) return;
-    if (statusConfirmUser.id === currentUser?.id || (!isSuperuser && (statusConfirmUser.is_superuser || statusConfirmUser.role === 'admin'))) {
+    if (statusConfirmUser.id === currentUser?.id || (!isSuperuser && statusConfirmUser.is_superuser)) {
       showToast('error', 'Protected account', 'This account cannot be suspended from the directory.');
       setStatusConfirmUser(null);
       return;
@@ -354,7 +354,7 @@ export const AdminUsers: React.FC = () => {
   };
 
   const handleOpenDeleteConfirm = (user: User) => {
-    if (user.id === currentUser?.id || (!isSuperuser && (user.is_superuser || user.role === 'admin'))) {
+    if (user.id === currentUser?.id || (!isSuperuser && user.is_superuser)) {
       showToast('error', 'Protected account', 'This account cannot be deleted from the directory.');
       return;
     }
@@ -363,7 +363,7 @@ export const AdminUsers: React.FC = () => {
 
   const handleConfirmDeleteUser = async () => {
     if (!deletingUser || deleteLoading) return;
-    if (deletingUser.id === currentUser?.id || (!isSuperuser && (deletingUser.is_superuser || deletingUser.role === 'admin'))) {
+    if (deletingUser.id === currentUser?.id || (!isSuperuser && deletingUser.is_superuser)) {
       showToast('error', 'Protected account', 'This account cannot be deleted from the directory.');
       setDeletingUser(null);
       return;
@@ -1201,7 +1201,7 @@ export const AdminUsers: React.FC = () => {
                         >
                           <option value="student">Student</option>
                           <option value="staff">Staff member</option>
-                          {isSuperuser && <option value="admin">Administrator</option>}
+                          <option value="admin">Administrator</option>
                         </select>
                       </div>
 
@@ -1444,12 +1444,13 @@ export const AdminUsers: React.FC = () => {
                         <select
                           id="edit-role"
                           value={editForm.role}
+                          disabled={editForm.id === currentUser?.id}
                           onChange={(e) => setEditForm({ ...editForm, role: e.target.value as RoleType })}
-                          className="h-11 w-full appearance-none rounded-xl border border-emerald-100 bg-[#f7fbf9] pl-3.5 pr-9 text-sm font-semibold text-slate-900 outline-none transition focus:border-[#0a6d3e] focus:bg-white focus:ring-2 focus:ring-[#0a6d3e]/15 cursor-pointer"
+                          className="h-11 w-full appearance-none rounded-xl border border-emerald-100 bg-[#f7fbf9] pl-3.5 pr-9 text-sm font-semibold text-slate-900 outline-none transition focus:border-[#0a6d3e] focus:bg-white focus:ring-2 focus:ring-[#0a6d3e]/15 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
                         >
                           <option value="student">Student</option>
                           <option value="staff">Staff Member</option>
-                          {isSuperuser && <option value="admin">Administrator</option>}
+                          <option value="admin">Administrator</option>
                         </select>
                         <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#08683a]/70" />
                       </div>

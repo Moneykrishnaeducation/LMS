@@ -392,8 +392,8 @@ class UserViewSet(viewsets.ModelViewSet):
         actor = self.request.user
         role = serializer.validated_data.get("role", User.Role.STUDENT)
         is_super = bool(serializer.validated_data.get("is_superuser", False))
-        if not actor.is_superuser and (is_super or role == User.Role.ADMIN):
-            raise PermissionDenied("Only a superuser can create administrator or superuser accounts.")
+        if not actor.is_superuser and is_super:
+            raise PermissionDenied("Only a superuser can create superuser accounts.")
         if is_super and role != User.Role.ADMIN:
             raise ValidationError({"role": "A superuser must have the admin role."})
         serializer.save(
@@ -407,14 +407,14 @@ class UserViewSet(viewsets.ModelViewSet):
 
         actor = self.request.user
         target = serializer.instance
-        if (target.is_superuser or target.role == User.Role.ADMIN) and not actor.is_superuser and target.id != actor.id:
-            raise PermissionDenied("Only a superuser can modify an administrator account.")
+        if target.is_superuser and not actor.is_superuser and target.id != actor.id:
+            raise PermissionDenied("Only a superuser can modify a superuser account.")
         role = serializer.validated_data.get("role", target.role)
         is_super = serializer.validated_data.get("is_superuser", target.is_superuser)
-        if not actor.is_superuser and (
-            serializer.validated_data.get("is_superuser") or serializer.validated_data.get("role") == User.Role.ADMIN
-        ):
-            raise PermissionDenied("Only a superuser can grant administrator or superuser privileges.")
+        if not actor.is_superuser and serializer.validated_data.get("is_superuser"):
+            raise PermissionDenied("Only a superuser can grant superuser privileges.")
+        if target.id == actor.id and "role" in serializer.validated_data and role != target.role:
+            raise PermissionDenied("You cannot change your own role. Another administrator must change it.")
         if is_super and role != User.Role.ADMIN:
             raise ValidationError({"role": "A superuser must have the admin role."})
         created_by = serializer.validated_data.get("created_by")
@@ -429,8 +429,8 @@ class UserViewSet(viewsets.ModelViewSet):
         from rest_framework.exceptions import PermissionDenied
 
         actor = self.request.user
-        if (instance.is_superuser or instance.role == User.Role.ADMIN) and not actor.is_superuser:
-            raise PermissionDenied("Only a superuser can delete an administrator account.")
+        if instance.is_superuser and not actor.is_superuser:
+            raise PermissionDenied("Only a superuser can delete a superuser account.")
         if instance.id == actor.id:
             raise PermissionDenied("You cannot delete your own account.")
 
