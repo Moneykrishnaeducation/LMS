@@ -4,6 +4,7 @@ import {
   BookOpen,
   FolderTree,
   GraduationCap,
+  ClipboardList,
   CheckSquare,
   HelpCircle,
   Award,
@@ -53,6 +54,7 @@ const AdminSignupRequests = lazyNamed(() => import('./users/AdminSignupRequests'
 const AdminCourses = lazyNamed(() => import('./learning/AdminCourses'), 'AdminCourses');
 const AdminCategories = lazyNamed(() => import('./learning/AdminCategories'), 'AdminCategories');
 const AdminEnrollments = lazyNamed(() => import('./learning/AdminEnrollments'), 'AdminEnrollments');
+const AdminCourseEnrollmentRequests = lazyNamed(() => import('./learning/AdminCourseEnrollmentRequests'), 'AdminCourseEnrollmentRequests');
 const AdminAssignments = lazyNamed(() => import('./assessments/AdminAssignments'), 'AdminAssignments');
 const AdminQuizzes = lazyNamed(() => import('./assessments/AdminQuizzes'), 'AdminQuizzes');
 const AdminCertificates = lazyNamed(() => import('./assessments/AdminCertificates'), 'AdminCertificates');
@@ -87,6 +89,7 @@ export const AdminCoursesWorkspace: React.FC = () => (
       { id: 'courses', label: 'Courses', icon: BookOpen, render: () => renderLazyTab(AdminCourses) },
       { id: 'categories', label: 'Categories', icon: FolderTree, render: () => renderLazyTab(AdminCategories) },
       { id: 'enrollments', label: 'Enrollments', icon: GraduationCap, render: () => renderLazyTab(AdminEnrollments) },
+      { id: 'enrollment-requests', label: 'Enrollment Requests', icon: ClipboardList, render: () => renderLazyTab(AdminCourseEnrollmentRequests) },
     ]}
   />
 );

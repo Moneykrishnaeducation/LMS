@@ -1406,6 +1406,14 @@ export const api = {
     }
   },
 
+  async requestCourseEnrollment(courseId: number, message = ''): Promise<{ id: number; status: string; detail: string }> {
+    const res = await apiClient.post('/api/student/enrollment-requests/', {
+      course_id: courseId,
+      message,
+    });
+    return res.data;
+  },
+
   async enroll(courseId: number, studentId?: number): Promise<Enrollment> {
     const currentUser = getStoredUser<User>();
     const payload: { course: number; student: number } = {
@@ -3075,6 +3083,21 @@ export const api = {
     message?: string;
   }): Promise<{ message: string; request_id: number; status: string; notification_sent: boolean }> {
     const res = await apiClient.post('/api/auth/signup-request/', data);
+    return res.data;
+  },
+
+  async getCourseEnrollmentRequests(): Promise<any[]> {
+    const { items } = await fetchAllPages(apiClient, '/api/admin/requests/', { type: 'course-enrollment' });
+    return items;
+  },
+
+  async approveCourseEnrollmentRequest(id: number): Promise<{ detail: string; status: string; enrollment_id?: number }> {
+    const res = await apiClient.post(`/api/admin/requests/${id}/approve/`);
+    return res.data;
+  },
+
+  async rejectCourseEnrollmentRequest(id: number): Promise<{ detail: string; status: string }> {
+    const res = await apiClient.post(`/api/admin/requests/${id}/reject/`);
     return res.data;
   },
 

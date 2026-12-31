@@ -60,6 +60,10 @@ export const CourseDetail: React.FC = () => {
   const [retryCount, setRetryCount] = useState(0);
   const [actionError, setActionError] = useState<string | null>(null);
   const [showAuthModal, setShowAuthModal] = useState(false);
+  const [enrollmentRequestOpen, setEnrollmentRequestOpen] = useState(false);
+  const [enrollmentRequestMessage, setEnrollmentRequestMessage] = useState('');
+  const [enrollmentRequestSubmitting, setEnrollmentRequestSubmitting] = useState(false);
+  const [enrollmentRequestFeedback, setEnrollmentRequestFeedback] = useState<string | null>(null);
   const [copiedShare, setCopiedShare] = useState(false);
   const [reviewModalOpen, setReviewModalOpen] = useState(false);
   const [formRating, setFormRating] = useState(5);
@@ -222,7 +226,10 @@ export const CourseDetail: React.FC = () => {
       return;
     }
 
-    setActionError('Contact your course coordinator to request enrollment.');
+    setActionError(null);
+    setEnrollmentRequestFeedback(null);
+    setEnrollmentRequestMessage('');
+    setEnrollmentRequestOpen(true);
   };
 
   const handleShare = () => {
@@ -813,7 +820,7 @@ export const CourseDetail: React.FC = () => {
                     className="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-indigo-600 via-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-bold text-sm flex items-center justify-center gap-2.5 shadow-lg shadow-indigo-600/25 transition-all hover:-translate-y-0.5 active:scale-98 disabled:opacity-50 cursor-pointer"
                   >
                     <Zap className="w-4 h-4 fill-white" />
-                    <span>Request enrollment information</span>
+                    <span>Request Enrollment</span>
                   </button>
                 )}
 
@@ -1536,6 +1543,78 @@ export const CourseDetail: React.FC = () => {
         </div>
       )}
 
+      {enrollmentRequestOpen && course && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
+          role="presentation"
+          onClick={(event) => {
+            if (event.target === event.currentTarget && !enrollmentRequestSubmitting) setEnrollmentRequestOpen(false);
+          }}
+        >
+          <form
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="enrollment-request-title"
+            onSubmit={async (event) => {
+              event.preventDefault();
+              if (enrollmentRequestSubmitting) return;
+              setEnrollmentRequestSubmitting(true);
+              setEnrollmentRequestFeedback(null);
+              try {
+                const result = await api.requestCourseEnrollment(Number(course.id), enrollmentRequestMessage.trim());
+                setEnrollmentRequestFeedback(result.detail || 'Your enrollment request has been submitted.');
+                setEnrollmentRequestMessage('');
+              } catch (error: any) {
+                setEnrollmentRequestFeedback(error?.response?.data?.detail || 'Unable to submit your request. Please try again.');
+              } finally {
+                setEnrollmentRequestSubmitting(false);
+              }
+            }}
+            className="w-full max-w-lg space-y-5 rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-widest text-indigo-600">Course enrollment</p>
+                <h2 id="enrollment-request-title" className="mt-1 text-xl font-black text-slate-900">Request access</h2>
+                <p className="mt-1 text-sm text-slate-500">Send an enrollment request to the course administration team.</p>
+              </div>
+              <button type="button" aria-label="Close" disabled={enrollmentRequestSubmitting} onClick={() => setEnrollmentRequestOpen(false)} className="rounded-xl p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="rounded-2xl border border-indigo-100 bg-indigo-50/70 p-4">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-500">Selected course</p>
+              <p className="mt-1 font-bold text-slate-900">{course.title}</p>
+            </div>
+            <label className="block space-y-2">
+              <span className="text-sm font-bold text-slate-700">Message <span className="font-normal text-slate-400">(optional)</span></span>
+              <textarea
+                value={enrollmentRequestMessage}
+                onChange={(event) => setEnrollmentRequestMessage(event.target.value)}
+                rows={4}
+                maxLength={1000}
+                placeholder="Tell us why you would like to join this course..."
+                className="w-full resize-y rounded-2xl border border-slate-200 px-4 py-3 text-sm text-slate-800 outline-none transition focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100"
+              />
+            </label>
+            {enrollmentRequestFeedback && (
+              <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm font-medium text-emerald-800">
+                {enrollmentRequestFeedback}
+              </div>
+            )}
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button type="button" disabled={enrollmentRequestSubmitting} onClick={() => setEnrollmentRequestOpen(false)} className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50">
+                Close
+              </button>
+              <button type="submit" disabled={enrollmentRequestSubmitting || Boolean(enrollmentRequestFeedback)} className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-indigo-600/20 hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60">
+                {enrollmentRequestSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                {enrollmentRequestSubmitting ? 'Submitting...' : 'Submit request'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
       {/* 3. Auth Gate Modal when user is not logged in */}
       {showAuthModal && (
         <div
@@ -1584,7 +1663,7 @@ export const CourseDetail: React.FC = () => {
             </div>
 
             <p className="text-[11px] text-slate-400 pt-1">
-              Contact your course coordinator to request enrollment.
+              Not enrolled yet? Submit an enrollment request to get access to this course.
             </p>
           </div>
         </div>

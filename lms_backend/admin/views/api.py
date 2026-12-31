@@ -88,7 +88,7 @@ class AdminFileUploadView(APIView):
         "archives": {".zip", ".rar", ".tar", ".gz", ".7z"},
         "documents": {".doc", ".docx", ".xls", ".xlsx", ".csv", ".txt", ".md", ".rtf"},
     }
-    MAX_MEDIA_BYTES = 100 * 1024 * 1024
+    MAX_MEDIA_BYTES = settings.LMS_MAX_MEDIA_UPLOAD_BYTES
     MAX_DOC_BYTES = 25 * 1024 * 1024
 
     def post(self, request, *args, **kwargs):
@@ -189,7 +189,63 @@ class CertificateViewSet(CertificateActionMixin, AdminModelViewSet):
     queryset = Certificate.objects.all().order_by("-id")
     serializer_class = CertificateSerializer
 RequestTypeViewSet = admin_viewset(RequestType, RequestTypeSerializer)
-RequestViewSet = admin_viewset(Request, RequestSerializer)
+
+
+class RequestViewSet(AdminModelViewSet):
+    queryset = Request.objects.select_related("requester", "request_type").all().order_by("-id")
+    serializer_class = RequestSerializer
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        if self.request.query_params.get("type") == "course-enrollment":
+            queryset = queryset.filter(request_type__code="course-enrollment")
+        return queryset
+
+    @action(detail=True, methods=["post"], url_path="approve")
+    def approve(self, request, pk=None):
+        item = self.get_object()
+        if item.request_type.code != "course-enrollment":
+            return Response({"detail": "This action is only for course enrollment requests."}, status=400)
+        if item.status == Request.Status.APPROVED:
+            return Response({"detail": "Request is already approved.", "status": item.status})
+        if item.status in (Request.Status.REJECTED, Request.Status.CLOSED):
+            return Response({"detail": "A rejected or closed request cannot be approved."}, status=400)
+        course_id = (item.metadata or {}).get("course_id")
+        if not item.requester_id or not course_id:
+            return Response({"detail": "The request is missing its student or course."}, status=400)
+        try:
+            course = Course.objects.get(pk=course_id)
+        except Course.DoesNotExist:
+            return Response({"detail": "Requested course no longer exists."}, status=404)
+        enrollment, created = CourseEnrollment.objects.get_or_create(
+            student=item.requester,
+            course=course,
+            defaults={"status": CourseEnrollment.Status.ACTIVE, "enrolled_by": request.user},
+        )
+        if not created and enrollment.status == CourseEnrollment.Status.CANCELLED:
+            enrollment.status = CourseEnrollment.Status.ACTIVE
+            enrollment.enrolled_by = request.user
+            enrollment.save(update_fields=["status", "enrolled_by", "updated_at"])
+        item.status = Request.Status.APPROVED
+        item.assigned_to = request.user
+        item.resolved_at = timezone.now()
+        item.save(update_fields=["status", "assigned_to", "resolved_at", "updated_at"])
+        return Response({"detail": "Enrollment request approved and course access granted.", "status": item.status, "enrollment_id": enrollment.id})
+
+    @action(detail=True, methods=["post"], url_path="reject")
+    def reject(self, request, pk=None):
+        item = self.get_object()
+        if item.request_type.code != "course-enrollment":
+            return Response({"detail": "This action is only for course enrollment requests."}, status=400)
+        if item.status == Request.Status.APPROVED:
+            return Response({"detail": "An approved request cannot be rejected."}, status=400)
+        item.status = Request.Status.REJECTED
+        item.assigned_to = request.user
+        item.resolved_at = timezone.now()
+        item.save(update_fields=["status", "assigned_to", "resolved_at", "updated_at"])
+        return Response({"detail": "Enrollment request rejected.", "status": item.status})
+
+
 RequestStatusHistoryViewSet = admin_viewset(RequestStatusHistory, RequestStatusHistorySerializer)
 StudentQueryViewSet = admin_viewset(StudentQuery, StudentQuerySerializer)
 QueryReplyViewSet = admin_viewset(QueryReply, QueryReplySerializer)

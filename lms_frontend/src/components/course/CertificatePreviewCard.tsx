@@ -9,6 +9,9 @@ interface CertificatePreviewCardProps {
   certificateNumber: string;
   verificationCode?: string;
   issueDate?: string;
+  gradePercentage?: number;
+  organizationName?: string;
+  verificationUrl?: string;
   template?: CertificateTemplate | null;
 }
 
@@ -33,6 +36,9 @@ export const CertificatePreviewCard: React.FC<CertificatePreviewCardProps> = ({
   certificateNumber,
   verificationCode,
   issueDate,
+  gradePercentage,
+  organizationName = 'Money Krishna Education',
+  verificationUrl,
   template,
 }) => {
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, '');
@@ -41,16 +47,31 @@ export const CertificatePreviewCard: React.FC<CertificatePreviewCardProps> = ({
   const useReferenceArtwork = !template?.background_url &&
     (!accent || ['#0f766e', '#00583d'].includes(accent.toLowerCase()));
   const subtitle = template?.subtitle || 'Certificate of Completion';
+  const date = issueDate ? new Date(issueDate) : new Date();
+  const formattedDate = Number.isNaN(date.getTime()) ? (issueDate || '') : date.toLocaleDateString('en-IN', {
+    day: 'numeric', month: 'long', year: 'numeric',
+  });
+  const placeholders: Record<string, string> = {
+    student_name: studentName,
+    course_title: courseTitle,
+    issue_date: formattedDate,
+    certificate_number: certificateNumber,
+    verification_code: verificationCode || '',
+    grade_percentage: gradePercentage === undefined || gradePercentage === null ? '' : String(gradePercentage),
+    organization_name: organizationName,
+  };
   const renderedBody = (template?.body_text ||
     'This is to certify that {student_name} has successfully completed {course_title}.')
-    .replace(/\{student_name\}/gi, studentName)
-    .replace(/\{course_title\}/gi, courseTitle);
-  const date = issueDate ? new Date(issueDate) : new Date();
-  const formattedDate = Number.isNaN(date.getTime()) ? issueDate : date.toLocaleDateString('en-US', {
-    month: 'long', day: 'numeric', year: 'numeric',
-  });
+    .replace(/\{\s*([a-z_]+)\s*\}/gi, (match, key: string) =>
+      Object.prototype.hasOwnProperty.call(placeholders, key.toLowerCase())
+        ? placeholders[key.toLowerCase()]
+        : match
+    );
   const nameSize = Math.min(7.2, 105 / Math.max(studentName.length, 1));
-  const bodySize = renderedBody.length > 240 ? 1.15 : renderedBody.length > 140 ? 1.4 : 1.65;
+  const bodySize = renderedBody.length > 300 ? 1.05 : renderedBody.length > 200 ? 1.2 : renderedBody.length > 130 ? 1.4 : 1.65;
+  const resolvedVerificationUrl = verificationUrl
+    ? (verificationUrl.startsWith('http') ? verificationUrl : `${window.location.origin}${verificationUrl.startsWith('/') ? '' : '/'}${verificationUrl}`)
+    : '';
 
   return (
     <div className="certificate-artwork">
@@ -147,6 +168,10 @@ export const CertificatePreviewCard: React.FC<CertificatePreviewCardProps> = ({
         <span>{template?.signatory_name || 'Program Director'}</span>
         <small>{template?.signatory_title || 'Money Krishna Education'}</small>
       </div>
+      {resolvedVerificationUrl && <div className="certificate-qr">
+        <img src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=1&data=${encodeURIComponent(resolvedVerificationUrl)}`} alt="Scan to verify certificate" />
+        <span>SCAN TO VERIFY</span>
+      </div>}
       <div className="certificate-credential">
         <span>Credential ID: {certificateNumber}</span>
         {verificationCode && <span>Verification: {verificationCode}</span>}
