@@ -103,8 +103,13 @@ class QueryReplySerializer(serializers.ModelSerializer):
         return (user.get_full_name() or "").strip() or user.username or user.email
 
     def get_author_role(self, obj):
-        role = (getattr(obj.author, "role", "") or "").lower()
-        return "Instructor" if role in ("admin", "staff", "instructor") else "Student"
+        user = obj.author
+        role = (getattr(user, "role", "") or "").strip().lower()
+        if getattr(user, "is_superuser", False) or role in ("admin", "administrator"):
+            return "Admin"
+        if getattr(user, "is_staff", False) or role in ("staff", "instructor"):
+            return "Instructor"
+        return "Student"
 
 
 class QuerySerializer(serializers.ModelSerializer):
