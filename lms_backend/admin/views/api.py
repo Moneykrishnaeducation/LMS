@@ -412,6 +412,9 @@ class UserViewSet(viewsets.ModelViewSet):
             raise PermissionDenied("Only a superuser can grant administrator or superuser privileges.")
         if is_super and role != User.Role.ADMIN:
             raise ValidationError({"role": "A superuser must have the admin role."})
+        created_by = serializer.validated_data.get("created_by")
+        if created_by is not None and created_by.id == target.id:
+            raise ValidationError({"created_by": "A user cannot be set as their own creator."})
         serializer.save(
             is_staff=role in (User.Role.ADMIN, User.Role.STAFF),
             is_superuser=is_super,
