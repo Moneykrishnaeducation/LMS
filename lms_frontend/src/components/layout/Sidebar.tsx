@@ -57,6 +57,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         return [
           { to: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
           { to: '/admin/users', label: 'Users & Access', icon: Users },
+          { to: '/admin/enrollment-requests', label: 'Enrollment Requests', icon: UserPlus },
           { to: '/admin/courses', label: 'Courses & Catalog', icon: BookOpen },
           { to: '/admin/assessments', label: 'Assessments', icon: CheckSquare },
           { to: '/admin/engagement', label: 'Live & Community', icon: Video },
