@@ -46,7 +46,7 @@ function getEmbedUrl(url?: string): { isEmbed: boolean; src: string } {
   if (!url) return { isEmbed: false, src: '' };
   const ytMatch = url.match(/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i);
   if (ytMatch && ytMatch[1]) {
-    return { isEmbed: true, src: `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1` };
+    return { isEmbed: true, src: `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&enablejsapi=1` };
   }
   const vimeoMatch = url.match(/vimeo\.com\/(?:channels\/(?:\w+\/)?|groups\/([^\/]*)\/videos\/|album\/(\d+)\/video\/|)(\d+)(?:$|\/|\?)/i);
   if (vimeoMatch && vimeoMatch[3]) {
@@ -86,6 +86,16 @@ export const StudentLearningPlayer: React.FC = () => {
   const [lockedToast, setLockedToast] = useState<string | null>(null);
   const [showCompletionModal, setShowCompletionModal] = useState(false);
   const [detectedDurations, setDetectedDurations] = useState<Record<number, number>>({});
+  const savedPositionsRef = useRef<Record<number, number>>({});
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const watchBufferRef = useRef<{ lessonId: number | null; seconds: number; lastPos: number; duration: number }>({
+    lessonId: null,
+    seconds: 0,
+    lastPos: 0,
+    duration: 0,
+  });
+  const lastVideoTickAtRef = useRef<number | null>(null);
+  const ytPlayingRef = useRef(false);
   const [videoError, setVideoError] = useState<string | null>(null);
   const [videoRetryKey, setVideoRetryKey] = useState(0);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -222,6 +232,9 @@ export const StudentLearningPlayer: React.FC = () => {
         try {
           const progressData = await api.getLessonProgress({ throwOnError: true });
           progressData.forEach((p: any) => {
+            if (p.lesson && p.last_position_seconds > 0) {
+              savedPositionsRef.current[p.lesson] = p.last_position_seconds;
+            }
             if (p.is_completed && p.lesson) {
               initialCompleted.add(p.lesson);
             }
@@ -366,6 +379,95 @@ export const StudentLearningPlayer: React.FC = () => {
     }
   };
 
+  const flushWatchProgress = async (lessonIdOverride?: number | null) => {
+    const buf = watchBufferRef.current;
+    const targetId = lessonIdOverride ?? buf.lessonId;
+    if (!targetId) return;
+    const delta = Math.floor(buf.seconds);
+    const lastPos = Math.floor(buf.lastPos);
+    const duration = Math.round(buf.duration);
+    if (delta <= 0 && lastPos <= 0 && duration <= 0) return;
+    buf.seconds -= delta;
+    await api.trackLessonWatch({
+      lesson_id: targetId,
+      ...(delta > 0 ? { delta_seconds: delta } : {}),
+      ...(lastPos > 0 ? { last_position_seconds: lastPos } : {}),
+      ...(duration > 0 ? { duration_seconds: duration } : {}),
+    });
+  };
+
+  useEffect(() => {
+    const prevLessonId = watchBufferRef.current.lessonId;
+    if (prevLessonId && prevLessonId !== currentLesson?.id) {
+      void flushWatchProgress(prevLessonId);
+    }
+    watchBufferRef.current = {
+      lessonId: currentLesson?.id ?? null,
+      seconds: 0,
+      lastPos: 0,
+      duration: currentLesson?.duration_seconds || 0,
+    };
+    lastVideoTickAtRef.current = null;
+    ytPlayingRef.current = false;
+  }, [currentLesson?.id]);
+
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      if (ytPlayingRef.current && watchBufferRef.current.lessonId) {
+        watchBufferRef.current.seconds += 1;
+        watchBufferRef.current.lastPos += 1;
+      }
+      if (watchBufferRef.current.seconds >= 10) {
+        void flushWatchProgress();
+      }
+    }, 1000);
+
+    const onMessage = (event: MessageEvent) => {
+      if (!event.origin.includes('youtube.com') && !event.origin.includes('youtube-nocookie.com')) return;
+      let data: any = event.data;
+      if (typeof data === 'string') {
+        try {
+          data = JSON.parse(data);
+        } catch {
+          return;
+        }
+      }
+      if (!data || !currentLesson?.id) return;
+      if (data.event === 'infoDelivery' && data.info) {
+        if (typeof data.info.duration === 'number' && data.info.duration > 0) {
+          const rounded = Math.round(data.info.duration);
+          watchBufferRef.current.duration = rounded;
+          setDetectedDurations((prev) => (prev[currentLesson.id] === rounded ? prev : { ...prev, [currentLesson.id]: rounded }));
+          if (!currentLesson.duration_seconds) {
+            void api.trackLessonWatch({ lesson_id: currentLesson.id, duration_seconds: rounded });
+          }
+        }
+        if (typeof data.info.currentTime === 'number' && data.info.currentTime >= 0) {
+          watchBufferRef.current.lastPos = Math.floor(data.info.currentTime);
+        }
+        if (typeof data.info.playerState === 'number') {
+          if (data.info.playerState === 1) {
+            ytPlayingRef.current = true;
+          } else if (data.info.playerState === 2 || data.info.playerState === 3) {
+            ytPlayingRef.current = false;
+            void flushWatchProgress();
+          } else if (data.info.playerState === 0) {
+            ytPlayingRef.current = false;
+            void flushWatchProgress();
+            void handleVideoEnded();
+          }
+        }
+      }
+    };
+
+    window.addEventListener('message', onMessage);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener('message', onMessage);
+      void flushWatchProgress();
+    };
+  }, [currentLesson?.id]);
+
   // The server toggles completion, so avoid sending a second request for a completed lesson.
   const saveCompletion = async (): Promise<boolean> => {
     if (!currentLesson) return false;
@@ -379,7 +481,16 @@ export const StudentLearningPlayer: React.FC = () => {
     pendingCompletions.current.add(lessonId);
     try {
       setSyncError(null);
-      const result = await api.toggleLessonComplete(enrollment?.id || null, lessonId);
+      const buf = watchBufferRef.current;
+      const delta = buf.lessonId === lessonId ? Math.floor(buf.seconds) : 0;
+      const lastPos = buf.lessonId === lessonId ? Math.floor(buf.lastPos) : 0;
+      const duration = Math.round(detectedDurations[lessonId] ?? currentLesson.duration_seconds ?? buf.duration ?? 0);
+      if (buf.lessonId === lessonId) buf.seconds = 0;
+      const result = await api.toggleLessonComplete(enrollment?.id || null, lessonId, {
+        ...(delta > 0 ? { delta_seconds: delta } : {}),
+        ...(lastPos > 0 ? { last_position_seconds: lastPos } : {}),
+        ...(duration > 0 ? { duration_seconds: duration } : {}),
+      });
       if (!result.completed) {
         setSyncError('The lesson could not be marked complete. Please try again.');
         return false;
@@ -810,12 +921,20 @@ export const StudentLearningPlayer: React.FC = () => {
               </div>
             ) : videoData.isEmbed ? (
               <iframe
+                ref={iframeRef}
                 key={videoData.src}
                 src={videoData.src}
                 title={currentLesson?.title || 'Lecture Video'}
                 className="w-full h-full border-0 z-10"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                 allowFullScreen
+                onLoad={() => {
+                  const win = iframeRef.current?.contentWindow;
+                  if (win && videoData.src.includes('youtube.com')) {
+                    win.postMessage(JSON.stringify({ event: 'listening' }), '*');
+                    win.postMessage(JSON.stringify({ event: 'command', func: 'addEventListener', args: ['onStateChange'] }), '*');
+                  }
+                }}
               />
             ) : currentLesson?.video_url ? (
               videoError ? (
@@ -855,15 +974,46 @@ export const StudentLearningPlayer: React.FC = () => {
                     setVideoError(null);
                     const d = e.currentTarget.duration;
                     if (Number.isFinite(d) && d > 0 && currentLesson?.id) {
-                      setDetectedDurations((prev) => ({ ...prev, [currentLesson.id]: Math.round(d) }));
+                      const rounded = Math.round(d);
+                      setDetectedDurations((prev) => ({ ...prev, [currentLesson.id]: rounded }));
+                      watchBufferRef.current.duration = rounded;
+                      if (!currentLesson.duration_seconds) {
+                        void api.trackLessonWatch({ lesson_id: currentLesson.id, duration_seconds: rounded });
+                      }
+                      const resumePos = savedPositionsRef.current[currentLesson.id] || 0;
+                      if (resumePos > 2 && resumePos < d - 3 && !completedRef.current.has(currentLesson.id)) {
+                        e.currentTarget.currentTime = resumePos;
+                      }
                     }
+                  }}
+                  onPlay={() => {
+                    lastVideoTickAtRef.current = Date.now();
+                  }}
+                  onTimeUpdate={(e) => {
+                    const now = Date.now();
+                    if (lastVideoTickAtRef.current !== null && !e.currentTarget.paused && !e.currentTarget.ended) {
+                      const elapsed = (now - lastVideoTickAtRef.current) / 1000;
+                      if (elapsed > 0 && elapsed <= 5) {
+                        watchBufferRef.current.seconds += elapsed;
+                      }
+                    }
+                    lastVideoTickAtRef.current = now;
+                    watchBufferRef.current.lastPos = Math.floor(e.currentTarget.currentTime || 0);
+                  }}
+                  onPause={() => {
+                    lastVideoTickAtRef.current = null;
+                    void flushWatchProgress();
                   }}
                   onError={() => {
                     setVideoError(
                       'The video file could not be loaded from the server or its format is unsupported by this browser. Re-upload an H.264 MP4/WebM file in Admin Course Edit if the file is missing.'
                     );
                   }}
-                  onEnded={handleVideoEnded}
+                  onEnded={() => {
+                    lastVideoTickAtRef.current = null;
+                    void flushWatchProgress();
+                    void handleVideoEnded();
+                  }}
                   className="w-full h-full object-contain select-none z-10"
                   poster={course.thumbnail}
                 >

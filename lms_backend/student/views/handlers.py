@@ -104,27 +104,125 @@ class LessonViewSet(StudentBaseViewSet):
 
 class ProgressViewSet(StudentBaseViewSet):
     serializer_class = ProgressSerializer
+
     def get_queryset(self):
         return LessonProgress.objects.filter(student=self.request.user).order_by("-id")
+
     def perform_create(self, serializer):
         lesson = serializer.validated_data["lesson"]
         if lesson.id not in self.accessible_lesson_ids():
             raise PermissionDenied("You are not enrolled in this course or the lesson is unavailable.")
-        submission = serializer.save(student=self.request.user)
-        award_learning_stars(
-            user=self.request.user,
-            code="assignment_submitted",
-            reference=f"assignment:{assignment.id}",
-            description=f"Submitted assignment: {assignment.title}",
-        )
+        serializer.save(student=self.request.user)
+
     def perform_update(self, serializer):
         lesson = serializer.validated_data.get("lesson", serializer.instance.lesson)
         if lesson.id not in self.accessible_lesson_ids():
             raise PermissionDenied("You are not enrolled in this course or the lesson is unavailable.")
         serializer.save()
+
     def accessible_lesson_ids(self):
         enrolled = enrolled_course_ids(self.request.user)
         return set(Lesson.objects.filter(section__course_id__in=enrolled, is_published=True, section__is_published=True).values_list("id", flat=True))
+
+    def _sync_course_completion(self, user, course):
+        total_lessons = Lesson.objects.filter(section__course=course, is_published=True, section__is_published=True).count()
+        completed_lessons = LessonProgress.objects.filter(
+            student=user,
+            lesson__section__course=course,
+            status=LessonProgress.Status.COMPLETED,
+        ).count()
+        new_progress = round((completed_lessons / total_lessons) * 100) if total_lessons else 0
+        StudentCourseProgress.objects.update_or_create(
+            student=user,
+            course=course,
+            defaults={"progress_percent": new_progress, "last_accessed_at": timezone.now()},
+        )
+        CourseEnrollment.objects.filter(student=user, course=course).exclude(
+            status=CourseEnrollment.Status.CANCELLED
+        ).update(
+            status=CourseEnrollment.Status.COMPLETED if new_progress >= 100 else CourseEnrollment.Status.ACTIVE,
+            completed_at=timezone.now() if new_progress >= 100 else None,
+        )
+        if new_progress >= 100:
+            award_learning_stars(
+                user=user,
+                code="course_completed",
+                reference=f"course:{course.id}",
+                description=f"Completed course: {course.title}",
+            )
+            issue_certificate_for_completed_course(user, course)
+        return new_progress
+
+    @staticmethod
+    def _safe_nonneg_int(val, cap=None):
+        try:
+            n = max(0, int(round(float(val))))
+            return min(n, cap) if cap is not None else n
+        except (TypeError, ValueError):
+            return 0
+
+    @action(detail=False, methods=["post"], url_path="track")
+    def track(self, request):
+        lesson_id = request.data.get("lesson_id")
+        if not lesson_id:
+            return Response({"error": "lesson_id is required."}, status=status.HTTP_400_BAD_REQUEST)
+        if int(lesson_id) not in self.accessible_lesson_ids():
+            raise PermissionDenied("You are not enrolled in this course or the lesson is unavailable.")
+
+        lesson = Lesson.objects.select_related("section__course").get(pk=lesson_id)
+        duration_seconds = self._safe_nonneg_int(request.data.get("duration_seconds"), cap=86400)
+        if duration_seconds > 0 and (not lesson.duration_seconds or lesson.duration_seconds <= 0):
+            lesson.duration_seconds = duration_seconds
+            lesson.save(update_fields=["duration_seconds"])
+
+        prog, _ = LessonProgress.objects.get_or_create(
+            student=request.user,
+            lesson=lesson,
+            defaults={"status": LessonProgress.Status.IN_PROGRESS, "started_at": timezone.now()},
+        )
+        delta = self._safe_nonneg_int(request.data.get("delta_seconds"), cap=120)
+        if delta > 0:
+            prog.watched_seconds = (prog.watched_seconds or 0) + delta
+        if "last_position_seconds" in request.data and request.data.get("last_position_seconds") is not None:
+            prog.last_position_seconds = self._safe_nonneg_int(request.data.get("last_position_seconds"), cap=86400)
+        if not prog.started_at:
+            prog.started_at = timezone.now()
+
+        newly_completed = False
+        if request.data.get("completed") and prog.status != LessonProgress.Status.COMPLETED:
+            prog.status = LessonProgress.Status.COMPLETED
+            prog.completed_at = timezone.now()
+            if (prog.watched_seconds or 0) == 0 and (lesson.duration_seconds or 0) > 0:
+                prog.watched_seconds = lesson.duration_seconds
+            newly_completed = True
+
+        prog.save()
+
+        course = lesson.section.course
+        if newly_completed:
+            award_learning_stars(
+                user=request.user,
+                code="lesson_completed",
+                reference=f"lesson:{lesson.id}",
+                description=f"Completed lesson: {lesson.title}",
+            )
+            new_progress = self._sync_course_completion(request.user, course)
+        else:
+            StudentCourseProgress.objects.update_or_create(
+                student=request.user,
+                course=course,
+                defaults={"last_accessed_at": timezone.now()},
+            )
+            new_progress = None
+
+        return Response({
+            "lesson": lesson.id,
+            "watched_seconds": prog.watched_seconds,
+            "last_position_seconds": prog.last_position_seconds,
+            "duration_seconds": lesson.duration_seconds,
+            "completed": prog.status == LessonProgress.Status.COMPLETED,
+            "newProgress": new_progress,
+        })
 
     @action(detail=False, methods=["post"], url_path="toggle")
     def toggle(self, request):
@@ -134,11 +232,22 @@ class ProgressViewSet(StudentBaseViewSet):
         if int(lesson_id) not in self.accessible_lesson_ids():
             raise PermissionDenied("You are not enrolled in this course or the lesson is unavailable.")
         lesson = Lesson.objects.select_related("section__course").get(pk=lesson_id)
+        duration_seconds = self._safe_nonneg_int(request.data.get("duration_seconds"), cap=86400)
+        if duration_seconds > 0 and (not lesson.duration_seconds or lesson.duration_seconds <= 0):
+            lesson.duration_seconds = duration_seconds
+            lesson.save(update_fields=["duration_seconds"])
+
         prog, _ = LessonProgress.objects.get_or_create(
             student=request.user,
             lesson=lesson,
             defaults={"status": LessonProgress.Status.IN_PROGRESS, "started_at": timezone.now()},
         )
+        delta = self._safe_nonneg_int(request.data.get("delta_seconds"), cap=120)
+        if delta > 0:
+            prog.watched_seconds = (prog.watched_seconds or 0) + delta
+        if "last_position_seconds" in request.data and request.data.get("last_position_seconds") is not None:
+            prog.last_position_seconds = self._safe_nonneg_int(request.data.get("last_position_seconds"), cap=86400)
+
         if prog.status == LessonProgress.Status.COMPLETED:
             prog.status = LessonProgress.Status.IN_PROGRESS
             prog.completed_at = None
@@ -146,6 +255,8 @@ class ProgressViewSet(StudentBaseViewSet):
         else:
             prog.status = LessonProgress.Status.COMPLETED
             prog.completed_at = timezone.now()
+            if (prog.watched_seconds or 0) == 0 and (lesson.duration_seconds or 0) > 0:
+                prog.watched_seconds = lesson.duration_seconds
             completed = True
         prog.save()
 
@@ -157,34 +268,13 @@ class ProgressViewSet(StudentBaseViewSet):
                 description=f"Completed lesson: {lesson.title}",
             )
 
-        course = lesson.section.course
-        total_lessons = Lesson.objects.filter(section__course=course, is_published=True, section__is_published=True).count()
-        completed_lessons = LessonProgress.objects.filter(
-            student=request.user,
-            lesson__section__course=course,
-            status=LessonProgress.Status.COMPLETED,
-        ).count()
-        new_progress = round((completed_lessons / total_lessons) * 100) if total_lessons else 0
-        StudentCourseProgress.objects.update_or_create(
-            student=request.user,
-            course=course,
-            defaults={"progress_percent": new_progress, "last_accessed_at": timezone.now()},
-        )
-        CourseEnrollment.objects.filter(student=request.user, course=course).exclude(
-            status=CourseEnrollment.Status.CANCELLED
-        ).update(
-            status=CourseEnrollment.Status.COMPLETED if new_progress >= 100 else CourseEnrollment.Status.ACTIVE,
-            completed_at=timezone.now() if new_progress >= 100 else None,
-        )
-        if new_progress >= 100:
-            award_learning_stars(
-                user=request.user,
-                code="course_completed",
-                reference=f"course:{course.id}",
-                description=f"Completed course: {course.title}",
-            )
-            issue_certificate_for_completed_course(request.user, course)
-        return Response({"completed": completed, "newProgress": new_progress})
+        new_progress = self._sync_course_completion(request.user, lesson.section.course)
+        return Response({
+            "completed": completed,
+            "newProgress": new_progress,
+            "watched_seconds": prog.watched_seconds,
+            "duration_seconds": lesson.duration_seconds,
+        })
 
 class QuizView(generics.ListAPIView):
     serializer_class = StudentQuizSerializer

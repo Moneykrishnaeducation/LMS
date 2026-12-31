@@ -1459,7 +1459,7 @@ export const api = {
     return normalizeAdminEnrollment(res.data);
   },
 
-  async getLessonProgress(options: { throwOnError?: boolean } = {}): Promise<Array<{ id: number; lesson: number; is_completed: boolean }>> {
+  async getLessonProgress(options: { throwOnError?: boolean } = {}): Promise<Array<{ id: number; lesson: number; is_completed: boolean; watched_seconds: number; last_position_seconds: number }>> {
     try {
       const endpoint = getCurrentRoleScope() === 'student' ? '/api/student/progress/' : '/api/admin/lesson-progress/';
       const { items } = await fetchAllPages(apiClient, endpoint);
@@ -1467,6 +1467,8 @@ export const api = {
         id: p.id,
         lesson: p.lesson,
         is_completed: p.status === 'completed' || Boolean(p.is_completed),
+        watched_seconds: Number(p.watched_seconds) || 0,
+        last_position_seconds: Number(p.last_position_seconds) || 0,
       }));
     } catch (err) {
       if (options.throwOnError) throw err;
@@ -1474,9 +1476,39 @@ export const api = {
     }
   },
 
-  async toggleLessonComplete(enrollmentId?: number | null, lessonId?: number): Promise<{ completed: boolean; newProgress: number }> {
+  async trackLessonWatch(payload: {
+    lesson_id: number;
+    delta_seconds?: number;
+    last_position_seconds?: number;
+    duration_seconds?: number;
+    completed?: boolean;
+  }): Promise<{
+    lesson: number;
+    watched_seconds: number;
+    last_position_seconds: number;
+    duration_seconds: number;
+    completed: boolean;
+    newProgress: number | null;
+  } | null> {
     try {
-      const res = await apiClient.post(`/api/student/progress/toggle/`, { enrollment_id: enrollmentId, lesson_id: lessonId });
+      const res = await apiClient.post('/api/student/progress/track/', payload);
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
+  async toggleLessonComplete(
+    enrollmentId?: number | null,
+    lessonId?: number,
+    extra?: { delta_seconds?: number; last_position_seconds?: number; duration_seconds?: number }
+  ): Promise<{ completed: boolean; newProgress: number }> {
+    try {
+      const res = await apiClient.post(`/api/student/progress/toggle/`, {
+        enrollment_id: enrollmentId,
+        lesson_id: lessonId,
+        ...(extra || {}),
+      });
       return res.data;
     } catch (err) {
       throw err;
