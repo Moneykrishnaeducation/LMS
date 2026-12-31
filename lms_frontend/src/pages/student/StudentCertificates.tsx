@@ -134,7 +134,7 @@ export const StudentCertificates: React.FC = () => {
           </div>
           <div className="print:hidden"><h1 className="text-xl font-bold tracking-tight text-slate-900">Certificate preview</h1><p className="mt-1 text-sm text-slate-500">Review your credential before printing or verifying it.</p></div>
           <div className="certificate-print-root"><div className="certificate-print-sheet">
-            <CertificatePreviewCard studentName={selectedCertificate.student_name || 'Graduate Student'} courseTitle={selectedCertificate.course_title} certificateNumber={selectedCertificate.certificate_number} verificationCode={selectedCertificate.verification_code} issueDate={selectedCertificate.issue_date} template={selectedCertificate.template_details} />
+            <CertificatePreviewCard studentName={selectedCertificate.student_name || 'Graduate Student'} courseTitle={selectedCertificate.course_title} certificateNumber={selectedCertificate.certificate_number} verificationCode={selectedCertificate.verification_code} issueDate={selectedCertificate.issue_date} instructorName={selectedCertificate.instructor_name} gradePercentage={selectedCertificate.grade_percentage} template={selectedCertificate.template_details} />
           </div></div>
         </div>
       ) : (
