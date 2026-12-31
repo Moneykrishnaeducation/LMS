@@ -32,6 +32,7 @@ import {
   Volume2,
   Layers,
   MessageSquare,
+  Send,
   AlertCircle
 } from 'lucide-react';
 import { api } from '../../services/api';
@@ -90,11 +91,67 @@ export const StudentLearningPlayer: React.FC = () => {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [lessonQuestions, setLessonQuestions] = useState<any[]>([]);
+  const [qnaLoading, setQnaLoading] = useState(false);
+  const [qnaError, setQnaError] = useState('');
+  const [questionTitle, setQuestionTitle] = useState('');
+  const [questionBody, setQuestionBody] = useState('');
+  const [questionSubmitting, setQuestionSubmitting] = useState(false);
+  const [replyDrafts, setReplyDrafts] = useState<Record<number, string>>({});
+  const [replyingId, setReplyingId] = useState<number | null>(null);
 
   const completionModalRef = useFocusTrap<HTMLDivElement>(showCompletionModal);
   useEscapeKey(showCompletionModal, () => setShowCompletionModal(false));
 
   const videoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    if (activeTab !== 'discussion' || !course?.id || !currentLesson?.id) return;
+    let active = true;
+    setQnaLoading(true);
+    setQnaError('');
+    api.getLessonQandA(course.id, currentLesson.id)
+      .then(items => { if (active) setLessonQuestions(items); })
+      .catch((error: any) => {
+        if (active) setQnaError(error?.response?.data?.detail || 'Unable to load lesson questions. Please try again.');
+      })
+      .finally(() => { if (active) setQnaLoading(false); });
+    return () => { active = false; };
+  }, [activeTab, course?.id, currentLesson?.id]);
+
+  const submitLessonQuestion = async () => {
+    if (!course?.id || !currentLesson?.id || !questionTitle.trim() || !questionBody.trim()) return;
+    setQuestionSubmitting(true);
+    setQnaError('');
+    try {
+      await api.createLessonQuestion(course.id, currentLesson.id, questionTitle.trim(), questionBody.trim());
+      setQuestionTitle('');
+      setQuestionBody('');
+      setLessonQuestions(await api.getLessonQandA(course.id, currentLesson.id));
+    } catch (error: any) {
+      setQnaError(error?.response?.data?.detail || 'Unable to submit your question.');
+    } finally {
+      setQuestionSubmitting(false);
+    }
+  };
+
+  const submitLessonReply = async (queryId: number) => {
+    const message = (replyDrafts[queryId] || '').trim();
+    if (!message) return;
+    setReplyingId(queryId);
+    setQnaError('');
+    try {
+      await api.replyToLessonQuestion(queryId, message);
+      setReplyDrafts(prev => ({ ...prev, [queryId]: '' }));
+      if (course?.id && currentLesson?.id) {
+        setLessonQuestions(await api.getLessonQandA(course.id, currentLesson.id));
+      }
+    } catch (error: any) {
+      setQnaError(error?.response?.data?.detail || 'Unable to send your reply.');
+    } finally {
+      setReplyingId(null);
+    }
+  };
 
   useEffect(() => {
     setVideoError(null);
@@ -1049,16 +1106,33 @@ export const StudentLearningPlayer: React.FC = () => {
             )}
 
             {activeTab === 'discussion' && (
-              <div className="space-y-4 max-w-2xl">
-                <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-                  <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                    <MessageSquare className="w-4 h-4 text-teal-400" />
-                    <span>Have a question about this lecture?</span>
-                  </h4>
-                  <p className="text-[11px] text-slate-500">
-                    Course discussions are currently unavailable. Contact your instructor for help with this lesson.
-                  </p>
-                </div>
+              <div className="w-full max-w-4xl space-y-5">
+                <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                  <div className="mb-4 flex items-start gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700"><MessageSquare className="h-5 w-5" /></span>
+                    <div><h4 className="text-sm font-bold text-slate-900">Have a question about this lecture?</h4><p className="mt-1 text-xs text-slate-500">Ask your instructor or course staff. Your question is visible to the teaching team and you.</p></div>
+                  </div>
+                  {qnaError && <p role="alert" className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{qnaError}</p>}
+                  <div className="grid gap-3">
+                    <input value={questionTitle} onChange={e => setQuestionTitle(e.target.value)} maxLength={220} placeholder="Question title" className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/10" />
+                    <textarea value={questionBody} onChange={e => setQuestionBody(e.target.value)} rows={3} placeholder="Describe what you need help understanding..." className="w-full resize-y rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/10" />
+                    <div className="flex justify-end"><button type="button" onClick={() => void submitLessonQuestion()} disabled={questionSubmitting || !questionTitle.trim() || !questionBody.trim()} className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50">{questionSubmitting ? 'Submitting...' : 'Post question'} <Send className="h-3.5 w-3.5" /></button></div>
+                  </div>
+                </section>
+                <section className="space-y-3">
+                  <div className="flex items-center justify-between"><h4 className="text-sm font-bold text-slate-900">Lesson discussions</h4><span className="text-xs text-slate-400">{lessonQuestions.length} question{lessonQuestions.length === 1 ? '' : 's'}</span></div>
+                  {qnaLoading ? <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-xs text-slate-500">Loading discussions...</div> : lessonQuestions.length === 0 ? <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center"><MessageSquare className="mx-auto h-7 w-7 text-slate-300" /><p className="mt-2 text-sm font-semibold text-slate-700">No questions yet</p><p className="mt-1 text-xs text-slate-500">Be the first to ask about this lesson.</p></div> : lessonQuestions.map((item: any) => (
+                    <article key={item.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                      <div className="flex flex-wrap items-center justify-between gap-2"><h5 className="text-sm font-bold text-slate-900">{item.subject}</h5><span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold capitalize ${item.status === 'resolved' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>{String(item.status || 'open').replace('_', ' ')}</span></div>
+                      <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">{item.description}</p>
+                      <p className="mt-2 text-[10px] text-slate-400">Asked {item.created_at ? new Date(item.created_at).toLocaleString() : ''}</p>
+                      <div className="mt-4 space-y-3 border-t border-slate-100 pt-3">
+                        {(item.replies || []).filter((reply: any) => !reply.is_internal_note).map((reply: any) => <div key={reply.id} className="rounded-xl bg-slate-50 p-3"><div className="flex items-center justify-between gap-2"><span className="text-xs font-bold text-slate-800">{reply.author_name || 'Discussion participant'}</span><span className="text-[10px] text-slate-400">{reply.author_role || 'Student'}</span></div><p className="mt-1 whitespace-pre-wrap text-sm text-slate-600">{reply.message}</p></div>)}
+                      </div>
+                      {!['resolved', 'closed'].includes(item.status) && <div className="mt-3 flex gap-2"><input value={replyDrafts[item.id] || ''} onChange={e => setReplyDrafts(prev => ({ ...prev, [item.id]: e.target.value }))} placeholder="Write a follow-up..." className="min-w-0 flex-1 rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-teal-500" /><button type="button" disabled={replyingId === item.id || !(replyDrafts[item.id] || '').trim()} onClick={() => void submitLessonReply(item.id)} className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">{replyingId === item.id ? 'Sending...' : 'Reply'} <Send className="h-3 w-3" /></button></div>}
+                    </article>
+                  ))}
+                </section>
               </div>
             )}
           </div>
