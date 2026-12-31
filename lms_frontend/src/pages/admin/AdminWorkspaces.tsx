@@ -67,6 +67,7 @@ const AdminAuditLogs = lazyNamed(() => import('./governance/AdminAuditLogs'), 'A
 const AdminEmailMarketing = lazyNamed(() => import('./governance/AdminEmailMarketing'), 'AdminEmailMarketing');
 const AdminEmailLogs = lazyNamed(() => import('./governance/AdminEmailLogs'), 'AdminEmailLogs');
 const AdminReferrals = lazyNamed(() => import('./governance/AdminReferrals'), 'AdminReferrals');
+const AdminRewardRules = lazyNamed(() => import('./governance/AdminRewardRules'), 'AdminRewardRules');
 
 export const AdminUsersWorkspace: React.FC = () => (
   <TabbedWorkspace
@@ -132,6 +133,7 @@ export const AdminGovernanceWorkspace: React.FC = () => (
       { id: 'email-marketing', label: 'Email Marketing', icon: Mail, render: () => renderLazyTab(AdminEmailMarketing) },
       { id: 'email-logs', label: 'Email Logs', icon: MailCheck, render: () => renderLazyTab(AdminEmailLogs) },
       { id: 'referrals', label: 'Referrals & Rewards', icon: Gift, render: () => renderLazyTab(AdminReferrals) },
+      { id: 'star-rules', label: 'Star Rules', icon: Star, render: () => renderLazyTab(AdminRewardRules) },
     ]}
   />
 );
