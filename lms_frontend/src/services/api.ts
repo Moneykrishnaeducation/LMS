@@ -282,6 +282,43 @@ async function finalizeJwtSession(): Promise<{ user: User }> {
   return { user: userData };
 }
 
+/**
+ * New courses do not have persisted section/lesson IDs yet.
+ * The curriculum editor uses client-side IDs (often Date.now()) for React keys;
+ * never send those IDs to Django when creating a course, otherwise the
+ * serializer may interpret them as database IDs belonging to another course.
+ */
+function buildCourseCreatePayload(courseData: Partial<Course>): Record<string, any> {
+  const payload: Record<string, any> = {
+    ...courseData,
+    thumbnail_url: courseData.thumbnail || (courseData as any).thumbnail_url || '',
+  };
+
+  if (Array.isArray(courseData.sections)) {
+    payload.sections = courseData.sections.map((section) => {
+      const { id: _clientSectionId, lessons, ...sectionFields } = section as CourseSection & {
+        id?: number | string;
+      };
+
+      return {
+        ...sectionFields,
+        ...(Array.isArray(lessons)
+          ? {
+              lessons: lessons.map((lesson) => {
+                const { id: _clientLessonId, ...lessonFields } = lesson as CourseLesson & {
+                  id?: number | string;
+                };
+                return lessonFields;
+              }),
+            }
+          : {}),
+      };
+    });
+  }
+
+  return payload;
+}
+
 export const api = {
   // Authentication
   async login(
@@ -906,10 +943,9 @@ export const api = {
   },
 
   async createCourse(courseData: Partial<Course>): Promise<Course> {
-    const payload: Record<string, any> = {
-      ...courseData,
-      thumbnail_url: courseData.thumbnail || (courseData as any).thumbnail_url || '',
-    };
+    // Strip temporary section/lesson IDs: the backend must create fresh rows
+    // for a new course and validates that supplied IDs belong to that course.
+    const payload = buildCourseCreatePayload(courseData);
     if (courseData.approval_status) {
       payload.status = approvalToCourseStatus(courseData.approval_status) || payload.status;
     }
