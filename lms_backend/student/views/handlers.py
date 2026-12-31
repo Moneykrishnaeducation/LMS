@@ -498,19 +498,22 @@ def submit_quiz(request, quiz_id):
         attempt.save(update_fields=["score", "percentage"])
 
         passed = percentage >= float(quiz.pass_percentage)
-        if passed:
+
+        # Quiz rewards are mutually exclusive: an excellent pass receives the
+        # excellent reward only, not both the pass reward and excellent bonus.
+        if passed and percentage >= 90:
+            award_learning_stars(
+                user=request.user,
+                code="quiz_excellent",
+                reference=f"quiz:{quiz.id}:excellent",
+                description=f"Excellent quiz result (90%+): {quiz.title}",
+            )
+        elif passed:
             award_learning_stars(
                 user=request.user,
                 code="quiz_passed",
                 reference=f"quiz:{quiz.id}:passed",
                 description=f"Passed quiz: {quiz.title}",
-            )
-        if percentage >= 90:
-            award_learning_stars(
-                user=request.user,
-                code="quiz_excellent",
-                reference=f"quiz:{quiz.id}:excellent",
-                description=f"90%+ score in quiz: {quiz.title}",
             )
 
     return Response({
