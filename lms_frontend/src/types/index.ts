@@ -271,6 +271,12 @@ export interface Quiz {
   duration_minutes: number;
   attempts_allowed: number;
   questions: QuizQuestion[];
+  attempt_count?: number;
+  has_attempted?: boolean;
+  completed?: boolean;
+  latest_score?: number | null;
+  latest_percentage?: number | null;
+  latest_passed?: boolean | null;
 }
 
 export interface QuizAttempt {
