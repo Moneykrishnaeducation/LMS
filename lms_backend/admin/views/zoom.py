@@ -10,6 +10,7 @@ import urllib.parse
 import urllib.request
 
 from django.conf import settings
+from django.db import OperationalError, ProgrammingError
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.decorators import action
@@ -221,9 +222,12 @@ class ZoomWebhookView(APIView):
                     LiveSessionAttendance.objects.filter(
                         registration__session=session, left_at__isnull=True, joined_at__isnull=False
                     ).update(left_at=now, attendance_status="attended")
-                    ZoomLiveParticipant.objects.filter(session=session, is_present=True).update(
-                        is_present=False, left_at=now
-                    )
+                    try:
+                        ZoomLiveParticipant.objects.filter(session=session, is_present=True).update(
+                            is_present=False, left_at=now
+                        )
+                    except (ProgrammingError, OperationalError):
+                        pass
 
             elif session and event in ("meeting.participant_joined", "meeting.participant_left"):
                 participant = obj.get("participant") or {}
@@ -244,34 +248,37 @@ class ZoomWebhookView(APIView):
                     "Zoom participant event=%s meeting_id=%s participant_key=%s email_present=%s",
                     event, meeting_id, participant_key, bool(email),
                 )
-                attendee, created = ZoomLiveParticipant.objects.get_or_create(
-                    session=session,
-                    participant_key=participant_key,
-                    defaults={
-                        "display_name": (participant.get("name") or participant.get("user_name") or "")[:255],
-                        "email": email,
-                        "is_host": bool(participant.get("role") == 1 or participant.get("is_host")),
-                        "is_present": event == "meeting.participant_joined",
-                        "joined_at": now,
-                        "left_at": now if event == "meeting.participant_left" else None,
-                    },
-                )
-                if not created:
-                    attendee.display_name = (participant.get("name") or participant.get("user_name") or attendee.display_name)[:255]
-                    attendee.email = email or attendee.email
-                    if event == "meeting.participant_joined":
-                        if not attendee.is_present:
-                            attendee.joined_at = now
-                        attendee.is_present = True
-                        attendee.left_at = None
-                    elif attendee.is_present:
-                        attendee.is_present = False
-                        attendee.left_at = now
-                        attendee.duration_seconds += max(0, int((now - attendee.joined_at).total_seconds()))
-                    attendee.save(update_fields=[
-                        "display_name", "email", "is_present", "joined_at",
-                        "left_at", "duration_seconds", "updated_at",
-                    ])
+                try:
+                    attendee, created = ZoomLiveParticipant.objects.get_or_create(
+                        session=session,
+                        participant_key=participant_key,
+                        defaults={
+                            "display_name": (participant.get("name") or participant.get("user_name") or "")[:255],
+                            "email": email,
+                            "is_host": bool(participant.get("role") == 1 or participant.get("is_host")),
+                            "is_present": event == "meeting.participant_joined",
+                            "joined_at": now,
+                            "left_at": now if event == "meeting.participant_left" else None,
+                        },
+                    )
+                    if not created:
+                        attendee.display_name = (participant.get("name") or participant.get("user_name") or attendee.display_name)[:255]
+                        attendee.email = email or attendee.email
+                        if event == "meeting.participant_joined":
+                            if not attendee.is_present:
+                                attendee.joined_at = now
+                            attendee.is_present = True
+                            attendee.left_at = None
+                        elif attendee.is_present:
+                            attendee.is_present = False
+                            attendee.left_at = now
+                            attendee.duration_seconds += max(0, int((now - attendee.joined_at).total_seconds()))
+                        attendee.save(update_fields=[
+                            "display_name", "email", "is_present", "joined_at",
+                            "left_at", "duration_seconds", "updated_at",
+                        ])
+                except (ProgrammingError, OperationalError):
+                    pass
 
                 # Keep the LMS student attendance ledger in sync when Zoom exposes
                 # a matching account email; guests/hosts are still counted above.
