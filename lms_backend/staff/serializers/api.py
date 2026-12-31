@@ -193,10 +193,18 @@ class StaffQuerySerializer(serializers.ModelSerializer):
         for r in obj.replies.select_related("author").order_by("created_at", "id"):
             author = getattr(r, "author", None)
             name = ((author.get_full_name() or "").strip() or author.username or author.email) if author else "Instructor"
+            role = (getattr(author, "role", "") or "").strip().lower() if author else ""
+            if author and (getattr(author, "is_superuser", False) or role in ("admin", "administrator")):
+                author_role = "Admin"
+            elif author and (getattr(author, "is_staff", False) or role in ("staff", "instructor")):
+                author_role = "Instructor"
+            else:
+                author_role = "Student"
             items.append(
                 {
                     "id": r.id,
                     "author_name": name,
+                    "author_role": author_role,
                     "comment": r.message,
                     "created_at": r.created_at.isoformat() if r.created_at else "",
                 }
@@ -204,7 +212,23 @@ class StaffQuerySerializer(serializers.ModelSerializer):
         return items
 
 class StaffReplySerializer(serializers.ModelSerializer):
+    author_name = serializers.SerializerMethodField()
+    author_role = serializers.SerializerMethodField()
+
     class Meta:
         model = QueryReply
         fields = "__all__"
-        read_only_fields = ("id", "author", "created_at", "updated_at")
+        read_only_fields = ("id", "author", "author_name", "author_role", "created_at", "updated_at")
+
+    def get_author_name(self, obj):
+        user = obj.author
+        return (user.get_full_name() or "").strip() or user.username or user.email
+
+    def get_author_role(self, obj):
+        user = obj.author
+        role = (getattr(user, "role", "") or "").strip().lower()
+        if getattr(user, "is_superuser", False) or role in ("admin", "administrator"):
+            return "Admin"
+        if getattr(user, "is_staff", False) or role in ("staff", "instructor"):
+            return "Instructor"
+        return "Student"
