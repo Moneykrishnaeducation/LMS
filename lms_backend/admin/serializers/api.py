@@ -10,7 +10,7 @@ from admin.models import (
     Lesson, LessonProgress, LiveSession, LiveSessionAttendance,
     LiveSessionRegistration, QueryReply, Quiz, QuizAnswer, QuizAttempt,
     QuizOption, QuizQuestion, Referral, ReferralCode, ReferralReward,
-    Request, RequestStatusHistory, RequestType, RewardTransaction,
+    Request, RequestStatusHistory, RequestType, RewardRule, RewardTransaction,
     SignupRequest, StudentCourseProgress, StudentQuery, User, VideoAsset,
 )
 
