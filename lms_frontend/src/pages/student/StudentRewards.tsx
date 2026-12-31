@@ -61,16 +61,16 @@ export const StudentRewards: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-10">
-      <header className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-teal-950 via-teal-800 to-cyan-700 p-6 text-white shadow-lg shadow-teal-900/10 sm:p-9">
+      <header className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-blue-950 to-blue-800 p-6 text-white shadow-lg shadow-teal-900/10 sm:p-9">
         <div aria-hidden="true" className="pointer-events-none absolute -right-12 -top-16 h-56 w-56 rounded-full border-[28px] border-white/5" />
         <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 right-28 h-48 w-48 rounded-full bg-cyan-300/10 blur-2xl" />
         <div className="relative flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div className="max-w-xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold tracking-wide text-teal-50">
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold tracking-wide text-blue-50">
               <Sparkles className="h-3.5 w-3.5" /> YOUR ACHIEVEMENTS
             </div>
             <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">Stars and rewards</h1>
-            <p className="mt-3 max-w-lg text-sm leading-6 text-teal-50/90 sm:text-base">
+            <p className="mt-3 max-w-lg text-sm leading-6 text-blue-50/90 sm:text-base">
               Every star reflects your learning journey. Keep track of your balance and reward activity here.
             </p>
           </div>
@@ -78,7 +78,7 @@ export const StudentRewards: React.FC = () => {
             type="button"
             onClick={() => void load()}
             disabled={loading}
-            className="inline-flex w-fit items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-teal-800 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex w-fit items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             {loading ? 'Refreshing…' : 'Refresh'}
@@ -112,10 +112,10 @@ export const StudentRewards: React.FC = () => {
           <div className="relative mt-5 border-t border-amber-200/80 pt-3 text-xs text-amber-900/70">Stars are reward points and have no cash value.</div>
         </div>
 
-        <div className="rounded-2xl border border-emerald-100 bg-white p-6 shadow-sm">
+        <div className="rounded-2xl border border-blue-100 bg-white p-6 shadow-sm">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-sm font-semibold text-slate-600"><ArrowDownLeft className="h-4 w-4 text-emerald-600" /> Total earned</div>
-            <span className="rounded-xl bg-emerald-50 p-2 text-emerald-700"><Star className="h-5 w-5" /></span>
+            <div className="flex items-center gap-2 text-sm font-semibold text-slate-600"><ArrowDownLeft className="h-4 w-4 text-blue-600" /> Total earned</div>
+            <span className="rounded-xl bg-blue-50 p-2 text-blue-700"><Star className="h-5 w-5" /></span>
           </div>
           <p className="mt-5 text-3xl font-bold tracking-tight text-slate-900">{loading || error ? '—' : `+${summary.earned.toLocaleString()}`}</p>
           <p className="mt-2 text-xs text-slate-500">Stars received in recorded activity</p>
@@ -144,7 +144,7 @@ export const StudentRewards: React.FC = () => {
                 type="button"
                 onClick={() => setFilter(item.value)}
                 aria-pressed={filter === item.value}
-                className={`flex-1 rounded-lg px-3 py-2 text-xs font-semibold transition sm:flex-none sm:text-sm focus:outline-none focus:ring-2 focus:ring-teal-600 focus:ring-offset-1 ${filter === item.value ? 'bg-white text-teal-800 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+                className={`flex-1 rounded-lg px-3 py-2 text-xs font-semibold transition sm:flex-none sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-1 ${filter === item.value ? 'bg-white text-blue-800 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
               >
                 {item.label}
               </button>
@@ -164,7 +164,7 @@ export const StudentRewards: React.FC = () => {
             <p className="mx-auto mt-1 max-w-sm text-sm leading-6 text-slate-500">
               {history?.transactions.length ? 'There are no transactions in this filter. Try another activity filter.' : 'When you receive or use stars, your transactions will appear here.'}
             </p>
-            {history?.transactions.length ? <button type="button" onClick={() => setFilter('all')} className="mt-4 text-sm font-semibold text-teal-700 hover:text-teal-900">View all activity</button> : null}
+            {history?.transactions.length ? <button type="button" onClick={() => setFilter('all')} className="mt-4 text-sm font-semibold text-blue-700 hover:text-blue-900">View all activity</button> : null}
           </div>
         ) : (
           <ul className="divide-y divide-slate-100">
