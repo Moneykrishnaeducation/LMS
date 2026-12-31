@@ -7,7 +7,7 @@ from .lms import (
     LiveSessionAttendance, LiveSessionRegistration, QueryReply, Quiz,
     QuizAnswer, QuizAttempt, QuizOption, QuizQuestion, Referral, ReferralCode,
     ReferralReward, Request, RequestStatusHistory, RequestType,
-    RewardTransaction, SignupRequest, StudentCourseProgress, StudentQuery,
+    RewardRule, RewardTransaction, SignupRequest, StudentCourseProgress, StudentQuery,
     VideoAsset,
 )
 
@@ -17,7 +17,7 @@ __all__ = [
     "StudentCourseProgress", "LessonProgress", "Quiz", "QuizQuestion",
     "QuizOption", "QuizAttempt", "QuizAnswer", "Game", "GameSession",
     "LiveSession", "LiveSessionRegistration", "LiveSessionAttendance",
-    "ReferralCode", "Referral", "ReferralReward", "RewardTransaction",
+    "ReferralCode", "Referral", "ReferralReward", "RewardRule", "RewardTransaction",
     "Assignment", "AssignmentSubmission", "AssignmentGrade",
     "CertificateTemplate", "Certificate", "RequestType", "Request",
     "RequestStatusHistory", "StudentQuery", "QueryReply", "EmailTemplate",
