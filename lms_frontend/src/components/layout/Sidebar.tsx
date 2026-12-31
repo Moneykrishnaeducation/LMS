@@ -48,6 +48,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           { to: '/staff/quiz-management', label: 'Quiz Management', icon: HelpCircle },
           { to: '/staff/live-classes', label: 'Live Classes', icon: Video },
           { to: '/staff/community', label: 'Community', icon: MessageSquare },
+          { to: '/staff/lesson-qa', label: 'Lesson Q&A', icon: MessageSquare },
           { to: '/staff/reviews', label: 'Reviews', icon: Star },
           { to: '/staff/reports', label: 'Reports', icon: BarChart3 },
           { to: '/staff/profile', label: 'Profile', icon: UserIcon },
