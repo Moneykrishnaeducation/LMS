@@ -96,6 +96,19 @@ export const StaffLiveClasses: React.FC = () => {
     load();
   }, [load]);
 
+  // Refresh attendee counts while staff keep the live-session page open.
+  useEffect(() => {
+    const intervalId = window.setInterval(async () => {
+      try {
+        const latest = await api.getLiveClasses(undefined, { throwOnError: true });
+        setClasses(latest);
+      } catch (err) {
+        console.error('Failed to refresh live session attendance:', err);
+      }
+    }, 15000);
+    return () => window.clearInterval(intervalId);
+  }, []);
+
   const handleSchedule = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
