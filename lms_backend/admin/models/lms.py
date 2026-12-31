@@ -559,6 +559,7 @@ class StudentQuery(TimestampedModel):
 
     student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="student_queries")
     course = models.ForeignKey(Course, null=True, blank=True, on_delete=models.SET_NULL, related_name="student_queries")
+    lesson = models.ForeignKey(Lesson, null=True, blank=True, on_delete=models.SET_NULL, related_name="student_queries")
     assigned_to = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="assigned_student_queries")
     subject = models.CharField(max_length=220)
     description = models.TextField()
