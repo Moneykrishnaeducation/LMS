@@ -96,7 +96,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const isAdmin = role === 'admin';
 
   const renderNavigation = (mobile = false) => (
-    <div className={isAdmin ? 'relative flex h-full flex-col overflow-hidden bg-gradient-to-b from-[#04391c] via-[#054421] to-[#022612] text-white' : 'flex h-full flex-col'}>
+    <div className={isAdmin ? 'relative flex h-full flex-col overflow-hidden bg-white text-slate-900' : 'flex h-full flex-col'}>
       {isAdmin && (
         <svg
           aria-hidden="true"
@@ -104,10 +104,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
           className="pointer-events-none absolute inset-x-0 bottom-0 h-28 w-full"
           preserveAspectRatio="none"
         >
-          <path d="M 0 58 C 55 18, 115 88, 185 45 C 218 25, 240 16, 260 22 L 260 110 L 0 110 Z" fill="#0f7a38" fillOpacity="0.65" />
-          <path d="M 0 74 C 60 32, 130 96, 200 56 C 228 40, 248 34, 260 40 L 260 110 L 0 110 Z" fill="#16a34a" fillOpacity="0.58" />
-          <path d="M 0 90 C 65 55, 135 104, 215 70 C 236 61, 250 56, 260 60 L 260 110 L 0 110 Z" fill="#22c55e" fillOpacity="0.55" />
-          <path d="M 0 100 C 80 78, 155 108, 260 82 L 260 110 L 0 110 Z" fill="#064e27" fillOpacity="0.9" />
+          <path d="M 0 58 C 55 18, 115 88, 185 45 C 218 25, 240 16, 260 22 L 260 110 L 0 110 Z" fill="#86efac" fillOpacity="0.28" />
+          <path d="M 0 74 C 60 32, 130 96, 200 56 C 228 40, 248 34, 260 40 L 260 110 L 0 110 Z" fill="#22c55e" fillOpacity="0.24" />
+          <path d="M 0 90 C 65 55, 135 104, 215 70 C 236 61, 250 56, 260 60 L 260 110 L 0 110 Z" fill="#16a34a" fillOpacity="0.2" />
+          <path d="M 0 100 C 80 78, 155 108, 260 82 L 260 110 L 0 110 Z" fill="#0d6e2e" fillOpacity="0.16" />
         </svg>
       )}
 
@@ -120,13 +120,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <img
             src="/MKE.png"
             alt="Moneykrishna Education"
-            className="h-9 w-9 shrink-0 object-contain drop-shadow-sm"
+            className="h-9 w-9 shrink-0 object-contain"
           />
           <div className="leading-[1.1] min-w-0">
-            <span className={`block text-[15px] font-black tracking-tight ${isAdmin ? 'text-white' : 'text-[#064e27]'}`}>
+            <span className="block text-[15px] font-black tracking-tight text-[#064e27]">
               Moneykrishna
             </span>
-            <span className={`block text-[14px] font-extrabold tracking-tight ${isAdmin ? 'text-[#facc15]' : 'text-[#0a7a34]'}`}>
+            <span className={`block text-[14px] font-extrabold tracking-tight ${isAdmin ? 'text-[#0d6e2e]' : 'text-[#0a7a34]'}`}>
               Education
             </span>
           </div>
@@ -137,19 +137,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onClick={mobile ? onClose : onDesktopClose}
             aria-label={mobile ? 'Close navigation' : 'Collapse sidebar'}
             title={mobile ? 'Close navigation' : 'Collapse sidebar'}
-            className={`rounded-lg p-1.5 transition shrink-0 cursor-pointer ${
-              isAdmin
-                ? 'text-emerald-100/80 hover:bg-white/10 hover:text-white'
-                : 'text-slate-500 hover:bg-[#eefaf2] hover:text-[#046c2f]'
-            }`}
+            className="rounded-lg p-1.5 text-slate-500 transition hover:bg-emerald-50 hover:text-[#0d6e2e] shrink-0 cursor-pointer"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         )}
       </div>
 
-      <div className={`relative z-10 mx-4 ${isAdmin ? 'border-t border-white/15 pt-3 pb-2' : 'pt-3 pb-2'}`}>
-        <p className={`px-1 text-[10px] font-bold uppercase tracking-[0.16em] ${isAdmin ? 'text-emerald-100/65' : 'text-slate-400'}`}>
+      <div className={`relative z-10 mx-4 ${isAdmin ? 'border-t border-emerald-100 pt-3 pb-2' : 'pt-3 pb-2'}`}>
+        <p className="px-1 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
           {isAdmin ? 'Administration' : 'Workspace menu'}
         </p>
       </div>
@@ -164,15 +160,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
             className={({ isActive }) =>
               [
                 'group relative flex min-h-10 items-center gap-3 rounded-xl px-3.5 py-2.5 text-[13px] transition-all duration-150',
-                isAdmin
-                  ? 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#04391c]'
-                  : 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#057a34] focus-visible:ring-offset-2',
+                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#057a34] focus-visible:ring-offset-2',
                 isActive
                   ? isAdmin
-                    ? 'bg-gradient-to-r from-[#16a34a] via-[#1eb353] to-[#0e7c38] font-bold text-white shadow-[0_6px_18px_-4px_rgba(34,197,94,0.5)] ring-1 ring-emerald-300/45'
+                    ? 'bg-gradient-to-r from-[#16a34a] via-[#1eb353] to-[#0e7c38] font-bold text-white shadow-[0_6px_16px_-4px_rgba(22,163,74,0.35)] ring-1 ring-emerald-500/25'
                     : 'bg-gradient-to-r from-[#006827] via-[#048135] to-[#13a548] font-bold text-white shadow-md shadow-emerald-900/20'
                   : isAdmin
-                    ? 'font-semibold text-emerald-50/90 hover:bg-white/10 hover:text-white'
+                    ? 'font-semibold text-slate-700 hover:bg-emerald-50 hover:text-[#0d6e2e]'
                     : 'font-semibold text-slate-700 hover:bg-teal-50 hover:text-teal-800',
               ].join(' ')
             }
@@ -185,7 +179,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     isActive
                       ? 'text-white'
                       : isAdmin
-                        ? 'text-emerald-100/90 group-hover:text-white'
+                        ? 'text-[#315548] group-hover:text-[#0d6e2e]'
                         : 'text-[#315548] group-hover:text-[#057a34]'
                   }`}
                 />
@@ -198,12 +192,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </nav>
 
       {isAdmin ? (
-        <div className="relative z-10 m-3 mb-4 overflow-hidden rounded-2xl border border-emerald-400/25 bg-[#074d26]/75 px-4 py-4 text-center shadow-inner backdrop-blur-xs">
+        <div className="relative z-10 m-3 mb-4 overflow-hidden rounded-2xl border border-emerald-200/80 bg-gradient-to-br from-[#effbf3] via-[#f6fdf8] to-[#e1f6e8] px-4 py-4 text-center shadow-xs backdrop-blur-xs">
           {/* Graduation cap on stacked books illustration */}
           <svg
             aria-hidden="true"
             viewBox="0 0 120 96"
-            className="mx-auto h-20 w-24 drop-shadow-[0_6px_12px_rgba(0,0,0,0.28)]"
+            className="mx-auto h-20 w-24 drop-shadow-[0_6px_12px_rgba(4,80,35,0.16)]"
           >
             {/* Bottom book */}
             <polygon points="18,68 60,82 102,68 60,55" fill="#15803d" />
@@ -233,8 +227,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </linearGradient>
             </defs>
           </svg>
-          <p className="mt-2 text-xs font-extrabold tracking-wide text-[#facc15]">
-            Learn <span className="mx-0.5 text-emerald-300">&bull;</span> Grow <span className="mx-0.5 text-emerald-300">&bull;</span> Achieve
+          <p className="mt-2 text-xs font-extrabold tracking-wide text-[#065f29]">
+            Learn <span className="mx-0.5 text-[#16a34a]">&bull;</span> Grow <span className="mx-0.5 text-[#16a34a]">&bull;</span> Achieve
           </p>
         </div>
       ) : (
@@ -270,11 +264,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <>
       <aside
         aria-hidden={!desktopOpen}
-        className={`fixed bottom-0 left-0 top-0 z-40 hidden w-64 shrink-0 flex-col transition-transform duration-200 md:flex ${
-          isAdmin
-            ? 'border-r border-[#085c2c] shadow-[4px_0_24px_-8px_rgba(2,38,18,0.4)]'
-            : 'border-r border-emerald-100/80 bg-white shadow-[2px_0_18px_-8px_rgba(4,80,35,0.08)]'
-        } ${
+        className={`fixed bottom-0 left-0 top-0 z-40 hidden w-64 shrink-0 flex-col border-r border-emerald-100/80 bg-white shadow-[2px_0_18px_-8px_rgba(4,80,35,0.08)] transition-transform duration-200 md:flex ${
           desktopOpen ? 'translate-x-0' : '-translate-x-full pointer-events-none'
         }`}
       >
@@ -294,9 +284,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             role="dialog"
             aria-modal="true"
             aria-label={`${roleLabel} navigation menu`}
-            className={`relative z-10 flex h-full w-72 max-w-[88vw] flex-col shadow-2xl lms-fade-in ${
-              isAdmin ? 'border-r border-[#085c2c]' : 'border-r border-slate-200 bg-white'
-            }`}
+            className="relative z-10 flex h-full w-72 max-w-[88vw] flex-col border-r border-slate-200 bg-white shadow-2xl lms-fade-in"
           >
             {renderNavigation(true)}
           </aside>
