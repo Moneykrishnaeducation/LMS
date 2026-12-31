@@ -8,6 +8,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from admin.models import Assignment, AssignmentSubmission, Certificate, Course, CourseEnrollment, Lesson, LessonProgress, LiveSession, Quiz, QuizAnswer, QuizAttempt, QuizOption, Referral, Request, RequestType, RewardTransaction, StudentCourseProgress, StudentQuery, QueryReply
 from admin.permissions.roles import IsStudentRole
+from admin.services.reward_service import award_learning_stars
 from admin.serializers.api import StudentCourseSerializer, StudentLessonSerializer, StudentQuizSerializer
 from admin.views.governance_engagement import CertificateActionMixin, issue_certificate_for_completed_course, sync_student_certificates
 from ..serializers import AssignmentSerializer, CertificateSerializer, EnrollmentSerializer, LiveSessionSerializer, ProgressSerializer, QuerySerializer, ReferralSerializer, RewardSerializer, StudentProfileSerializer, SubmissionSerializer, QuizAttemptSerializer
@@ -109,7 +110,13 @@ class ProgressViewSet(StudentBaseViewSet):
         lesson = serializer.validated_data["lesson"]
         if lesson.id not in self.accessible_lesson_ids():
             raise PermissionDenied("You are not enrolled in this course or the lesson is unavailable.")
-        serializer.save(student=self.request.user)
+        submission = serializer.save(student=self.request.user)
+        award_learning_stars(
+            user=self.request.user,
+            code="assignment_submitted",
+            reference=f"assignment:{assignment.id}",
+            description=f"Submitted assignment: {assignment.title}",
+        )
     def perform_update(self, serializer):
         lesson = serializer.validated_data.get("lesson", serializer.instance.lesson)
         if lesson.id not in self.accessible_lesson_ids():
@@ -142,6 +149,14 @@ class ProgressViewSet(StudentBaseViewSet):
             completed = True
         prog.save()
 
+        if completed:
+            award_learning_stars(
+                user=request.user,
+                code="lesson_completed",
+                reference=f"lesson:{lesson.id}",
+                description=f"Completed lesson: {lesson.title}",
+            )
+
         course = lesson.section.course
         total_lessons = Lesson.objects.filter(section__course=course, is_published=True, section__is_published=True).count()
         completed_lessons = LessonProgress.objects.filter(
@@ -162,6 +177,12 @@ class ProgressViewSet(StudentBaseViewSet):
             completed_at=timezone.now() if new_progress >= 100 else None,
         )
         if new_progress >= 100:
+            award_learning_stars(
+                user=request.user,
+                code="course_completed",
+                reference=f"course:{course.id}",
+                description=f"Completed course: {course.title}",
+            )
             issue_certificate_for_completed_course(request.user, course)
         return Response({"completed": completed, "newProgress": new_progress})
 
@@ -476,13 +497,29 @@ def submit_quiz(request, quiz_id):
         attempt.percentage = percentage
         attempt.save(update_fields=["score", "percentage"])
 
+        passed = percentage >= float(quiz.pass_percentage)
+        if passed:
+            award_learning_stars(
+                user=request.user,
+                code="quiz_passed",
+                reference=f"quiz:{quiz.id}:passed",
+                description=f"Passed quiz: {quiz.title}",
+            )
+        if percentage >= 90:
+            award_learning_stars(
+                user=request.user,
+                code="quiz_excellent",
+                reference=f"quiz:{quiz.id}:excellent",
+                description=f"90%+ score in quiz: {quiz.title}",
+            )
+
     return Response({
         "success": True,
         "attempt_id": attempt.id,
         "score": earned_points,
         "total_points": total_points,
         "percentage": percentage,
-        "passed": percentage >= float(quiz.pass_percentage),
+        "passed": passed,
         "total_questions": len(questions),
         "correct_count": correct_count,
     })
