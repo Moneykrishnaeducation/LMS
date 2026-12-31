@@ -273,7 +273,7 @@ function syncVerificationStatus(id: number, newStatus: 'approved' | 'rejected', 
 }
 
 async function finalizeJwtSession(): Promise<{ user: User }> {
-  const userRes = await apiClient.get('/accounts/users/me/');
+  const userRes = await apiClient.get('/api/accounts/users/me/');
   const userData: User = {
     ...userRes.data,
     role: userRes.data.role || 'student',
@@ -436,7 +436,7 @@ export const api = {
 
   async getCurrentUser(): Promise<User | null> {
     try {
-      const res = await apiClient.get('/accounts/users/me/');
+      const res = await apiClient.get('/api/accounts/users/me/');
       return {
         ...res.data,
         role: res.data.role || (res.data.is_superuser ? 'admin' : res.data.is_staff ? 'instructor' : 'student'),
@@ -584,7 +584,7 @@ export const api = {
   },
 
   async updateCurrentUser(data: Partial<User> & { profile?: Partial<UserProfile> }): Promise<User> {
-    const res = await apiClient.patch('/accounts/users/me/', data);
+    const res = await apiClient.patch('/api/accounts/users/me/', data);
     const updated = res.data as User;
     setStoredUser(updated);
     return updated;
@@ -594,11 +594,11 @@ export const api = {
     try {
       let res;
       if (typeof fileOrDataUrl === 'string') {
-        res = await apiClient.post('/accounts/users/me/avatar/', { profile_image: fileOrDataUrl });
+        res = await apiClient.post('/api/accounts/users/me/avatar/', { profile_image: fileOrDataUrl });
       } else {
         const formData = new FormData();
         formData.append('profile_image', fileOrDataUrl);
-        res = await apiClient.post('/accounts/users/me/avatar/', formData, {
+        res = await apiClient.post('/api/accounts/users/me/avatar/', formData, {
           headers: { 'Content-Type': 'multipart/form-data' },
         });
       }
