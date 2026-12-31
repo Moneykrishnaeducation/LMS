@@ -110,6 +110,20 @@ class AdminWorkflowAuditTests(APITestCase):
         res = self.client.post("/api/admin/upload/", {"file": bad_file}, format="multipart")
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
 
+    def test_upload_rejects_renamed_or_encrypted_video_and_accepts_valid_mp4(self):
+        self.client.force_authenticate(user=self.admin)
+        fake_exe_mp4 = SimpleUploadedFile("fake.mp4", b"MZ\x90\x00\x03\x00\x00\x00\x04\x00\x00\x00", content_type="video/mp4")
+        res_exe = self.client.post("/api/admin/upload/", {"file": fake_exe_mp4}, format="multipart")
+        self.assertEqual(res_exe.status_code, status.HTTP_400_BAD_REQUEST)
+
+        encrypted_mp4 = SimpleUploadedFile("secret.mp4", b"Salted__\x01\x02\x03\x04\x05\x06\x07\x08", content_type="video/mp4")
+        res_enc = self.client.post("/api/admin/upload/", {"file": encrypted_mp4}, format="multipart")
+        self.assertEqual(res_enc.status_code, status.HTTP_400_BAD_REQUEST)
+
+        valid_mp4 = SimpleUploadedFile("clip.mp4", b"\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom", content_type="video/mp4")
+        res_ok = self.client.post("/api/admin/upload/", {"file": valid_mp4}, format="multipart")
+        self.assertEqual(res_ok.status_code, status.HTTP_201_CREATED)
+
     @override_settings(ZOOM_WEBHOOK_SECRET_TOKEN="zoom_secret_test")
     def test_zoom_webhook_signature_validation(self):
         body = json.dumps({"event": "meeting.started", "payload": {"object": {"id": "123"}}})

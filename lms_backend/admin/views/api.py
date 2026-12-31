@@ -18,6 +18,7 @@ from admin.serializers.api import *
 from admin.views.governance_engagement import AuditLogViewSet, CertificateActionMixin, CommunityPostViewSet, CourseReviewViewSet
 from admin.views.quiz_questions import QuizQuestionsActionMixin
 from admin.views.signup_requests import AdminSignupRequestViewSet
+from admin.views.upload_validation import validate_uploaded_file_signature
 from admin.views.zoom import ZoomLiveSessionActionMixin, create_zoom_meeting_for_session, is_zoom_configured
 
 
@@ -118,6 +119,10 @@ class AdminFileUploadView(APIView):
         max_bytes = self.MAX_MEDIA_BYTES if folder in ("videos", "archives") else self.MAX_DOC_BYTES
         if file_obj.size and file_obj.size > max_bytes:
             return Response({"error": f"File size exceeds the {max_bytes // (1024 * 1024)} MB limit."}, status=status.HTTP_400_BAD_REQUEST)
+
+        validation_error = validate_uploaded_file_signature(file_obj, ext, folder)
+        if validation_error:
+            return Response({"error": validation_error}, status=status.HTTP_400_BAD_REQUEST)
 
         clean_name = "".join(c for c in os.path.splitext(file_obj.name)[0].replace(" ", "_") if c.isalnum() or c in ("_", "-"))[:40] or "file"
         unique_name = f"{clean_name}_{uuid.uuid4().hex[:8]}{ext}"
