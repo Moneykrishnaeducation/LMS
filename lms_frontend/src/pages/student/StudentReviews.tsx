@@ -13,6 +13,7 @@ export const StudentReviews: React.FC = () => {
   const [courses, setCourses] = useState<Course[]>([]);
   const [course, setCourse] = useState('');
   const [rating, setRating] = useState(5);
+  const [title, setTitle] = useState('');
   const [comment, setComment] = useState('');
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -49,9 +50,11 @@ export const StudentReviews: React.FC = () => {
       const result = await api.createReview({
         course: Number(course),
         rating,
+        review_title: title.trim(),
         review_text: comment.trim()
       });
       if (!result) throw new Error('Review submission failed');
+      setTitle('');
       setComment('');
       setCourse('');
       setRating(5);
@@ -69,6 +72,7 @@ export const StudentReviews: React.FC = () => {
     if (!term) return reviews;
     return reviews.filter(review =>
       (review.course_title || '').toLowerCase().includes(term) ||
+      (review.review_title || '').toLowerCase().includes(term) ||
       (review.comment || '').toLowerCase().includes(term) ||
       (review.response || '').toLowerCase().includes(term)
     );
@@ -172,6 +176,12 @@ export const StudentReviews: React.FC = () => {
               </div>
             </fieldset>
             <div>
+              <label htmlFor="review-title" className="mb-2 block text-sm font-semibold text-slate-800">Review title</label>
+              <input id="review-title" type="text" maxLength={220} value={title} onChange={e => setTitle(e.target.value)}
+                placeholder="Summarize your experience in a short headline"
+                className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10" />
+            </div>
+            <div>
               <div className="mb-2 flex items-center justify-between gap-2">
                 <label htmlFor="review-feedback" className="text-sm font-semibold text-slate-800">Your feedback</label>
                 <span className="text-xs text-slate-400">{comment.length} characters</span>
@@ -226,7 +236,10 @@ export const StudentReviews: React.FC = () => {
                     {review.response?.trim() ? <><CheckCircle2 size={13} /> Responded</> : 'Awaiting response'}
                   </span>
                 </div>
-                <p className="mt-4 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700">{review.comment}</p>
+                {review.review_title?.trim() && (
+                  <p className="mt-3 text-sm font-bold text-slate-900">{review.review_title}</p>
+                )}
+                <p className={`${review.review_title?.trim() ? 'mt-1.5' : 'mt-4'} whitespace-pre-wrap break-words text-sm leading-6 text-slate-700`}>{review.comment}</p>
                 {review.response?.trim() && (
                   <div className="mt-4 rounded-xl border border-teal-100 bg-teal-50/70 p-4">
                     <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-teal-800"><MessageSquareText size={14} /> Staff response</p>
