@@ -1,14 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Award, CheckCircle2, Search, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { CertificatePreviewCard } from '../../components/course/CertificatePreviewCard';
 
 interface VerifiedCertificate {
   valid: true;
   certificate_number: string;
   verification_code: string;
+  verification_url?: string;
   student_name: string;
   course_title: string;
   issued_at: string | null;
+  file_url?: string;
+  template_details?: any;
 }
 
 type VerificationState =
@@ -60,7 +64,7 @@ export const CertificateVerification: React.FC = () => {
   };
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 py-10 sm:py-16">
+    <div className="mx-auto w-full max-w-4xl px-4 py-10 sm:py-16">
       <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
         <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-50 text-teal-800">
           <ShieldCheck className="h-6 w-6" aria-hidden="true" />
@@ -109,6 +113,17 @@ export const CertificateVerification: React.FC = () => {
                   </div>
                 ))}
               </dl>
+              <div className="mt-6 overflow-hidden rounded-2xl border border-emerald-200/80 bg-white p-2 shadow-sm">
+                <CertificatePreviewCard
+                  studentName={result.certificate.student_name}
+                  courseTitle={result.certificate.course_title}
+                  certificateNumber={result.certificate.certificate_number}
+                  verificationCode={result.certificate.verification_code}
+                  verificationUrl={result.certificate.verification_url}
+                  issueDate={result.certificate.issued_at || undefined}
+                  template={result.certificate.template_details}
+                />
+              </div>
             </div>
           )}
         </div>

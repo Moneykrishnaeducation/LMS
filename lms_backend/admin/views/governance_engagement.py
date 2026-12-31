@@ -415,26 +415,36 @@ class CertificateActionMixin:
 
     @action(detail=False, methods=["get"], url_path=r"verify/(?P<code>[^/.]+)", permission_classes=[permissions.AllowAny])
     def verify(self, request, code=None):
+        from admin.serializers.api import CertificateTemplateSerializer
+
         query_filter = Q(certificate_number__iexact=code)
         try:
             parsed_uuid = uuid.UUID(str(code))
             query_filter = query_filter | Q(verification_code=parsed_uuid)
         except ValueError:
             pass
-        cert = Certificate.objects.select_related("student", "course").filter(
+        cert = Certificate.objects.select_related("student", "course", "template").filter(
             query_filter,
             revoked_at__isnull=True,
         ).first()
         if not cert:
             return Response({"valid": False, "error": "Certificate not found or revoked."}, status=status.HTTP_404_NOT_FOUND)
         student_name = (cert.student.get_full_name() or "").strip() or cert.student.username or cert.student.email
+        tpl = cert.template or CertificateTemplate.objects.filter(
+            Q(course=cert.course) | Q(course__isnull=True)
+        ).order_by("-course_id", "-id").first()
+        template_details = CertificateTemplateSerializer(tpl).data if tpl else None
+        verification_url = request.build_absolute_uri(f"/certificates/verify/{cert.verification_code}")
         return Response(
             {
                 "valid": True,
                 "certificate_number": cert.certificate_number,
                 "verification_code": cert.verification_code,
+                "verification_url": verification_url,
                 "student_name": student_name,
                 "course_title": cert.course.title if cert.course else "Course",
                 "issued_at": cert.issued_at.isoformat() if cert.issued_at else None,
+                "file_url": cert.file_url,
+                "template_details": template_details,
             }
         )
