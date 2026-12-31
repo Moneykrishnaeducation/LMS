@@ -345,6 +345,7 @@ class ReferralCodeSerializer(serializer_for(ReferralCode)): pass
 class ReferralSerializer(serializer_for(Referral)): pass
 class ReferralRewardSerializer(serializer_for(ReferralReward)): pass
 class RewardTransactionSerializer(serializer_for(RewardTransaction)): pass
+class RewardRuleSerializer(serializer_for(RewardRule)): pass
 class AssignmentSerializer(serializers.ModelSerializer):
     attachment_url = serializers.CharField(required=False, allow_blank=True, allow_null=True, max_length=2000)
 
