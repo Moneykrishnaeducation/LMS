@@ -13,7 +13,6 @@ import {
   Star,
   TrendingUp,
   FileSearch,
-  Settings,
   Mail,
   UserPlus,
   LifeBuoy,
@@ -68,7 +67,6 @@ const AdminAuditLogs = lazyNamed(() => import('./governance/AdminAuditLogs'), 'A
 const AdminEmailMarketing = lazyNamed(() => import('./governance/AdminEmailMarketing'), 'AdminEmailMarketing');
 const AdminEmailLogs = lazyNamed(() => import('./governance/AdminEmailLogs'), 'AdminEmailLogs');
 const AdminReferrals = lazyNamed(() => import('./governance/AdminReferrals'), 'AdminReferrals');
-const AdminSettings = lazyNamed(() => import('./governance/AdminSettings'), 'AdminSettings');
 
 export const AdminUsersWorkspace: React.FC = () => (
   <TabbedWorkspace
@@ -126,7 +124,7 @@ export const AdminEngagementWorkspace: React.FC = () => (
 export const AdminGovernanceWorkspace: React.FC = () => (
   <TabbedWorkspace
     title="Reports & Governance"
-    subtitle="Inspect analytics, security audit logs, email drafts, referrals, email logs, and platform settings."
+    subtitle="Inspect analytics, security audit logs, email campaigns, referrals, and email logs."
     icon={TrendingUp}
     tabs={[
       { id: 'reports', label: 'Reports & Analytics', icon: TrendingUp, render: () => renderLazyTab(AdminReportsAnalytics) },
@@ -134,7 +132,6 @@ export const AdminGovernanceWorkspace: React.FC = () => (
       { id: 'email-marketing', label: 'Email Marketing', icon: Mail, render: () => renderLazyTab(AdminEmailMarketing) },
       { id: 'email-logs', label: 'Email Logs', icon: MailCheck, render: () => renderLazyTab(AdminEmailLogs) },
       { id: 'referrals', label: 'Referrals & Rewards', icon: Gift, render: () => renderLazyTab(AdminReferrals) },
-      { id: 'settings', label: 'Settings', icon: Settings, render: () => renderLazyTab(AdminSettings) },
     ]}
   />
 );

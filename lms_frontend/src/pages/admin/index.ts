@@ -33,7 +33,6 @@ export { AdminReviews } from './engagement/AdminReviews';
 // Governance & Platform Administration
 export { AdminAuditLogs } from './governance/AdminAuditLogs';
 export { AdminRolesPermissions } from './governance/AdminRolesPermissions';
-export { AdminSettings } from './governance/AdminSettings';
 export { AdminCMS } from './governance/AdminCMS';
 export { AdminEmailMarketing } from './governance/AdminEmailMarketing';
 export { AdminNotifications } from './governance/AdminNotifications';
