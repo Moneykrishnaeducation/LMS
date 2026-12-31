@@ -232,8 +232,18 @@ export const StudentReviews: React.FC = () => {
                       <span className="ml-1 text-xs font-semibold text-slate-600">{review.rating}/5</span>
                     </div>
                   </div>
-                  <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${review.response?.trim() ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
-                    {review.response?.trim() ? <><CheckCircle2 size={13} /> Responded</> : 'Awaiting response'}
+                  <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${
+                    review.response?.trim() || review.is_approved
+                      ? 'bg-emerald-50 text-emerald-700'
+                      : 'bg-amber-50 text-amber-700'
+                  }`}>
+                    {review.response?.trim() ? (
+                      <><CheckCircle2 size={13} /> Responded</>
+                    ) : review.is_approved ? (
+                      <><CheckCircle2 size={13} /> Live</>
+                    ) : (
+                      'Pending approval'
+                    )}
                   </span>
                 </div>
                 {review.review_title?.trim() && (
