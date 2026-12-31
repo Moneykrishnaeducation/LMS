@@ -240,7 +240,7 @@ export const AdminUsers: React.FC = () => {
         ...(editForm.role !== editingUser?.role ? { role: editForm.role } : {}),
         is_active: editForm.is_active,
         is_verified: editForm.is_verified,
-        created_by: editForm.created_by
+        ...(editForm.role !== 'admin' && !editingUser?.is_superuser ? { created_by: editForm.created_by } : {})
       });
 
       if (!updated) {
@@ -920,16 +920,20 @@ export const AdminUsers: React.FC = () => {
 
                           {/* CREATED BY */}
                           <td className="px-3 py-3 sm:px-4">
-                            <div className="min-w-[130px]">
-                              <p className="max-w-[150px] truncate text-xs font-semibold text-slate-800">
-                                {user.created_by_name || 'Self / System'}
-                              </p>
-                              {user.created_by_email && (
-                                <p className="mt-0.5 max-w-[150px] truncate text-[10px] text-slate-500" title={user.created_by_email}>
-                                  {user.created_by_email}
+                            {user.role === 'admin' || user.is_superuser ? (
+                              <span className="text-xs font-medium text-slate-400">—</span>
+                            ) : (
+                              <div className="min-w-[130px]">
+                                <p className="max-w-[150px] truncate text-xs font-semibold text-slate-800">
+                                  {user.created_by_name || 'Self / System'}
                                 </p>
-                              )}
-                            </div>
+                                {user.created_by_email && (
+                                  <p className="mt-0.5 max-w-[150px] truncate text-[10px] text-slate-500" title={user.created_by_email}>
+                                    {user.created_by_email}
+                                  </p>
+                                )}
+                              </div>
+                            )}
                           </td>
 
                           {/* REGISTERED */}
@@ -1452,39 +1456,41 @@ export const AdminUsers: React.FC = () => {
                     </div>
                   </div>
 
-                  <div>
-                    <label htmlFor="edit-created-by" className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-600">
-                      <ShieldCheck className="h-3.5 w-3.5 text-[#0c7a45]/75" aria-hidden="true" />
-                      <span>Created By</span>
-                    </label>
-                    <div className="relative">
-                      <select
-                        id="edit-created-by"
-                        value={editForm.created_by ?? ''}
-                        onChange={(e) => setEditForm({ ...editForm, created_by: e.target.value ? Number(e.target.value) : null })}
-                        className="h-11 w-full appearance-none rounded-xl border border-emerald-100 bg-[#f7fbf9] pl-3.5 pr-9 text-sm font-semibold text-slate-900 outline-none transition focus:border-[#0a6d3e] focus:bg-white focus:ring-2 focus:ring-[#0a6d3e]/15 cursor-pointer"
-                      >
-                        <option value="">Self / System (Unassigned)</option>
-                        {editForm.created_by && editForm.created_by !== editingUser?.id && creatorOptions.length === 0 && (
-                          <option value={editForm.created_by}>
-                            {editingUser.created_by_name || `User #${editForm.created_by}`}
-                            {editingUser.created_by_email ? ` (${editingUser.created_by_email})` : ''}
-                          </option>
-                        )}
-                        {creatorOptions
-                          .filter((c) => c.id !== editingUser?.id)
-                          .map((c) => {
-                          const name = `${c.first_name || ''} ${c.last_name || ''}`.trim() || c.username || c.email;
-                          return (
-                            <option key={c.id} value={c.id}>
-                              {name} ({c.role}) — {c.email}
+                  {editForm.role !== 'admin' && !editingUser?.is_superuser && (
+                    <div>
+                      <label htmlFor="edit-created-by" className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-600">
+                        <ShieldCheck className="h-3.5 w-3.5 text-[#0c7a45]/75" aria-hidden="true" />
+                        <span>Created By</span>
+                      </label>
+                      <div className="relative">
+                        <select
+                          id="edit-created-by"
+                          value={editForm.created_by ?? ''}
+                          onChange={(e) => setEditForm({ ...editForm, created_by: e.target.value ? Number(e.target.value) : null })}
+                          className="h-11 w-full appearance-none rounded-xl border border-emerald-100 bg-[#f7fbf9] pl-3.5 pr-9 text-sm font-semibold text-slate-900 outline-none transition focus:border-[#0a6d3e] focus:bg-white focus:ring-2 focus:ring-[#0a6d3e]/15 cursor-pointer"
+                        >
+                          <option value="">Self / System (Unassigned)</option>
+                          {editForm.created_by && editForm.created_by !== editingUser?.id && creatorOptions.length === 0 && (
+                            <option value={editForm.created_by}>
+                              {editingUser.created_by_name || `User #${editForm.created_by}`}
+                              {editingUser.created_by_email ? ` (${editingUser.created_by_email})` : ''}
                             </option>
-                          );
-                        })}
-                      </select>
-                      <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#08683a]/70" />
+                          )}
+                          {creatorOptions
+                            .filter((c) => c.id !== editingUser?.id)
+                            .map((c) => {
+                            const name = `${c.first_name || ''} ${c.last_name || ''}`.trim() || c.username || c.email;
+                            return (
+                              <option key={c.id} value={c.id}>
+                                {name} ({c.role}) — {c.email}
+                              </option>
+                            );
+                          })}
+                        </select>
+                        <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#08683a]/70" />
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </section>
 
                 {/* Account Status & Verification panel */}
