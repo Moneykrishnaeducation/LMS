@@ -108,12 +108,17 @@ class QueryReplySerializer(serializers.ModelSerializer):
 
 
 class QuerySerializer(serializers.ModelSerializer):
-    replies = QueryReplySerializer(many=True, read_only=True)
+    replies = serializers.SerializerMethodField()
 
     class Meta:
         model = StudentQuery
         fields = ("id", "course", "lesson", "subject", "description", "status", "priority", "created_at", "updated_at", "replies")
         read_only_fields = ("id", "status", "priority", "created_at", "updated_at", "replies")
+
+    def get_replies(self, obj):
+        replies = obj.replies.filter(is_internal_note=False).select_related("author").order_by("created_at", "id")
+        return QueryReplySerializer(replies, many=True).data
+
 
 class ReferralSerializer(serializers.ModelSerializer):
     class Meta:
