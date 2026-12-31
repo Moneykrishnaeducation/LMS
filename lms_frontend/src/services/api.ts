@@ -3192,6 +3192,11 @@ export const api = {
     return res.data;
   },
 
+  async replyToAdminStudentQuery(queryId: number, message: string): Promise<any> {
+    const res = await apiClient.post(`/api/admin/student-queries/${queryId}/reply/`, { message });
+    return res.data;
+  },
+
   async getQueryReplies(queryId?: number): Promise<any[]> {
     const params = queryId ? { query: queryId } : undefined;
     const { items } = await fetchAllPages(apiClient, '/api/admin/query-replies/', params);
