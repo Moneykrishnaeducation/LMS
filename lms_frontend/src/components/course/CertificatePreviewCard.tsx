@@ -9,7 +9,6 @@ interface CertificatePreviewCardProps {
   certificateNumber: string;
   verificationCode?: string;
   issueDate?: string;
-  instructorName?: string;
   gradePercentage?: number;
   organizationName?: string;
   template?: CertificateTemplate | null;
@@ -36,7 +35,6 @@ export const CertificatePreviewCard: React.FC<CertificatePreviewCardProps> = ({
   certificateNumber,
   verificationCode,
   issueDate,
-  instructorName,
   gradePercentage,
   organizationName = 'Money Krishna Education',
   template,
@@ -57,7 +55,6 @@ export const CertificatePreviewCard: React.FC<CertificatePreviewCardProps> = ({
     issue_date: formattedDate,
     certificate_number: certificateNumber,
     verification_code: verificationCode || '',
-    instructor_name: instructorName || template?.signatory_name || 'Program Director',
     grade_percentage: gradePercentage === undefined || gradePercentage === null ? '' : String(gradePercentage),
     organization_name: organizationName,
   };
