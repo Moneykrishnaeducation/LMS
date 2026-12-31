@@ -1,10 +1,11 @@
-﻿import React, { useEffect, useRef, useState } from 'react';
+﻿import React, { useEffect, useId, useRef, useState } from 'react';
 import { 
   Users, 
   Search, 
   CheckCircle, 
   XCircle, 
-  Plus, 
+  UserPlus,
+  UserSearch,
   UserCheck, 
   Mail, 
   Edit2, 
@@ -15,6 +16,12 @@ import {
   RotateCcw, 
   GraduationCap, 
   ChevronRight,
+  ChevronDown,
+  ArrowRight,
+  Hash,
+  Calendar,
+  BadgeCheck,
+  SlidersHorizontal,
   Lock,
   Eye,
   EyeOff,
@@ -29,6 +36,7 @@ import { User, RoleType, UsersPageStats } from '../../../types';
 import { AdminToast } from '../../../components/admin';
 
 export const AdminUsers: React.FC = () => {
+  const uid = useId().replace(/:/g, '');
   const { user: currentUser, isSuperuser } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const [users, setUsers] = useState<User[]>([]);
@@ -78,6 +86,8 @@ export const AdminUsers: React.FC = () => {
   const [editLoading, setEditLoading] = useState(false);
   const [deletingUser, setDeletingUser] = useState<User | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
+  const [statusConfirmUser, setStatusConfirmUser] = useState<User | null>(null);
+  const [statusLoading, setStatusLoading] = useState(false);
 
   // New User Form (General Directory)
   const [newUser, setNewUser] = useState({
@@ -102,7 +112,7 @@ export const AdminUsers: React.FC = () => {
   const activeUserDialogRef = useRef<HTMLDivElement | null>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const closeDialogRef = useRef<() => void>(() => undefined);
-  const userDialogOpen = showAddModal || Boolean(editingUser) || Boolean(deletingUser);
+  const userDialogOpen = showAddModal || Boolean(editingUser) || Boolean(deletingUser) || Boolean(statusConfirmUser);
 
   closeDialogRef.current = () => {
     if (showAddModal && !createLoading) {
@@ -112,6 +122,8 @@ export const AdminUsers: React.FC = () => {
       setEditForm(null);
     } else if (deletingUser && !deleteLoading) {
       setDeletingUser(null);
+    } else if (statusConfirmUser && !statusLoading) {
+      setStatusConfirmUser(null);
     }
   };
 
@@ -302,16 +314,29 @@ export const AdminUsers: React.FC = () => {
     };
   }, [currentPage, pageSize, debouncedSearch, roleFilter, statusFilter, reloadKey]);
 
-  const handleToggleActive = async (userId: number) => {
-    const target = users.find(user => user.id === userId);
-    if (userId === currentUser?.id || (!isSuperuser && (target?.is_superuser || target?.role === 'admin'))) {
+  const handleOpenStatusConfirm = (user: User) => {
+    if (user.id === currentUser?.id || (!isSuperuser && (user.is_superuser || user.role === 'admin'))) {
       showToast('error', 'Protected account', 'This account cannot be suspended from the directory.');
       return;
     }
+    setStatusConfirmUser(user);
+  };
+
+  const handleConfirmToggleActive = async () => {
+    if (!statusConfirmUser || statusLoading) return;
+    if (statusConfirmUser.id === currentUser?.id || (!isSuperuser && (statusConfirmUser.is_superuser || statusConfirmUser.role === 'admin'))) {
+      showToast('error', 'Protected account', 'This account cannot be suspended from the directory.');
+      setStatusConfirmUser(null);
+      return;
+    }
+    const target = statusConfirmUser;
+    const nextActive = !Boolean(target.is_active);
+    setStatusLoading(true);
     try {
-      const updated = await api.toggleUserActive(userId);
+      const updated = await api.updateUser(target.id, { is_active: nextActive });
       if (updated && updated.id) {
-        setUsers(prev => (prev || []).map(u => (u && u.id === userId ? updated : u)).filter(Boolean));
+        setUsers(prev => (prev || []).map(u => (u && u.id === target.id ? updated : u)).filter(Boolean));
+        setStatusConfirmUser(null);
         setReloadKey((k) => k + 1);
         showToast(
           'success',
@@ -323,7 +348,17 @@ export const AdminUsers: React.FC = () => {
       }
     } catch {
       showToast('error', 'Status Not Changed', 'Unable to update this account. Please try again.');
+    } finally {
+      setStatusLoading(false);
     }
+  };
+
+  const handleOpenDeleteConfirm = (user: User) => {
+    if (user.id === currentUser?.id || (!isSuperuser && (user.is_superuser || user.role === 'admin'))) {
+      showToast('error', 'Protected account', 'This account cannot be deleted from the directory.');
+      return;
+    }
+    setDeletingUser(user);
   };
 
   const handleConfirmDeleteUser = async () => {
@@ -456,18 +491,25 @@ export const AdminUsers: React.FC = () => {
   };
 
   const renderVerificationStatus = (user: User) => user.is_verified ? (
-    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800">
-      <UserCheck aria-hidden="true" className="h-3 w-3" /> Email verified
+    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-800">
+      <BadgeCheck aria-hidden="true" className="h-3 w-3 text-emerald-600" /> Email verified
     </span>
-  ) : <span className="text-xs text-slate-500">Email unverified</span>;
+  ) : (
+    <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-semibold text-slate-500">
+      Unverified
+    </span>
+  );
 
   return (
     <div className="space-y-6 pb-8 font-sans text-slate-800">
-      <header className="flex flex-col gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
+      <header className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <p className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-teal-700">People and access</p>
-          <h2 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-[28px]">Users</h2>
-          <p className="mt-1.5 max-w-2xl text-sm leading-6 text-slate-600">
+          <p className="mb-1 flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#08683a]">
+            <span aria-hidden="true" className="inline-block h-3.5 w-1 rounded-full bg-[#0a6d3e]" />
+            <span>People and access</span>
+          </p>
+          <h2 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-[30px] sm:leading-tight">Users</h2>
+          <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-600 sm:text-sm">
             Manage account details, roles, access status, and email verification.
           </p>
         </div>
@@ -478,10 +520,10 @@ export const AdminUsers: React.FC = () => {
             setCreateUserError('');
             setShowAddModal(true);
           }}
-          className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 self-start rounded-xl bg-teal-700 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 sm:self-auto"
+          className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0c7a45] via-[#08663a] to-[#044f2b] px-5 text-sm font-semibold text-white shadow-[0_6px_16px_-4px_rgba(4,79,43,0.45)] transition hover:from-[#0e8a4e] hover:to-[#066035] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a6d3e] focus-visible:ring-offset-2 sm:w-auto sm:self-center"
         >
-          <Plus aria-hidden="true" className="h-4 w-4" />
-          <span>Add user</span>
+          <UserPlus aria-hidden="true" className="h-4 w-4" />
+          <span>Add User</span>
         </button>
       </header>
 
@@ -490,42 +532,133 @@ export const AdminUsers: React.FC = () => {
 
       {/* Directory summary */}
       <div aria-busy={loading} className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="flex min-h-28 items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700"><Users aria-hidden="true" className="h-5 w-5" /></span>
-          <div><p className="text-sm font-medium text-slate-600">Total users</p><p className="mt-1 text-2xl font-bold tracking-tight text-slate-950">{formatDirectoryMetric(totalCount)}</p><p className="mt-1 text-xs text-slate-500">{statsAvailable ? 'All account roles' : loading ? 'Loading directory metrics' : 'Metrics unavailable'}</p></div>
-        </div>
-        <div className="flex min-h-28 items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><UserCheck aria-hidden="true" className="h-5 w-5" /></span>
-          <div><p className="text-sm font-medium text-slate-600">Active accounts</p><p className="mt-1 text-2xl font-bold tracking-tight text-slate-950">{formatDirectoryMetric(activeCount)}</p><p className="mt-1 text-xs text-slate-500">{statsAvailable ? 'Access currently enabled' : loading ? 'Updating account stats' : 'Metrics unavailable'}</p></div>
-        </div>
-        <div className="flex min-h-28 items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700"><ShieldCheck aria-hidden="true" className="h-5 w-5" /></span>
-          <div><p className="text-sm font-medium text-slate-600">Email verified</p><p className="mt-1 text-2xl font-bold tracking-tight text-slate-950">{formatDirectoryMetric(verifiedCount)}</p><p className="mt-1 text-xs text-slate-500">{statsAvailable ? 'Identity verified' : loading ? 'Updating account stats' : 'Metrics unavailable'}</p></div>
-        </div>
-        <div className="flex min-h-28 items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700"><Users aria-hidden="true" className="h-5 w-5" /></span>
-          <div>
-            <p className="text-sm font-medium text-slate-600">Matching accounts</p>
-            <p className="mt-1 text-2xl font-bold text-slate-950">{loading ? '…' : loadError ? '—' : filteredTotalCount.toLocaleString()}</p>
-            <p className="mt-1 text-xs text-slate-500">Current search and filters</p>
+        {/* Card 1: Total Users */}
+        <div
+          className="relative flex min-h-[104px] min-w-0 items-center gap-3.5 overflow-hidden rounded-2xl border border-emerald-100/90 px-4 py-4 shadow-[0_4px_16px_-6px_rgba(4,79,43,0.14)]"
+          style={{ background: 'linear-gradient(135deg, #f3fcf7 0%, #ffffff 55%, #dff6e8 100%)' }}
+        >
+          <svg aria-hidden="true" viewBox="0 0 220 90" preserveAspectRatio="none" className="pointer-events-none absolute bottom-0 right-0 h-16 w-40">
+            <path d="M0 90 C65 78, 120 26, 220 12 L220 90 Z" fill="#9de5be" opacity="0.45" />
+            <path d="M45 90 C105 70, 155 42, 220 38 L220 90 Z" fill="#5bd193" opacity="0.32" />
+          </svg>
+          <span className="relative z-10 flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-100/90 text-[#0c9452] shadow-inner">
+            <Users aria-hidden="true" className="h-6 w-6" />
+          </span>
+          <div className="relative z-10 min-w-0 flex-1">
+            <p className="truncate text-xs font-bold text-slate-800">Total Users</p>
+            <p className="mt-0.5 text-2xl font-extrabold leading-tight tracking-tight text-slate-950">{formatDirectoryMetric(totalCount)}</p>
+            <p className="mt-0.5 truncate text-[11px] font-medium text-slate-600">{statsAvailable ? 'All account roles' : loading ? 'Loading directory metrics' : 'Metrics unavailable'}</p>
           </div>
+          <span aria-hidden="true" className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-emerald-200/80 bg-white/90 text-[#08683a] shadow-2xs">
+            <ArrowRight className="h-4 w-4" />
+          </span>
+        </div>
+
+        {/* Card 2: Active Accounts */}
+        <div
+          className="relative flex min-h-[104px] min-w-0 items-center gap-3.5 overflow-hidden rounded-2xl border border-emerald-100/90 px-4 py-4 shadow-[0_4px_16px_-6px_rgba(4,79,43,0.14)]"
+          style={{ background: 'linear-gradient(135deg, #f3fcf7 0%, #ffffff 55%, #dff5e6 100%)' }}
+        >
+          <svg aria-hidden="true" viewBox="0 0 220 90" preserveAspectRatio="none" className="pointer-events-none absolute bottom-0 right-0 h-16 w-40">
+            <path d="M0 90 C70 72, 130 34, 220 18 L220 90 Z" fill="#a8e8c3" opacity="0.45" />
+            <path d="M55 90 C115 68, 165 44, 220 42 L220 90 Z" fill="#6ad597" opacity="0.3" />
+          </svg>
+          <span className="relative z-10 flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-100/90 text-[#0fa156] shadow-inner">
+            <UserCheck aria-hidden="true" className="h-6 w-6" />
+          </span>
+          <div className="relative z-10 min-w-0 flex-1">
+            <p className="truncate text-xs font-bold text-slate-800">Active Accounts</p>
+            <p className="mt-0.5 text-2xl font-extrabold leading-tight tracking-tight text-slate-950">{formatDirectoryMetric(activeCount)}</p>
+            <p className="mt-0.5 truncate text-[11px] font-medium text-slate-600">{statsAvailable ? 'Access currently enabled' : loading ? 'Updating account stats' : 'Metrics unavailable'}</p>
+          </div>
+          <span aria-hidden="true" className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-emerald-200/80 bg-white/90 text-[#08683a] shadow-2xs">
+            <ArrowRight className="h-4 w-4" />
+          </span>
+        </div>
+
+        {/* Card 3: Email Verified */}
+        <div
+          className="relative flex min-h-[104px] min-w-0 items-center gap-3.5 overflow-hidden rounded-2xl border border-emerald-200/80 px-4 py-4 shadow-[0_4px_16px_-6px_rgba(4,79,43,0.16)]"
+          style={{ background: 'linear-gradient(135deg, #ecfbf1 0%, #f8fef9 48%, #c9efd2 100%)' }}
+        >
+          <svg aria-hidden="true" viewBox="0 0 220 90" preserveAspectRatio="none" className="pointer-events-none absolute bottom-0 right-0 h-16 w-44">
+            <path d="M0 90 C60 66, 125 22, 220 10 L220 90 Z" fill="#84dd9b" opacity="0.48" />
+            <path d="M50 90 C110 64, 160 40, 220 34 L220 90 Z" fill="#46c26e" opacity="0.28" />
+          </svg>
+          <span className="relative z-10 flex h-12 w-12 shrink-0 items-center justify-center">
+            <svg aria-hidden="true" viewBox="0 0 48 52" className="h-11 w-11 drop-shadow-[0_4px_8px_rgba(12,148,82,0.28)]">
+              <defs>
+                <linearGradient id={`${uid}-kpi-shield`} x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stopColor="#1cc466" />
+                  <stop offset="60%" stopColor="#0a994b" />
+                  <stop offset="100%" stopColor="#057036" />
+                </linearGradient>
+              </defs>
+              <path
+                d="M24 2L5 9v14.5C5 36.8 13 46.2 24 50c11-3.8 19-13.2 19-26.5V9L24 2z"
+                fill={`url(#${uid}-kpi-shield)`}
+              />
+              <path
+                d="M24 6.5L9 12.1v11.1c0 10.6 6.2 18.2 15 21.6 8.8-3.4 15-11 15-21.6V12.1L24 6.5z"
+                fill="none"
+                stroke="#bbf7d0"
+                strokeOpacity="0.45"
+                strokeWidth="1.2"
+              />
+              <path d="M16.5 26.2l5 5 10.2-10.5" fill="none" stroke="#ffffff" strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </span>
+          <div className="relative z-10 min-w-0 flex-1">
+            <p className="truncate text-xs font-bold text-slate-800">Email Verified</p>
+            <p className="mt-0.5 text-2xl font-extrabold leading-tight tracking-tight text-slate-950">{formatDirectoryMetric(verifiedCount)}</p>
+            <p className="mt-0.5 truncate text-[11px] font-medium text-slate-600">{statsAvailable ? 'Identity verified' : loading ? 'Updating account stats' : 'Metrics unavailable'}</p>
+          </div>
+          <span aria-hidden="true" className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-emerald-200/80 bg-white/90 text-[#08683a] shadow-2xs">
+            <ArrowRight className="h-4 w-4" />
+          </span>
+        </div>
+
+        {/* Card 4: Matching Accounts */}
+        <div
+          className="relative flex min-h-[104px] min-w-0 items-center gap-3.5 overflow-hidden rounded-2xl border border-sky-100/90 px-4 py-4 shadow-[0_4px_16px_-6px_rgba(12,123,212,0.14)]"
+          style={{ background: 'linear-gradient(135deg, #f0f8ff 0%, #ffffff 52%, #d4efee 100%)' }}
+        >
+          <svg aria-hidden="true" viewBox="0 0 220 90" preserveAspectRatio="none" className="pointer-events-none absolute bottom-0 right-0 h-16 w-40">
+            <path d="M0 90 C65 74, 128 28, 220 14 L220 90 Z" fill="#8ad4df" opacity="0.44" />
+            <path d="M50 90 C115 68, 162 44, 220 40 L220 90 Z" fill="#52b8d8" opacity="0.28" />
+          </svg>
+          <span className="relative z-10 flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-sky-100/95 text-[#0c78d1] shadow-inner">
+            <UserSearch aria-hidden="true" className="h-6 w-6" />
+          </span>
+          <div className="relative z-10 min-w-0 flex-1">
+            <p className="truncate text-xs font-bold text-slate-800">Matching Accounts</p>
+            <p className="mt-0.5 text-2xl font-extrabold leading-tight tracking-tight text-slate-950">{loading ? '…' : loadError ? '—' : filteredTotalCount.toLocaleString()}</p>
+            <p className="mt-0.5 truncate text-[11px] font-medium text-slate-600">Current search and filters</p>
+          </div>
+          <span aria-hidden="true" className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-emerald-200/80 bg-white/90 text-[#08683a] shadow-2xs">
+            <ArrowRight className="h-4 w-4" />
+          </span>
         </div>
       </div>
 
       {/* User directory */}
-      <div className="space-y-3">
-          <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <h2 className="text-lg font-bold tracking-tight text-slate-950">User directory</h2>
-              <p className="mt-1 text-sm text-slate-500">Search accounts or narrow the list by role and status.</p>
+      <div className="space-y-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0">
+              <h2 className="flex items-center gap-2 text-lg font-extrabold tracking-tight text-slate-950">
+                <span aria-hidden="true" className="inline-block h-4 w-1 rounded-full bg-[#0a6d3e]" />
+                <span>User directory</span>
+              </h2>
+              <p className="mt-0.5 text-xs text-slate-600 sm:text-sm">Search accounts or narrow the list by role and status.</p>
             </div>
-            <p className="text-sm font-medium text-slate-500" aria-live="polite">
-              {loading ? 'Updating results…' : `${filteredTotalCount.toLocaleString()} ${filteredTotalCount === 1 ? 'user' : 'users'}`}
+            <p className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50/80 px-3 py-1 text-xs font-bold text-[#08683a]" aria-live="polite">
+              <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${loading ? 'animate-pulse bg-amber-500' : 'bg-emerald-500'}`} />
+              <span>{loading ? 'Updating results…' : `${filteredTotalCount.toLocaleString()} ${filteredTotalCount === 1 ? 'user' : 'users'}`}</span>
             </p>
           </div>
 
           {/* Filter and Search Bar */}
-          <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:flex-row sm:items-center sm:p-4">
+          <div className="flex flex-col gap-2.5 rounded-2xl border border-emerald-100/90 bg-white p-3 shadow-[0_4px_16px_-8px_rgba(4,79,43,0.12)] sm:flex-row sm:items-center sm:gap-3 sm:p-3.5">
             <div className="relative min-w-0 flex-1">
               <input
                 type="search"
@@ -536,14 +669,14 @@ export const AdminUsers: React.FC = () => {
                   setSearch(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="min-h-11 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-4 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-teal-600 focus:ring-2 focus:ring-teal-600/15"
+                className="min-h-10 w-full rounded-xl border border-emerald-100 bg-[#f7fbf9] pl-9 pr-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#0a6d3e] focus:bg-white focus:ring-2 focus:ring-[#0a6d3e]/15 sm:min-h-11 sm:pl-10 sm:pr-4"
               />
-              <Search aria-hidden="true" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Search aria-hidden="true" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#0c7a45]/70" />
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
-              <label className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-3 text-xs font-medium text-slate-600 focus-within:border-teal-600 focus-within:ring-2 focus-within:ring-teal-600/15">
-                <span>Role</span>
+            <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:shrink-0 sm:items-center">
+              <label className="flex min-h-10 w-full min-w-0 items-center justify-between gap-1.5 rounded-xl border border-emerald-100 bg-[#f4faf6] px-2.5 text-[11px] font-bold uppercase tracking-wide text-[#08683a] transition focus-within:border-[#0a6d3e] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#0a6d3e]/15 sm:min-h-11 sm:w-auto sm:justify-start sm:gap-2 sm:px-3">
+                <span className="shrink-0">Role</span>
                 <select
                   aria-label="Filter by role"
                   value={roleFilter}
@@ -551,7 +684,7 @@ export const AdminUsers: React.FC = () => {
                     setRoleFilter(e.target.value);
                     setCurrentPage(1);
                   }}
-                  className="max-w-36 bg-transparent text-sm font-semibold text-slate-800 outline-none cursor-pointer"
+                  className="min-w-0 flex-1 bg-transparent text-right text-xs font-semibold normal-case tracking-normal text-slate-800 outline-none cursor-pointer sm:max-w-36 sm:flex-none sm:text-left sm:text-sm"
                 >
                   <option value="all">All Roles</option>
                   <option value="student">Students</option>
@@ -561,8 +694,8 @@ export const AdminUsers: React.FC = () => {
                 </select>
               </label>
 
-              <label className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-3 text-xs font-medium text-slate-600 focus-within:border-teal-600 focus-within:ring-2 focus-within:ring-teal-600/15">
-                <span>Status</span>
+              <label className="flex min-h-10 w-full min-w-0 items-center justify-between gap-1.5 rounded-xl border border-emerald-100 bg-[#f4faf6] px-2.5 text-[11px] font-bold uppercase tracking-wide text-[#08683a] transition focus-within:border-[#0a6d3e] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#0a6d3e]/15 sm:min-h-11 sm:w-auto sm:justify-start sm:gap-2 sm:px-3">
+                <span className="shrink-0">Status</span>
                 <select
                   aria-label="Filter by status"
                   value={statusFilter}
@@ -570,7 +703,7 @@ export const AdminUsers: React.FC = () => {
                     setStatusFilter(e.target.value);
                     setCurrentPage(1);
                   }}
-                  className="max-w-36 bg-transparent text-sm font-semibold text-slate-800 outline-none cursor-pointer"
+                  className="min-w-0 flex-1 bg-transparent text-right text-xs font-semibold normal-case tracking-normal text-slate-800 outline-none cursor-pointer sm:max-w-36 sm:flex-none sm:text-left sm:text-sm"
                 >
                   <option value="all">All Statuses</option>
                   <option value="active">Active Only</option>
@@ -587,10 +720,10 @@ export const AdminUsers: React.FC = () => {
                     setStatusFilter('all');
                     setCurrentPage(1);
                   }}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 cursor-pointer"
+                  className="col-span-2 inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-white px-3 text-xs font-bold text-[#08683a] transition-colors hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a6d3e] cursor-pointer sm:col-span-1 sm:min-h-11"
                   title="Reset Filters"
                 >
-                  <RotateCcw className="w-3 h-3" />
+                  <RotateCcw className="h-3.5 w-3.5" />
                   <span>Reset</span>
                 </button>
               )}
@@ -598,10 +731,10 @@ export const AdminUsers: React.FC = () => {
           </div>
 
           {/* 5. Users Table */}
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="overflow-hidden rounded-2xl border border-emerald-100/90 bg-white shadow-[0_8px_28px_-12px_rgba(4,79,43,0.16)]">
             {loading ? (
-              <div className="flex items-center justify-center gap-2 p-12 text-sm text-slate-500" role="status">
-                <Loader2 className="h-4 w-4 animate-spin text-teal-700" />
+              <div className="flex items-center justify-center gap-2 p-12 text-sm font-medium text-slate-500" role="status">
+                <Loader2 className="h-4 w-4 animate-spin text-[#0a6d3e]" />
                 <span>Loading user directory...</span>
               </div>
             ) : users.length === 0 ? (
@@ -614,14 +747,14 @@ export const AdminUsers: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setReloadKey((key) => key + 1)}
-                      className="mt-4 inline-flex min-h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+                      className="mt-4 inline-flex min-h-9 items-center rounded-full border border-emerald-200 bg-white px-4 text-xs font-bold text-[#08683a] transition hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a6d3e]"
                     >
                       Retry
                     </button>
                   </>
                 ) : (
                   <>
-                    <Users aria-hidden="true" className="mx-auto mb-3 h-9 w-9 text-slate-300" />
+                    <Users aria-hidden="true" className="mx-auto mb-3 h-9 w-9 text-emerald-200" />
                     <p className="text-sm font-semibold text-slate-700">No users found</p>
                     <p className="mt-1 text-xs">Try another search or clear the role and status filters.</p>
                   </>
@@ -629,129 +762,110 @@ export const AdminUsers: React.FC = () => {
               </div>
             ) : (
               <div>
-                <div className="space-y-3 p-3 xl:hidden">
-                  {users.map((user) => {
-                    if (!user) return null;
-                    const displayName = `${user.first_name || ''} ${user.last_name || ''}`.trim() || user.username || 'Unnamed user';
-                    return (
-                      <article key={user.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                        <div className="flex min-w-0 items-start gap-3">
-                          {user.profile_image ? (
-                            <img src={user.profile_image} alt="" className="h-10 w-10 shrink-0 rounded-full border border-slate-200 object-cover" />
-                          ) : (
-                            <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-teal-50 text-sm font-bold text-teal-800">
-                              {(user.first_name || user.username || 'U').charAt(0).toUpperCase()}
-                            </span>
-                          )}
-                          <div className="min-w-0 flex-1">
-                            <h3 className="truncate text-sm font-semibold text-slate-900">{displayName}</h3>
-                            <a href={`mailto:${user.email}`} className="mt-0.5 block truncate text-xs text-slate-600 hover:text-teal-800">{user.email || 'No email address'}</a>
-                            <p className="mt-1 text-[11px] text-slate-500">User ID <span className="font-mono">#{user.id}</span>{user.username ? ` · @${user.username}` : ''}</p>
-                          </div>
-                        </div>
-
-                        <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-slate-100 pt-3 text-xs">
-                          <div>
-                            <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Role</dt>
-                            <dd className="mt-1"><span className={`inline-flex rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide ${roleColors[user.role] || 'border-slate-200 bg-slate-50 text-slate-700'}`}>{user.role}</span></dd>
-                          </div>
-                          <div>
-                            <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Account status</dt>
-                            <dd className={`mt-1 inline-flex items-center gap-1 font-semibold ${user.is_active ? 'text-emerald-700' : 'text-rose-700'}`}>
-                              {user.is_active ? <CheckCircle aria-hidden="true" className="h-3.5 w-3.5" /> : <XCircle aria-hidden="true" className="h-3.5 w-3.5" />}
-                              {user.is_active ? 'Active' : 'Suspended'}
-                            </dd>
-                          </div>
-                          <div>
-                            <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Email verification</dt>
-                            <dd className="mt-1">{renderVerificationStatus(user)}</dd>
-                          </div>
-                          <div>
-                            <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Phone</dt>
-                            <dd className="mt-1 break-all text-slate-700">{user.phone || '—'}</dd>
-                          </div>
-                          <div>
-                            <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Created by</dt>
-                            <dd className="mt-1 text-slate-700">
-                              <span className="font-semibold text-slate-800">{user.created_by_name || 'Self / System'}</span>
-                              {user.created_by_email && (
-                                <span className="block truncate text-[10px] text-slate-500">{user.created_by_email}</span>
-                              )}
-                            </dd>
-                          </div>
-                          <div>
-                            <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Registered</dt>
-                            <dd className="mt-1 text-slate-700">{user.created_at ? new Date(user.created_at).toLocaleDateString() : '—'}</dd>
-                          </div>
-                        </dl>
-
-                        <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
-                          <button type="button" onClick={() => handleOpenEditModal(user)} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600">
-                            <Edit2 aria-hidden="true" className="h-3.5 w-3.5" /> Edit
-                          </button>
-                          <button type="button" onClick={() => handleToggleActive(user.id)} className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 ${user.is_active ? 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100' : 'border-emerald-700 bg-emerald-700 text-white hover:bg-emerald-800'}`}>
-                            {user.is_active ? 'Suspend' : 'Reactivate'}
-                          </button>
-                          {currentUser?.id !== user.id && (
-                            <button type="button" onClick={() => setDeletingUser(user)} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600">
-                              <Trash2 aria-hidden="true" className="h-3.5 w-3.5" /> Delete
-                            </button>
-                          )}
-                        </div>
-                      </article>
-                    );
-                  })}
+                <div className="flex items-center justify-between border-b border-emerald-100 bg-emerald-50/70 px-3 py-1.5 text-[11px] font-semibold text-[#08683a] xl:hidden">
+                  <span>Swipe horizontally to view all columns</span>
+                  <ChevronRight aria-hidden="true" className="h-3.5 w-3.5" />
                 </div>
 
-                <div className="hidden overflow-x-auto xl:block">
-                  <table className="w-full min-w-[980px] text-left text-xs">
-                  <thead className="border-b border-slate-200 bg-slate-50 text-[10px] font-bold uppercase tracking-[0.08em] text-slate-600">
+                <div className="overflow-x-auto overscroll-x-contain">
+                  <table className="w-full min-w-[960px] text-left text-xs">
+                  <thead className="border-b border-emerald-200/80 bg-gradient-to-r from-[#e7f6ee] via-[#f1fbf5] to-[#e1f3e9] text-[10.5px] font-extrabold uppercase tracking-[0.09em] text-[#075832]">
                     <tr>
-                      <th className="whitespace-nowrap px-4 py-3">User ID</th>
-                      <th className="whitespace-nowrap px-4 py-3">Name</th>
-                      <th className="whitespace-nowrap px-4 py-3">Email</th>
-                      <th className="whitespace-nowrap px-4 py-3">Phone</th>
-                      <th className="whitespace-nowrap px-4 py-3">Role</th>
-                      <th className="whitespace-nowrap px-4 py-3">Status</th>
-                      <th className="whitespace-nowrap px-4 py-3">Email verification</th>
-                      <th className="whitespace-nowrap px-4 py-3">Created by</th>
-                      <th className="whitespace-nowrap px-4 py-3">Registered</th>
-                      <th className="whitespace-nowrap px-4 py-3 text-right">Actions</th>
+                      <th className="whitespace-nowrap px-3 py-3.5 sm:px-4">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Hash aria-hidden="true" className="h-3 w-3 text-[#0c7a45]/75" />
+                          <span>User ID</span>
+                        </span>
+                      </th>
+                      <th className="whitespace-nowrap px-3 py-3.5 sm:px-4">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Users aria-hidden="true" className="h-3.5 w-3.5 text-[#0c7a45]/75" />
+                          <span>Name</span>
+                        </span>
+                      </th>
+                      <th className="whitespace-nowrap px-3 py-3.5 sm:px-4">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Mail aria-hidden="true" className="h-3 w-3 text-[#0c7a45]/75" />
+                          <span>Email</span>
+                        </span>
+                      </th>
+                      <th className="whitespace-nowrap px-3 py-3.5 sm:px-4">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Phone aria-hidden="true" className="h-3 w-3 text-[#0c7a45]/75" />
+                          <span>Phone</span>
+                        </span>
+                      </th>
+                      <th className="whitespace-nowrap px-3 py-3.5 sm:px-4">
+                        <span className="inline-flex items-center gap-1.5">
+                          <GraduationCap aria-hidden="true" className="h-3.5 w-3.5 text-[#0c7a45]/75" />
+                          <span>Role</span>
+                        </span>
+                      </th>
+                      <th className="whitespace-nowrap px-3 py-3.5 sm:px-4">
+                        <span className="inline-flex items-center gap-1.5">
+                          <CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5 text-[#0c7a45]/75" />
+                          <span>Status</span>
+                        </span>
+                      </th>
+                      <th className="whitespace-nowrap px-3 py-3.5 sm:px-4">
+                        <span className="inline-flex items-center gap-1.5">
+                          <BadgeCheck aria-hidden="true" className="h-3.5 w-3.5 text-[#0c7a45]/75" />
+                          <span>Verification</span>
+                        </span>
+                      </th>
+                      <th className="whitespace-nowrap px-3 py-3.5 sm:px-4">
+                        <span className="inline-flex items-center gap-1.5">
+                          <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5 text-[#0c7a45]/75" />
+                          <span>Created by</span>
+                        </span>
+                      </th>
+                      <th className="whitespace-nowrap px-3 py-3.5 sm:px-4">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Calendar aria-hidden="true" className="h-3 w-3 text-[#0c7a45]/75" />
+                          <span>Registered</span>
+                        </span>
+                      </th>
+                      <th className="whitespace-nowrap px-3 py-3.5 text-right sm:px-4">
+                        <span className="inline-flex items-center justify-end gap-1.5">
+                          <SlidersHorizontal aria-hidden="true" className="h-3 w-3 text-[#0c7a45]/75" />
+                          <span>Actions</span>
+                        </span>
+                      </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
+                  <tbody className="divide-y divide-emerald-100/70 font-medium text-slate-700">
                     {users.map((user) => {
                       if (!user) return null;
 
                       return (
-                        <tr key={user.id} className="transition-colors hover:bg-slate-50">
-                          <td className="whitespace-nowrap px-4 py-3">
-                            <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 font-mono text-[10px] font-semibold text-slate-700">
-                              {user.id}
+                        <tr key={user.id} className="align-middle odd:bg-white even:bg-[#fafdfb] transition-colors hover:bg-[#eef9f2]">
+                          <td className="whitespace-nowrap px-3 py-3 sm:px-4">
+                            <span className="inline-flex items-center rounded-lg border border-emerald-200/70 bg-emerald-50/70 px-2 py-1 font-mono text-[10px] font-bold text-[#075832]">
+                              #{user.id}
                             </span>
                           </td>
 
-                          <td className="px-4 py-3">
-                            <div className="flex min-w-[125px] items-center gap-2">
+                          <td className="px-3 py-3 sm:px-4">
+                            <div className="flex min-w-[148px] items-center gap-2.5">
                               {user.profile_image ? (
                                 <img
                                   src={user.profile_image}
                                   alt=""
-                                  className="h-7 w-7 shrink-0 rounded-full border border-emerald-200 object-cover"
+                                  className="h-8 w-8 shrink-0 rounded-full border border-emerald-200 object-cover ring-2 ring-white shadow-2xs"
                                 />
                               ) : (
-                                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-teal-100 bg-teal-50 text-xs font-bold text-teal-800">
+                                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#d9f5e6] to-[#b2e8cb] text-xs font-extrabold text-[#065730] ring-2 ring-white shadow-2xs">
                                   {(user.first_name || user.username || 'U').charAt(0).toUpperCase()}
                                 </div>
                               )}
                               <div className="min-w-0">
-                                <p className="max-w-[140px] truncate text-xs font-semibold leading-tight text-slate-900">
+                                <p className="max-w-[145px] truncate text-xs font-bold leading-tight text-slate-900">
                                   {user.first_name || user.last_name
                                     ? `${user.first_name || ''} ${user.last_name || ''}`.trim()
                                     : user.username || '—'}
                                 </p>
                                 {user.username && (
-                                  <p className="mt-0.5 max-w-[140px] truncate text-[10px] text-slate-500">
+                                  <p className="mt-0.5 max-w-[145px] truncate text-[10px] font-medium text-slate-500">
                                     @{user.username}
                                   </p>
                                 )}
@@ -759,11 +873,11 @@ export const AdminUsers: React.FC = () => {
                             </div>
                           </td>
 
-                          <td className="whitespace-nowrap px-4 py-3 text-slate-800">
+                          <td className="whitespace-nowrap px-3 py-3 text-slate-800 sm:px-4">
                             {user.email ? (
                               <a
                                 href={`mailto:${user.email}`}
-                                className="block max-w-[190px] truncate text-xs font-medium transition-colors hover:text-teal-800"
+                                className="block max-w-[195px] truncate text-xs font-medium underline-offset-2 transition-colors hover:text-[#08683a] hover:underline"
                                 title={user.email}
                               >
                                 {user.email}
@@ -773,40 +887,40 @@ export const AdminUsers: React.FC = () => {
                             )}
                           </td>
 
-                          <td className="whitespace-nowrap px-4 py-3 text-slate-600">
+                          <td className="whitespace-nowrap px-3 py-3 text-slate-600 sm:px-4">
                             {user.phone ? (
-                              <span className="font-mono">{user.phone}</span>
+                              <span className="font-mono text-[11px]">{user.phone}</span>
                             ) : (
                               <span className="text-slate-400">—</span>
                             )}
                           </td>
 
-                          <td className="whitespace-nowrap px-4 py-3">
-                            <span className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide ${roleColors[user.role] || 'bg-slate-50 text-slate-700 border-slate-200'}`}>
+                          <td className="whitespace-nowrap px-3 py-3 sm:px-4">
+                            <span className={`inline-flex rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ${roleColors[user.role] || 'bg-slate-50 text-slate-700 border-slate-200'}`}>
                               {user.role}
                             </span>
                           </td>
 
-                          <td className="whitespace-nowrap px-4 py-3">
+                          <td className="whitespace-nowrap px-3 py-3 sm:px-4">
                             {user.is_active ? (
-                              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">
-                                <CheckCircle className="h-2.5 w-2.5 text-emerald-600" />
+                              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700">
+                                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                                 <span>Active</span>
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-[10px] font-semibold text-rose-700">
-                                <XCircle className="h-2.5 w-2.5 text-rose-600" />
+                              <span className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-[10px] font-bold text-rose-700">
+                                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-rose-500" />
                                 <span>Suspended</span>
                               </span>
                             )}
                           </td>
 
-                          <td className="whitespace-nowrap px-4 py-3">
+                          <td className="whitespace-nowrap px-3 py-3 sm:px-4">
                             {renderVerificationStatus(user)}
                           </td>
 
                           {/* CREATED BY */}
-                          <td className="px-4 py-3">
+                          <td className="px-3 py-3 sm:px-4">
                             <div className="min-w-[130px]">
                               <p className="max-w-[150px] truncate text-xs font-semibold text-slate-800">
                                 {user.created_by_name || 'Self / System'}
@@ -820,43 +934,44 @@ export const AdminUsers: React.FC = () => {
                           </td>
 
                           {/* REGISTERED */}
-                          <td className="whitespace-nowrap px-4 py-3 text-[11px] font-normal text-slate-600">
+                          <td className="whitespace-nowrap px-3 py-3 text-[11px] font-medium text-slate-600 sm:px-4">
                             {user.created_at ? new Date(user.created_at).toLocaleDateString() : '—'}
                           </td>
 
                           {/* ACTIONS */}
-                          <td className="whitespace-nowrap px-4 py-3 text-right">
-                            <div className="flex items-center justify-end gap-1">
+                          <td className="whitespace-nowrap px-3 py-3 text-right sm:px-4">
+                            <div className="flex items-center justify-end gap-1.5">
                               {/* Edit button */}
                               <button
                                 onClick={() => handleOpenEditModal(user)}
-                                className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 cursor-pointer"
+                                className="inline-flex min-h-8 items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1 text-[10px] font-bold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-[#08683a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a6d3e] cursor-pointer"
                                 title="Edit User Account"
                               >
-                                <Edit2 className="h-2.5 w-2.5 text-slate-500" />
+                                <Edit2 className="h-2.5 w-2.5" />
                                 <span>Edit</span>
                               </button>
 
                               {/* Quick Active/Suspend Toggle */}
                               <button
-                                onClick={() => handleToggleActive(user.id)}
-                                className={`inline-flex min-h-8 items-center gap-1 rounded-lg px-2.5 py-1 text-[10px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 cursor-pointer ${
+                                type="button"
+                                onClick={() => handleOpenStatusConfirm(user)}
+                                className={`inline-flex min-h-8 items-center gap-1 rounded-full px-3 py-1 text-[10px] font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a6d3e] cursor-pointer ${
                                   user.is_active
-                                    ? 'bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200'
-                                    : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs'
+                                    ? 'border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
+                                    : 'bg-gradient-to-r from-[#0c7a45] to-[#055830] text-white shadow-xs hover:from-[#0e8a4e] hover:to-[#066638]'
                                 }`}
                                 title={user.is_active ? 'Suspend Account' : 'Reactivate Account'}
                               >
-                                {user.is_active && <XCircle className="h-2.5 w-2.5" />}
-                                {user.is_active ? 'Suspend' : 'Reactivate'}
+                                {user.is_active ? <XCircle className="h-2.5 w-2.5" /> : <CheckCircle2 className="h-2.5 w-2.5" />}
+                                <span>{user.is_active ? 'Suspend' : 'Reactivate'}</span>
                               </button>
 
                               {/* Delete button */}
                               {currentUser?.id !== user.id && (
                                 <button
                                   type="button"
-                                  onClick={() => setDeletingUser(user)}
-                                  className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-rose-700 transition hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 cursor-pointer"
+                                  onClick={() => handleOpenDeleteConfirm(user)}
+                                  className="inline-flex min-h-8 items-center gap-1 rounded-full border border-rose-200 bg-white px-3 py-1 text-[10px] font-bold text-rose-600 transition hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 cursor-pointer"
                                   title="Delete User Permanently"
                                 >
                                   <Trash2 className="h-2.5 w-2.5" />
@@ -871,66 +986,66 @@ export const AdminUsers: React.FC = () => {
                   </tbody>
                   </table>
                 </div>
-                <div className="flex flex-col gap-3 border-t border-slate-100 px-4 py-3 text-xs font-medium text-slate-600 sm:flex-row sm:items-center sm:justify-between">
-                <span>Showing {rangeStart} to {rangeEnd} of {filteredTotalCount} entries</span>
-                <div className="flex flex-wrap items-center justify-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setCurrentPage(Math.max(1, activePage - 1))}
-                    disabled={activePage === 1}
-                    aria-label="Previous page"
-                    className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition hover:border-teal-300 hover:text-teal-800 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
-                  >
-                    <ChevronRight className="h-3.5 w-3.5 rotate-180" />
-                  </button>
-                  {Array.from({ length: Math.min(5, pageCount) }, (_, index) => {
-                    const startPage = pageCount > 5
-                      ? Math.max(1, Math.min(activePage - 2, pageCount - 4))
-                      : 1;
-                    const page = startPage + index;
-                    return (
-                      <button
-                        key={page}
-                        type="button"
-                        onClick={() => setCurrentPage(page)}
-                        aria-current={activePage === page ? 'page' : undefined}
-                        className={`flex h-9 min-w-9 items-center justify-center rounded-lg px-2 font-semibold transition cursor-pointer ${
-                          activePage === page
-                            ? 'bg-teal-700 text-white shadow-sm'
-                            : 'border border-slate-200 bg-white text-slate-700 hover:border-teal-300 hover:text-teal-800'
-                        }`}
-                      >
-                        {page}
-                      </button>
-                    );
-                  })}
-                  <button
-                    type="button"
-                    onClick={() => setCurrentPage(Math.min(pageCount, activePage + 1))}
-                    disabled={activePage === pageCount}
-                    aria-label="Next page"
-                    className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition hover:border-teal-300 hover:text-teal-800 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
-                  >
-                    <ChevronRight className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-                <label className="flex items-center justify-center gap-2 sm:justify-end">
-                  <span>Show:</span>
-                  <select
-                    value={pageSize}
-                    onChange={(e) => {
-                      setPageSize(Number(e.target.value));
-                      setCurrentPage(1);
-                    }}
-                    className="min-h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-700"
-                    aria-label="Rows per page"
-                  >
-                    <option value={6}>6</option>
-                    <option value={10}>10</option>
-                    <option value={25}>25</option>
-                    <option value={50}>50</option>
-                  </select>
-                </label>
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2.5 border-t border-emerald-100 bg-gradient-to-r from-[#f8fcfa] via-white to-[#f4faf6] px-3 py-3 text-[11px] font-medium text-slate-600 sm:flex-nowrap sm:gap-x-4 sm:px-4 sm:text-xs">
+                  <span className="order-1 whitespace-nowrap">Showing <strong className="font-bold text-slate-800">{rangeStart}–{rangeEnd}</strong> of <strong className="font-bold text-slate-800">{filteredTotalCount}</strong> entries</span>
+                  <div className="order-3 flex w-full items-center justify-center gap-1 sm:order-2 sm:w-auto">
+                    <button
+                      type="button"
+                      onClick={() => setCurrentPage(Math.max(1, activePage - 1))}
+                      disabled={activePage === 1}
+                      aria-label="Previous page"
+                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-200/80 bg-white text-slate-600 transition hover:border-[#0a6d3e] hover:bg-emerald-50 hover:text-[#08683a] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer sm:h-9 sm:w-9"
+                    >
+                      <ChevronRight className="h-3.5 w-3.5 rotate-180" />
+                    </button>
+                    {Array.from({ length: Math.min(5, pageCount) }, (_, index) => {
+                      const startPage = pageCount > 5
+                        ? Math.max(1, Math.min(activePage - 2, pageCount - 4))
+                        : 1;
+                      const page = startPage + index;
+                      return (
+                        <button
+                          key={page}
+                          type="button"
+                          onClick={() => setCurrentPage(page)}
+                          aria-current={activePage === page ? 'page' : undefined}
+                          className={`flex h-8 min-w-8 items-center justify-center rounded-lg px-2 font-bold transition cursor-pointer sm:h-9 sm:min-w-9 ${
+                            activePage === page
+                              ? 'bg-gradient-to-r from-[#0c7a45] via-[#08663a] to-[#044f2b] text-white shadow-[0_3px_10px_-2px_rgba(4,79,43,0.4)]'
+                              : 'border border-emerald-200/80 bg-white text-slate-700 hover:border-[#0a6d3e] hover:bg-emerald-50 hover:text-[#08683a]'
+                          }`}
+                        >
+                          {page}
+                        </button>
+                      );
+                    })}
+                    <button
+                      type="button"
+                      onClick={() => setCurrentPage(Math.min(pageCount, activePage + 1))}
+                      disabled={activePage === pageCount}
+                      aria-label="Next page"
+                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-200/80 bg-white text-slate-600 transition hover:border-[#0a6d3e] hover:bg-emerald-50 hover:text-[#08683a] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer sm:h-9 sm:w-9"
+                    >
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                  <label className="order-2 flex shrink-0 items-center gap-1.5 sm:order-3">
+                    <span className="font-medium text-slate-500">Show:</span>
+                    <select
+                      value={pageSize}
+                      onChange={(e) => {
+                        setPageSize(Number(e.target.value));
+                        setCurrentPage(1);
+                      }}
+                      className="h-8 w-14 rounded-lg border border-emerald-200/80 bg-white px-2 text-xs font-bold text-slate-800 outline-none transition focus:border-[#0a6d3e] focus:ring-2 focus:ring-[#0a6d3e]/15 sm:h-9 sm:w-16"
+                      aria-label="Rows per page"
+                    >
+                      <option value={6}>6</option>
+                      <option value={10}>10</option>
+                      <option value={25}>25</option>
+                      <option value={50}>50</option>
+                    </select>
+                  </label>
                 </div>
               </div>
             )}
@@ -1160,217 +1275,445 @@ export const AdminUsers: React.FC = () => {
 
       {/* Global Edit User Account Modal with Emerald Palette */}
       {editingUser && editForm && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 lms-fade-in">
-          <div ref={activeUserDialogRef} role="dialog" aria-modal="true" aria-labelledby="edit-user-title" tabIndex={-1} className="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl border border-emerald-100 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-4 border-b border-emerald-100">
-              <div>
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-[10px] font-bold mb-1.5 border border-emerald-200/80">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Modify Account Credentials</span>
-                </div>
-                <h3 id="edit-user-title" className="text-lg font-bold text-slate-900">
-                  Edit User #{editForm.id}
-                </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Update personal identity, system permissions, and verification status.
-                </p>
-              </div>
-              <button
-                type="button"
-                aria-label="Close edit user dialog"
-                onClick={() => {
-                  setEditingUser(null);
-                  setEditForm(null);
-                }}
-                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveEditUser} className="space-y-4 pt-4">
-              {/* Name row */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label htmlFor="edit-first-name" className="text-[11px] font-bold text-slate-700 uppercase">First Name</label>
-                  <input
-                    id="edit-first-name"
-                    type="text"
-                    required
-                    value={editForm.first_name}
-                    onChange={(e) => setEditForm({ ...editForm, first_name: e.target.value })}
-                    className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="edit-last-name" className="text-[11px] font-bold text-slate-700 uppercase">Last Name</label>
-                  <input
-                    id="edit-last-name"
-                    type="text"
-                    value={editForm.last_name}
-                    onChange={(e) => setEditForm({ ...editForm, last_name: e.target.value })}
-                    className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
-                  />
-                </div>
-              </div>
-
-              {/* Email & Phone */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label htmlFor="edit-email" className="text-[11px] font-bold text-slate-700 uppercase">Email Address</label>
-                  <input
-                    id="edit-email"
-                    type="email"
-                    required
-                    value={editForm.email}
-                    onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
-                    className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="edit-phone" className="text-[11px] font-bold text-slate-700 uppercase">Phone Number</label>
-                  <input
-                    id="edit-phone"
-                    type="text"
-                    placeholder="+1 (555) 000-0000"
-                    value={editForm.phone}
-                    onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
-                    className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
-                  />
-                </div>
-              </div>
-
-              {/* Username & Role */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label htmlFor="edit-username" className="text-[11px] font-bold text-slate-700 uppercase">Username</label>
-                  <input
-                    id="edit-username"
-                    type="text"
-                    required
-                    value={editForm.username}
-                    onChange={(e) => setEditForm({ ...editForm, username: e.target.value })}
-                    className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="edit-role" className="text-[11px] font-bold text-slate-700 uppercase">Assigned Role</label>
-                  <select
-                    id="edit-role"
-                    value={editForm.role}
-                    onChange={(e) => setEditForm({ ...editForm, role: e.target.value as RoleType })}
-                    className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-emerald-500 font-semibold text-slate-700"
-                  >
-                    <option value="student">Student</option>
-                    <option value="instructor">Instructor</option>
-                    <option value="staff">Staff Member</option>
-                    {isSuperuser && <option value="admin">Administrator</option>}
-                  </select>
-                </div>
-              </div>
-
-              {/* Created By */}
-              <div>
-                <label htmlFor="edit-created-by" className="text-[11px] font-bold text-slate-700 uppercase">Created By</label>
-                <select
-                  id="edit-created-by"
-                  value={editForm.created_by ?? ''}
-                  onChange={(e) => setEditForm({ ...editForm, created_by: e.target.value ? Number(e.target.value) : null })}
-                  className="w-full mt-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-emerald-500 font-semibold text-slate-700"
-                >
-                  <option value="">Self / System (Unassigned)</option>
-                  {editForm.created_by && !creatorOptions.some((c) => c.id === editForm.created_by) && (
-                    <option value={editForm.created_by}>
-                      {editingUser.created_by_name || `User #${editForm.created_by}`}
-                      {editingUser.created_by_email ? ` (${editingUser.created_by_email})` : ''}
-                    </option>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-3 backdrop-blur-xs sm:p-5 lms-fade-in"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !editLoading) {
+              setEditingUser(null);
+              setEditForm(null);
+            }
+          }}
+        >
+          <div
+            ref={activeUserDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="edit-user-title"
+            tabIndex={-1}
+            className="my-auto flex max-h-[min(92dvh,860px)] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-emerald-200/80 bg-white shadow-2xl outline-none sm:rounded-3xl lms-scale-in"
+          >
+            {/* Emerald gradient modal header */}
+            <header
+              className="relative shrink-0 overflow-hidden border-b border-emerald-200/70 px-5 py-4 sm:px-6 sm:py-5"
+              style={{
+                background:
+                  'linear-gradient(115deg, #e3f7eb 0%, #f1fbf5 48%, #b9e8cc 78%, #1c9159 100%)',
+              }}
+            >
+              <div className="relative z-10 flex items-start justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-3.5">
+                  {editingUser.profile_image ? (
+                    <img
+                      src={editingUser.profile_image}
+                      alt=""
+                      className="h-12 w-12 shrink-0 rounded-2xl border-2 border-white object-cover shadow-md"
+                    />
+                  ) : (
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-2 border-white/80 bg-gradient-to-br from-[#0c7a45] to-[#044f2b] text-base font-extrabold text-white shadow-md">
+                      {(editForm.first_name || editForm.username || 'U').charAt(0).toUpperCase()}
+                    </div>
                   )}
-                  {creatorOptions.map((c) => {
-                    const name = `${c.first_name || ''} ${c.last_name || ''}`.trim() || c.username || c.email;
-                    return (
-                      <option key={c.id} value={c.id}>
-                        {name} ({c.role}) — {c.email}
-                      </option>
-                    );
-                  })}
-                </select>
-              </div>
-
-              {/* Account Status & Verification */}
-              <div className="grid grid-cols-2 gap-3 p-3 bg-emerald-50/50 rounded-2xl border border-emerald-200/70">
-                <div>
-                  <label htmlFor="edit-account-status" className="text-[11px] font-bold text-slate-700 uppercase block mb-1">Account Status</label>
-                  <select
-                    id="edit-account-status"
-                    value={editForm.is_active ? 'active' : 'suspended'}
-                    onChange={(e) => setEditForm({ ...editForm, is_active: e.target.value === 'active' })}
-                    className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl outline-none focus:border-emerald-500 font-semibold text-slate-700"
-                  >
-                    <option value="active">Active (Access Allowed)</option>
-                    <option value="suspended">Suspended (Access Revoked)</option>
-                  </select>
+                  <div className="min-w-0">
+                    <div className="mb-1 inline-flex items-center gap-1 rounded-full border border-emerald-300/70 bg-white/85 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#08683a] shadow-2xs">
+                      <ShieldCheck className="h-3 w-3 text-[#0c7a45]" aria-hidden="true" />
+                      <span>Modify Account Credentials</span>
+                    </div>
+                    <h3 id="edit-user-title" className="truncate text-lg font-extrabold tracking-tight text-slate-950 sm:text-xl">
+                      Edit User <span className="font-mono text-[#08683a]">#{editForm.id}</span>
+                    </h3>
+                    <p className="mt-0.5 truncate text-xs font-medium text-slate-700">
+                      {editForm.email || 'Update personal identity, permissions, and verification status.'}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <label htmlFor="edit-verification-status" className="text-[11px] font-bold text-slate-700 uppercase block mb-1">Email verification</label>
-                  <select
-                    id="edit-verification-status"
-                    value={editForm.is_verified ? 'verified' : 'unverified'}
-                    onChange={(e) => setEditForm({ ...editForm, is_verified: e.target.value === 'verified' })}
-                    className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl outline-none focus:border-emerald-500 font-semibold text-slate-700"
-                  >
-                    <option value="verified">Verified Scholar</option>
-                    <option value="unverified">Unverified</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
                 <button
                   type="button"
+                  disabled={editLoading}
+                  aria-label="Close edit user dialog"
                   onClick={() => {
                     setEditingUser(null);
                     setEditForm(null);
                   }}
-                  className="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/80 bg-white/85 text-slate-700 shadow-sm backdrop-blur-xs transition hover:bg-white hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a6d3e] disabled:opacity-50 cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </header>
+
+            <form onSubmit={handleSaveEditUser} className="flex min-h-0 flex-1 flex-col">
+              <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-6">
+                {/* Identity section */}
+                <section className="space-y-3">
+                  <p className="flex items-center gap-2 text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-[#08683a]">
+                    <span aria-hidden="true" className="inline-block h-3 w-1 rounded-full bg-[#0a6d3e]" />
+                    <span>Personal Identity</span>
+                  </p>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="edit-first-name" className="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-slate-600">
+                        First Name
+                      </label>
+                      <input
+                        id="edit-first-name"
+                        type="text"
+                        required
+                        value={editForm.first_name}
+                        onChange={(e) => setEditForm({ ...editForm, first_name: e.target.value })}
+                        className="h-11 w-full rounded-xl border border-emerald-100 bg-[#f7fbf9] px-3.5 text-sm font-medium text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#0a6d3e] focus:bg-white focus:ring-2 focus:ring-[#0a6d3e]/15"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="edit-last-name" className="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-slate-600">
+                        Last Name
+                      </label>
+                      <input
+                        id="edit-last-name"
+                        type="text"
+                        value={editForm.last_name}
+                        onChange={(e) => setEditForm({ ...editForm, last_name: e.target.value })}
+                        className="h-11 w-full rounded-xl border border-emerald-100 bg-[#f7fbf9] px-3.5 text-sm font-medium text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#0a6d3e] focus:bg-white focus:ring-2 focus:ring-[#0a6d3e]/15"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="edit-email" className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-600">
+                        <Mail className="h-3.5 w-3.5 text-[#0c7a45]/75" aria-hidden="true" />
+                        <span>Email Address</span>
+                      </label>
+                      <input
+                        id="edit-email"
+                        type="email"
+                        required
+                        value={editForm.email}
+                        onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+                        className="h-11 w-full rounded-xl border border-emerald-100 bg-[#f7fbf9] px-3.5 text-sm font-medium text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#0a6d3e] focus:bg-white focus:ring-2 focus:ring-[#0a6d3e]/15"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="edit-phone" className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-600">
+                        <Phone className="h-3.5 w-3.5 text-[#0c7a45]/75" aria-hidden="true" />
+                        <span>Phone Number</span>
+                      </label>
+                      <input
+                        id="edit-phone"
+                        type="text"
+                        placeholder="+1 (555) 000-0000"
+                        value={editForm.phone}
+                        onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
+                        className="h-11 w-full rounded-xl border border-emerald-100 bg-[#f7fbf9] px-3.5 font-mono text-sm font-medium text-slate-900 outline-none transition placeholder:font-sans placeholder:text-slate-400 focus:border-[#0a6d3e] focus:bg-white focus:ring-2 focus:ring-[#0a6d3e]/15"
+                      />
+                    </div>
+                  </div>
+                </section>
+
+                {/* Access & Ownership section */}
+                <section className="space-y-3 border-t border-emerald-100/80 pt-4">
+                  <p className="flex items-center gap-2 text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-[#08683a]">
+                    <span aria-hidden="true" className="inline-block h-3 w-1 rounded-full bg-[#0a6d3e]" />
+                    <span>Access & Ownership</span>
+                  </p>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="edit-username" className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-600">
+                        <Users className="h-3.5 w-3.5 text-[#0c7a45]/75" aria-hidden="true" />
+                        <span>Username</span>
+                      </label>
+                      <input
+                        id="edit-username"
+                        type="text"
+                        required
+                        value={editForm.username}
+                        onChange={(e) => setEditForm({ ...editForm, username: e.target.value })}
+                        className="h-11 w-full rounded-xl border border-emerald-100 bg-[#f7fbf9] px-3.5 text-sm font-medium text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#0a6d3e] focus:bg-white focus:ring-2 focus:ring-[#0a6d3e]/15"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="edit-role" className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-600">
+                        <GraduationCap className="h-3.5 w-3.5 text-[#0c7a45]/75" aria-hidden="true" />
+                        <span>Assigned Role</span>
+                      </label>
+                      <div className="relative">
+                        <select
+                          id="edit-role"
+                          value={editForm.role}
+                          onChange={(e) => setEditForm({ ...editForm, role: e.target.value as RoleType })}
+                          className="h-11 w-full appearance-none rounded-xl border border-emerald-100 bg-[#f7fbf9] pl-3.5 pr-9 text-sm font-semibold text-slate-900 outline-none transition focus:border-[#0a6d3e] focus:bg-white focus:ring-2 focus:ring-[#0a6d3e]/15 cursor-pointer"
+                        >
+                          <option value="student">Student</option>
+                          <option value="instructor">Instructor</option>
+                          <option value="staff">Staff Member</option>
+                          {isSuperuser && <option value="admin">Administrator</option>}
+                        </select>
+                        <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#08683a]/70" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label htmlFor="edit-created-by" className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-600">
+                      <ShieldCheck className="h-3.5 w-3.5 text-[#0c7a45]/75" aria-hidden="true" />
+                      <span>Created By</span>
+                    </label>
+                    <div className="relative">
+                      <select
+                        id="edit-created-by"
+                        value={editForm.created_by ?? ''}
+                        onChange={(e) => setEditForm({ ...editForm, created_by: e.target.value ? Number(e.target.value) : null })}
+                        className="h-11 w-full appearance-none rounded-xl border border-emerald-100 bg-[#f7fbf9] pl-3.5 pr-9 text-sm font-semibold text-slate-900 outline-none transition focus:border-[#0a6d3e] focus:bg-white focus:ring-2 focus:ring-[#0a6d3e]/15 cursor-pointer"
+                      >
+                        <option value="">Self / System (Unassigned)</option>
+                        {editForm.created_by && !creatorOptions.some((c) => c.id === editForm.created_by) && (
+                          <option value={editForm.created_by}>
+                            {editingUser.created_by_name || `User #${editForm.created_by}`}
+                            {editingUser.created_by_email ? ` (${editingUser.created_by_email})` : ''}
+                          </option>
+                        )}
+                        {creatorOptions.map((c) => {
+                          const name = `${c.first_name || ''} ${c.last_name || ''}`.trim() || c.username || c.email;
+                          return (
+                            <option key={c.id} value={c.id}>
+                              {name} ({c.role}) — {c.email}
+                            </option>
+                          );
+                        })}
+                      </select>
+                      <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#08683a]/70" />
+                    </div>
+                  </div>
+                </section>
+
+                {/* Account Status & Verification panel */}
+                <section className="grid grid-cols-1 gap-3 rounded-2xl border border-emerald-200/80 bg-gradient-to-br from-[#f2fbf6] via-[#f7fdf9] to-[#e4f5ec] p-4 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="edit-account-status" className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-[#075832]">
+                      <span aria-hidden="true" className={`h-2 w-2 rounded-full ${editForm.is_active ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+                      <span>Account Status</span>
+                    </label>
+                    <div className="relative">
+                      <select
+                        id="edit-account-status"
+                        value={editForm.is_active ? 'active' : 'suspended'}
+                        onChange={(e) => setEditForm({ ...editForm, is_active: e.target.value === 'active' })}
+                        className="h-11 w-full appearance-none rounded-xl border border-emerald-200/90 bg-white pl-3.5 pr-9 text-sm font-semibold text-slate-900 shadow-2xs outline-none transition focus:border-[#0a6d3e] focus:ring-2 focus:ring-[#0a6d3e]/15 cursor-pointer"
+                      >
+                        <option value="active">Active (Access Allowed)</option>
+                        <option value="suspended">Suspended (Access Revoked)</option>
+                      </select>
+                      <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#08683a]/70" />
+                    </div>
+                  </div>
+                  <div>
+                    <label htmlFor="edit-verification-status" className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-[#075832]">
+                      <BadgeCheck className="h-3.5 w-3.5 text-[#0c7a45]" aria-hidden="true" />
+                      <span>Email Verification</span>
+                    </label>
+                    <div className="relative">
+                      <select
+                        id="edit-verification-status"
+                        value={editForm.is_verified ? 'verified' : 'unverified'}
+                        onChange={(e) => setEditForm({ ...editForm, is_verified: e.target.value === 'verified' })}
+                        className="h-11 w-full appearance-none rounded-xl border border-emerald-200/90 bg-white pl-3.5 pr-9 text-sm font-semibold text-slate-900 shadow-2xs outline-none transition focus:border-[#0a6d3e] focus:ring-2 focus:ring-[#0a6d3e]/15 cursor-pointer"
+                      >
+                        <option value="verified">Verified Scholar</option>
+                        <option value="unverified">Unverified</option>
+                      </select>
+                      <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#08683a]/70" />
+                    </div>
+                  </div>
+                </section>
+              </div>
+
+              {/* Sticky Footer */}
+              <footer className="flex shrink-0 flex-col-reverse gap-2.5 border-t border-emerald-100 bg-gradient-to-r from-[#f8fcfa] via-white to-[#f4faf6] px-5 py-3.5 sm:flex-row sm:items-center sm:justify-end sm:px-6">
+                <button
+                  type="button"
+                  disabled={editLoading}
+                  onClick={() => {
+                    setEditingUser(null);
+                    setEditForm(null);
+                  }}
+                  className="inline-flex min-h-10 w-full items-center justify-center rounded-full border border-slate-200 bg-white px-5 text-xs font-bold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a6d3e] disabled:opacity-50 cursor-pointer sm:w-auto"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={editLoading}
-                  className="px-5 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 rounded-xl shadow-md shadow-emerald-600/20 cursor-pointer flex items-center gap-1.5 transition-all hover:scale-[1.02]"
+                  className="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#0c7a45] via-[#08663a] to-[#044f2b] px-6 text-xs font-bold text-white shadow-[0_6px_16px_-4px_rgba(4,79,43,0.45)] transition hover:from-[#0e8a4e] hover:to-[#066035] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a6d3e] focus-visible:ring-offset-2 disabled:opacity-50 cursor-pointer sm:w-auto"
                 >
-                  {editLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  <span>Save Changes</span>
+                  {editLoading ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  <span>{editLoading ? 'Saving…' : 'Save Changes'}</span>
+                </button>
+              </footer>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Suspend / Reactivate User Confirmation Modal */}
+      {statusConfirmUser && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-3 backdrop-blur-xs sm:p-4 lms-fade-in"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !statusLoading) {
+              setStatusConfirmUser(null);
+            }
+          }}
+        >
+          <div
+            ref={activeUserDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="status-user-title"
+            tabIndex={-1}
+            className={`w-full max-w-md overflow-hidden rounded-2xl border bg-white shadow-2xl outline-none sm:rounded-3xl lms-scale-in ${
+              statusConfirmUser.is_active ? 'border-amber-200' : 'border-emerald-200'
+            }`}
+          >
+            <div
+              className={`flex items-start justify-between gap-3 px-5 py-4 text-white sm:px-6 sm:py-5 ${
+                statusConfirmUser.is_active
+                  ? 'bg-gradient-to-r from-amber-600 via-orange-600 to-rose-600'
+                  : 'bg-gradient-to-r from-[#0c7a45] via-[#08663a] to-[#044f2b]'
+              }`}
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-white/25 bg-white/15">
+                  {statusConfirmUser.is_active ? (
+                    <XCircle className="h-5 w-5 text-white" aria-hidden="true" />
+                  ) : (
+                    <CheckCircle2 className="h-5 w-5 text-white" aria-hidden="true" />
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <h3 id="status-user-title" className="text-base font-extrabold tracking-tight">
+                    {statusConfirmUser.is_active ? 'Suspend User Account' : 'Reactivate User Account'}
+                  </h3>
+                  <p className="mt-0.5 text-[11px] font-medium text-white/85">
+                    {statusConfirmUser.is_active ? 'Temporarily disable login access' : 'Restore login and platform access'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={statusLoading}
+                onClick={() => setStatusConfirmUser(null)}
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25 disabled:opacity-50 cursor-pointer"
+                aria-label="Close status confirmation"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-4 p-5 sm:p-6">
+              <div className="flex items-center gap-3 rounded-2xl border border-emerald-100 bg-[#f7fbf9] p-3.5 text-xs">
+                {statusConfirmUser.profile_image ? (
+                  <img
+                    src={statusConfirmUser.profile_image}
+                    alt=""
+                    className="h-10 w-10 shrink-0 rounded-full border border-emerald-200 object-cover"
+                  />
+                ) : (
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#d9f5e6] to-[#b2e8cb] text-sm font-extrabold text-[#065730]">
+                    {(statusConfirmUser.first_name || statusConfirmUser.username || 'U').charAt(0).toUpperCase()}
+                  </div>
+                )}
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <p className="truncate font-bold text-slate-900">
+                    {`${statusConfirmUser.first_name || ''} ${statusConfirmUser.last_name || ''}`.trim() || statusConfirmUser.username}
+                  </p>
+                  <p className="truncate text-slate-600">{statusConfirmUser.email}</p>
+                  <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                    ID #{statusConfirmUser.id} &bull; {statusConfirmUser.role}
+                  </p>
+                </div>
+              </div>
+
+              <p className="text-xs leading-relaxed text-slate-600">
+                {statusConfirmUser.is_active
+                  ? 'Are you sure you want to suspend this account? The user will be unable to sign in until an administrator reactivates them. Their courses, enrollments, and history will be preserved.'
+                  : 'Are you sure you want to reactivate this account? The user will immediately regain access to sign in and use their assigned portal.'}
+              </p>
+
+              <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-end">
+                <button
+                  type="button"
+                  disabled={statusLoading}
+                  onClick={() => setStatusConfirmUser(null)}
+                  className="inline-flex min-h-10 w-full items-center justify-center rounded-full border border-slate-200 bg-white px-5 text-xs font-bold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 disabled:opacity-50 cursor-pointer sm:w-auto"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={statusLoading}
+                  onClick={handleConfirmToggleActive}
+                  className={`inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full px-5 text-xs font-bold text-white shadow-md transition disabled:opacity-50 cursor-pointer sm:w-auto ${
+                    statusConfirmUser.is_active
+                      ? 'bg-gradient-to-r from-amber-600 to-rose-600 shadow-rose-200 hover:from-amber-700 hover:to-rose-700'
+                      : 'bg-gradient-to-r from-[#0c7a45] via-[#08663a] to-[#044f2b] shadow-emerald-900/20 hover:from-[#0e8a4e] hover:to-[#066035]'
+                  }`}
+                >
+                  {statusLoading ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : statusConfirmUser.is_active ? (
+                    <XCircle className="h-3.5 w-3.5" />
+                  ) : (
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                  )}
+                  <span>
+                    {statusLoading
+                      ? statusConfirmUser.is_active
+                        ? 'Suspending…'
+                        : 'Reactivating…'
+                      : statusConfirmUser.is_active
+                        ? 'Confirm Suspend'
+                        : 'Confirm Reactivate'}
+                  </span>
                 </button>
               </div>
-            </form>
+            </div>
           </div>
         </div>
       )}
 
       {/* Delete User Confirmation Modal */}
       {deletingUser && (
-        <div className="fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-4 lms-fade-in">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-3 backdrop-blur-xs sm:p-4 lms-fade-in"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !deleteLoading) {
+              setDeletingUser(null);
+            }
+          }}
+        >
           <div
             ref={activeUserDialogRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-user-title"
             tabIndex={-1}
-            className="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-rose-100"
+            className="w-full max-w-md overflow-hidden rounded-2xl border border-rose-100 bg-white shadow-2xl outline-none sm:rounded-3xl lms-scale-in"
           >
-            <div className="bg-gradient-to-r from-rose-700 to-rose-600 px-6 py-5 text-white flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
-                  <AlertTriangle className="w-5 h-5 text-white" />
+            <div className="flex items-start justify-between gap-3 bg-gradient-to-r from-rose-700 to-rose-600 px-5 py-4 text-white sm:px-6 sm:py-5">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-white/25 bg-white/15">
+                  <AlertTriangle className="h-5 w-5 text-white" />
                 </div>
-                <div>
-                  <h3 id="delete-user-title" className="text-base font-black">
+                <div className="min-w-0">
+                  <h3 id="delete-user-title" className="text-base font-extrabold tracking-tight">
                     Delete User Account
                   </h3>
-                  <p className="text-[11px] text-rose-100 mt-0.5">
+                  <p className="mt-0.5 text-[11px] font-medium text-rose-100">
                     Permanent database removal
                   </p>
                 </div>
@@ -1379,34 +1722,47 @@ export const AdminUsers: React.FC = () => {
                 type="button"
                 disabled={deleteLoading}
                 onClick={() => setDeletingUser(null)}
-                className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer disabled:opacity-50"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25 disabled:opacity-50 cursor-pointer"
                 aria-label="Close delete confirmation"
               >
-                <X className="w-4 h-4" />
+                <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="p-6 space-y-4">
-              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1 text-xs">
-                <p className="font-bold text-slate-900">
-                  {`${deletingUser.first_name || ''} ${deletingUser.last_name || ''}`.trim() || deletingUser.username}
-                </p>
-                <p className="text-slate-600">{deletingUser.email}</p>
-                <p className="text-[11px] font-semibold text-slate-500 uppercase">
-                  ID #{deletingUser.id} &bull; {deletingUser.role}
-                </p>
+            <div className="space-y-4 p-5 sm:p-6">
+              <div className="flex items-center gap-3 rounded-2xl border border-rose-100 bg-rose-50/40 p-3.5 text-xs">
+                {deletingUser.profile_image ? (
+                  <img
+                    src={deletingUser.profile_image}
+                    alt=""
+                    className="h-10 w-10 shrink-0 rounded-full border border-rose-200 object-cover"
+                  />
+                ) : (
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-rose-100 text-sm font-extrabold text-rose-700">
+                    {(deletingUser.first_name || deletingUser.username || 'U').charAt(0).toUpperCase()}
+                  </div>
+                )}
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <p className="truncate font-bold text-slate-900">
+                    {`${deletingUser.first_name || ''} ${deletingUser.last_name || ''}`.trim() || deletingUser.username}
+                  </p>
+                  <p className="truncate text-slate-600">{deletingUser.email}</p>
+                  <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                    ID #{deletingUser.id} &bull; {deletingUser.role}
+                  </p>
+                </div>
               </div>
 
               <p className="text-xs leading-relaxed text-slate-600">
                 Are you sure you want to permanently delete this user from the database? All associated profile, enrollment, and session records for this account will also be removed. This action cannot be undone.
               </p>
 
-              <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
+              <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-end">
                 <button
                   type="button"
                   disabled={deleteLoading}
                   onClick={() => setDeletingUser(null)}
-                  className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer disabled:opacity-50"
+                  className="inline-flex min-h-10 w-full items-center justify-center rounded-full border border-slate-200 bg-white px-5 text-xs font-bold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 disabled:opacity-50 cursor-pointer sm:w-auto"
                 >
                   Cancel
                 </button>
@@ -1414,10 +1770,10 @@ export const AdminUsers: React.FC = () => {
                   type="button"
                   disabled={deleteLoading}
                   onClick={handleConfirmDeleteUser}
-                  className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-md shadow-rose-200 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  className="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-rose-600 to-rose-700 px-5 text-xs font-bold text-white shadow-md shadow-rose-200 transition hover:from-rose-700 hover:to-rose-800 disabled:opacity-50 cursor-pointer sm:w-auto"
                 >
-                  {deleteLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
-                  <span>{deleteLoading ? 'Deleting...' : 'Delete Permanently'}</span>
+                  {deleteLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+                  <span>{deleteLoading ? 'Deleting…' : 'Delete Permanently'}</span>
                 </button>
               </div>
             </div>

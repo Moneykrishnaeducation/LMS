@@ -35,7 +35,7 @@ function lazyNamed<K extends string, M extends Record<K, React.ComponentType>>(
 const WorkspaceTabFallback: React.FC = () => (
   <div
     role="status"
-    className="flex min-h-56 items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white p-8 text-sm font-medium text-slate-500 shadow-sm"
+    className="flex min-h-48 items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white p-6 text-sm font-medium text-slate-500 shadow-sm sm:min-h-56 sm:p-8"
   >
     <Loader2 className="h-4 w-4 animate-spin text-teal-700" aria-hidden="true" />
     <span>Loading section…</span>
@@ -82,6 +82,7 @@ export const AdminCoursesWorkspace: React.FC = () => (
   <TabbedWorkspace
     title="Courses & Catalog"
     subtitle="Review courses, organize categories, manage enrollments, and launch course or lesson authoring."
+    icon={BookOpen}
     tabs={[
       { id: 'courses', label: 'Courses', icon: BookOpen, render: () => renderLazyTab(AdminCourses) },
       { id: 'categories', label: 'Categories', icon: FolderTree, render: () => renderLazyTab(AdminCategories) },
@@ -94,6 +95,7 @@ export const AdminAssessmentsWorkspace: React.FC = () => (
   <TabbedWorkspace
     title="Assessments & Credentials"
     subtitle="Review assignments, manage quizzes, and issue course certificates."
+    icon={Award}
     tabs={[
       { id: 'assignments', label: 'Assignments', icon: CheckSquare, render: () => renderLazyTab(AdminAssignments) },
       { id: 'quizzes', label: 'Quizzes', icon: HelpCircle, render: () => renderLazyTab(AdminQuizzes) },
@@ -106,6 +108,7 @@ export const AdminEngagementWorkspace: React.FC = () => (
   <TabbedWorkspace
     title="Live Classes & Community"
     subtitle="Coordinate live sessions, community discussions, course reviews, and student queries."
+    icon={Video}
     tabs={[
       { id: 'live-classes', label: 'Live Classes', icon: Video, render: () => renderLazyTab(AdminLiveClasses) },
       { id: 'community', label: 'Community', icon: MessageSquare, render: () => renderLazyTab(AdminCommunity) },
@@ -119,6 +122,7 @@ export const AdminGovernanceWorkspace: React.FC = () => (
   <TabbedWorkspace
     title="Reports & Governance"
     subtitle="Inspect analytics, security audit logs, email drafts, referrals, email logs, and platform settings."
+    icon={TrendingUp}
     tabs={[
       { id: 'reports', label: 'Reports & Analytics', icon: TrendingUp, render: () => renderLazyTab(AdminReportsAnalytics) },
       { id: 'audit-logs', label: 'Audit Logs', icon: FileSearch, render: () => renderLazyTab(AdminAuditLogs) },

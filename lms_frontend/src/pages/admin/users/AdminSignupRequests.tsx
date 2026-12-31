@@ -11,6 +11,7 @@ import {
   Loader2,
   AlertCircle,
   Send,
+  ChevronRight,
 } from 'lucide-react';
 import { api } from '../../../services/api';
 import { useAuth } from '../../../context/AuthContext';
@@ -193,26 +194,26 @@ export const AdminSignupRequests: React.FC = () => {
       />
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+        <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs sm:p-4">
           <p className="text-xs text-slate-500">Total requests</p>
-          <p className="mt-1 text-2xl font-bold text-slate-900">{counts.all}</p>
+          <p className="mt-1 text-xl font-bold text-slate-900 sm:text-2xl">{counts.all}</p>
         </div>
-        <div className="rounded-2xl border border-amber-200 bg-white p-4 shadow-2xs">
+        <div className="min-w-0 rounded-2xl border border-amber-200 bg-white p-3.5 shadow-2xs sm:p-4">
           <p className="text-xs font-medium text-amber-700">Pending</p>
-          <p className="mt-1 text-2xl font-bold text-amber-600">{counts.pending}</p>
+          <p className="mt-1 text-xl font-bold text-amber-600 sm:text-2xl">{counts.pending}</p>
         </div>
-        <div className="rounded-2xl border border-emerald-200 bg-white p-4 shadow-2xs">
+        <div className="min-w-0 rounded-2xl border border-emerald-200 bg-white p-3.5 shadow-2xs sm:p-4">
           <p className="text-xs font-medium text-emerald-700">Approved</p>
-          <p className="mt-1 text-2xl font-bold text-emerald-700">{counts.approved}</p>
+          <p className="mt-1 text-xl font-bold text-emerald-700 sm:text-2xl">{counts.approved}</p>
         </div>
-        <div className="rounded-2xl border border-rose-200 bg-white p-4 shadow-2xs">
+        <div className="min-w-0 rounded-2xl border border-rose-200 bg-white p-3.5 shadow-2xs sm:p-4">
           <p className="text-xs font-medium text-rose-700">Rejected</p>
-          <p className="mt-1 text-2xl font-bold text-rose-600">{counts.rejected}</p>
+          <p className="mt-1 text-xl font-bold text-rose-600 sm:text-2xl">{counts.rejected}</p>
         </div>
       </div>
 
-      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative w-full sm:w-80">
+      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs sm:flex-row sm:items-center sm:justify-between sm:p-3.5">
+        <div className="relative w-full min-w-0 sm:w-80">
           <label htmlFor="signup-req-search" className="sr-only">Search signup requests</label>
           <input
             id="signup-req-search"
@@ -231,7 +232,7 @@ export const AdminSignupRequests: React.FC = () => {
               key={st}
               type="button"
               onClick={() => setStatusFilter(st)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold capitalize transition ${
+              className={`min-h-9 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold capitalize transition ${
                 statusFilter === st
                   ? 'bg-teal-700 text-white shadow-2xs'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -268,114 +269,64 @@ export const AdminSignupRequests: React.FC = () => {
         </div>
       ) : (
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs">
-          {/* Mobile cards */}
-          <div className="space-y-3 p-3 lg:hidden">
-            {filtered.map((req) => (
-              <article key={req.id} className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <h3 className="truncate text-sm font-bold text-slate-900">{req.full_name}</h3>
-                    <p className="truncate text-xs text-slate-500">{req.email}</p>
-                  </div>
-                  {statusBadge(req.status)}
-                </div>
-                <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
-                  <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold uppercase text-slate-700">
-                    {req.requested_role}
-                  </span>
-                  {req.phone_number && <span>{req.phone_number}</span>}
-                  <span>{new Date(req.created_at).toLocaleDateString()}</span>
-                </div>
-                {req.message && <p className="text-xs leading-relaxed text-slate-600">{req.message}</p>}
-                <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-3">
-                  {canManageRequests && req.status !== 'approved' && req.status !== 'rejected' && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => setReviewTarget({ item: req, decision: 'approved', note: req.review_note || '' })}
-                        className="inline-flex min-h-9 items-center rounded-lg bg-teal-700 px-3 text-xs font-semibold text-white hover:bg-teal-800"
-                      >
-                        Approve
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setReviewTarget({ item: req, decision: 'rejected', note: req.review_note || '' })}
-                        className="inline-flex min-h-9 items-center rounded-lg border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-700 hover:bg-rose-100"
-                      >
-                        Reject
-                      </button>
-                    </>
-                  )}
-                  {canManageRequests && req.status === 'approved' && (
-                    <button
-                      type="button"
-                      disabled={resendingId !== null}
-                      onClick={() => handleResendInvitation(req)}
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 text-xs font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-50"
-                    >
-                      <Send className={`h-3.5 w-3.5 ${resendingId === req.id ? 'animate-pulse' : ''}`} aria-hidden="true" />
-                      {resendingId === req.id ? 'Sending...' : 'Resend invitation'}
-                    </button>
-                  )}
-                </div>
-              </article>
-            ))}
+          <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-3 py-1.5 text-[11px] font-medium text-slate-500 lg:hidden">
+            <span>Swipe horizontally to view all columns</span>
+            <ChevronRight aria-hidden="true" className="h-3.5 w-3.5 text-slate-400" />
           </div>
 
-          {/* Desktop table */}
-          <div className="hidden overflow-x-auto lg:block">
-            <table className="w-full text-left text-xs">
+          <div className="overflow-x-auto overscroll-x-contain">
+            <table className="w-full min-w-[680px] text-left text-xs">
               <thead className="border-b border-slate-100 bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500">
                 <tr>
-                  <th className="px-5 py-3.5">Applicant</th>
-                  <th className="px-5 py-3.5">Role</th>
-                  <th className="px-5 py-3.5">Status</th>
-                  <th className="px-5 py-3.5">Submitted</th>
-                  <th className="px-5 py-3.5 text-right">Actions</th>
+                  <th className="whitespace-nowrap px-3.5 py-3 sm:px-5 sm:py-3.5">Applicant</th>
+                  <th className="whitespace-nowrap px-3.5 py-3 sm:px-5 sm:py-3.5">Role</th>
+                  <th className="whitespace-nowrap px-3.5 py-3 sm:px-5 sm:py-3.5">Status</th>
+                  <th className="whitespace-nowrap px-3.5 py-3 sm:px-5 sm:py-3.5">Submitted</th>
+                  <th className="whitespace-nowrap px-3.5 py-3 text-right sm:px-5 sm:py-3.5">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-slate-700">
                 {filtered.map((req) => (
-                  <tr key={req.id} className="hover:bg-slate-50/70">
-                    <td className="px-5 py-4">
+                  <tr key={req.id} className="align-middle hover:bg-slate-50/70">
+                    <td className="px-3.5 py-3 sm:px-5 sm:py-4">
                       <p className="font-bold text-slate-900">{req.full_name}</p>
-                      <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-slate-500">
-                        <Mail className="h-3 w-3 text-slate-400" aria-hidden="true" />
+                      <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+                        <Mail className="h-3 w-3 shrink-0 text-slate-400" aria-hidden="true" />
                         <span>{req.email}</span>
                         {req.phone_number && (
                           <>
                             <span aria-hidden="true">&bull;</span>
-                            <Phone className="h-3 w-3 text-slate-400" aria-hidden="true" />
+                            <Phone className="h-3 w-3 shrink-0 text-slate-400" aria-hidden="true" />
                             <span>{req.phone_number}</span>
                           </>
                         )}
                       </p>
                       {req.message && <p className="mt-1 line-clamp-1 text-[11px] text-slate-400">{req.message}</p>}
                     </td>
-                    <td className="px-5 py-4">
-                      <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold uppercase text-slate-700">
+                    <td className="whitespace-nowrap px-3.5 py-3 sm:px-5 sm:py-4">
+                      <span className="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold uppercase text-slate-700">
                         {req.requested_role}
                       </span>
                     </td>
-                    <td className="px-5 py-4">{statusBadge(req.status)}</td>
-                    <td className="px-5 py-4 text-[11px] text-slate-500">
+                    <td className="whitespace-nowrap px-3.5 py-3 sm:px-5 sm:py-4">{statusBadge(req.status)}</td>
+                    <td className="whitespace-nowrap px-3.5 py-3 text-[11px] text-slate-500 sm:px-5 sm:py-4">
                       {new Date(req.created_at).toLocaleDateString()}
                     </td>
-                    <td className="px-5 py-4 text-right whitespace-nowrap">
+                    <td className="whitespace-nowrap px-3.5 py-3 text-right sm:px-5 sm:py-4">
                       <div className="inline-flex items-center gap-1.5">
                         {canManageRequests && req.status !== 'approved' && req.status !== 'rejected' && (
                           <>
                             <button
                               type="button"
                               onClick={() => setReviewTarget({ item: req, decision: 'approved', note: req.review_note || '' })}
-                              className="rounded-lg bg-teal-700 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-teal-800"
+                              className="inline-flex min-h-8 items-center rounded-lg bg-teal-700 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-teal-800"
                             >
                               Approve
                             </button>
                             <button
                               type="button"
                               onClick={() => setReviewTarget({ item: req, decision: 'rejected', note: req.review_note || '' })}
-                              className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-[11px] font-semibold text-rose-700 hover:bg-rose-100"
+                              className="inline-flex min-h-8 items-center rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-[11px] font-semibold text-rose-700 hover:bg-rose-100"
                             >
                               Reject
                             </button>
@@ -386,7 +337,7 @@ export const AdminSignupRequests: React.FC = () => {
                             type="button"
                             disabled={resendingId !== null}
                             onClick={() => handleResendInvitation(req)}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-[11px] font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-50"
+                            className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-[11px] font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-50"
                           >
                             <Send className={`h-3.5 w-3.5 ${resendingId === req.id ? 'animate-pulse' : ''}`} aria-hidden="true" />
                             {resendingId === req.id ? 'Sending...' : 'Resend invitation'}

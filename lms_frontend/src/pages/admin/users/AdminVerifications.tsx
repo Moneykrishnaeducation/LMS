@@ -20,7 +20,8 @@ import {
   X,
   FileCheck2,
   FileQuestion,
-  Info
+  Info,
+  ChevronRight
 } from 'lucide-react';
 import { api, apiClient } from '../../../services/api';
 import { StudentVerification, VerificationStatus } from '../../../types';
@@ -335,7 +336,183 @@ export const AdminVerifications: React.FC = () => {
           </p>
         </div>
       ) : (
-        <div className="space-y-4">
+        <>
+          {/* Mobile Table View */}
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs md:hidden">
+            <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-3 py-1.5 text-[11px] font-medium text-slate-500">
+              <span>Swipe horizontally to view all columns</span>
+              <ChevronRight aria-hidden="true" className="h-3.5 w-3.5 text-slate-400" />
+            </div>
+            <div className="overflow-x-auto overscroll-x-contain">
+              <table className="w-full min-w-[960px] text-left text-xs">
+                <thead className="border-b border-slate-200 bg-slate-50 text-[10px] font-bold uppercase tracking-[0.08em] text-slate-600">
+                  <tr>
+                    <th className="whitespace-nowrap px-3 py-2.5">Student</th>
+                    <th className="whitespace-nowrap px-3 py-2.5">Status</th>
+                    <th className="whitespace-nowrap px-3 py-2.5">ID Proof</th>
+                    <th className="whitespace-nowrap px-3 py-2.5">Address Proof</th>
+                    <th className="whitespace-nowrap px-3 py-2.5">Submitted</th>
+                    <th className="whitespace-nowrap px-3 py-2.5">Notes</th>
+                    <th className="whitespace-nowrap px-3 py-2.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-slate-700">
+                  {filteredRequests.map((req) => (
+                    <tr key={req.id} className="align-middle hover:bg-slate-50/70">
+                      <td className="px-3 py-3">
+                        <div className="flex min-w-[175px] items-center gap-2.5">
+                          {req.user_avatar ? (
+                            <img
+                              src={req.user_avatar}
+                              alt={req.user_name || 'Student'}
+                              className="h-8 w-8 shrink-0 rounded-xl border border-slate-200 object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-teal-200 bg-teal-100 text-xs font-black text-teal-800">
+                              {(req.user_name || req.user_email || 'S').charAt(0).toUpperCase()}
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <p className="max-w-[160px] truncate font-bold text-slate-900">{req.user_name || req.user_email || '—'}</p>
+                            <p className="max-w-[160px] truncate text-[11px] text-slate-500">{req.user_email}</p>
+                            <p className="mt-0.5 font-mono text-[10px] font-semibold text-slate-500">UID #{req.user}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-3">
+                        {req.status === 'pending' ? (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-2.5 py-1 text-[10px] font-bold text-amber-800">
+                            <Clock className="h-3 w-3 text-amber-600" />
+                            Pending
+                          </span>
+                        ) : req.status === 'approved' ? (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-100 px-2.5 py-1 text-[10px] font-bold text-emerald-800">
+                            <CheckCircle2 className="h-3 w-3 text-emerald-600" />
+                            Approved
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-rose-300 bg-rose-100 px-2.5 py-1 text-[10px] font-bold text-rose-800">
+                            <XCircle className="h-3 w-3 text-rose-600" />
+                            Rejected
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-3 py-3">
+                        <div className="min-w-[160px] space-y-1">
+                          <span className="inline-flex rounded-full border border-teal-200 bg-teal-50 px-2 py-0.5 text-[10px] font-bold uppercase text-teal-800">
+                            {req.id_proof_type_display || req.id_proof_type.replace('_', ' ')}
+                          </span>
+                          <p className="font-mono text-[11px] font-semibold text-slate-800">{req.id_proof_number || '—'}</p>
+                          <button
+                            type="button"
+                            onClick={() => setPreviewDoc({
+                              title: 'ID Proof Document',
+                              type: req.id_proof_type_display || req.id_proof_type,
+                              url: req.id_proof_file_url || req.id_proof_url || '',
+                              filename: req.id_proof_name || '',
+                              studentName: req.user_name || req.user_email || '—'
+                            })}
+                            className="inline-flex min-h-7 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-[10px] font-bold text-teal-800 hover:bg-teal-50"
+                          >
+                            <Eye className="h-3 w-3" />
+                            Inspect
+                          </button>
+                        </div>
+                      </td>
+                      <td className="px-3 py-3">
+                        <div className="min-w-[175px] space-y-1">
+                          <span className="inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700">
+                            {req.address_proof_type_display || req.address_proof_type.replace('_', ' ')}
+                          </span>
+                          <p className="max-w-[190px] truncate text-[11px] text-slate-700" title={[req.residential_address, req.city, req.state, req.country, req.postal_code].filter(Boolean).join(', ')}>
+                            {req.residential_address ? `${req.residential_address}${req.city ? `, ${req.city}` : ''}` : '—'}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => setPreviewDoc({
+                              title: 'Address Proof Document',
+                              type: req.address_proof_type_display || req.address_proof_type,
+                              url: req.address_proof_file_url || req.address_proof_url || '',
+                              filename: req.address_proof_name || '',
+                              studentName: req.user_name || req.user_email || '—'
+                            })}
+                            className="inline-flex min-h-7 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-[10px] font-bold text-emerald-700 hover:bg-emerald-50"
+                          >
+                            <Eye className="h-3 w-3" />
+                            Inspect
+                          </button>
+                        </div>
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-3 text-[11px] text-slate-500">
+                        <p>{new Date(req.submitted_at).toLocaleDateString()}</p>
+                        <p className="text-[10px] text-slate-400">{new Date(req.submitted_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
+                      </td>
+                      <td className="px-3 py-3">
+                        <p className="max-w-[160px] truncate text-[11px] text-slate-600" title={req.rejection_reason || req.admin_notes || ''}>
+                          {req.rejection_reason || req.admin_notes || '—'}
+                        </p>
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-3 text-right">
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          {req.status === 'pending' ? (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => setRejectModal({
+                                  item: req,
+                                  reason: quickRejectionReasons[0],
+                                  customReason: '',
+                                  adminNotes: ''
+                                })}
+                                disabled={actionLoading === req.id}
+                                className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 text-[11px] font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                              >
+                                <X className="h-3 w-3" />
+                                Reject
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setApproveModal({ item: req, adminNotes: '' })}
+                                disabled={actionLoading === req.id}
+                                className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-emerald-600 px-2.5 text-[11px] font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+                              >
+                                <Check className="h-3 w-3" />
+                                Approve
+                              </button>
+                            </>
+                          ) : req.status === 'rejected' ? (
+                            <button
+                              type="button"
+                              onClick={() => setApproveModal({ item: req, adminNotes: '' })}
+                              className="inline-flex min-h-8 items-center rounded-lg bg-slate-100 px-2.5 text-[11px] font-bold text-slate-700 hover:bg-slate-200"
+                            >
+                              Re-evaluate
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setRejectModal({
+                                item: req,
+                                reason: 'Other',
+                                customReason: 'Revocation of verification status by admin.',
+                                adminNotes: ''
+                              })}
+                              className="inline-flex min-h-8 items-center rounded-lg bg-slate-100 px-2.5 text-[11px] font-bold text-slate-700 hover:bg-slate-200"
+                            >
+                              Revoke
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Desktop Cards View */}
+          <div className="hidden space-y-4 md:block">
           {filteredRequests.map((req) => (
             <div
               key={req.id}
@@ -625,7 +802,8 @@ export const AdminVerifications: React.FC = () => {
               )}
             </div>
           ))}
-        </div>
+          </div>
+        </>
       )}
 
       {/* Document Inspector / Preview Modal */}
