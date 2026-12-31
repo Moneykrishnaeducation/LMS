@@ -6,7 +6,7 @@ from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
-from admin.models import Assignment, AssignmentGrade, AssignmentSubmission, Course, CourseEnrollment, CourseStaff, Lesson, LiveSession, QueryReply, Quiz, QuizOption, QuizQuestion, StudentCourseProgress, StudentQuery, User
+from admin.models import Assignment, AssignmentGrade, AssignmentSubmission, Course, CourseEnrollment, CourseReview, CourseStaff, Lesson, LiveSession, QueryReply, Quiz, QuizOption, QuizQuestion, StudentCourseProgress, StudentQuery, User
 from admin.permissions.roles import IsAdminOrStaff, IsAdminRole, IsStaffRole
 from admin.serializers.api import CourseEnrollmentSerializer, CourseSerializer, QuizOptionSerializer, QuizQuestionSerializer
 from admin.views.quiz_questions import QuizQuestionsActionMixin
@@ -329,16 +329,8 @@ class StaffLiveSessionViewSet(ZoomLiveSessionActionMixin, StaffBaseViewSet):
 
 class StaffQueryViewSet(StaffBaseViewSet):
     serializer_class = StaffQuerySerializer
-
     def get_queryset(self):
-        qs = StudentQuery.objects.select_related("student", "course").prefetch_related("replies__author").order_by("-id")
-        u = self.request.user
-        if not (u.is_superuser or getattr(u, "role", None) == User.Role.ADMIN):
-            enrolled_ids = CourseEnrollment.objects.filter(enrolled_by=u).values_list("student_id", flat=True)
-            qs = qs.filter(
-                Q(student__created_by=u) | Q(student_id__in=enrolled_ids) | Q(assigned_to=u)
-            ).distinct()
-        return qs
+        return StudentQuery.objects.select_related("student", "course").prefetch_related("replies__author").order_by("-id")
     def perform_create(self, serializer):
         serializer.save(student=self.request.user)
     def perform_update(self, serializer):
@@ -463,11 +455,28 @@ def dashboard(request):
 
     avg_client_prog = round(sum(c["progress"] for c in clients) / len(clients)) if clients else 0
 
-    # Courses
+    # Courses & Ratings
+    reviews_qs = CourseReview.objects.filter(is_approved=True)
+    if not is_admin:
+        enrolled_student_ids = CourseEnrollment.objects.filter(enrolled_by=request.user).values_list("student_id", flat=True)
+        assigned_course_ids_list = CourseStaff.objects.filter(staff=request.user).values_list("course_id", flat=True)
+        reviews_qs = reviews_qs.filter(
+            Q(course_id__in=assigned_course_ids_list)
+            | Q(course__created_by=request.user)
+            | Q(student__created_by=request.user)
+            | Q(student_id__in=enrolled_student_ids)
+        ).distinct()
+    total_reviews = reviews_qs.count()
+    avg_rating_val = reviews_qs.aggregate(avg=Avg("rating")).get("avg")
+    avg_rating_str = f"{float(avg_rating_val):.1f}" if avg_rating_val else "0.0"
+    rating_by_course = {
+        row["course_id"]: round(float(row["avg"] or 0), 1)
+        for row in reviews_qs.values("course_id").annotate(avg=Avg("rating"))
+    }
     courses_payload = []
     for c in CourseSerializer(all_courses, many=True).data:
         c["students_count"] = enroll_count_by_course.get(c["id"], 0)
-        c["rating"] = 0
+        c["rating"] = rating_by_course.get(c["id"], 0)
         courses_payload.append(c)
 
     # Live classes
@@ -486,15 +495,19 @@ def dashboard(request):
         for ls in all_live_sessions
     ]
 
+    prev_m = monthly_data[-2]["enrollments"] if len(monthly_data) >= 2 else 0
+    curr_m = monthly_data[-1]["enrollments"] if monthly_data else 0
+    growth_rate = round(((curr_m - prev_m) / prev_m) * 100) if prev_m > 0 else (100 if curr_m > 0 else 0)
+
     return Response({
         "kpis": {
             "totalRevenue": 0,
             "totalStudents": total_students,
             "totalCourses": total_courses,
             "totalModules": total_modules,
-            "avgRating": "0.0",
-            "totalReviews": 0,
-            "growthRate": 0,
+            "avgRating": avg_rating_str,
+            "totalReviews": total_reviews,
+            "growthRate": growth_rate,
         },
         "monthly_analytics": {
             "period": "6m" if months_count == 6 else "12m",

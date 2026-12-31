@@ -176,9 +176,15 @@ class CourseReviewViewSet(viewsets.ModelViewSet):
         is_admin = u.is_superuser or getattr(u, "role", "") == "admin"
         is_staff = getattr(u, "role", "") == "staff"
         if path.startswith("/api/staff/") and not is_admin:
-            from admin.models import CourseStaff
+            from admin.models import CourseEnrollment, CourseStaff
             assigned_ids = CourseStaff.objects.filter(staff=u).values_list("course_id", flat=True)
-            qs = qs.filter(Q(course_id__in=assigned_ids) | Q(course__created_by=u))
+            enrolled_student_ids = CourseEnrollment.objects.filter(enrolled_by=u).values_list("student_id", flat=True)
+            qs = qs.filter(
+                Q(course_id__in=assigned_ids)
+                | Q(course__created_by=u)
+                | Q(student__created_by=u)
+                | Q(student_id__in=enrolled_student_ids)
+            ).distinct()
         elif not (is_admin or is_staff):
             qs = qs.filter(Q(is_approved=True) | Q(student=u))
         course_id = self.request.query_params.get("course")
