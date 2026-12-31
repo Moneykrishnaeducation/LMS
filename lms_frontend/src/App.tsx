@@ -180,7 +180,7 @@ const AppRoutes: React.FC = () => {
             <Route path="course-edit/:id" element={<StaffCourseEdit />} />
             <Route path="assessments" element={<AdminAssessmentsWorkspace />} />
             <Route path="engagement" element={<AdminEngagementWorkspace />} />
-            <Route path="lesson-qa" element={<AdminLessonQandA />} />
+            <Route path="lesson-qa" element={<Navigate to="/admin/courses?tab=student-qa" replace />} />
             <Route path="governance" element={<AdminGovernanceWorkspace />} />
 
             {/* Backward-Compatible Tab Redirects */}
