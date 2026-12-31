@@ -688,7 +688,6 @@ export const AdminUsers: React.FC = () => {
                 >
                   <option value="all">All Roles</option>
                   <option value="student">Students</option>
-                  <option value="instructor">Instructors</option>
                   <option value="staff">Staff</option>
                   <option value="admin">Administrators</option>
                 </select>
@@ -1197,7 +1196,6 @@ export const AdminUsers: React.FC = () => {
                           className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm font-medium text-slate-800 outline-none transition focus:border-teal-600 focus:bg-white focus:ring-2 focus:ring-teal-600/15"
                         >
                           <option value="student">Student</option>
-                          <option value="instructor">Instructor</option>
                           <option value="staff">Staff member</option>
                           {isSuperuser && <option value="admin">Administrator</option>}
                         </select>
@@ -1446,7 +1444,6 @@ export const AdminUsers: React.FC = () => {
                           className="h-11 w-full appearance-none rounded-xl border border-emerald-100 bg-[#f7fbf9] pl-3.5 pr-9 text-sm font-semibold text-slate-900 outline-none transition focus:border-[#0a6d3e] focus:bg-white focus:ring-2 focus:ring-[#0a6d3e]/15 cursor-pointer"
                         >
                           <option value="student">Student</option>
-                          <option value="instructor">Instructor</option>
                           <option value="staff">Staff Member</option>
                           {isSuperuser && <option value="admin">Administrator</option>}
                         </select>
