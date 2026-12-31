@@ -16,7 +16,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from admin.models import LiveSession, LiveSessionAttendance, LiveSessionRegistration, User
+from admin.models import LiveSession, LiveSessionAttendance, LiveSessionRegistration, User, ZoomLiveParticipant
 
 
 def is_zoom_configured():
@@ -218,28 +218,63 @@ class ZoomWebhookView(APIView):
             elif session and event in ("meeting.participant_joined", "meeting.participant_left"):
                 participant = obj.get("participant") or {}
                 email = (participant.get("email") or participant.get("user_email") or "").strip().lower()
+                participant_id = (
+                    participant.get("participant_uuid")
+                    or participant.get("id")
+                    or participant.get("user_id")
+                    or email
+                    or participant.get("name")
+                    or "unknown"
+                )
+                participant_key = str(participant_id)[:160]
+                now = timezone.now()
+                attendee, created = ZoomLiveParticipant.objects.get_or_create(
+                    session=session,
+                    participant_key=participant_key,
+                    defaults={
+                        "display_name": (participant.get("name") or participant.get("user_name") or "")[:255],
+                        "email": email,
+                        "is_host": bool(participant.get("role") == 1 or participant.get("is_host")),
+                        "is_present": event == "meeting.participant_joined",
+                        "joined_at": now,
+                        "left_at": now if event == "meeting.participant_left" else None,
+                    },
+                )
+                if not created:
+                    attendee.display_name = (participant.get("name") or participant.get("user_name") or attendee.display_name)[:255]
+                    attendee.email = email or attendee.email
+                    if event == "meeting.participant_joined":
+                        if not attendee.is_present:
+                            attendee.joined_at = now
+                        attendee.is_present = True
+                        attendee.left_at = None
+                    elif attendee.is_present:
+                        attendee.is_present = False
+                        attendee.left_at = now
+                        attendee.duration_seconds += max(0, int((now - attendee.joined_at).total_seconds()))
+                    attendee.save(update_fields=[
+                        "display_name", "email", "is_present", "joined_at",
+                        "left_at", "duration_seconds", "updated_at",
+                    ])
+
+                # Keep the LMS student attendance ledger in sync when Zoom exposes
+                # a matching account email; guests/hosts are still counted above.
                 if email:
                     student = User.objects.filter(email__iexact=email, role=User.Role.STUDENT).first()
                     if student:
                         registration, _ = LiveSessionRegistration.objects.get_or_create(
                             session=session, student=student
                         )
-                        attendance, _ = LiveSessionAttendance.objects.get_or_create(
-                            registration=registration
-                        )
-                        now = timezone.now()
+                        attendance, _ = LiveSessionAttendance.objects.get_or_create(registration=registration)
                         if event == "meeting.participant_joined":
-                            if attendance.left_at is not None or attendance.joined_at is None:
+                            if attendance.joined_at is None or attendance.left_at is not None:
                                 attendance.joined_at = now
                             attendance.left_at = None
                             attendance.attendance_status = "attending"
-                        else:
-                            if attendance.joined_at:
-                                attendance.left_at = now
-                                attendance.duration_seconds += max(
-                                    0, int((now - attendance.joined_at).total_seconds())
-                                )
-                                attendance.attendance_status = "attended"
+                        elif attendance.joined_at:
+                            attendance.left_at = now
+                            attendance.duration_seconds += max(0, int((now - attendance.joined_at).total_seconds()))
+                            attendance.attendance_status = "attended"
                         attendance.save(update_fields=[
                             "joined_at", "left_at", "duration_seconds",
                             "attendance_status", "updated_at",
