@@ -1194,6 +1194,21 @@ export const api = {
     await apiClient.post('/api/student/queries/', { course: courseId, subject: 'Course access request', message });
   },
 
+  async getLessonQandA(courseId: number, lessonId: number): Promise<any[]> {
+    const res = await apiClient.get('/api/student/queries/', { params: { course: courseId, lesson: lessonId } });
+    return safeArray(res.data);
+  },
+
+  async createLessonQuestion(courseId: number, lessonId: number, subject: string, description: string): Promise<any> {
+    const res = await apiClient.post('/api/student/queries/', { course: courseId, lesson: lessonId, subject, description });
+    return res.data;
+  },
+
+  async replyToLessonQuestion(queryId: number, message: string): Promise<any> {
+    const res = await apiClient.post(`/api/student/queries/${queryId}/reply/`, { message });
+    return res.data;
+  },
+
   async getStudentRewards(): Promise<{ star_balance: number; is_premium: boolean; current_tier: any; next_tier: any; stars_to_next_tier: number }> {
     try {
       const res = await apiClient.get('/api/student/rewards/');
