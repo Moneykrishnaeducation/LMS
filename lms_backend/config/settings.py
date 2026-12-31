@@ -8,6 +8,10 @@ from dotenv import load_dotenv
 from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Maximum upload sizes. Video/archive uploads default to 500 MB; override via .env.
+LMS_MAX_MEDIA_UPLOAD_MB = int(os.getenv("LMS_MAX_MEDIA_UPLOAD_MB", "500"))
+LMS_MAX_MEDIA_UPLOAD_BYTES = LMS_MAX_MEDIA_UPLOAD_MB * 1024 * 1024
 load_dotenv(BASE_DIR / ".env")
 
 SECRET_KEY = os.getenv("SECRET_KEY", "unsafe-development-key-change-before-deployment")
