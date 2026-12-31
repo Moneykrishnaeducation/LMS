@@ -5,8 +5,8 @@ import { fetchAllPages } from '../../services/adminApiAdapter';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
 
-type Task = { id: number; course: number; title: string; instructions: string; attachment_url?: string; due_at?: string; allow_late_submission: boolean };
-type Submission = { id: number; assignment: number; text_answer: string; file_url: string; status: string };
+type Task = { id: number; course: number; title: string; instructions: string; attachment_url?: string; due_at?: string; max_score?: number | string | null; allow_late_submission: boolean };
+type Submission = { id: number; assignment: number; text_answer: string; file_url: string; status: string; score?: number | string | null; max_score?: number | string | null; feedback?: string | null; graded_at?: string | null };
 
 export const StudentAssignments: React.FC = () => {
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -148,7 +148,13 @@ export const StudentAssignments: React.FC = () => {
               {task.allow_late_submission && <span className="text-teal-800">Late submissions allowed</span>}
             </div>
             <div className="mt-auto flex items-center justify-between gap-3 pt-4">
-              <span className="text-[11px] text-slate-400">{answer ? 'Submission recorded' : closed ? 'Submission window closed' : 'Action required'}</span>
+              {answer?.status === 'graded' && answer.score !== undefined && answer.score !== null ? (
+                <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-800">
+                  Mark: {Number(answer.score)}{answer.max_score ?? task.max_score ? ` / ${Number(answer.max_score ?? task.max_score)}` : ''}
+                </span>
+              ) : (
+                <span className="text-[11px] text-slate-400">{answer ? 'Submission recorded' : closed ? 'Submission window closed' : 'Action required'}</span>
+              )}
               <button onClick={() => openTask(task)} className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl bg-teal-800 px-3.5 text-xs font-semibold text-white transition hover:bg-teal-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2">{answer?.status === 'graded' || closed ? 'View details' : answer ? 'Edit submission' : 'Submit work'}<ArrowRight className="h-3.5 w-3.5" /></button>
             </div>
           </article>;
@@ -167,7 +173,32 @@ export const StudentAssignments: React.FC = () => {
           <label className="block text-sm font-semibold text-slate-800">Link to your work<input type="url" value={url} readOnly={submissionFor(selected.id)?.status === 'graded' || isClosed(selected)} onChange={e => setUrl(e.target.value)} placeholder="https://" className="mt-2 block min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm font-normal text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-teal-600 focus:ring-2 focus:ring-teal-600/15 read-only:bg-slate-50" /></label>
           <p className="text-xs leading-5 text-slate-500">You can provide a written response, a link to your work, or both.</p>
           {formError && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{formError}</p>}
-          {submissionFor(selected.id)?.status === 'graded' && <p className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">This assignment has been graded. Your submission is read-only.</p>}
+          {submissionFor(selected.id)?.status === 'graded' && (() => {
+            const gradedSub = submissionFor(selected.id)!;
+            const maxMarks = gradedSub.max_score ?? selected.max_score;
+            return (
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-900 space-y-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-bold">
+                    {gradedSub.score !== undefined && gradedSub.score !== null
+                      ? `Mark: ${Number(gradedSub.score)}${maxMarks ? ` / ${Number(maxMarks)}` : ''}`
+                      : 'Graded'}
+                  </span>
+                  {gradedSub.graded_at && (
+                    <span className="text-xs text-emerald-700">
+                      Graded {new Date(gradedSub.graded_at).toLocaleDateString()}
+                    </span>
+                  )}
+                </div>
+                {gradedSub.feedback && (
+                  <p className="text-xs text-emerald-800 whitespace-pre-wrap">
+                    <span className="font-semibold">Feedback:</span> {gradedSub.feedback}
+                  </p>
+                )}
+                <p className="text-xs text-emerald-700">This assignment has been graded. Your submission is read-only.</p>
+              </div>
+            );
+          })()}
           {isClosed(selected) && !submissionFor(selected.id) && <p className="rounded-xl bg-rose-50 p-3 text-sm text-rose-800">The deadline has passed and late submissions are not enabled for this assignment.</p>}
           {submissionFor(selected.id)?.status !== 'graded' && !isClosed(selected) &&
             <button disabled={saving} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-teal-800 px-5 text-sm font-semibold text-white transition hover:bg-teal-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-50"><Send className="h-4 w-4" />{saving ? 'Saving submission…' : submissionFor(selected.id) ? 'Update submission' : 'Submit assignment'}</button>}

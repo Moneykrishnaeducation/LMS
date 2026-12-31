@@ -217,7 +217,7 @@ class AssignmentView(generics.ListAPIView):
 class SubmissionViewSet(StudentBaseViewSet):
     serializer_class = SubmissionSerializer
     def get_queryset(self):
-        return AssignmentSubmission.objects.filter(student=self.request.user).order_by("-id")
+        return AssignmentSubmission.objects.select_related("assignment", "grade").filter(student=self.request.user).order_by("-id")
     def perform_create(self, serializer):
         assignment = serializer.validated_data["assignment"]
         if not assignment.is_published or not CourseEnrollment.objects.filter(student=self.request.user, course=assignment.course, status__in=[CourseEnrollment.Status.ACTIVE, CourseEnrollment.Status.COMPLETED]).exists():

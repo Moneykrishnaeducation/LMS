@@ -361,7 +361,37 @@ class AssignmentSerializer(serializers.ModelSerializer):
 
     def validate_attachment_url(self, value):
         return (value or "").strip()
-class AssignmentSubmissionSerializer(serializer_for(AssignmentSubmission)): pass
+class AssignmentSubmissionSerializer(serializers.ModelSerializer):
+    score = serializers.SerializerMethodField()
+    max_score = serializers.SerializerMethodField()
+    feedback = serializers.SerializerMethodField()
+    graded_at = serializers.SerializerMethodField()
+
+    class Meta:
+        model = AssignmentSubmission
+        fields = "__all__"
+
+    def _get_grade(self, obj):
+        try:
+            return obj.grade
+        except AssignmentGrade.DoesNotExist:
+            return None
+
+    def get_score(self, obj):
+        grade = self._get_grade(obj)
+        return float(grade.score) if grade and grade.score is not None else None
+
+    def get_max_score(self, obj):
+        assignment = getattr(obj, "assignment", None)
+        return float(assignment.max_score) if assignment and assignment.max_score is not None else None
+
+    def get_feedback(self, obj):
+        grade = self._get_grade(obj)
+        return grade.feedback if grade else ""
+
+    def get_graded_at(self, obj):
+        grade = self._get_grade(obj)
+        return grade.graded_at.isoformat() if grade and grade.graded_at else None
 class AssignmentGradeSerializer(serializer_for(AssignmentGrade)): pass
 class CertificateTemplateSerializer(serializers.ModelSerializer):
     course_title = serializers.SerializerMethodField()
