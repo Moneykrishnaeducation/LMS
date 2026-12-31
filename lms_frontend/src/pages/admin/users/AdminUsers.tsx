@@ -943,27 +943,28 @@ export const AdminUsers: React.FC = () => {
                             <div className="flex items-center justify-end gap-1.5">
                               {/* Edit button */}
                               <button
+                                type="button"
                                 onClick={() => handleOpenEditModal(user)}
-                                className="inline-flex min-h-8 items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1 text-[10px] font-bold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-[#08683a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a6d3e] cursor-pointer"
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-[#08683a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a6d3e] cursor-pointer"
                                 title="Edit User Account"
+                                aria-label={`Edit ${user.email || 'user account'}`}
                               >
-                                <Edit2 className="h-2.5 w-2.5" />
-                                <span>Edit</span>
+                                <Edit2 className="h-3.5 w-3.5" aria-hidden="true" />
                               </button>
 
                               {/* Quick Active/Suspend Toggle */}
                               <button
                                 type="button"
                                 onClick={() => handleOpenStatusConfirm(user)}
-                                className={`inline-flex min-h-8 items-center gap-1 rounded-full px-3 py-1 text-[10px] font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a6d3e] cursor-pointer ${
+                                className={`inline-flex h-8 w-8 items-center justify-center rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a6d3e] cursor-pointer ${
                                   user.is_active
-                                    ? 'border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
+                                    ? 'border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 hover:text-rose-700'
                                     : 'bg-gradient-to-r from-[#0c7a45] to-[#055830] text-white shadow-xs hover:from-[#0e8a4e] hover:to-[#066638]'
                                 }`}
                                 title={user.is_active ? 'Suspend Account' : 'Reactivate Account'}
+                                aria-label={user.is_active ? `Suspend ${user.email || 'user account'}` : `Reactivate ${user.email || 'user account'}`}
                               >
-                                {user.is_active ? <XCircle className="h-2.5 w-2.5" /> : <CheckCircle2 className="h-2.5 w-2.5" />}
-                                <span>{user.is_active ? 'Suspend' : 'Reactivate'}</span>
+                                {user.is_active ? <XCircle className="h-3.5 w-3.5" aria-hidden="true" /> : <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />}
                               </button>
 
                               {/* Delete button */}
@@ -971,11 +972,11 @@ export const AdminUsers: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => handleOpenDeleteConfirm(user)}
-                                  className="inline-flex min-h-8 items-center gap-1 rounded-full border border-rose-200 bg-white px-3 py-1 text-[10px] font-bold text-rose-600 transition hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 cursor-pointer"
+                                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-rose-200 bg-white text-rose-600 transition hover:bg-rose-50 hover:text-rose-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 cursor-pointer"
                                   title="Delete User Permanently"
+                                  aria-label={`Delete ${user.email || 'user account'}`}
                                 >
-                                  <Trash2 className="h-2.5 w-2.5" />
-                                  <span>Delete</span>
+                                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                                 </button>
                               )}
                             </div>

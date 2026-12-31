@@ -890,32 +890,32 @@ export const AdminCourses: React.FC<{ readOnly?: boolean }> = ({ readOnly = fals
                         {!isReadOnly && (
                           <Link
                             to={`/admin/course-edit/${course.id}`}
-                            className="inline-flex min-h-8 items-center gap-1 rounded-full border border-emerald-200/80 bg-emerald-50/70 px-3 py-1 text-[10px] font-bold text-[#075832] transition hover:border-emerald-300 hover:bg-emerald-100 whitespace-nowrap"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-emerald-200/80 bg-emerald-50/70 text-[#075832] transition hover:border-emerald-300 hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a6d3e]"
                             title="Edit Course & Upload Videos"
+                            aria-label={`Edit and upload videos for ${course.title}`}
                           >
-                            <Video className="h-3 w-3" />
-                            <span>Edit &amp; Videos</span>
+                            <Video className="h-3.5 w-3.5" aria-hidden="true" />
                           </Link>
                         )}
 
                         <button
                           type="button"
                           onClick={() => openAssignModal(course)}
-                          className="inline-flex min-h-8 items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1 text-[10px] font-bold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-[#08683a] whitespace-nowrap cursor-pointer"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-[#08683a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a6d3e] cursor-pointer"
                           title="Assign Student to Course"
+                          aria-label={`Assign student to ${course.title}`}
                         >
-                          <UserCheck className="h-3 w-3" />
-                          <span>Assign Student</span>
+                          <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
 
                         <button
                           type="button"
                           onClick={() => openInspectCourse(course)}
-                          className="inline-flex min-h-8 items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1 text-[10px] font-bold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-[#08683a] whitespace-nowrap cursor-pointer"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-[#08683a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a6d3e] cursor-pointer"
                           title="Inspect Course Details & Videos"
+                          aria-label={`Inspect ${course.title}`}
                         >
-                          <Eye className="h-3 w-3" />
-                          <span>Inspect</span>
+                          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
 
                         {!isReadOnly && course.approval_status !== 'approved' && (
@@ -923,12 +923,12 @@ export const AdminCourses: React.FC<{ readOnly?: boolean }> = ({ readOnly = fals
                             type="button"
                             onClick={() => handleUpdateApproval(course.id, 'approved')}
                             disabled={approvalSavingId === course.id}
+                            title="Approve Course"
                             aria-label={`Approve ${course.title}`}
                             aria-busy={approvalSavingId === course.id}
-                            className="inline-flex min-h-8 items-center gap-1 rounded-full bg-gradient-to-r from-[#0c7a45] to-[#055830] px-3 py-1 text-[10px] font-bold text-white shadow-xs transition hover:from-[#0e8a4e] hover:to-[#066638] disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-r from-[#0c7a45] to-[#055830] text-white shadow-xs transition hover:from-[#0e8a4e] hover:to-[#066638] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a6d3e] disabled:opacity-50 cursor-pointer"
                           >
-                            <Check className="h-3 w-3" />
-                            <span>{approvalSavingId === course.id ? 'Saving…' : 'Approve'}</span>
+                            <Check className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
                         )}
 
@@ -937,12 +937,12 @@ export const AdminCourses: React.FC<{ readOnly?: boolean }> = ({ readOnly = fals
                             type="button"
                             onClick={() => handleOpenRejectConfirm(course)}
                             disabled={approvalSavingId === course.id}
+                            title="Reject Course"
                             aria-label={`Reject ${course.title}`}
                             aria-busy={approvalSavingId === course.id}
-                            className="inline-flex min-h-8 items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-3 py-1 text-[10px] font-bold text-rose-700 transition hover:bg-rose-100 disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-rose-200 bg-rose-50 text-rose-600 transition hover:bg-rose-100 hover:text-rose-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 disabled:opacity-50 cursor-pointer"
                           >
-                            <X className="h-3 w-3" />
-                            <span>{approvalSavingId === course.id ? 'Saving…' : 'Reject'}</span>
+                            <X className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
                         )}
                       </div>
