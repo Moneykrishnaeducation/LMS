@@ -49,6 +49,7 @@ const StaffAssignments = lazyNamed(() => import('./pages/staff/StaffAssignments'
 const StaffQuizManagement = lazyNamed(() => import('./pages/staff/StaffQuizManagement'), 'StaffQuizManagement');
 const StaffLiveClasses = lazyNamed(() => import('./pages/staff/StaffLiveClasses'), 'StaffLiveClasses');
 const StaffCommunity = lazyNamed(() => import('./pages/staff/StaffCommunity'), 'StaffCommunity');
+const StaffLessonQandA = lazyNamed(() => import('./pages/staff/StaffLessonQandA'), 'StaffLessonQandA');
 const StaffReviews = lazyNamed(() => import('./pages/staff/StaffReviews'), 'StaffReviews');
 const StaffReports = lazyNamed(() => import('./pages/staff/StaffReports'), 'StaffReports');
 const StaffProfile = lazyNamed(() => import('./pages/staff/StaffProfile'), 'StaffProfile');
