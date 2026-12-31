@@ -29,6 +29,8 @@ interface EmailTemplateRecord {
   id: number;
   code: string;
   subject: string;
+  body_text?: string;
+  body_html?: string;
   is_active: boolean;
 }
 
@@ -36,6 +38,7 @@ interface EmailLogRecord {
   id: number;
   recipient: string;
   subject: string;
+  body_text?: string;
   template: number | null;
   status: EmailLogStatus;
   provider_message_id: string;
@@ -533,6 +536,40 @@ export const AdminEmailLogs: React.FC = () => {
                 <p className="mt-0.5 text-xs text-slate-700">{formatDateTime(inspectLog.sent_at)}</p>
               </div>
             </div>
+
+            {(() => {
+              const linkedTpl = inspectLog.template ? templateMap.get(inspectLog.template) : undefined;
+              const mailBody = (inspectLog.body_text || linkedTpl?.body_text || '').trim();
+              return (
+                <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
+                  <div className="flex items-center justify-between gap-2 border-b border-slate-100 bg-slate-50 px-4 py-2.5">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-800">
+                      <Mail className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
+                      Mail Output Preview
+                    </span>
+                    {mailBody && (
+                      <button
+                        type="button"
+                        onClick={() => copyText(mailBody, 'Email content')}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                      >
+                        <Copy className="h-3 w-3" aria-hidden="true" />
+                        Copy Body
+                      </button>
+                    )}
+                  </div>
+                  <div className="border-b border-slate-100 bg-slate-50/40 px-4 py-2 text-[11px] text-slate-600 space-y-0.5">
+                    <p><span className="font-semibold text-slate-500">To:</span> {inspectLog.recipient}</p>
+                    <p><span className="font-semibold text-slate-500">Subject:</span> {inspectLog.subject}</p>
+                  </div>
+                  <div className="max-h-60 overflow-y-auto p-4 text-xs leading-relaxed text-slate-800 whitespace-pre-wrap break-words">
+                    {mailBody || (
+                      <span className="italic text-slate-400">No email body content was recorded for this log.</span>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
 
             {inspectLog.error_message ? (
               <div className="space-y-2 rounded-xl border border-rose-200 bg-rose-50/70 p-4">

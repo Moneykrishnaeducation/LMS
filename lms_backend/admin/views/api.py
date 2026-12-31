@@ -335,6 +335,7 @@ class EmailTemplateViewSet(AdminModelViewSet):
                 EmailLog.objects.create(
                     recipient=email,
                     subject=template.subject,
+                    body_text=body_text,
                     template=template,
                     status=EmailLog.Status.SENT,
                     sent_at=timezone.now(),
@@ -346,6 +347,7 @@ class EmailTemplateViewSet(AdminModelViewSet):
                 EmailLog.objects.create(
                     recipient=email,
                     subject=template.subject,
+                    body_text=body_text,
                     template=template,
                     status=EmailLog.Status.FAILED,
                     error_message=err_text,
