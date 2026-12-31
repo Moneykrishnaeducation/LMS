@@ -342,7 +342,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 title={isDesktopMenuOpen ? 'Close sidebar' : 'Open sidebar'}
                 className={
                   isAdminHeader
-                    ? 'hidden md:inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#0d6e2e] hover:bg-[#0a5824] text-white shadow-sm shadow-emerald-950/20 transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#057a34] focus-visible:ring-offset-2'
+                    ? 'hidden md:inline-flex h-10 w-10 items-center justify-center rounded-full text-[#0b3d1e] hover:bg-[#0d6e2e]/10 hover:text-[#0d6e2e] transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#057a34] focus-visible:ring-offset-2'
                     : 'hidden md:inline-flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-100 bg-white text-[#065f29] hover:bg-[#eefaf2] transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#057a34]'
                 }
               >
@@ -360,11 +360,11 @@ export const Navbar: React.FC<NavbarProps> = ({
               }`}
             >
               <img 
-                src="/logo_of_MKE.webp" 
+                src="/logos.webp" 
                 alt="Money Krishna Education" 
-                width={750}
-                height={126}
-                className="h-6 sm:h-7 2xl:h-8 w-auto max-w-[145px] sm:max-w-[175px] 2xl:max-w-[195px] object-contain transition-all duration-200 group-hover:opacity-95" 
+                width={1040}
+                height={114}
+                className="h-6 sm:h-7 lg:h-8 w-auto max-w-[175px] sm:max-w-[230px] lg:max-w-[270px] object-contain transition-all duration-200 group-hover:opacity-95" 
               />
             </Link>
 
