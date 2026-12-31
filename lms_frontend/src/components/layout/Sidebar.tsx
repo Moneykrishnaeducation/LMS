@@ -118,7 +118,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           className="flex items-center gap-2.5 group min-w-0"
         >
           <img
-            src="/logo_of_MKE.webp"
+            src="/logos.webp"
             alt="Moneykrishna Education"
             width={750}
             height={126}
