@@ -1,7 +1,7 @@
 from django.db import transaction
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
-from admin.models import Assignment, AssignmentSubmission, Certificate, CertificateTemplate, CourseEnrollment, Lesson, LessonProgress, LiveSession, QuizAnswer, QuizAttempt, Referral, RewardTransaction, StudentCourseProgress, StudentQuery, User
+from admin.models import Assignment, AssignmentSubmission, Certificate, CertificateTemplate, CourseEnrollment, Lesson, LessonProgress, LiveSession, QuizAnswer, QuizAttempt, Referral, RewardTransaction, StudentCourseProgress, StudentQuery, QueryReply, User
 from admin.serializers.api import CertificateTemplateSerializer, StudentCourseSerializer, StudentLessonSerializer, StudentQuizSerializer, StudentQuizAnswerSerializer
 
 class StudentProfileSerializer(serializers.ModelSerializer):
@@ -89,11 +89,31 @@ class LiveSessionSerializer(serializers.ModelSerializer):
         fields = ("id", "course", "title", "description", "starts_at", "ends_at", "status", "join_url")
         read_only_fields = fields
 
+class QueryReplySerializer(serializers.ModelSerializer):
+    author_name = serializers.SerializerMethodField()
+    author_role = serializers.SerializerMethodField()
+
+    class Meta:
+        model = QueryReply
+        fields = ("id", "query", "author", "author_name", "author_role", "message", "attachment_url", "created_at")
+        read_only_fields = ("id", "query", "author", "author_name", "author_role", "created_at")
+
+    def get_author_name(self, obj):
+        user = obj.author
+        return (user.get_full_name() or "").strip() or user.username or user.email
+
+    def get_author_role(self, obj):
+        role = (getattr(obj.author, "role", "") or "").lower()
+        return "Instructor" if role in ("admin", "staff", "instructor") else "Student"
+
+
 class QuerySerializer(serializers.ModelSerializer):
+    replies = QueryReplySerializer(many=True, read_only=True)
+
     class Meta:
         model = StudentQuery
-        fields = ("id", "course", "subject", "description", "status", "priority", "created_at")
-        read_only_fields = ("id", "status", "created_at")
+        fields = ("id", "course", "lesson", "subject", "description", "status", "priority", "created_at", "updated_at", "replies")
+        read_only_fields = ("id", "status", "priority", "created_at", "updated_at", "replies")
 
 class ReferralSerializer(serializers.ModelSerializer):
     class Meta:
