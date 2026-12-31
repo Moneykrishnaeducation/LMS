@@ -11,6 +11,7 @@ interface CertificatePreviewCardProps {
   issueDate?: string;
   gradePercentage?: number;
   organizationName?: string;
+  verificationUrl?: string;
   template?: CertificateTemplate | null;
 }
 
@@ -37,6 +38,7 @@ export const CertificatePreviewCard: React.FC<CertificatePreviewCardProps> = ({
   issueDate,
   gradePercentage,
   organizationName = 'Money Krishna Education',
+  verificationUrl,
   template,
 }) => {
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, '');
@@ -66,7 +68,10 @@ export const CertificatePreviewCard: React.FC<CertificatePreviewCardProps> = ({
         : match
     );
   const nameSize = Math.min(7.2, 105 / Math.max(studentName.length, 1));
-  const bodySize = renderedBody.length > 240 ? 1.15 : renderedBody.length > 140 ? 1.4 : 1.65;
+  const bodySize = renderedBody.length > 300 ? 1.05 : renderedBody.length > 200 ? 1.2 : renderedBody.length > 130 ? 1.4 : 1.65;
+  const resolvedVerificationUrl = verificationUrl
+    ? (verificationUrl.startsWith('http') ? verificationUrl : `${window.location.origin}${verificationUrl.startsWith('/') ? '' : '/'}${verificationUrl}`)
+    : '';
 
   return (
     <div className="certificate-artwork">
@@ -163,6 +168,10 @@ export const CertificatePreviewCard: React.FC<CertificatePreviewCardProps> = ({
         <span>{template?.signatory_name || 'Program Director'}</span>
         <small>{template?.signatory_title || 'Money Krishna Education'}</small>
       </div>
+      {resolvedVerificationUrl && <div className="certificate-qr">
+        <img src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=1&data=${encodeURIComponent(resolvedVerificationUrl)}`} alt="Scan to verify certificate" />
+        <span>SCAN TO VERIFY</span>
+      </div>}
       <div className="certificate-credential">
         <span>Credential ID: {certificateNumber}</span>
         {verificationCode && <span>Verification: {verificationCode}</span>}
