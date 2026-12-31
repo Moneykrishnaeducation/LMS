@@ -71,7 +71,7 @@ export const AdminReviews: React.FC = () => {
         student_name: r.student_name || (r.student?.first_name ? `${r.student.first_name} ${r.student.last_name || ''}`.trim() : (r.student?.email || 'Verified Scholar')),
         student_avatar: r.student_avatar || r.student?.profile_image || '',
         rating: Number(r.rating) || 5,
-        review_title: r.review_title || 'Outstanding learning experience',
+        review_title: r.review_title || '',
         comment: r.comment || r.review_text || '',
         is_approved: r.is_approved !== undefined ? Boolean(r.is_approved) : false,
         created_at: r.created_at || new Date().toISOString(),

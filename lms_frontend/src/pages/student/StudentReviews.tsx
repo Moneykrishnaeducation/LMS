@@ -42,7 +42,7 @@ export const StudentReviews: React.FC = () => {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!course || !comment.trim() || busy) return;
+    if (!course || !title.trim() || !comment.trim() || busy) return;
     setBusy(true);
     setError('');
     setNotice('');
@@ -177,7 +177,7 @@ export const StudentReviews: React.FC = () => {
             </fieldset>
             <div>
               <label htmlFor="review-title" className="mb-2 block text-sm font-semibold text-slate-800">Review title</label>
-              <input id="review-title" type="text" maxLength={220} value={title} onChange={e => setTitle(e.target.value)}
+              <input id="review-title" type="text" required maxLength={220} value={title} onChange={e => setTitle(e.target.value)}
                 placeholder="Summarize your experience in a short headline"
                 className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10" />
             </div>
@@ -191,7 +191,7 @@ export const StudentReviews: React.FC = () => {
                 className="w-full resize-y rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm leading-6 text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10" />
               <p className="mt-2 text-xs text-slate-500">Keep your feedback constructive and specific.</p>
             </div>
-            <button type="submit" disabled={busy || loading || !courses.length || !course || !comment.trim()}
+            <button type="submit" disabled={busy || loading || !courses.length || !course || !title.trim() || !comment.trim()}
               className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-teal-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal-700/20 disabled:cursor-not-allowed disabled:opacity-50">
               <Send size={16} /> {busy ? 'Submitting review…' : 'Submit review'}
             </button>
