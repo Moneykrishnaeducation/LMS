@@ -146,7 +146,7 @@ class StaffSubmissionSerializer(serializers.ModelSerializer):
     class Meta:
         model = AssignmentSubmission
         fields = "__all__"
-        read_only_fields = fields
+        read_only_fields = ("id", "assignment", "student", "text_answer", "file_url", "submitted_at", "status", "created_at", "updated_at")
 
 class StaffGradeSerializer(serializers.ModelSerializer):
     class Meta:
