@@ -6,7 +6,7 @@ from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from admin.models import Assignment, AssignmentSubmission, Certificate, Course, CourseEnrollment, Lesson, LessonProgress, LiveSession, Quiz, QuizAnswer, QuizAttempt, QuizOption, Referral, Request, RequestType, RewardTransaction, StudentCourseProgress, StudentQuery
+from admin.models import Assignment, AssignmentSubmission, Certificate, Course, CourseEnrollment, Lesson, LessonProgress, LiveSession, Quiz, QuizAnswer, QuizAttempt, QuizOption, Referral, Request, RequestType, RewardTransaction, StudentCourseProgress, StudentQuery, QueryReply
 from admin.permissions.roles import IsStudentRole
 from admin.serializers.api import StudentCourseSerializer, StudentLessonSerializer, StudentQuizSerializer
 from admin.views.governance_engagement import CertificateActionMixin, issue_certificate_for_completed_course, sync_student_certificates
@@ -243,13 +243,48 @@ class RewardView(generics.ListAPIView):
 
 class QueryViewSet(StudentBaseViewSet):
     serializer_class = QuerySerializer
+
     def get_queryset(self):
-        return StudentQuery.objects.filter(student=self.request.user).order_by("-id")
+        return StudentQuery.objects.filter(student=self.request.user).select_related(
+            "course", "lesson", "assigned_to"
+        ).prefetch_related("replies__author").order_by("-created_at", "-id")
+
     def perform_create(self, serializer):
         course = serializer.validated_data.get("course")
-        if course and not CourseEnrollment.objects.filter(student=self.request.user, course=course, status__in=[CourseEnrollment.Status.ACTIVE, CourseEnrollment.Status.COMPLETED]).exists():
+        lesson = serializer.validated_data.get("lesson")
+        if not course:
+            raise ValidationError({"course": "A course is required for lesson Q&A."})
+        if not CourseEnrollment.objects.filter(
+            student=self.request.user,
+            course=course,
+            status__in=[CourseEnrollment.Status.ACTIVE, CourseEnrollment.Status.COMPLETED],
+        ).exists():
             raise PermissionDenied("You are not enrolled in this course.")
+        if lesson and lesson.section.course_id != course.id:
+            raise ValidationError({"lesson": "The selected lesson does not belong to this course."})
         serializer.save(student=self.request.user)
+
+    @action(detail=True, methods=["post"], url_path="reply")
+    def reply(self, request, pk=None):
+        query = self.get_object()
+        message = str(request.data.get("message") or "").strip()
+        if not message:
+            return Response({"detail": "Reply message is required."}, status=status.HTTP_400_BAD_REQUEST)
+        if query.status in (StudentQuery.Status.RESOLVED, StudentQuery.Status.CLOSED):
+            return Response({"detail": "This discussion is closed."}, status=status.HTTP_400_BAD_REQUEST)
+        reply = QueryReply.objects.create(query=query, author=request.user, message=message)
+        return Response(
+            {
+                "id": reply.id,
+                "query": query.id,
+                "author": request.user.id,
+                "author_name": (request.user.get_full_name() or "").strip() or request.user.username or request.user.email,
+                "author_role": "Student",
+                "message": reply.message,
+                "created_at": reply.created_at.isoformat() if reply.created_at else None,
+            },
+            status=status.HTTP_201_CREATED,
+        )
 
 @api_view(("GET",))
 @permission_classes((permissions.IsAuthenticated, IsStudentRole))
