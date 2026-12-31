@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from admin.models import Assignment, AssignmentGrade, AssignmentSubmission, Course, Lesson, LiveSession, QueryReply, Quiz, StudentQuery, User
+from admin.models import Assignment, AssignmentGrade, AssignmentSubmission, Course, Lesson, LiveSession, QueryReply, Quiz, StudentQuery, User, ZoomLiveParticipant
 
 def serialize_course_sections(course):
     sections_data = []
@@ -170,10 +170,8 @@ class StaffLiveSessionSerializer(serializers.ModelSerializer):
         return obj.registrations.filter(attendance__attendance_status="attended").count()
 
     def get_watching_count(self, obj):
-        return obj.registrations.filter(
-            attendance__attendance_status="attending",
-            attendance__left_at__isnull=True,
-        ).count()
+        # Includes Zoom host, staff, students and guests, not only LMS registrations.
+        return obj.zoom_participants.filter(is_present=True).count()
 
 class StaffQuerySerializer(serializers.ModelSerializer):
     author_name = serializers.SerializerMethodField()
