@@ -420,6 +420,13 @@ class RewardTransaction(TimestampedModel):
     class Meta:
         db_table = "reward_transactions"
         indexes = [models.Index(fields=["user", "created_at"])]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "reference"],
+                condition=~models.Q(reference=""),
+                name="uq_reward_user_reference_nonempty",
+            ),
+        ]
 
 
 class RewardRule(TimestampedModel):
