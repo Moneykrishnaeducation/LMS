@@ -78,7 +78,7 @@ export const AdminCourseEnrollmentRequests: React.FC = () => {
   };
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-5 p-4 sm:p-6">
+    <div className="w-full max-w-none space-y-5 p-4 sm:p-6 lg:p-8">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-xs font-bold uppercase tracking-widest text-teal-700">Student management</p>
