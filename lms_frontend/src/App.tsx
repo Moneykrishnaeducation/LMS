@@ -34,7 +34,6 @@ const StudentLiveClasses = lazyNamed(() => import('./pages/student/StudentLiveCl
 const StudentProfile = lazyNamed(() => import('./pages/student/StudentProfile'), 'StudentProfile');
 const StudentCommunity = lazyNamed(() => import('./pages/student/StudentCommunity'), 'StudentCommunity');
 const StudentReviews = lazyNamed(() => import('./pages/student/StudentReviews'), 'StudentReviews');
-const StudentReports = lazyNamed(() => import('./pages/student/StudentReports'), 'StudentReports');
 
 // Staff / Instructor pages (15 routes, lazy-loaded)
 const StaffDashboard = lazyNamed(() => import('./pages/staff/StaffDashboard'), 'StaffDashboard');
@@ -134,7 +133,6 @@ const AppRoutes: React.FC = () => {
             <Route path="live-classes" element={<StudentLiveClasses />} />
             <Route path="community" element={<StudentCommunity />} />
             <Route path="reviews" element={<StudentReviews />} />
-            <Route path="reports" element={<StudentReports />} />
             <Route path="messages" element={<StudentFeatureUnavailable title="Messages" description="Direct messaging is currently unavailable." />} />
             <Route path="wishlist" element={<StudentFeatureUnavailable title="Saved courses" description="Saving courses to a personal wishlist is currently unavailable." />} />
             <Route path="profile" element={<StudentProfile />} />

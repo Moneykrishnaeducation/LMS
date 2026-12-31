@@ -76,7 +76,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
           { to: '/student/certificates', label: 'Certificates', icon: Award },
           { to: '/student/community', label: 'Community', icon: MessageSquare },
           { to: '/student/reviews', label: 'My Reviews', icon: Star },
-          { to: '/student/reports', label: 'Learning Report', icon: BarChart3 },
           { to: '/student/profile', label: 'My Profile', icon: UserIcon },
         ];
     }
