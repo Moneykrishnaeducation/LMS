@@ -382,7 +382,59 @@ class CertificateSerializer(serializers.ModelSerializer):
             tpl = CertificateTemplate.objects.filter(course__isnull=True, is_active=True).first()
         return CertificateTemplateSerializer(tpl).data if tpl else None
 class RequestTypeSerializer(serializer_for(RequestType)): pass
-class RequestSerializer(serializer_for(Request)): pass
+
+
+class RequestSerializer(serializers.ModelSerializer):
+    requester_details = serializers.SerializerMethodField()
+    assigned_to_details = serializers.SerializerMethodField()
+    request_type_details = serializers.SerializerMethodField()
+    course_details = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Request
+        fields = "__all__"
+
+    def _user_details(self, user):
+        if not user:
+            return None
+        return {
+            "id": user.id,
+            "name": (user.get_full_name() or "").strip() or user.username or user.email,
+            "username": user.username,
+            "email": user.email,
+            "phone_number": getattr(user, "phone_number", "") or "",
+            "role": getattr(user, "role", ""),
+            "is_active": user.is_active,
+            "date_joined": user.date_joined.isoformat() if getattr(user, "date_joined", None) else None,
+        }
+
+    def get_requester_details(self, obj):
+        return self._user_details(obj.requester)
+
+    def get_assigned_to_details(self, obj):
+        return self._user_details(obj.assigned_to)
+
+    def get_request_type_details(self, obj):
+        if not obj.request_type:
+            return None
+        return {"id": obj.request_type_id, "name": obj.request_type.name, "code": obj.request_type.code}
+
+    def get_course_details(self, obj):
+        course_id = (obj.metadata or {}).get("course_id")
+        if not course_id:
+            return None
+        course = Course.objects.filter(pk=course_id).only("id", "title", "slug", "status", "access_type", "estimated_duration_minutes").first()
+        if not course:
+            return {"id": course_id, "title": (obj.metadata or {}).get("course_title", "Course unavailable"), "available": False}
+        return {
+            "id": course.id,
+            "title": course.title,
+            "slug": course.slug,
+            "status": course.status,
+            "access_type": course.access_type,
+            "estimated_duration_minutes": course.estimated_duration_minutes,
+            "available": True,
+        }
 class RequestStatusHistorySerializer(serializer_for(RequestStatusHistory)): pass
 class StudentQuerySerializer(serializer_for(StudentQuery)): pass
 class QueryReplySerializer(serializer_for(QueryReply)): pass
