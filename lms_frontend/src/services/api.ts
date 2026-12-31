@@ -1727,6 +1727,16 @@ export const api = {
     }
   },
 
+  async deleteQuizAttempt(attemptId: number): Promise<boolean> {
+    try {
+      await apiClient.delete(`/api/admin/quiz-attempts/${attemptId}/`);
+      return true;
+    } catch (err) {
+      console.error('Failed to delete quiz attempt:', err);
+      return false;
+    }
+  },
+
   // Live Classes & Zoom Meeting API Integration
   async getZoomIntegrationStatus(): Promise<ZoomIntegrationStatus | null> {
     try {

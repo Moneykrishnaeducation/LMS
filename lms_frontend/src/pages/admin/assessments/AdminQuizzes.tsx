@@ -86,6 +86,7 @@ export const AdminQuizzes: React.FC = () => {
     submitted_at: string | null;
   }>>([]);
   const [loadingAttempts, setLoadingAttempts] = useState(false);
+  const [deletingAttemptId, setDeletingAttemptId] = useState<number | null>(null);
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [replaceExisting, setReplaceExisting] = useState(true);
   const [isParsing, setIsParsing] = useState(false);
@@ -95,6 +96,36 @@ export const AdminQuizzes: React.FC = () => {
   const [parsedQuestions, setParsedQuestions] = useState<ParsedQuestion[]>([]);
   const [activeEditorTab, setActiveEditorTab] = useState<'upload' | 'manual'>('upload');
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleDeleteQuizAttempt = async (quizId: number, attemptId: number, studentName: string) => {
+    if (deletingAttemptId !== null) return;
+    if (!window.confirm(`Delete quiz submission #${attemptId} for ${studentName || 'this student'}?`)) return;
+    setDeletingAttemptId(attemptId);
+    try {
+      const ok = await api.deleteQuizAttempt(attemptId);
+      if (ok) {
+        setInlineAttempts((prev) => ({
+          ...prev,
+          [quizId]: (prev[quizId] || []).filter((a) => a.id !== attemptId),
+        }));
+        setQuizAttempts((prev) => prev.filter((a) => a.id !== attemptId));
+        setQuizzes((prev) =>
+          prev.map((q) =>
+            q.id === quizId
+              ? { ...q, attempts_count: Math.max(0, Number((q as any).attempts_count ?? 1) - 1) } as Quiz
+              : q
+          )
+        );
+        showToast({ type: 'success', title: 'Submission deleted', message: 'Quiz submission removed successfully.' });
+      } else {
+        showToast({ type: 'error', title: 'Delete failed', message: 'Could not delete quiz submission.' });
+      }
+    } catch {
+      showToast({ type: 'error', title: 'Delete failed', message: 'Could not delete quiz submission.' });
+    } finally {
+      setDeletingAttemptId(null);
+    }
+  };
 
   const loadData = async () => {
     try {
@@ -770,6 +801,7 @@ export const AdminQuizzes: React.FC = () => {
                                     <th className="px-4 py-2.5">Score</th>
                                     <th className="px-4 py-2.5">Result</th>
                                     <th className="px-4 py-2.5">Submitted</th>
+                                    <th className="px-4 py-2.5 text-right">Actions</th>
                                   </tr>
                                 </thead>
                                 <tbody className="divide-y divide-emerald-100/70">
@@ -790,6 +822,17 @@ export const AdminQuizzes: React.FC = () => {
                                       </td>
                                       <td className="px-4 py-2.5 text-[11px] text-slate-500">
                                         {att.submitted_at ? new Date(att.submitted_at).toLocaleString() : 'In Progress'}
+                                      </td>
+                                      <td className="px-4 py-2.5 text-right">
+                                        <button
+                                          type="button"
+                                          disabled={deletingAttemptId === att.id}
+                                          onClick={() => handleDeleteQuizAttempt(quiz.id, att.id, att.student_name)}
+                                          title="Delete quiz submission"
+                                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50/70 text-rose-600 transition hover:bg-rose-100 hover:text-rose-700 disabled:opacity-50 cursor-pointer"
+                                        >
+                                          <Trash2 className="h-3.5 w-3.5" />
+                                        </button>
                                       </td>
                                     </tr>
                                   ))}
@@ -899,6 +942,7 @@ export const AdminQuizzes: React.FC = () => {
                           <th className="px-4 py-3">Score</th>
                           <th className="px-4 py-3">Result</th>
                           <th className="px-4 py-3">Submitted</th>
+                          <th className="px-4 py-3 text-right">Actions</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
@@ -925,6 +969,17 @@ export const AdminQuizzes: React.FC = () => {
                             </td>
                             <td className="px-4 py-3 text-[11px] text-slate-500">
                               {att.submitted_at ? new Date(att.submitted_at).toLocaleString() : 'In Progress'}
+                            </td>
+                            <td className="px-4 py-3 text-right">
+                              <button
+                                type="button"
+                                disabled={deletingAttemptId === att.id}
+                                onClick={() => selectedQuiz && handleDeleteQuizAttempt(selectedQuiz.id, att.id, att.student_name)}
+                                title="Delete quiz submission"
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50/70 text-rose-600 transition hover:bg-rose-100 hover:text-rose-700 disabled:opacity-50 cursor-pointer"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
                             </td>
                           </tr>
                         ))}
