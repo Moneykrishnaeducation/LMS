@@ -30,11 +30,21 @@ import { Course, CourseSection, CourseLesson, CourseLevel } from '../../types';
 import { LessonMediaUploader } from '../../components/course/LessonMediaUploader';
 import { captureVideoFrameToFile, captureVideoFrameToDataUrl } from '../../utils/videoThumbnail';
 
-function extractYouTubeThumbnailUrl(rawUrl?: string | null): string | null {
+function extractYouTubeId(rawUrl?: string | null): string | null {
   const url = (rawUrl || '').trim();
   if (!url) return null;
   const match = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
-  return match ? `https://img.youtube.com/vi/${match[1]}/hqdefault.jpg` : null;
+  return match ? match[1] : null;
+}
+
+function extractYouTubeThumbnailUrl(rawUrl?: string | null): string | null {
+  const id = extractYouTubeId(rawUrl);
+  return id ? `https://img.youtube.com/vi/${id}/hqdefault.jpg` : null;
+}
+
+function extractYouTubeEmbedUrl(rawUrl?: string | null): string | null {
+  const id = extractYouTubeId(rawUrl);
+  return id ? `https://www.youtube.com/embed/${id}` : null;
 }
 import { useAuth } from '../../context/AuthContext';
 
@@ -128,6 +138,8 @@ export const StaffCourseEdit: React.FC = () => {
     if (typeof targetSource === 'string') {
       const ytThumb = extractYouTubeThumbnailUrl(targetSource);
       if (ytThumb) {
+        setErrorMessage(null);
+        setWarningMessage(null);
         setThumbnail(ytThumb);
         return;
       }
@@ -763,44 +775,57 @@ export const StaffCourseEdit: React.FC = () => {
               <p className="text-xs text-slate-400 italic">No preview video uploaded by Admin yet.</p>
             )}
 
-            {previewVideo && (
-              <div className="space-y-2 pt-1">
-                <div className="max-w-md aspect-video rounded-2xl overflow-hidden border border-slate-200 shadow-md bg-black">
-                  <video 
-                    ref={previewVideoPlayerRef}
-                    src={previewVideo} 
-                    controls 
-                    className="w-full h-full object-contain" 
-                  />
-                </div>
-                {isAdmin && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (previewVideoPlayerRef.current) {
-                        handleGenerateThumbnailFromVideo(undefined, previewVideoPlayerRef.current);
-                      } else {
-                        handleGenerateThumbnailFromVideo(previewVideo);
-                      }
-                    }}
-                    disabled={generatingThumbnail}
-                    className="px-3.5 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-xs disabled:opacity-50"
-                  >
-                    {generatingThumbnail ? (
-                      <>
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        <span>Capturing Frame...</span>
-                      </>
+            {previewVideo && (() => {
+              const ytEmbedUrl = extractYouTubeEmbedUrl(previewVideo);
+              return (
+                <div className="space-y-2 pt-1">
+                  <div className="max-w-md aspect-video rounded-2xl overflow-hidden border border-slate-200 shadow-md bg-black">
+                    {ytEmbedUrl ? (
+                      <iframe
+                        src={ytEmbedUrl}
+                        title="Course Promotional Trailer"
+                        className="w-full h-full border-0"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                      />
                     ) : (
-                      <>
-                        <Camera className="w-3.5 h-3.5" />
-                        <span>📸 Capture Frame from this Video as Course Thumbnail</span>
-                      </>
+                      <video
+                        ref={previewVideoPlayerRef}
+                        src={previewVideo}
+                        controls
+                        className="w-full h-full object-contain"
+                      />
                     )}
-                  </button>
-                )}
-              </div>
-            )}
+                  </div>
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!ytEmbedUrl && previewVideoPlayerRef.current) {
+                          handleGenerateThumbnailFromVideo(undefined, previewVideoPlayerRef.current);
+                        } else {
+                          handleGenerateThumbnailFromVideo(previewVideo);
+                        }
+                      }}
+                      disabled={generatingThumbnail}
+                      className="px-3.5 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-xs disabled:opacity-50"
+                    >
+                      {generatingThumbnail ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          <span>Capturing Frame...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Camera className="w-3.5 h-3.5" />
+                          <span>{ytEmbedUrl ? '📸 Use YouTube Thumbnail' : '📸 Capture Frame from this Video as Course Thumbnail'}</span>
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
+              );
+            })()}
           </div>
 
           {/* Thumbnail Cover Image */}

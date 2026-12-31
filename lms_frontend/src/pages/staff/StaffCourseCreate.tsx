@@ -36,11 +36,21 @@ import { Course, CourseSection, CourseLesson, CourseLevel, CourseCategory } from
 import { LessonMediaUploader } from '../../components/course/LessonMediaUploader';
 import { captureVideoFrameToFile, captureVideoFrameToDataUrl } from '../../utils/videoThumbnail';
 
-function extractYouTubeThumbnailUrl(rawUrl?: string | null): string | null {
+function extractYouTubeId(rawUrl?: string | null): string | null {
   const url = (rawUrl || '').trim();
   if (!url) return null;
   const match = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
-  return match ? `https://img.youtube.com/vi/${match[1]}/hqdefault.jpg` : null;
+  return match ? match[1] : null;
+}
+
+function extractYouTubeThumbnailUrl(rawUrl?: string | null): string | null {
+  const id = extractYouTubeId(rawUrl);
+  return id ? `https://img.youtube.com/vi/${id}/hqdefault.jpg` : null;
+}
+
+function extractYouTubeEmbedUrl(rawUrl?: string | null): string | null {
+  const id = extractYouTubeId(rawUrl);
+  return id ? `https://www.youtube.com/embed/${id}` : null;
 }
 import { useAuth } from '../../context/AuthContext';
 
@@ -146,6 +156,7 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
     if (typeof targetSource === 'string') {
       const ytThumb = extractYouTubeThumbnailUrl(targetSource);
       if (ytThumb) {
+        setErrorMessage(null);
         setThumbnail(ytThumb);
         return;
       }
@@ -1016,47 +1027,62 @@ export const StaffCourseCreate: React.FC<StaffCourseCreateProps> = ({ onClose, o
             </div>
 
             {/* Video Player Preview with Instant Frame Grab */}
-            {previewVideo && (
-              <div className="space-y-3 pt-2">
-                <div className="max-w-md aspect-video rounded-2xl overflow-hidden border border-slate-200 shadow-md bg-black">
-                  <video 
-                    ref={previewVideoPlayerRef}
-                    src={previewVideo} 
-                    controls 
-                    className="w-full h-full object-contain" 
-                  />
-                </div>
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (previewVideoPlayerRef.current) {
-                        handleGenerateThumbnailFromVideo(undefined, previewVideoPlayerRef.current);
-                      } else {
-                        handleGenerateThumbnailFromVideo(previewVideo);
-                      }
-                    }}
-                    disabled={generatingThumbnail}
-                    className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-2 transition-all cursor-pointer shadow-md shadow-teal-900/20 disabled:opacity-50"
-                  >
-                    {generatingThumbnail ? (
-                      <>
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        <span>Capturing Frame...</span>
-                      </>
+            {previewVideo && (() => {
+              const ytEmbedUrl = extractYouTubeEmbedUrl(previewVideo);
+              return (
+                <div className="space-y-3 pt-2">
+                  <div className="max-w-md aspect-video rounded-2xl overflow-hidden border border-slate-200 shadow-md bg-black">
+                    {ytEmbedUrl ? (
+                      <iframe
+                        src={ytEmbedUrl}
+                        title="Course Promotional Trailer"
+                        className="w-full h-full border-0"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                      />
                     ) : (
-                      <>
-                        <Camera className="w-4 h-4" />
-                        <span>📸 Capture Frame as Thumbnail</span>
-                      </>
+                      <video
+                        ref={previewVideoPlayerRef}
+                        src={previewVideo}
+                        controls
+                        className="w-full h-full object-contain"
+                      />
                     )}
-                  </button>
-                  <span className="text-[11px] text-slate-500">
-                    Pause player on any frame and click capture!
-                  </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!ytEmbedUrl && previewVideoPlayerRef.current) {
+                          handleGenerateThumbnailFromVideo(undefined, previewVideoPlayerRef.current);
+                        } else {
+                          handleGenerateThumbnailFromVideo(previewVideo);
+                        }
+                      }}
+                      disabled={generatingThumbnail}
+                      className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-2 transition-all cursor-pointer shadow-md shadow-teal-900/20 disabled:opacity-50"
+                    >
+                      {generatingThumbnail ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          <span>Capturing Frame...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Camera className="w-4 h-4" />
+                          <span>{ytEmbedUrl ? '📸 Use YouTube Thumbnail' : '📸 Capture Frame as Thumbnail'}</span>
+                        </>
+                      )}
+                    </button>
+                    <span className="text-[11px] text-slate-500">
+                      {ytEmbedUrl
+                        ? 'Click to set the YouTube video cover image as thumbnail.'
+                        : 'Pause player on any frame and click capture!'}
+                    </span>
+                  </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
           </div>
 
           {/* Course Thumbnail Image Studio */}
