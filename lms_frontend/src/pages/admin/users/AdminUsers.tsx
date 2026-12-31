@@ -794,8 +794,8 @@ export const AdminUsers: React.FC = () => {
                           <span>Phone</span>
                         </span>
                       </th>
-                      <th className="whitespace-nowrap px-3 py-3.5 sm:px-4">
-                        <span className="inline-flex items-center gap-1.5">
+                      <th className="w-[120px] whitespace-nowrap px-3 py-3.5 text-center sm:px-4">
+                        <span className="inline-flex items-center justify-center gap-1.5">
                           <GraduationCap aria-hidden="true" className="h-3.5 w-3.5 text-[#0c7a45]/75" />
                           <span>Role</span>
                         </span>
@@ -894,8 +894,8 @@ export const AdminUsers: React.FC = () => {
                             )}
                           </td>
 
-                          <td className="whitespace-nowrap px-3 py-3 sm:px-4">
-                            <span className={`inline-flex rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ${roleColors[user.role] || 'bg-slate-50 text-slate-700 border-slate-200'}`}>
+                          <td className="w-[120px] whitespace-nowrap px-3 py-3 text-center sm:px-4">
+                            <span className={`inline-flex min-w-[96px] items-center justify-center rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ${roleColors[user.role] || 'bg-slate-50 text-slate-700 border-slate-200'}`}>
                               {user.role}
                             </span>
                           </td>

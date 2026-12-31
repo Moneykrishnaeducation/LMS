@@ -329,7 +329,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             : 'relative pointer-events-auto w-full lg:w-[96%] max-w-[1600px] mx-auto bg-white/95 backdrop-blur-md rounded-2xl border border-slate-200/80 shadow-[0_8px_28px_-6px_rgba(15,45,105,0.12)] px-3.5 sm:px-5 lg:px-6'
         }
       >
-        <div className="flex items-center justify-between h-14 sm:h-16 gap-2 sm:gap-3 xl:gap-4 min-w-0">
+        <div className="relative flex items-center justify-between h-14 sm:h-16 gap-2 sm:gap-3 xl:gap-4 min-w-0">
           
           {/* Left area: sidebar open/close toggle (desktop workspace) + mobile logo + admin search */}
           <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1">
@@ -349,7 +349,16 @@ export const Navbar: React.FC<NavbarProps> = ({
                 {isDesktopMenuOpen ? <X className="w-4 h-4 stroke-[2.5]" aria-hidden="true" /> : <Menu className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />}
               </button>
             )}
-            {/* <Link to="/" className={`flex items-center group py-1 shrink-0 ${fluid && isDesktopMenuOpen ? 'md:hidden' : ''}`}>
+            <Link
+              to="/"
+              className={`flex items-center group py-1 shrink-0 ${
+                fluid
+                  ? isDesktopMenuOpen
+                    ? 'md:hidden'
+                    : 'md:absolute md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2'
+                  : ''
+              }`}
+            >
               <img 
                 src="/logo_of_MKE.webp" 
                 alt="Money Krishna Education" 
@@ -357,7 +366,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 height={126}
                 className="h-6 sm:h-7 2xl:h-8 w-auto max-w-[145px] sm:max-w-[175px] 2xl:max-w-[195px] object-contain transition-all duration-200 group-hover:opacity-95" 
               />
-            </Link> */}
+            </Link>
 
             {/* {fluid && isAdminHeader && (
               <form onSubmit={handleSearch} className="hidden sm:block relative w-full max-w-[260px] lg:max-w-[320px]" role="search">
