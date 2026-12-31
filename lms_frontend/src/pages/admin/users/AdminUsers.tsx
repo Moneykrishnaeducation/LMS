@@ -741,7 +741,7 @@ export const AdminUsers: React.FC = () => {
               <div className="p-12 text-center text-slate-500">
                 {loadError ? (
                   <>
-                    <AlertTriangle aria-hidden="true" className="mx-auto mb-3 h-9 w-9 text-rose-500" />
+                    <AlertTriangle aria-hidden="true" className="mx-auto mb-3 h-9 w-9 text-red-500" />
                     <p className="text-sm font-semibold text-slate-800">Couldn’t load users</p>
                     <p className="mt-1 text-xs">Check your connection and try again.</p>
                     <button
@@ -908,8 +908,8 @@ export const AdminUsers: React.FC = () => {
                                 <span>Active</span>
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-[10px] font-bold text-rose-700">
-                                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-rose-500" />
+                              <span className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-[10px] font-bold text-red-700">
+                                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-red-500" />
                                 <span>Suspended</span>
                               </span>
                             )}
@@ -958,7 +958,7 @@ export const AdminUsers: React.FC = () => {
                                 onClick={() => handleOpenStatusConfirm(user)}
                                 className={`inline-flex h-8 w-8 items-center justify-center rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a6d3e] cursor-pointer ${
                                   user.is_active
-                                    ? 'border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 hover:text-rose-700'
+                                    ? 'border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-700'
                                     : 'bg-gradient-to-r from-[#0c7a45] to-[#055830] text-white shadow-xs hover:from-[#0e8a4e] hover:to-[#066638]'
                                 }`}
                                 title={user.is_active ? 'Suspend Account' : 'Reactivate Account'}
@@ -972,7 +972,7 @@ export const AdminUsers: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => handleOpenDeleteConfirm(user)}
-                                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-rose-200 bg-white text-rose-600 transition hover:bg-rose-50 hover:text-rose-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 cursor-pointer"
+                                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-red-200 bg-white text-red-600 transition hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 cursor-pointer"
                                   title="Delete User Permanently"
                                   aria-label={`Delete ${user.email || 'user account'}`}
                                 >
@@ -1096,7 +1096,7 @@ export const AdminUsers: React.FC = () => {
                 <form onSubmit={handleCreateUser} className="flex min-h-0 flex-1 flex-col">
                   <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-5 sm:px-6">
                     {createUserError && (
-                      <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-700">
+                      <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700">
                         {createUserError}
                       </div>
                     )}
@@ -1104,7 +1104,7 @@ export const AdminUsers: React.FC = () => {
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <div>
                         <label htmlFor="provision-first-name" className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-                          <span>First name <span className="text-rose-600">*</span></span>
+                          <span>First name <span className="text-red-600">*</span></span>
                         </label>
                         <input
                           id="provision-first-name"
@@ -1119,7 +1119,7 @@ export const AdminUsers: React.FC = () => {
                       </div>
                       <div>
                         <label htmlFor="provision-last-name" className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-                          <span>Last name <span className="text-rose-600">*</span></span>
+                          <span>Last name <span className="text-red-600">*</span></span>
                         </label>
                         <input
                           id="provision-last-name"
@@ -1137,7 +1137,7 @@ export const AdminUsers: React.FC = () => {
                     <div>
                       <label htmlFor="provision-email" className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-slate-700">
                         <Mail className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-                        <span>Email address <span className="text-rose-600">*</span></span>
+                        <span>Email address <span className="text-red-600">*</span></span>
                       </label>
                       <input
                         id="provision-email"
@@ -1154,7 +1154,7 @@ export const AdminUsers: React.FC = () => {
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <div>
                         <label htmlFor="provision-username" className="mb-1.5 block text-xs font-semibold text-slate-700">
-                          Username <span className="text-rose-600">*</span>
+                          Username <span className="text-red-600">*</span>
                         </label>
                         <input
                           id="provision-username"
@@ -1207,7 +1207,7 @@ export const AdminUsers: React.FC = () => {
                         <div className="mb-1.5 flex items-center justify-between gap-2">
                           <label htmlFor="provision-password" className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
                             <Lock className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-                            <span>Password <span className="text-rose-600">*</span></span>
+                            <span>Password <span className="text-red-600">*</span></span>
                           </label>
                           <button
                             type="button"
@@ -1492,7 +1492,7 @@ export const AdminUsers: React.FC = () => {
                 <section className="grid grid-cols-1 gap-3 rounded-2xl border border-emerald-200/80 bg-gradient-to-br from-[#f2fbf6] via-[#f7fdf9] to-[#e4f5ec] p-4 sm:grid-cols-2">
                   <div>
                     <label htmlFor="edit-account-status" className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-[#075832]">
-                      <span aria-hidden="true" className={`h-2 w-2 rounded-full ${editForm.is_active ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+                      <span aria-hidden="true" className={`h-2 w-2 rounded-full ${editForm.is_active ? 'bg-emerald-500' : 'bg-red-500'}`} />
                       <span>Account Status</span>
                     </label>
                     <div className="relative">
@@ -1583,7 +1583,7 @@ export const AdminUsers: React.FC = () => {
             <div
               className={`flex items-start justify-between gap-3 px-5 py-4 text-white sm:px-6 sm:py-5 ${
                 statusConfirmUser.is_active
-                  ? 'bg-gradient-to-r from-amber-600 via-orange-600 to-rose-600'
+                  ? 'bg-gradient-to-r from-amber-600 via-orange-600 to-red-600'
                   : 'bg-gradient-to-r from-[#0c7a45] via-[#08663a] to-[#044f2b]'
               }`}
             >
@@ -1660,7 +1660,7 @@ export const AdminUsers: React.FC = () => {
                   onClick={handleConfirmToggleActive}
                   className={`inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full px-5 text-xs font-bold text-white shadow-md transition disabled:opacity-50 cursor-pointer sm:w-auto ${
                     statusConfirmUser.is_active
-                      ? 'bg-gradient-to-r from-amber-600 to-rose-600 shadow-rose-200 hover:from-amber-700 hover:to-rose-700'
+                      ? 'bg-gradient-to-r from-amber-600 to-red-600 shadow-red-200 hover:from-amber-700 hover:to-red-700'
                       : 'bg-gradient-to-r from-[#0c7a45] via-[#08663a] to-[#044f2b] shadow-emerald-900/20 hover:from-[#0e8a4e] hover:to-[#066035]'
                   }`}
                 >
@@ -1703,9 +1703,9 @@ export const AdminUsers: React.FC = () => {
             aria-modal="true"
             aria-labelledby="delete-user-title"
             tabIndex={-1}
-            className="w-full max-w-md overflow-hidden rounded-2xl border border-rose-100 bg-white shadow-2xl outline-none sm:rounded-3xl lms-scale-in"
+            className="w-full max-w-md overflow-hidden rounded-2xl border border-red-100 bg-white shadow-2xl outline-none sm:rounded-3xl lms-scale-in"
           >
-            <div className="flex items-start justify-between gap-3 bg-gradient-to-r from-rose-700 to-rose-600 px-5 py-4 text-white sm:px-6 sm:py-5">
+            <div className="flex items-start justify-between gap-3 bg-gradient-to-r from-red-700 to-red-600 px-5 py-4 text-white sm:px-6 sm:py-5">
               <div className="flex min-w-0 items-center gap-3">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-white/25 bg-white/15">
                   <AlertTriangle className="h-5 w-5 text-white" />
@@ -1714,7 +1714,7 @@ export const AdminUsers: React.FC = () => {
                   <h3 id="delete-user-title" className="text-base font-extrabold tracking-tight">
                     Delete User Account
                   </h3>
-                  <p className="mt-0.5 text-[11px] font-medium text-rose-100">
+                  <p className="mt-0.5 text-[11px] font-medium text-red-100">
                     Permanent database removal
                   </p>
                 </div>
@@ -1731,15 +1731,15 @@ export const AdminUsers: React.FC = () => {
             </div>
 
             <div className="space-y-4 p-5 sm:p-6">
-              <div className="flex items-center gap-3 rounded-2xl border border-rose-100 bg-rose-50/40 p-3.5 text-xs">
+              <div className="flex items-center gap-3 rounded-2xl border border-red-100 bg-red-50/40 p-3.5 text-xs">
                 {deletingUser.profile_image ? (
                   <img
                     src={deletingUser.profile_image}
                     alt=""
-                    className="h-10 w-10 shrink-0 rounded-full border border-rose-200 object-cover"
+                    className="h-10 w-10 shrink-0 rounded-full border border-red-200 object-cover"
                   />
                 ) : (
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-rose-100 text-sm font-extrabold text-rose-700">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-100 text-sm font-extrabold text-red-700">
                     {(deletingUser.first_name || deletingUser.username || 'U').charAt(0).toUpperCase()}
                   </div>
                 )}
@@ -1771,7 +1771,7 @@ export const AdminUsers: React.FC = () => {
                   type="button"
                   disabled={deleteLoading}
                   onClick={handleConfirmDeleteUser}
-                  className="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-rose-600 to-rose-700 px-5 text-xs font-bold text-white shadow-md shadow-rose-200 transition hover:from-rose-700 hover:to-rose-800 disabled:opacity-50 cursor-pointer sm:w-auto"
+                  className="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-red-600 to-red-700 px-5 text-xs font-bold text-white shadow-md shadow-red-200 transition hover:from-red-700 hover:to-red-800 disabled:opacity-50 cursor-pointer sm:w-auto"
                 >
                   {deleteLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
                   <span>{deleteLoading ? 'Deleting…' : 'Delete Permanently'}</span>
