@@ -4,6 +4,7 @@ import base64
 import hashlib
 import hmac
 import json
+import logging
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -17,6 +18,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from admin.models import LiveSession, LiveSessionAttendance, LiveSessionRegistration, User, ZoomLiveParticipant
+
+logger = logging.getLogger(__name__)
 
 
 def is_zoom_configured():
@@ -198,6 +201,10 @@ class ZoomWebhookView(APIView):
 
         obj = payload.get("object") or {}
         meeting_id = str(obj.get("id") or "").strip()
+        if not event:
+            logger.warning("Zoom webhook received without an event name.")
+            return Response({"received": False, "detail": "Missing event."}, status=status.HTTP_400_BAD_REQUEST)
+
         if meeting_id:
             session = LiveSession.objects.filter(zoom_meeting_id=meeting_id).first()
             if event == "meeting.started":
@@ -214,20 +221,29 @@ class ZoomWebhookView(APIView):
                     LiveSessionAttendance.objects.filter(
                         registration__session=session, left_at__isnull=True, joined_at__isnull=False
                     ).update(left_at=now, attendance_status="attended")
+                    ZoomLiveParticipant.objects.filter(session=session, is_present=True).update(
+                        is_present=False, left_at=now
+                    )
 
             elif session and event in ("meeting.participant_joined", "meeting.participant_left"):
                 participant = obj.get("participant") or {}
                 email = (participant.get("email") or participant.get("user_email") or "").strip().lower()
+                # Prefer Zoom's per-attendance UUID so reconnects and guests are distinct.
                 participant_id = (
                     participant.get("participant_uuid")
                     or participant.get("id")
                     or participant.get("user_id")
                     or email
                     or participant.get("name")
+                    or participant.get("user_name")
                     or "unknown"
                 )
                 participant_key = str(participant_id)[:160]
                 now = timezone.now()
+                logger.info(
+                    "Zoom participant event=%s meeting_id=%s participant_key=%s email_present=%s",
+                    event, meeting_id, participant_key, bool(email),
+                )
                 attendee, created = ZoomLiveParticipant.objects.get_or_create(
                     session=session,
                     participant_key=participant_key,
@@ -280,4 +296,7 @@ class ZoomWebhookView(APIView):
                             "attendance_status", "updated_at",
                         ])
 
-        return Response({"received": True}, status=status.HTTP_200_OK)
+        else:
+            logger.warning("Zoom webhook event=%s did not include payload.object.id.", event)
+
+        return Response({"received": True, "event": event, "meeting_id": meeting_id or None}, status=status.HTTP_200_OK)
