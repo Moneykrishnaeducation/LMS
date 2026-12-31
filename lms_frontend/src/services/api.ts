@@ -3086,6 +3086,21 @@ export const api = {
     return res.data;
   },
 
+  async getCourseEnrollmentRequests(): Promise<any[]> {
+    const { items } = await fetchAllPages(apiClient, '/api/admin/requests/', { type: 'course-enrollment' });
+    return items;
+  },
+
+  async approveCourseEnrollmentRequest(id: number): Promise<{ detail: string; status: string; enrollment_id?: number }> {
+    const res = await apiClient.post(`/api/admin/requests/${id}/approve/`);
+    return res.data;
+  },
+
+  async rejectCourseEnrollmentRequest(id: number): Promise<{ detail: string; status: string }> {
+    const res = await apiClient.post(`/api/admin/requests/${id}/reject/`);
+    return res.data;
+  },
+
   async getSignupRequests(forStaff = false): Promise<any[]> {
     const endpoint = forStaff ? '/api/staff/signup-requests/' : '/api/admin/signup-requests/';
     const { items } = await fetchAllPages(apiClient, endpoint);
