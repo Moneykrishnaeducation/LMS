@@ -164,10 +164,12 @@ class StaffLiveSessionSerializer(serializers.ModelSerializer):
         read_only_fields = ("id", "host", "created_at", "updated_at")
 
     def get_participants_count(self, obj):
-        return obj.registrations.count()
+        # Count everyone reported by Zoom, including host, staff and guests.
+        return obj.zoom_participants.count()
 
     def get_attended_count(self, obj):
-        return obj.registrations.filter(attendance__attendance_status="attended").count()
+        # Count everyone Zoom has recorded as having joined.
+        return obj.zoom_participants.filter(joined_at__isnull=False).count()
 
     def get_watching_count(self, obj):
         # Includes Zoom host, staff, students and guests, not only LMS registrations.
