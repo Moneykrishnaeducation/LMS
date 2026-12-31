@@ -1209,6 +1209,21 @@ export const api = {
     return res.data;
   },
 
+  async getStaffLessonQuestions(): Promise<any[]> {
+    const { items } = await fetchAllPages(apiClient, '/api/staff/queries/');
+    return items;
+  },
+
+  async replyToStaffLessonQuestion(queryId: number, message: string): Promise<any> {
+    const res = await apiClient.post(`/api/staff/queries/${queryId}/reply/`, { message });
+    return res.data;
+  },
+
+  async updateStaffLessonQuestion(queryId: number, data: Record<string, unknown>): Promise<any> {
+    const res = await apiClient.patch(`/api/staff/queries/${queryId}/`, data);
+    return res.data;
+  },
+
   async getStudentRewards(): Promise<{ star_balance: number; is_premium: boolean; current_tier: any; next_tier: any; stars_to_next_tier: number }> {
     try {
       const res = await apiClient.get('/api/student/rewards/');
