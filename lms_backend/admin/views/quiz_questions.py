@@ -16,11 +16,16 @@ from rest_framework.response import Response
 from admin.models import CourseEnrollment, QuizAttempt, QuizOption, QuizQuestion
 
 
-QUESTION_RE = re.compile(r"^(?:Q(?:uestion)?\s*)?(\d+)\s*[.)]\s+(.+)$", re.IGNORECASE)
-OPTION_RE = re.compile(r"^(\*?)\s*([A-Ha-h])\s*[.)]\s+(.+)$")
-ANSWER_RE = re.compile(r"^(?:correct\s+)?answer\s*[:\-]\s*(.+)$", re.IGNORECASE)
-EXPLANATION_RE = re.compile(r"^explanation\s*[:\-]\s*(.+)$", re.IGNORECASE)
-MARKS_RE = re.compile(r"^(?:marks|points)\s*[:\-]\s*(\d+(?:\.\d+)?)$", re.IGNORECASE)
+QUESTION_RE = re.compile(
+    r"^\\s*(?:(?:question|q)\\s*)?(\\d{1,3})\\s*(?:[.)]|[:\\-])\\s*(.+?)\\s*$",
+    re.IGNORECASE,
+)
+OPTION_RE = re.compile(
+    r"^\\s*(\\*)?\\s*(?:\\(([A-Ha-h])\\)|([A-Ha-h])\\s*[.)\\:]|([A-Ha-h])\\s*[-–])\\s*(.+?)\\s*$"
+)
+ANSWER_RE = re.compile(r"^\\s*(?:(?:correct\\s*)?answer|ans|key)\\s*[:\\-]\\s*(.+)$", re.IGNORECASE)
+EXPLANATION_RE = re.compile(r"^\\s*(?:explanation|reason|solution)\\s*[:\\-]\\s*(.*)$", re.IGNORECASE)
+MARKS_RE = re.compile(r"^\\s*(?:marks|points|score)\\s*[:\\-]\\s*(\\d+(?:\\.\\d+)?)\\s*$", re.IGNORECASE)
 
 TYPE_TO_MODEL = {
     "mcq": QuizQuestion.QuestionType.SINGLE,
@@ -79,6 +84,13 @@ def serialize_quiz_with_questions(quiz):
     }
 
 
+def _normalise_extracted_text(text):
+    """Repair common PDF line-wrap and whitespace artefacts without merging paragraphs."""
+    text = (text or "").replace("\\x00", " ").replace("\\u00a0", " ")
+    text = re.sub(r"[ \\t]+", " ", text)
+    return [line.strip() for line in text.splitlines() if line.strip()]
+
+
 def _extract_lines_from_file(file_obj):
     name = (getattr(file_obj, "name", "") or "").lower()
     raw_bytes = file_obj.read()
@@ -87,74 +99,109 @@ def _extract_lines_from_file(file_obj):
         from docx import Document
 
         doc = Document(io.BytesIO(raw_bytes))
-        lines = [p.text.strip() for p in doc.paragraphs if p.text and p.text.strip()]
+        lines = []
+        # Preserve paragraph content and table rows; table cells often contain quiz options.
+        for paragraph in doc.paragraphs:
+            if paragraph.text and paragraph.text.strip():
+                lines.append(paragraph.text.strip())
         for table in doc.tables:
             for row in table.rows:
-                row_text = " | ".join(cell.text.strip() for cell in row.cells if cell.text.strip())
-                if row_text:
-                    lines.append(row_text)
+                cells = [cell.text.strip() for cell in row.cells if cell.text.strip()]
+                if cells:
+                    lines.append(" | ".join(cells))
         return lines
 
-    if name.endswith(".txt") or name.endswith(".md") or name.endswith(".csv"):
+    if name.endswith((".txt", ".md", ".csv")):
         try:
-            text = raw_bytes.decode("utf-8")
+            text = raw_bytes.decode("utf-8-sig")
         except UnicodeDecodeError:
             text = raw_bytes.decode("latin-1", errors="replace")
-        return [line.strip() for line in text.splitlines() if line.strip()]
+        return _normalise_extracted_text(text)
 
     if name.endswith(".pdf"):
         try:
             from pypdf import PdfReader
         except ImportError as exc:
-            raise ValueError(
-                "PDF parsing is not available on this server. Please upload a .docx or .txt file."
-            ) from exc
-        reader = PdfReader(io.BytesIO(raw_bytes))
-        lines = []
-        for page in reader.pages:
-            page_text = page.extract_text() or ""
-            lines.extend(line.strip() for line in page_text.splitlines() if line.strip())
-        return lines
+            raise ValueError("PDF support is unavailable: install pypdf on the backend.") from exc
 
-    raise ValueError("Unsupported file format. Please upload a .docx or .txt file.")
+        reader = PdfReader(io.BytesIO(raw_bytes))
+        page_texts = [(page.extract_text() or "") for page in reader.pages]
+        text = "\\n".join(page_texts)
+        if len(re.sub(r"\\s+", "", text)) < 40:
+            # Scanned/image-only PDFs need optional OCR dependencies and the Tesseract binary.
+            try:
+                from pdf2image import convert_from_bytes
+                import pytesseract
+                images = convert_from_bytes(raw_bytes)
+                text = "\\n".join(pytesseract.image_to_string(image) for image in images)
+            except ImportError as exc:
+                raise ValueError(
+                    "This PDF appears to be scanned or image-only. Install pdf2image and pytesseract, "
+                    "and configure the Tesseract and Poppler binaries, or upload a searchable PDF/DOCX."
+                ) from exc
+            except Exception as exc:
+                raise ValueError(
+                    "OCR could not read this scanned PDF. Check that Tesseract and Poppler are installed."
+                ) from exc
+        return _normalise_extracted_text(text)
+
+    raise ValueError("Unsupported file format. Upload a PDF, DOCX, TXT, MD, or CSV file.")
 
 
 def parse_quiz_document(file_obj):
-    """Parse numbered quiz questions, options, answers, explanations, and marks from a document."""
+    """Parse common numbered-question, option, answer-key and explanation layouts."""
     lines = _extract_lines_from_file(file_obj)
     questions = []
     current = None
     answer_letters = set()
+    answer_text = ""
+
+    def append_continuation(target, value):
+        value = value.strip()
+        if not value:
+            return
+        if target == "question":
+            current["question_text"] = (current["question_text"] + " " + value).strip()
+        elif target == "option" and current["options"]:
+            current["options"][-1]["option_text"] = (
+                current["options"][-1]["option_text"] + " " + value
+            ).strip()
+        elif target == "explanation":
+            current["explanation"] = (current["explanation"] + " " + value).strip()
 
     def finalize_current():
-        nonlocal current, answer_letters
+        nonlocal current, answer_letters, answer_text
         if not current or not current["question_text"].strip():
-            current = None
-            answer_letters = set()
+            current, answer_letters, answer_text = None, set(), ""
             return
-
         if answer_letters:
-            for opt in current["options"]:
-                if opt["char"] in answer_letters:
-                    opt["is_correct"] = True
+            for option in current["options"]:
+                if option["char"] in answer_letters:
+                    option["is_correct"] = True
+        if answer_text:
+            normalized_answer = re.sub(r"\\s+", " ", answer_text).strip().casefold()
+            for option in current["options"]:
+                if option["option_text"].strip().casefold() == normalized_answer:
+                    option["is_correct"] = True
 
-        correct_count = sum(1 for opt in current["options"] if opt["is_correct"])
+        correct_count = sum(bool(option["is_correct"]) for option in current["options"])
+        option_values = {o["option_text"].strip().casefold() for o in current["options"]}
         if not current["options"]:
             current["question_type"] = "short_answer"
-        elif (
-            len(current["options"]) == 2
-            and {o["option_text"].strip().lower() for o in current["options"]} == {"true", "false"}
-        ):
+        elif len(current["options"]) == 2 and option_values == {"true", "false"}:
             current["question_type"] = "true_false"
         elif correct_count > 1:
             current["question_type"] = "multiple_select"
         else:
             current["question_type"] = "mcq"
-
+        current["options"] = [
+            {k: v for k, v in option.items() if k != "char"}
+            for option in current["options"]
+        ]
         questions.append(current)
-        current = None
-        answer_letters = set()
+        current, answer_letters, answer_text = None, set(), ""
 
+    last_target = "question"
     for line in lines:
         q_match = QUESTION_RE.match(line)
         if q_match:
@@ -166,6 +213,7 @@ def parse_quiz_document(file_obj):
                 "explanation": "",
                 "options": [],
             }
+            last_target = "question"
             continue
 
         if current is None:
@@ -173,47 +221,54 @@ def parse_quiz_document(file_obj):
 
         opt_match = OPTION_RE.match(line)
         if opt_match:
-            star, char, opt_text = opt_match.groups()
-            is_correct = star == "*"
-            if opt_text.endswith("*"):
-                is_correct = True
-                opt_text = opt_text[:-1].strip()
-            current["options"].append(
-                {
-                    "char": char.upper(),
-                    "option_text": opt_text.strip(),
-                    "is_correct": is_correct,
-                }
-            )
+            star, letter_a, letter_b, letter_c, option_text = opt_match.groups()
+            letter = (letter_a or letter_b or letter_c).upper()
+            marked = bool(star) or option_text.rstrip().endswith("*")
+            option_text = option_text.rstrip().removesuffix("*").strip()
+            current["options"].append({
+                "char": letter,
+                "option_text": option_text,
+                "is_correct": marked,
+            })
+            last_target = "option"
             continue
 
         ans_match = ANSWER_RE.match(line)
         if ans_match:
-            raw_ans = ans_match.group(1).strip().upper()
-            tokens = re.findall(r"[A-H]", raw_ans)
-            if tokens:
+            raw = ans_match.group(1).strip()
+            tokens = re.findall(r"(?<![A-Z])[A-H](?![A-Z])", raw.upper())
+            if tokens and re.fullmatch(r"[\\s,;/&ANDandA-Ha-h]+", raw):
                 answer_letters.update(tokens)
             else:
-                for opt in current["options"]:
-                    if opt["option_text"].strip().upper() == raw_ans:
-                        opt["is_correct"] = True
+                answer_text = raw
+            last_target = "answer"
             continue
 
         exp_match = EXPLANATION_RE.match(line)
         if exp_match:
             current["explanation"] = exp_match.group(1).strip()
+            last_target = "explanation"
             continue
 
         marks_match = MARKS_RE.match(line)
         if marks_match:
-            try:
-                current["marks"] = float(marks_match.group(1))
-            except ValueError:
-                pass
+            current["marks"] = float(marks_match.group(1))
+            last_target = "marks"
             continue
 
-        if not current["options"] and not current["explanation"]:
-            current["question_text"] = f"{current['question_text']} {line}".strip()
+        if line.strip().lower() in {"true", "false"} and not current["options"]:
+            current["options"].append({
+                "char": "T" if line.strip().lower() == "true" else "F",
+                "option_text": line.strip().title(),
+                "is_correct": False,
+            })
+            last_target = "option"
+        elif last_target == "option" and current["options"]:
+            append_continuation("option", line)
+        elif last_target == "explanation":
+            append_continuation("explanation", line)
+        elif last_target in {"question", "marks", "answer"}:
+            append_continuation("question", line)
 
     finalize_current()
     return questions
@@ -326,7 +381,7 @@ def build_sample_template_response(file_format="docx"):
 class QuizQuestionsActionMixin:
     """Mixin adding parse-document, upload-questions, batch-save-questions, and sample-template endpoints."""
 
-    MAX_QUIZ_UPLOAD_BYTES = 5 * 1024 * 1024
+    MAX_QUIZ_UPLOAD_BYTES = 20 * 1024 * 1024
     MAX_QUIZ_QUESTIONS = 200
 
     @action(
@@ -340,7 +395,7 @@ class QuizQuestionsActionMixin:
         if not upload_file:
             return Response({"error": "No file was uploaded."}, status=status.HTTP_400_BAD_REQUEST)
         if getattr(upload_file, "size", 0) > self.MAX_QUIZ_UPLOAD_BYTES:
-            return Response({"error": "File exceeds the 5 MB upload limit."}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": "File exceeds the 20 MB upload limit."}, status=status.HTTP_400_BAD_REQUEST)
         try:
             questions = parse_quiz_document(upload_file)
             if len(questions) > self.MAX_QUIZ_QUESTIONS:
@@ -368,7 +423,7 @@ class QuizQuestionsActionMixin:
         upload_file = request.FILES.get("file")
         if not upload_file:
             return Response(
-                {"success": False, "error": "Please attach a .docx or .txt questions file."},
+                {"success": False, "error": "Please attach a PDF, DOCX, TXT, MD, or CSV questions file."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         if getattr(upload_file, "size", 0) > self.MAX_QUIZ_UPLOAD_BYTES:
