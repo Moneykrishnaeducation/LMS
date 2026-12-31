@@ -3,6 +3,7 @@ import uuid
 from datetime import date, timedelta
 from django.conf import settings
 from django.core.files.storage import default_storage
+from django.db import transaction
 from django.db.models import Avg, Count, Q, Sum
 from django.utils import timezone
 from rest_framework import permissions, status, viewsets
@@ -419,11 +420,38 @@ class UserViewSet(viewsets.ModelViewSet):
     def perform_destroy(self, instance):
         from rest_framework.exceptions import PermissionDenied
 
-        if (instance.is_superuser or instance.role == User.Role.ADMIN) and not self.request.user.is_superuser:
+        actor = self.request.user
+        if (instance.is_superuser or instance.role == User.Role.ADMIN) and not actor.is_superuser:
             raise PermissionDenied("Only a superuser can delete an administrator account.")
-        if instance.id == self.request.user.id:
+        if instance.id == actor.id:
             raise PermissionDenied("You cannot delete your own account.")
-        instance.delete()
+
+        with transaction.atomic():
+            # Preserve shared content authored/managed by this user by reassigning to the acting admin.
+            Course.objects.filter(created_by=instance).update(created_by=actor)
+            CourseStaff.objects.filter(assigned_by=instance).update(assigned_by=actor)
+            VideoAsset.objects.filter(uploaded_by=instance).update(uploaded_by=actor)
+            Quiz.objects.filter(created_by=instance).update(created_by=actor)
+            Game.objects.filter(created_by=instance).update(created_by=actor)
+            LiveSession.objects.filter(host=instance).update(host=actor)
+            Assignment.objects.filter(assigned_by=instance).update(assigned_by=actor)
+            AssignmentGrade.objects.filter(graded_by=instance).update(graded_by=actor)
+
+            # Remove user-owned records protected by on_delete=PROTECT before deleting the user.
+            RewardTransaction.objects.filter(user=instance).delete()
+            user_referrals = Referral.objects.filter(Q(referrer=instance) | Q(referred_user=instance))
+            ReferralReward.objects.filter(referral__in=user_referrals).delete()
+            user_referrals.delete()
+            QueryReply.objects.filter(Q(author=instance) | Q(query__student=instance)).delete()
+            StudentQuery.objects.filter(student=instance).delete()
+            AssignmentGrade.objects.filter(submission__student=instance).delete()
+            AssignmentSubmission.objects.filter(student=instance).delete()
+            QuizAnswer.objects.filter(attempt__student=instance).delete()
+            QuizAttempt.objects.filter(student=instance).delete()
+            GameSession.objects.filter(student=instance).delete()
+            Certificate.objects.filter(student=instance).delete()
+            CourseEnrollment.objects.filter(student=instance).delete()
+            instance.delete()
 
 
 def _format_time_ago(dt):
