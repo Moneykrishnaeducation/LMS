@@ -1,7 +1,7 @@
 from django.db import transaction
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
-from admin.models import Assignment, AssignmentSubmission, Certificate, CertificateTemplate, CourseEnrollment, Lesson, LessonProgress, LiveSession, QuizAnswer, QuizAttempt, Referral, RewardTransaction, StudentCourseProgress, StudentQuery, QueryReply, User
+from admin.models import Assignment, AssignmentGrade, AssignmentSubmission, Certificate, CertificateTemplate, CourseEnrollment, Lesson, LessonProgress, LiveSession, QuizAnswer, QuizAttempt, Referral, RewardTransaction, StudentCourseProgress, StudentQuery, QueryReply, User
 from admin.serializers.api import CertificateTemplateSerializer, StudentCourseSerializer, StudentLessonSerializer, StudentQuizSerializer, StudentQuizAnswerSerializer
 
 class StudentProfileSerializer(serializers.ModelSerializer):
@@ -47,10 +47,37 @@ class AssignmentSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 class SubmissionSerializer(serializers.ModelSerializer):
+    score = serializers.SerializerMethodField()
+    max_score = serializers.SerializerMethodField()
+    feedback = serializers.SerializerMethodField()
+    graded_at = serializers.SerializerMethodField()
+
     class Meta:
         model = AssignmentSubmission
-        fields = ("id", "assignment", "text_answer", "file_url", "submitted_at", "status")
-        read_only_fields = ("id", "submitted_at", "status")
+        fields = ("id", "assignment", "text_answer", "file_url", "submitted_at", "status", "score", "max_score", "feedback", "graded_at")
+        read_only_fields = ("id", "submitted_at", "status", "score", "max_score", "feedback", "graded_at")
+
+    def _get_grade(self, obj):
+        try:
+            return obj.grade
+        except AssignmentGrade.DoesNotExist:
+            return None
+
+    def get_score(self, obj):
+        grade = self._get_grade(obj)
+        return float(grade.score) if grade and grade.score is not None else None
+
+    def get_max_score(self, obj):
+        assignment = getattr(obj, "assignment", None)
+        return float(assignment.max_score) if assignment and assignment.max_score is not None else None
+
+    def get_feedback(self, obj):
+        grade = self._get_grade(obj)
+        return grade.feedback if grade else ""
+
+    def get_graded_at(self, obj):
+        grade = self._get_grade(obj)
+        return grade.graded_at.isoformat() if grade and grade.graded_at else None
 
 class CertificateSerializer(serializers.ModelSerializer):
     student_name = serializers.SerializerMethodField()
