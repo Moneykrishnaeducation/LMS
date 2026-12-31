@@ -437,7 +437,22 @@ class RequestSerializer(serializers.ModelSerializer):
         }
 class RequestStatusHistorySerializer(serializer_for(RequestStatusHistory)): pass
 class StudentQuerySerializer(serializer_for(StudentQuery)): pass
-class QueryReplySerializer(serializer_for(QueryReply)): pass
+class QueryReplySerializer(serializers.ModelSerializer):
+    author_name = serializers.SerializerMethodField()
+    author_role = serializers.SerializerMethodField()
+
+    class Meta:
+        model = QueryReply
+        fields = "__all__"
+        read_only_fields = ("id", "author_name", "author_role", "created_at", "updated_at")
+
+    def get_author_name(self, obj):
+        user = obj.author
+        return (user.get_full_name() or "").strip() or user.username or user.email
+
+    def get_author_role(self, obj):
+        role = (getattr(obj.author, "role", "") or "").lower()
+        return "Admin" if role == "admin" else "Instructor" if role in ("staff", "instructor") else "Student"
 class EmailTemplateSerializer(serializer_for(EmailTemplate)): pass
 class EmailLogSerializer(serializer_for(EmailLog)): pass
 class SignupRequestSerializer(serializer_for(SignupRequest)): pass
