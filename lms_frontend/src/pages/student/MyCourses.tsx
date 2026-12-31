@@ -459,12 +459,16 @@ export const MyCourses: React.FC = () => {
 
                     {/* Bottom Thumbnail Overlay info */}
                     <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-white text-xs font-semibold">
-                      <span className="text-[11px] text-slate-200 drop-shadow">
-                        {course.instructor_name || 'Staff Instructor'}
-                      </span>
+                      {course.instructor_name && !['instructor', 'staff instructor'].includes(course.instructor_name.trim().toLowerCase()) ? (
+                        <span className="text-[11px] text-slate-200 drop-shadow">
+                          {course.instructor_name}
+                        </span>
+                      ) : (
+                        <span />
+                      )}
                       {totalLectures > 0 && (
                         <span className="text-[10px] text-slate-300 bg-black/40 px-2 py-0.5 rounded-md backdrop-blur-xs">
-                          {totalLectures} Lectures
+                          {totalLectures} {totalLectures === 1 ? 'Lesson' : 'Lessons'}
                         </span>
                       )}
                     </div>
@@ -524,7 +528,7 @@ export const MyCourses: React.FC = () => {
                         className="flex-1 py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
-                        <span>Review</span>
+                        <span>Rewatch</span>
                       </Link>
                     </>
                   ) : (
@@ -533,7 +537,7 @@ export const MyCourses: React.FC = () => {
                       className="w-full py-2.5 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-md shadow-teal-200 flex items-center justify-center gap-2 transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
                     >
                       <PlayCircle className="w-4 h-4" />
-                      <span>{progress > 0 ? 'Resume Course' : 'Start Learning'}</span>
+                      <span>{progress > 0 ? 'Resume Course' : 'Get Started'}</span>
                     </Link>
                   )}
                 </div>
@@ -577,7 +581,10 @@ export const MyCourses: React.FC = () => {
                       {course.title}
                     </h3>
                     <p className="text-[11px] sm:text-xs text-slate-400 truncate">
-                      Taught by {course.instructor_name || 'Staff Instructor'} • {totalLectures} lectures
+                      {course.instructor_name && !['instructor', 'staff instructor'].includes(course.instructor_name.trim().toLowerCase())
+                        ? `Taught by ${course.instructor_name} • `
+                        : ''}
+                      {totalLectures} {totalLectures === 1 ? 'lesson' : 'lessons'}
                     </p>
                   </div>
                 </div>
@@ -628,7 +635,7 @@ export const MyCourses: React.FC = () => {
                         className="flex-1 md:flex-initial py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
-                        <span>Review</span>
+                        <span>Rewatch</span>
                       </Link>
                     </>
                   ) : (
@@ -637,7 +644,7 @@ export const MyCourses: React.FC = () => {
                       className="w-full md:w-auto py-2.5 px-5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-md shadow-teal-200 flex items-center justify-center gap-2 transition-all cursor-pointer"
                     >
                       <PlayCircle className="w-4 h-4" />
-                      <span>{progress > 0 ? 'Resume Course' : 'Start Learning'}</span>
+                      <span>{progress > 0 ? 'Resume Course' : 'Get Started'}</span>
                     </Link>
                   )}
                 </div>
