@@ -5,6 +5,9 @@ export interface AdminToastMessage {
   type: 'success' | 'warning' | 'error' | 'info';
   title?: string;
   message: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  onConfirm?: () => void;
 }
 
 interface AdminToastProps {
@@ -54,6 +57,28 @@ export const AdminToast: React.FC<AdminToastProps> = ({ toast, onDismiss }) => {
         <p className={`${toast.title ? 'mt-0.5 text-[11px] opacity-90' : 'text-xs font-semibold'} leading-relaxed`}>
           {toast.message}
         </p>
+        {toast.onConfirm && (
+          <div className="mt-2.5 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                const action = toast.onConfirm;
+                onDismiss();
+                action?.();
+              }}
+              className="inline-flex items-center justify-center rounded-lg bg-rose-600 px-3 py-1 text-[11px] font-bold text-white shadow-xs transition hover:bg-rose-700 cursor-pointer"
+            >
+              {toast.confirmLabel || 'Confirm'}
+            </button>
+            <button
+              type="button"
+              onClick={onDismiss}
+              className="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-50 cursor-pointer"
+            >
+              {toast.cancelLabel || 'Cancel'}
+            </button>
+          </div>
+        )}
       </div>
       <button
         type="button"

@@ -432,14 +432,6 @@ export const StudentProfile: React.FC = () => {
                 <Share2 className="w-3.5 h-3.5 text-slate-500" />
                 <span>Share Profile</span>
               </button>
-
-              <Link
-                to="/student/settings"
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold transition-all shadow-md shadow-teal-700/25 active:scale-95"
-              >
-                <Edit3 className="w-3.5 h-3.5" />
-                <span>Edit Profile Settings</span>
-              </Link>
             </div>
           </div>
 
@@ -1124,14 +1116,6 @@ export const StudentProfile: React.FC = () => {
                 Official student record information registered on the learning platform.
               </p>
             </div>
-
-            <Link
-              to="/student/settings"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all shadow-2xs shrink-0"
-            >
-              <Edit3 className="w-3.5 h-3.5 text-slate-500" />
-              <span>Update Profile</span>
-            </Link>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 text-xs">

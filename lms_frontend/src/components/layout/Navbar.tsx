@@ -158,7 +158,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       if (ntype === 'live_class' || ntype === 'webinar' || refType === 'live_class') return '/student/live-classes';
       if (ntype === 'community' || refType === 'community_post') return '/student/community';
       if (ntype === 'verification' || ntype === 'security' || refType === 'verification' || refType === 'session') {
-        return `/student/settings?tab=${ntype === 'security' ? 'security' : 'verification'}`;
+        return '/student/profile';
       }
       if (ntype === 'enrollment' || ntype === 'marketing') {
         return item.reference_id ? `/student/course/${item.reference_id}` : '/student/my-courses';
@@ -585,12 +585,12 @@ export const Navbar: React.FC<NavbarProps> = ({
                       )}
                       {role === 'student' ? (
                         <Link
-                          to="/student/settings?tab=notifications"
+                          to="/student/profile"
                           onClick={() => setNotificationsOpen(false)}
                           className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0C63E4] hover:underline"
                         >
-                          <Settings className="w-3 h-3" />
-                          <span>Alert Preferences</span>
+                          <User className="w-3 h-3" />
+                          <span>My Profile</span>
                         </Link>
                       ) : (
                         <Link
@@ -864,14 +864,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                               >
                                 <Video className="w-4 h-4 text-slate-400" />
                                 <span>Live Classes</span>
-                              </Link>
-                              <Link
-                                to="/student/settings"
-                                onClick={() => setDropdownOpen(false)}
-                                className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50"
-                              >
-                                <Settings className="w-4 h-4 text-slate-400" />
-                                <span>Account Settings</span>
                               </Link>
                             </>
                           )}

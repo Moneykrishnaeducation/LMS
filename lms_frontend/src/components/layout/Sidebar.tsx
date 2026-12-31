@@ -78,7 +78,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
           { to: '/student/reviews', label: 'My Reviews', icon: Star },
           { to: '/student/reports', label: 'Learning Report', icon: BarChart3 },
           { to: '/student/profile', label: 'My Profile', icon: UserIcon },
-          { to: '/student/settings', label: 'Settings', icon: Settings },
         ];
     }
   };

@@ -62,9 +62,17 @@ export const AdminQuizzes: React.FC = () => {
   const [isDeleting, setIsDeleting] = useState(false);
   const [toast, setToast] = useState<AdminToastMessage | null>(null);
 
+  const toastTimerRef = useRef<number | null>(null);
+
   const showToast = (next: AdminToastMessage) => {
+    if (toastTimerRef.current) {
+      window.clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
+    }
     setToast(next);
-    window.setTimeout(() => setToast(null), 4000);
+    if (!next.onConfirm) {
+      toastTimerRef.current = window.setTimeout(() => setToast(null), 4000);
+    }
   };
 
   // Upload & Question Workshop Modal State
@@ -97,9 +105,8 @@ export const AdminQuizzes: React.FC = () => {
   const [activeEditorTab, setActiveEditorTab] = useState<'upload' | 'manual'>('upload');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const handleDeleteQuizAttempt = async (quizId: number, attemptId: number, studentName: string) => {
+  const executeDeleteQuizAttempt = async (quizId: number, attemptId: number) => {
     if (deletingAttemptId !== null) return;
-    if (!window.confirm(`Delete quiz submission #${attemptId} for ${studentName || 'this student'}?`)) return;
     setDeletingAttemptId(attemptId);
     try {
       const ok = await api.deleteQuizAttempt(attemptId);
@@ -125,6 +132,18 @@ export const AdminQuizzes: React.FC = () => {
     } finally {
       setDeletingAttemptId(null);
     }
+  };
+
+  const handleDeleteQuizAttempt = (quizId: number, attemptId: number, studentName: string) => {
+    if (deletingAttemptId !== null) return;
+    showToast({
+      type: 'warning',
+      title: 'Confirm submission delete',
+      message: `Delete quiz submission #${attemptId} for ${studentName || 'this student'}?`,
+      confirmLabel: 'Delete',
+      cancelLabel: 'Cancel',
+      onConfirm: () => void executeDeleteQuizAttempt(quizId, attemptId),
+    });
   };
 
   const loadData = async () => {

@@ -32,7 +32,6 @@ const StudentQuiz = lazyNamed(() => import('./pages/student/StudentQuiz'), 'Stud
 const StudentCertificates = lazyNamed(() => import('./pages/student/StudentCertificates'), 'StudentCertificates');
 const StudentLiveClasses = lazyNamed(() => import('./pages/student/StudentLiveClasses'), 'StudentLiveClasses');
 const StudentProfile = lazyNamed(() => import('./pages/student/StudentProfile'), 'StudentProfile');
-const StudentSettings = lazyNamed(() => import('./pages/student/StudentSettings'), 'StudentSettings');
 const StudentCommunity = lazyNamed(() => import('./pages/student/StudentCommunity'), 'StudentCommunity');
 const StudentReviews = lazyNamed(() => import('./pages/student/StudentReviews'), 'StudentReviews');
 const StudentReports = lazyNamed(() => import('./pages/student/StudentReports'), 'StudentReports');
@@ -139,7 +138,6 @@ const AppRoutes: React.FC = () => {
             <Route path="messages" element={<StudentFeatureUnavailable title="Messages" description="Direct messaging is currently unavailable." />} />
             <Route path="wishlist" element={<StudentFeatureUnavailable title="Saved courses" description="Saving courses to a personal wishlist is currently unavailable." />} />
             <Route path="profile" element={<StudentProfile />} />
-            <Route path="settings" element={<StudentSettings />} />
           </Route>
 
           {/* Staff / Instructor Panel */}
