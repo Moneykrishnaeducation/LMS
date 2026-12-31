@@ -1242,7 +1242,11 @@ export const api = {
       balance: dashboard.star_balance || 0,
       transactions: history.items.map((item) => ({
         id: item.id,
-        points_delta: Number(item.points) || 0,
+        points_delta: item.transaction_type === 'credit'
+          ? Math.abs(Number(item.points) || 0)
+          : item.transaction_type === 'debit' || item.transaction_type === 'reversal'
+            ? -Math.abs(Number(item.points) || 0)
+            : Number(item.points) || 0,
         transaction_type: item.transaction_type,
         source: '',
         description: item.description || '',
