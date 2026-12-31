@@ -5,7 +5,8 @@ from rest_framework import generics, permissions, status, viewsets
 from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
-from admin.models import Assignment, AssignmentSubmission, Certificate, Course, CourseEnrollment, Lesson, LessonProgress, LiveSession, Quiz, QuizAnswer, QuizAttempt, QuizOption, Referral, RewardTransaction, StudentCourseProgress, StudentQuery
+from rest_framework.views import APIView
+from admin.models import Assignment, AssignmentSubmission, Certificate, Course, CourseEnrollment, Lesson, LessonProgress, LiveSession, Quiz, QuizAnswer, QuizAttempt, QuizOption, Referral, Request, RequestType, RewardTransaction, StudentCourseProgress, StudentQuery
 from admin.permissions.roles import IsStudentRole
 from admin.serializers.api import StudentCourseSerializer, StudentLessonSerializer, StudentQuizSerializer
 from admin.views.governance_engagement import CertificateActionMixin, issue_certificate_for_completed_course, sync_student_certificates
@@ -32,6 +33,57 @@ class CourseCatalogView(generics.ListAPIView):
     permission_classes = (permissions.IsAuthenticated, IsStudentRole)
     def get_queryset(self):
         return Course.objects.filter(status=Course.Status.PUBLISHED).order_by("-id")
+
+class EnrollmentRequestView(APIView):
+    permission_classes = (permissions.IsAuthenticated, IsStudentRole)
+
+    def post(self, request):
+        course_id = request.data.get("course_id")
+        message = str(request.data.get("message") or "").strip()
+        if not course_id:
+            return Response({"detail": "Course is required."}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            course = Course.objects.get(pk=course_id, status=Course.Status.PUBLISHED)
+        except (Course.DoesNotExist, ValueError, TypeError):
+            return Response({"detail": "Course not found or unavailable."}, status=status.HTTP_404_NOT_FOUND)
+
+        if CourseEnrollment.objects.filter(
+            student=request.user,
+            course=course,
+            status__in=[CourseEnrollment.Status.ACTIVE, CourseEnrollment.Status.COMPLETED],
+        ).exists():
+            return Response({"detail": "You are already enrolled in this course."}, status=status.HTTP_409_CONFLICT)
+
+        request_type, _ = RequestType.objects.get_or_create(
+            code="course-enrollment",
+            defaults={"name": "Course enrollment", "description": "Student request to enroll in a course."},
+        )
+        existing = Request.objects.filter(
+            requester=request.user,
+            request_type=request_type,
+            metadata__course_id=course.id,
+            status__in=[Request.Status.OPEN, Request.Status.IN_REVIEW],
+        ).first()
+        if existing:
+            return Response({
+                "id": existing.id,
+                "status": existing.status,
+                "detail": "You already have a pending request for this course.",
+            }, status=status.HTTP_200_OK)
+
+        enrollment_request = Request.objects.create(
+            requester=request.user,
+            request_type=request_type,
+            subject=f"Enrollment request: {course.title}",
+            description=message or f"I would like to request enrollment in {course.title}.",
+            metadata={"course_id": course.id, "course_title": course.title},
+        )
+        return Response({
+            "id": enrollment_request.id,
+            "status": enrollment_request.status,
+            "detail": "Your enrollment request has been submitted.",
+        }, status=status.HTTP_201_CREATED)
+
 
 class EnrollmentViewSet(StudentBaseViewSet):
     serializer_class = EnrollmentSerializer
