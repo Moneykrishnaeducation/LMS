@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, MessageCircle, RefreshCw, Search, Send } from 'lucide-react';
-import { api } from '../../services/api';
+import { api } from '../../../services/api';
 
 type Question = {
   id: number; subject: string; description: string; status: string; priority?: string;
