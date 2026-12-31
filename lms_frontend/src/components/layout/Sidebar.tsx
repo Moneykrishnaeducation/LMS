@@ -61,6 +61,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           { to: '/admin/courses', label: 'Courses & Catalog', icon: BookOpen },
           { to: '/admin/assessments', label: 'Assessments', icon: CheckSquare },
           { to: '/admin/engagement', label: 'Live & Community', icon: Video },
+          { to: '/admin/lesson-qa', label: 'Student Q&A', icon: MessageSquare },
           { to: '/admin/governance', label: 'Reports & Governance', icon: ShieldCheck },
         ];
       case 'student':
