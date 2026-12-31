@@ -16,7 +16,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from admin.models import LiveSession
+from admin.models import LiveSession, LiveSessionAttendance, LiveSessionRegistration, User
 
 
 def is_zoom_configured():
@@ -199,13 +199,50 @@ class ZoomWebhookView(APIView):
         obj = payload.get("object") or {}
         meeting_id = str(obj.get("id") or "").strip()
         if meeting_id:
+            session = LiveSession.objects.filter(zoom_meeting_id=meeting_id).first()
             if event == "meeting.started":
-                LiveSession.objects.filter(zoom_meeting_id=meeting_id).update(
+                LiveSession.objects.filter(pk=session.pk).update(
                     status=LiveSession.Status.LIVE, updated_at=timezone.now()
-                )
+                ) if session else None
             elif event == "meeting.ended":
-                LiveSession.objects.filter(zoom_meeting_id=meeting_id).update(
-                    status=LiveSession.Status.COMPLETED, updated_at=timezone.now()
-                )
+                if session:
+                    now = timezone.now()
+                    LiveSession.objects.filter(pk=session.pk).update(
+                        status=LiveSession.Status.COMPLETED, updated_at=now
+                    )
+                    # Close any attendee sessions that did not send participant_left.
+                    LiveSessionAttendance.objects.filter(
+                        registration__session=session, left_at__isnull=True, joined_at__isnull=False
+                    ).update(left_at=now, attendance_status="attended")
+
+            elif session and event in ("meeting.participant_joined", "meeting.participant_left"):
+                participant = obj.get("participant") or {}
+                email = (participant.get("email") or participant.get("user_email") or "").strip().lower()
+                if email:
+                    student = User.objects.filter(email__iexact=email, role=User.Role.STUDENT).first()
+                    if student:
+                        registration, _ = LiveSessionRegistration.objects.get_or_create(
+                            session=session, student=student
+                        )
+                        attendance, _ = LiveSessionAttendance.objects.get_or_create(
+                            registration=registration
+                        )
+                        now = timezone.now()
+                        if event == "meeting.participant_joined":
+                            if attendance.left_at is not None or attendance.joined_at is None:
+                                attendance.joined_at = now
+                            attendance.left_at = None
+                            attendance.attendance_status = "attending"
+                        else:
+                            if attendance.joined_at:
+                                attendance.left_at = now
+                                attendance.duration_seconds += max(
+                                    0, int((now - attendance.joined_at).total_seconds())
+                                )
+                                attendance.attendance_status = "attended"
+                        attendance.save(update_fields=[
+                            "joined_at", "left_at", "duration_seconds",
+                            "attendance_status", "updated_at",
+                        ])
 
         return Response({"received": True}, status=status.HTTP_200_OK)
