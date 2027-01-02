@@ -34,7 +34,7 @@ import { api } from '../../../services/api';
 import { useAuth } from '../../../context/AuthContext';
 import { User, RoleType, UsersPageStats } from '../../../types';
 import { AdminToast } from '../../../components/admin';
-import { IdentityDocuments } from '../../shared/IdentityDocuments';
+import { AdminIdentityDocuments } from '../IdentityDocuments';
 
 export const AdminUsers: React.FC = () => {
   const uid = useId().replace(/:/g, '');
@@ -909,7 +909,7 @@ export const AdminUsers: React.FC = () => {
                                       <h3 className="text-sm font-bold text-slate-800">Identity verification · {displayName}</h3>
                                       <button type="button" onClick={() => setIdentityUserId(null)} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50">Close</button>
                                     </div>
-                                    <IdentityDocuments hideUpload targetStudentId={user.id} />
+                                    <AdminIdentityDocuments hideUpload targetStudentId={user.id} />
                                   </div>
                                 )}
                               </td>
