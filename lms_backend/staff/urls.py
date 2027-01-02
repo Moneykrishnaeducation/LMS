@@ -1,10 +1,12 @@
 from django.urls import include, path
-from rest_framework.routers import DefaultRouter\nfrom admin.views.identity_verification import IdentityVerificationViewSet
+from rest_framework.routers import DefaultRouter
+from admin.views.identity_verification import IdentityVerificationViewSet
 from .views import StaffAssignmentViewSet, StaffEnrollmentViewSet, StaffGradeViewSet, StaffLessonViewSet, StaffLiveSessionViewSet, StaffQueryViewSet, StaffQuizOptionViewSet, StaffQuizQuestionViewSet, StaffQuizViewSet, StaffStudentList, StaffStudentProfileViewSet, StaffSubmissionViewSet, StaffCourseViewSet, dashboard
 from admin.views.governance_engagement import CommunityPostViewSet, CourseReviewViewSet
 from admin.views.signup_requests import StaffSignupRequestViewSet
 router = DefaultRouter()
-router.register("identity-verifications", IdentityVerificationViewSet, basename="staff-identity-verifications")\nrouter.register("courses", StaffCourseViewSet, basename="staff-courses")
+router.register("identity-verifications", IdentityVerificationViewSet, basename="staff-identity-verifications")
+router.register("courses", StaffCourseViewSet, basename="staff-courses")
 router.register("enrollments", StaffEnrollmentViewSet, basename="staff-enrollments")
 router.register("lessons", StaffLessonViewSet, basename="staff-lessons")
 router.register("quizzes", StaffQuizViewSet, basename="staff-quizzes")
