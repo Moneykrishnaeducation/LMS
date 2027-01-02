@@ -38,7 +38,7 @@ import { api } from '../../services/api';
 import { Enrollment, Certificate, StudentDashboardData } from '../../types';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
-import { IdentityDocuments } from '../shared/IdentityDocuments';
+import { StudentIdentityDocuments } from './IdentityDocuments';
 
 export const StudentProfile: React.FC = () => {
   const { user, updateUser } = useAuth();
@@ -684,7 +684,7 @@ export const StudentProfile: React.FC = () => {
       {/* 4. Tab Contents */}
       
       {/* TAB: IDENTITY DOCUMENTS */}
-      {activeTab === 'identity' && <IdentityDocuments />}
+      {activeTab === 'identity' && <StudentIdentityDocuments />}
 
       {/* TAB 1: OVERVIEW */}
       {activeTab === 'overview' && (
