@@ -146,13 +146,13 @@ export const AdminIdentityDocuments: React.FC<{ targetStudentId?: number; compac
         <button type="button" onClick={() => void load()} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50">
           <RefreshCw className="h-4 w-4" /> Refresh
         </button>
-      </div>
+      </div>}
 
       {!compact && <div className="grid grid-cols-3 gap-3">
         <div className="rounded-xl border border-slate-200 bg-white px-4 py-3"><p className="text-xs text-slate-500">Pending</p><p className="mt-1 text-xl font-bold text-amber-600">{pendingCount}</p></div>
         <div className="rounded-xl border border-slate-200 bg-white px-4 py-3"><p className="text-xs text-slate-500">Approved</p><p className="mt-1 text-xl font-bold text-emerald-700">{approvedCount}</p></div>
         <div className="rounded-xl border border-slate-200 bg-white px-4 py-3"><p className="text-xs text-slate-500">Rejected</p><p className="mt-1 text-xl font-bold text-rose-600">{rejectedCount}</p></div>
-      </div>
+      </div>}
 
       {loading ? (
         <div className="flex justify-center rounded-2xl border border-slate-200 bg-white p-12"><Loader2 className="h-6 w-6 animate-spin text-emerald-700" /></div>
