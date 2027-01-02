@@ -55,6 +55,8 @@ def _get_frontend_base_url(request=None) -> str:
         _ = parsed.port  # Force validation of malformed port values.
         if parsed.username or parsed.password or parsed.query or parsed.fragment:
             raise ValueError("FRONTEND_URL must not contain credentials, query, or fragment.")
+        if not settings.DEBUG and parsed.hostname in {"localhost", "127.0.0.1", "0.0.0.0"}:
+            raise ValueError("Production FRONTEND_URL cannot point to a local host.")
         return configured.rstrip("/")
     except ValueError:
         logger.error("Invalid FRONTEND_URL configuration; using the production frontend origin.")
