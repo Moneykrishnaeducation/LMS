@@ -96,8 +96,7 @@ export const IdentityDocuments: React.FC<IdentityDocumentsProps> = ({ hideUpload
   return <div className="w-full max-w-none space-y-6 pb-10">
     {(error || message) && <div role={error ? 'alert' : 'status'} className={`flex items-start gap-2 rounded-2xl border p-4 text-sm ${error ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}>{error ? <AlertCircle className="h-4 w-4 shrink-0" /> : <CheckCircle2 className="h-4 w-4 shrink-0" />}{error || message}</div>}
 
-    <div className="block">
-      {!hideUpload && (
+    {!hideUpload && (
       <form onSubmit={upload} className="w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="border-b border-slate-100 px-4 py-3.5 sm:px-5">
           <div className="flex items-center gap-3">
@@ -121,11 +120,7 @@ export const IdentityDocuments: React.FC<IdentityDocumentsProps> = ({ hideUpload
           </div>
         </div>
       </form>
-
-
-    </div>
-
-      )}
+    )}
 
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div className="flex flex-col gap-3 border-b border-slate-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
