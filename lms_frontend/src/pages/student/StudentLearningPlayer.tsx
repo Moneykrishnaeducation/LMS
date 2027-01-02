@@ -505,8 +505,11 @@ export const StudentLearningPlayer: React.FC = () => {
         setShowCompletionModal(true);
       }
       return true;
-    } catch {
-      setSyncError('Could not save lesson completion. Please try again.');
+    } catch (error: any) {
+      const detail = error?.response?.data?.detail
+        || error?.response?.data?.error
+        || error?.message;
+      setSyncError(detail || 'Could not save lesson completion. Please try again.');
       return false;
     } finally {
       pendingCompletions.current.delete(lessonId);
