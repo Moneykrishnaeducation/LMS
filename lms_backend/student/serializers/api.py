@@ -84,11 +84,24 @@ class CertificateSerializer(serializers.ModelSerializer):
     course_title = serializers.SerializerMethodField()
     status = serializers.SerializerMethodField()
     template_details = serializers.SerializerMethodField()
+    identity_approved = serializers.SerializerMethodField()
 
     class Meta:
         model = Certificate
-        fields = ("id", "student", "student_name", "course", "course_title", "template", "template_details", "certificate_number", "verification_code", "issued_at", "file_url", "status")
+        fields = ("id", "student", "student_name", "course", "course_title", "template", "template_details", "certificate_number", "verification_code", "issued_at", "file_url", "status", "identity_approved")
         read_only_fields = fields
+
+    def get_identity_approved(self, obj):
+        from admin.views.governance_engagement import identity_proof_is_approved
+        return identity_proof_is_approved(obj.student)
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        if not self.get_identity_approved(instance):
+            data["certificate_number"] = ""
+            data["verification_code"] = None
+            data["file_url"] = ""
+        return data
 
     def get_student_name(self, obj):
         u = getattr(obj, "student", None)
