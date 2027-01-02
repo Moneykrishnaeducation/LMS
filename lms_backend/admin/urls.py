@@ -1,4 +1,5 @@
-from django.urls import include, path\nfrom admin.views.identity_verification import IdentityVerificationViewSet
+from django.urls import include, path
+from admin.views.identity_verification import IdentityVerificationViewSet
 from rest_framework.routers import DefaultRouter
 from admin.views.api import (
     AssignmentGradeViewSet, AssignmentSubmissionViewSet, AssignmentViewSet,
