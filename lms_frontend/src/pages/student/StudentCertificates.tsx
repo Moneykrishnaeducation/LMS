@@ -30,7 +30,6 @@ export const StudentCertificates: React.FC = () => {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedVerifyCert, setSelectedVerifyCert] = useState<Certificate | null>(null);
   const [selectedCertificate, setSelectedCertificate] = useState<Certificate | null>(null);
-  const [identityGateOpen, setIdentityGateOpen] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
 
   const verifyModalRef = useFocusTrap<HTMLDivElement>(Boolean(selectedVerifyCert));
@@ -66,7 +65,6 @@ export const StudentCertificates: React.FC = () => {
   }, [certificateId, certificates]);
 
   const viewCertificate = (cert: Certificate) => {
-    if (cert.identity_approved === false) { setIdentityGateOpen(true); return; }
     setSelectedCertificate(cert);
     const next = new URLSearchParams(searchParams);
     next.set('certificate', String(cert.id));
@@ -207,12 +205,19 @@ export const StudentCertificates: React.FC = () => {
                           <p className="mt-1 text-xs font-semibold text-slate-700">{cert.issue_date ? new Date(cert.issue_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Date unavailable'}</p>
                         </div>
                       </div>
-                      <div className="mt-4 grid grid-cols-2 items-start gap-2">
-                        <button type="button" onClick={() => viewCertificate(cert)} aria-label={`View certificate for ${cert.course_title}`}
-                          className="inline-flex min-h-10 items-center justify-center gap-1 rounded-xl border border-teal-800 bg-white px-2 py-2.5 text-sm font-semibold text-teal-900 transition hover:bg-teal-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700">
-                          View certificate <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-                        </button>
-                        {cert.identity_approved === false ? <button type="button" onClick={() => setIdentityGateOpen(true)} className="inline-flex min-h-10 items-center justify-center gap-1 rounded-xl border border-teal-200 bg-white px-2 py-2.5 text-sm font-semibold text-teal-900 hover:bg-teal-50">Unlock</button> : <CertificateShareButton certificate={cert} />}
+                      <div className="mt-4">
+                        {cert.identity_approved === false ? (
+                          <Link to="/student/profile?tab=identity" className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-teal-800 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700">
+                            <ShieldCheck className="h-4 w-4" /> Unlock to verify identity <ChevronRight className="h-4 w-4" />
+                          </Link>
+                        ) : (
+                          <div className="grid grid-cols-2 items-start gap-2">
+                            <button type="button" onClick={() => viewCertificate(cert)} aria-label={`View certificate for ${cert.course_title}`} className="inline-flex min-h-10 items-center justify-center gap-1 rounded-xl border border-teal-800 bg-white px-2 py-2.5 text-sm font-semibold text-teal-900 transition hover:bg-teal-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700">
+                              View certificate <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                            </button>
+                            <CertificateShareButton certificate={cert} />
+                          </div>
+                        )}
                       </div>
                     </div>
                   </article>
@@ -221,19 +226,6 @@ export const StudentCertificates: React.FC = () => {
             </section>
           )}
         </>
-      )}
-      {identityGateOpen && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm" onClick={() => setIdentityGateOpen(false)}>
-          <div role="dialog" aria-modal="true" aria-labelledby="identity-gate-title" onClick={e => e.stopPropagation()} className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-teal-50 text-teal-800"><ShieldCheck className="h-6 w-6" /></div>
-            <h2 id="identity-gate-title" className="mt-4 text-center text-lg font-bold text-slate-900">Verify your identity to unlock certificates</h2>
-            <p className="mt-2 text-center text-sm leading-6 text-slate-500">Your course achievements are recorded. Submit your identity document and wait for approval to view or download your certificates.</p>
-            <div className="mt-5 flex flex-wrap justify-center gap-2">
-              <Link to="/student/profile" onClick={() => setIdentityGateOpen(false)} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-teal-800 px-4 text-sm font-semibold text-white hover:bg-teal-900"><ShieldCheck className="h-4 w-4" /> Go to Identity Documents</Link>
-              <button type="button" onClick={() => setIdentityGateOpen(false)} className="inline-flex min-h-10 items-center rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50">Close</button>
-            </div>
-          </div>
-        </div>
       )}
       {/* Online Verification Modal */}
       {selectedVerifyCert && (
