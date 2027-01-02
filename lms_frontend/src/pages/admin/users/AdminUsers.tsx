@@ -34,6 +34,7 @@ import { api } from '../../../services/api';
 import { useAuth } from '../../../context/AuthContext';
 import { User, RoleType, UsersPageStats } from '../../../types';
 import { AdminToast } from '../../../components/admin';
+import { IdentityDocuments } from '../../shared/IdentityDocuments';
 
 export const AdminUsers: React.FC = () => {
   const uid = useId().replace(/:/g, '');
@@ -60,6 +61,7 @@ export const AdminUsers: React.FC = () => {
   });
   const [showAddModal, setShowAddModal] = useState(false);
   const [expandedUserId, setExpandedUserId] = useState<number | null>(null);
+  const [identityUserId, setIdentityUserId] = useState<number | null>(null);
 
   useEffect(() => {
     if (searchParams.get('action') !== 'create') return;
@@ -894,10 +896,22 @@ export const AdminUsers: React.FC = () => {
                                     {user.is_active ? <XCircle className="h-3.5 w-3.5" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
                                     {user.is_active ? "Suspend Account" : "Activate Account"}
                                   </button>
+                                  <button type="button" onClick={() => setIdentityUserId(current => current === user.id ? null : user.id)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100">
+                                    <ShieldCheck className="h-3.5 w-3.5" /> Identity Documents
+                                  </button>
                                   {currentUser?.id !== user.id && <button type="button" onClick={() => handleOpenDeleteConfirm(user)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3.5 text-xs font-bold text-red-700 transition hover:bg-red-50">
                                     <Trash2 className="h-3.5 w-3.5" /> Delete User
                                   </button>}
                                 </div>
+                                {identityUserId === user.id && (
+                                  <div className="mt-4 border-t border-blue-100 pt-4">
+                                    <div className="mb-3 flex items-center justify-between gap-3">
+                                      <h3 className="text-sm font-bold text-slate-800">Identity verification · {displayName}</h3>
+                                      <button type="button" onClick={() => setIdentityUserId(null)} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50">Close</button>
+                                    </div>
+                                    <IdentityDocuments hideUpload studentId={user.id} />
+                                  </div>
+                                )}
                               </td>
                             </tr>
                           )}
