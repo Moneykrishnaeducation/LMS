@@ -6,7 +6,7 @@ from django.utils import timezone
 from rest_framework import permissions, serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied
-from rest_framework.parsers import FormParser, MultiPartParser
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 
 from admin.models import CourseEnrollment, CourseStaff, IdentityVerification, User
@@ -74,7 +74,7 @@ class IdentityVerificationSerializer(serializers.ModelSerializer):
 
 class IdentityVerificationViewSet(viewsets.ModelViewSet):
     serializer_class = IdentityVerificationSerializer
-    parser_classes = (MultiPartParser, FormParser)
+    parser_classes = (MultiPartParser, FormParser, JSONParser)
     http_method_names = ("get", "post", "head", "options")
 
     def get_permissions(self):
