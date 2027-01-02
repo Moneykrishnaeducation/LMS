@@ -1078,8 +1078,9 @@ export const StudentProfile: React.FC = () => {
               {certificates.map((cert) => (
                 <div 
                   key={cert.id}
-                  className="p-4 sm:p-6 rounded-2xl bg-gradient-to-br from-amber-50/50 via-white to-amber-50/30 border border-amber-200 hover:border-amber-300 hover:shadow-md transition-all flex flex-col justify-between space-y-4"
+                  className="relative isolate overflow-hidden p-4 sm:p-6 rounded-2xl bg-white border border-amber-200 hover:border-amber-300 hover:shadow-md transition-all"
                 >
+                  <div className={cert.identity_approved === false ? "pointer-events-none select-none blur-[4px] space-y-4" : "space-y-4"}>
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
                       <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-sm">
@@ -1123,6 +1124,15 @@ export const StudentProfile: React.FC = () => {
                       <span>View Credential</span>
                     </Link>
                   </div>
+                  </div>
+                  {cert.identity_approved === false && (
+                    <Link
+                      to="/student/profile?tab=identity"
+                      className="absolute inset-x-4 bottom-4 sm:inset-x-6 sm:bottom-6 z-10 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-teal-800 px-3 py-2.5 text-xs font-bold text-white shadow-md transition hover:bg-teal-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2"
+                    >
+                      <ShieldCheck className="h-4 w-4" /> Unlock to verify identity <ArrowRight className="h-4 w-4" />
+                    </Link>
+                  )}
                 </div>
               ))}
             </div>
