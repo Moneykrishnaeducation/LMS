@@ -212,7 +212,7 @@ export const StudentCertificates: React.FC = () => {
                           className="inline-flex min-h-10 items-center justify-center gap-1 rounded-xl border border-teal-800 bg-white px-2 py-2.5 text-sm font-semibold text-teal-900 transition hover:bg-teal-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700">
                           View certificate <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
                         </button>
-                        <CertificateShareButton certificate={cert} />
+                        {cert.identity_approved === false ? <button type="button" onClick={() => setIdentityGateOpen(true)} className="inline-flex min-h-10 items-center justify-center gap-1 rounded-xl border border-teal-200 bg-white px-2 py-2.5 text-sm font-semibold text-teal-900 hover:bg-teal-50">Unlock</button> : <CertificateShareButton certificate={cert} />}
                       </div>
                     </div>
                   </article>
