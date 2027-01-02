@@ -136,7 +136,7 @@ const AppRoutes: React.FC = () => {
             <Route path="reviews" element={<StudentReviews />} />
             <Route path="messages" element={<StudentFeatureUnavailable title="Messages" description="Direct messaging is currently unavailable." />} />
             <Route path="wishlist" element={<StudentFeatureUnavailable title="Saved courses" description="Saving courses to a personal wishlist is currently unavailable." />} />
-            <Route path="identity-documents" element={<IdentityDocuments />} />
+            <Route path="identity-documents" element={<Navigate to="/student/profile" replace />} />
             <Route path="profile" element={<StudentProfile />} />
           </Route>
 
