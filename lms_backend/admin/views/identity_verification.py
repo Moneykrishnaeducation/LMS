@@ -112,6 +112,14 @@ class IdentityVerificationViewSet(viewsets.ModelViewSet):
         student = User.objects.filter(pk=student_id, role=User.Role.STUDENT).first()
         if not student:
             raise serializers.ValidationError({"student": "A valid student account is required."})
+        has_active_request = IdentityVerification.objects.filter(
+            student=student,
+            status__in=[IdentityVerification.Status.PENDING, IdentityVerification.Status.APPROVED],
+        ).exists()
+        if has_active_request:
+            raise serializers.ValidationError({
+                "detail": "This student already has an active or approved identity verification. Only one request is allowed at a time."
+            })
         if path.startswith("/api/staff/") and not (user.is_superuser or user.role == User.Role.ADMIN):
             assigned_courses = CourseStaff.objects.filter(staff=user).values_list("course_id", flat=True)
             is_assigned = student.created_by_id == user.id or CourseEnrollment.objects.filter(
