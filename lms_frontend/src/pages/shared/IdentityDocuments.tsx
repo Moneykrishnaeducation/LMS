@@ -10,7 +10,7 @@ type Proof = {
 };
 const documentTypes = [
   ['aadhaar', 'Aadhaar card'], ['pan', 'PAN card'], ['passport', 'Passport'],
-  ['driving_license', 'Driving licence'], ['voter_id', 'Voter ID'], ['other', 'Other'],
+  ['driving_licence', 'Driving licence'], ['voter_id', 'Voter ID'], ['other', 'Other'],
 ];
 const endpoint = (role: string) => role === 'admin' ? '/api/admin/identity-verifications/' : role === 'staff' || role === 'instructor' ? '/api/staff/identity-verifications/' : '/api/student/identity-verifications/';
 const errorText = (error: any) => error?.response?.data?.detail || Object.values(error?.response?.data || {}).flat().join(' ') || 'Something went wrong. Please try again.';
