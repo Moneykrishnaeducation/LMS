@@ -29,12 +29,36 @@ logger = logging.getLogger(__name__)
 
 
 def _get_frontend_base_url(request=None) -> str:
+    """Return a validated frontend origin for links sent in email.
+
+    Never derive account-activation links from the incoming API request host:
+    behind a proxy that can be the backend/localhost origin rather than the SPA.
+    """
     configured = (getattr(settings, "FRONTEND_URL", "") or "").strip().rstrip("/")
-    if configured and configured != "http://localhost:5173":
-        return configured
-    if request is not None:
-        return request.build_absolute_uri("/").rstrip("/")
-    return configured or "http://localhost:8000"
+    fallback = "https://lms.hi5trader.com"
+
+    if not configured:
+        return fallback
+
+    # Reject concatenated or malformed origins (for example
+    # http://localhost:8000https://lms.hi5trader.com).
+    if configured.count("://") != 1:
+        logger.error("Invalid FRONTEND_URL configuration; using the production frontend origin.")
+        return fallback
+
+    from urllib.parse import urlsplit
+
+    try:
+        parsed = urlsplit(configured)
+        if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+            raise ValueError("FRONTEND_URL must be an absolute HTTP(S) URL.")
+        _ = parsed.port  # Force validation of malformed port values.
+        if parsed.username or parsed.password or parsed.query or parsed.fragment:
+            raise ValueError("FRONTEND_URL must not contain credentials, query, or fragment.")
+        return configured.rstrip("/")
+    except ValueError:
+        logger.error("Invalid FRONTEND_URL configuration; using the production frontend origin.")
+        return fallback
 
 
 def _build_account_invitation_email(*, full_name, setup_url, is_resend=False):
