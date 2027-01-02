@@ -440,6 +440,17 @@ export const StudentLearningPlayer: React.FC = () => {
         }
       }
       if (!data || !currentLesson?.id) return;
+
+      // The YouTube postMessage API reports playback state as a dedicated
+      // onStateChange event (numeric info), not only through infoDelivery.
+      // Handle both formats so embedded YouTube lessons actually start tracking.
+      const playerState =
+        data.event === 'onStateChange'
+          ? (typeof data.info === 'number' ? data.info : Number(data.info?.playerState))
+          : (data.event === 'infoDelivery' && typeof data.info?.playerState === 'number'
+              ? data.info.playerState
+              : null);
+
       if (data.event === 'infoDelivery' && data.info) {
         if (typeof data.info.duration === 'number' && data.info.duration > 0) {
           const rounded = Math.round(data.info.duration);
@@ -452,18 +463,17 @@ export const StudentLearningPlayer: React.FC = () => {
         if (typeof data.info.currentTime === 'number' && data.info.currentTime >= 0) {
           watchBufferRef.current.lastPos = Math.floor(data.info.currentTime);
         }
-        if (typeof data.info.playerState === 'number') {
-          if (data.info.playerState === 1) {
-            ytPlayingRef.current = true;
-          } else if (data.info.playerState === 2 || data.info.playerState === 3) {
-            ytPlayingRef.current = false;
-            void flushWatchProgress();
-          } else if (data.info.playerState === 0) {
-            ytPlayingRef.current = false;
-            void flushWatchProgress();
-            void handleVideoEnded();
-          }
-        }
+      }
+
+      if (playerState === 1) {
+        ytPlayingRef.current = true;
+      } else if (playerState === 2 || playerState === 3) {
+        ytPlayingRef.current = false;
+        void flushWatchProgress();
+      } else if (playerState === 0) {
+        ytPlayingRef.current = false;
+        void flushWatchProgress();
+        void handleVideoEnded();
       }
     };
 
