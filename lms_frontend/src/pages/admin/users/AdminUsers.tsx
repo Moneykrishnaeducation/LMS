@@ -905,7 +905,7 @@ export const AdminUsers: React.FC = () => {
                                 </div>
                                 {identityUserId === user.id && (
                                   <div
-                                    className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/55 p-3 backdrop-blur-sm sm:p-6"
+                                    className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/35 p-3 sm:p-6"
                                     role="dialog"
                                     aria-modal="true"
                                     aria-label={`Identity verification for ${displayName}`}
@@ -917,8 +917,7 @@ export const AdminUsers: React.FC = () => {
                                     >
                                       <div className="mb-3 flex items-center justify-between gap-3">
                                         <div>
-                                          <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-emerald-700">User management</p>
-                                          <h3 className="mt-0.5 text-base font-bold text-slate-900">Identity verification · {displayName}</h3>
+                                          <h3 className="text-base font-bold text-slate-900">Identity documents · {displayName}</h3>
                                         </div>
                                         <button type="button" onClick={() => setIdentityUserId(null)} aria-label="Close identity verification popup" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100">
                                           <X className="h-4 w-4" />
