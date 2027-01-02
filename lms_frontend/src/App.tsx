@@ -21,7 +21,8 @@ const CommunityReviews = lazyNamed(() => import('./pages/public/CommunityReviews
 const CertificateVerification = lazyNamed(() => import('./pages/public/CertificateVerification'), 'CertificateVerification');
 
 // Student Panel pages (16 routes, lazy-loaded)
-const IdentityDocuments = lazyNamed(() => import('./pages/shared/IdentityDocuments'), 'IdentityDocuments');
+const StudentIdentityDocuments = lazyNamed(() => import('./pages/student/IdentityDocuments'), 'StudentIdentityDocuments');
+const StaffIdentityDocuments = lazyNamed(() => import('./pages/staff/IdentityDocuments'), 'StaffIdentityDocuments');
 const StudentDashboard = lazyNamed(() => import('./pages/student/StudentDashboard'), 'StudentDashboard');
 const StudentRewards = lazyNamed(() => import('./pages/student/StudentRewards'), 'StudentRewards');
 const MyCourses = lazyNamed(() => import('./pages/student/MyCourses'), 'MyCourses');
@@ -175,7 +176,7 @@ const AppRoutes: React.FC = () => {
 
             {/* Primary Tabbed Workspaces */}
             <Route path="users" element={<AdminUsersWorkspace />} />
-            <Route path="identity-documents" element={<IdentityDocuments />} />
+            <Route path="identity-documents" element={<StaffIdentityDocuments />} />
             <Route path="enrollment-requests" element={<Navigate to="/admin/courses?tab=enrollment-requests" replace />} />
             <Route path="courses" element={<AdminCoursesWorkspace />} />
             <Route path="course-edit/:id" element={<StaffCourseEdit />} />
