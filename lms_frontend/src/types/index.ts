@@ -440,6 +440,7 @@ export interface Certificate {
   verification_url: string;
   grade_percentage: number;
   status: 'pending' | 'approved' | 'rejected' | 'issued';
+  identity_approved?: boolean;
   is_revoked?: boolean;
   course_id?: number;
   template?: number | null;
