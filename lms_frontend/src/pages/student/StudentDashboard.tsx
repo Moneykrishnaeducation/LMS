@@ -398,6 +398,7 @@ export const StudentDashboard: React.FC = () => {
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {certificates.slice(0, 2).map((certificate) => (
               <article key={certificate.id} className="group relative isolate overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-teal-200 hover:shadow-lg hover:shadow-teal-950/[0.06] sm:p-5">
+                <div className={certificate.identity_approved === false ? "pointer-events-none select-none blur-[4px]" : ""}>
                 <div className="relative overflow-hidden rounded-xl border border-teal-900/10 bg-gradient-to-br from-teal-950 via-teal-900 to-teal-700 px-4 py-5 text-white sm:px-5">
                   <div className="pointer-events-none absolute -right-7 -top-10 h-32 w-32 rounded-full border-[18px] border-white/[0.07]" />
                   <div className="pointer-events-none absolute -bottom-12 -left-8 h-28 w-28 rounded-full bg-amber-300/10 blur-2xl" />
@@ -442,6 +443,8 @@ export const StudentDashboard: React.FC = () => {
                     <CertificateShareButton certificate={certificate} />
                   </div>
                 </div>
+                </div>
+                {certificate.identity_approved === false && <Link to="/student/profile?tab=identity" className="absolute inset-x-5 bottom-5 z-10 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-teal-800 px-3 py-2.5 text-sm font-semibold text-white shadow-md transition hover:bg-teal-900"><ShieldCheck className="h-4 w-4" /> Unlock to verify identity <ArrowRight className="h-4 w-4" /></Link>}
               </article>
             ))}
           </div>
