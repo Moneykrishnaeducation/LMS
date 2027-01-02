@@ -1,6 +1,7 @@
 import os
 import uuid
 from datetime import date, timedelta
+from urllib.parse import urlparse
 from django.conf import settings
 from django.core.files.storage import default_storage
 from django.db import transaction
@@ -78,6 +79,68 @@ class IsAdminOrStaffUser(permissions.BasePermission):
         )
 
 
+_LOCAL_MEDIA_HOSTS = {"127.0.0.1", "localhost", "0.0.0.0", "::1"}
+
+
+def _build_public_media_url(request, media_url: str) -> str:
+    """Return a public URL for uploaded media without leaking internal proxy hosts."""
+    configured = (getattr(settings, "FRONTEND_URL", "") or "").strip().rstrip("/")
+    if configured.startswith(("http://", "https://")):
+        cfg_host = (urlparse(configured).hostname or "").lower()
+        if cfg_host and cfg_host not in _LOCAL_MEDIA_HOSTS:
+            return f"{configured}{media_url}"
+
+    allowed_hosts = {
+        host.strip().lstrip(".").lower()
+        for host in (getattr(settings, "ALLOWED_HOSTS", ()) or ())
+        if host and host.strip() not in ("*",)
+    }
+    trusted_origins = list(getattr(settings, "CSRF_TRUSTED_ORIGINS", ()) or ()) + list(
+        getattr(settings, "CORS_ALLOWED_ORIGINS", ()) or ()
+    )
+    allowed_origins = set()
+    for raw_origin in trusted_origins:
+        parsed_origin = urlparse((raw_origin or "").strip())
+        if parsed_origin.scheme in ("http", "https") and parsed_origin.hostname:
+            host_lower = parsed_origin.hostname.lower()
+            if host_lower not in _LOCAL_MEDIA_HOSTS:
+                allowed_origins.add(f"{parsed_origin.scheme}://{parsed_origin.netloc}".lower())
+                allowed_hosts.add(host_lower)
+
+    allowed_hosts -= _LOCAL_MEDIA_HOSTS
+
+    def _is_allowed_host(hostname: str) -> bool:
+        host_lower = (hostname or "").lower()
+        return bool(host_lower) and host_lower not in _LOCAL_MEDIA_HOSTS and host_lower in allowed_hosts
+
+    fwd_proto = (request.META.get("HTTP_X_FORWARDED_PROTO") or "").split(",")[0].strip().lower()
+    scheme = fwd_proto if fwd_proto in ("http", "https") else ("https" if request.is_secure() else "http")
+
+    for header in ("HTTP_X_ORIGINAL_HOST", "HTTP_X_FORWARDED_HOST"):
+        raw_host = (request.META.get(header) or "").split(",")[0].strip()
+        if raw_host:
+            parsed = urlparse(f"{scheme}://{raw_host}")
+            if _is_allowed_host(parsed.hostname or ""):
+                return f"{scheme}://{parsed.netloc}{media_url}"
+
+    req_host = (request.get_host() or "").strip()
+    if req_host:
+        parsed_req = urlparse(f"{scheme}://{req_host}")
+        req_hostname = (parsed_req.hostname or "").lower()
+        if req_hostname and req_hostname not in _LOCAL_MEDIA_HOSTS:
+            return f"{scheme}://{parsed_req.netloc}{media_url}"
+
+    for header in ("HTTP_ORIGIN", "HTTP_REFERER"):
+        raw_url = (request.META.get(header) or "").strip()
+        if raw_url.startswith(("http://", "https://")):
+            parsed = urlparse(raw_url)
+            origin = f"{parsed.scheme}://{parsed.netloc}".lower()
+            if origin in allowed_origins or _is_allowed_host(parsed.hostname or ""):
+                return f"{parsed.scheme}://{parsed.netloc}{media_url}"
+
+    return media_url
+
+
 class AdminFileUploadView(APIView):
     permission_classes = [IsAdminOrStaffUser]
     parser_classes = [MultiPartParser, FormParser]
@@ -129,7 +192,7 @@ class AdminFileUploadView(APIView):
         relative_path = f"uploads/{folder}/{unique_name}"
         saved_path = default_storage.save(relative_path, file_obj)
         media_url = "/" + settings.MEDIA_URL.strip("/") + "/" + saved_path.replace("\\", "/").lstrip("/")
-        full_url = request.build_absolute_uri(media_url)
+        full_url = _build_public_media_url(request, media_url)
 
         return Response({
             "success": True,
