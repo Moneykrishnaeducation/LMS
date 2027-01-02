@@ -188,7 +188,8 @@ export const StudentCertificates: React.FC = () => {
                         <span className="text-[10px] font-bold tracking-[0.16em] text-amber-200">★ ACHIEVED</span>
                       </div>
                     </div>
-                    <div className={`px-1 pb-1 pt-4 ${cert.identity_approved === false ? "blur-[3px] select-none" : ""}`}>
+                    <div className="px-1 pb-1 pt-4">
+                      <div className={cert.identity_approved === false ? "blur-[3px] select-none" : ""}>
                       <div className="flex items-start justify-between gap-3">
                         <h3 className="min-w-0 text-base font-bold leading-snug text-slate-900">{cert.course_title}</h3>
                         <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-800">
@@ -204,6 +205,7 @@ export const StudentCertificates: React.FC = () => {
                           <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Issue date</p>
                           <p className="mt-1 text-xs font-semibold text-slate-700">{cert.issue_date ? new Date(cert.issue_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Date unavailable'}</p>
                         </div>
+                      </div>
                       </div>
                       <div className="mt-4">
                         {cert.identity_approved === false ? (
