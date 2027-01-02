@@ -97,26 +97,37 @@ export const IdentityDocuments: React.FC<IdentityDocumentsProps> = ({ hideUpload
     {(error || message) && <div role={error ? 'alert' : 'status'} className={`flex items-start gap-2 rounded-2xl border p-4 text-sm ${error ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}>{error ? <AlertCircle className="h-4 w-4 shrink-0" /> : <CheckCircle2 className="h-4 w-4 shrink-0" />}{error || message}</div>}
 
     {!hideUpload && (
-      <form onSubmit={upload} className="w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="border-b border-slate-100 px-4 py-3.5 sm:px-5">
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><UploadCloud className="h-5 w-5" /></span>
-            <div><h2 className="text-base font-bold text-slate-950">{isAdmin ? 'Upload for a student' : 'Submit your document'}</h2><p className="mt-0.5 text-xs text-slate-500">Choose a document type and upload a clear file.</p></div>
+      <form onSubmit={upload} className="mx-auto w-full max-w-3xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3.5 sm:px-5">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><ShieldCheck className="h-5 w-5" /></span>
+            <div className="min-w-0">
+              <h2 className="text-sm font-bold text-slate-950">{isAdmin ? 'Review identity document' : 'Identity document verification'}</h2>
+              <p className="mt-0.5 truncate text-xs text-slate-500">{isAdmin ? 'Upload a document for the selected student.' : 'Upload a valid government-issued identity document.'}</p>
+            </div>
           </div>
+          {items.length > 0 && <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-amber-800"><Clock3 className="h-3 w-3" /> {pendingCount ? 'Pending review' : approvedCount ? 'Verified' : 'Submitted'}</span>}
         </div>
-        <div className="grid gap-3 p-4 sm:grid-cols-[minmax(220px,0.8fr)_minmax(280px,1.2fr)_auto] sm:items-end sm:gap-4">
-          {(isStaff || isAdmin) && <label className="block text-sm font-semibold text-slate-700">Student account ID<input value={studentId} onChange={e => setStudentId(e.target.value)} required inputMode="numeric" className="mt-2 block w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 font-normal outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-100" placeholder="Enter student account ID" /></label>}
-          <label className="block text-sm font-semibold text-slate-700">Document type<select value={documentType} onChange={e => setDocumentType(e.target.value)} className="mt-2 block w-full rounded-xl border border-slate-300 bg-white px-4 py-3 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100">{documentTypes.map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-          <label htmlFor="identity-proof-file" className="group flex min-h-[76px] cursor-pointer items-center justify-center gap-3 rounded-xl border border-dashed border-emerald-200 bg-emerald-50/40 px-4 py-3 text-left transition hover:border-emerald-400 hover:bg-emerald-50">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-emerald-700 shadow-sm"><UploadCloud className="h-6 w-6" /></span>
-            <span className="block text-sm font-bold text-slate-900">{file ? file.name : 'Choose a file to upload'}</span>
-            <span className="mt-0.5 block text-xs text-slate-500">{file ? `${(file.size / (1024 * 1024)).toFixed(2)} MB · Ready to submit` : 'Click here to browse PDF, JPG or PNG files'}</span>
+        <div className="space-y-4 p-4 sm:p-5">
+          {(isStaff || isAdmin) && <label className="block text-xs font-bold text-slate-700">Student account ID<input value={studentId} onChange={e => setStudentId(e.target.value)} required inputMode="numeric" className="mt-1.5 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100" placeholder="Enter student account ID" /></label>}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div><p className="text-sm font-bold text-slate-900">ID Proof</p><p className="mt-0.5 text-xs text-slate-500">Upload a valid government-issued ID.</p></div>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-slate-600"><FileCheck2 className="h-3 w-3" /> Required</span>
+          </div>
+          <label htmlFor="identity-proof-file" className="group flex min-h-[112px] cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-emerald-300 bg-emerald-50/30 px-4 py-5 text-center transition hover:border-emerald-500 hover:bg-emerald-50">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-100 bg-white text-emerald-700"><UploadCloud className="h-5 w-5" /></span>
+            <span className="mt-2 text-sm font-bold text-slate-900">{file ? file.name : 'Select ID proof'}</span>
+            <span className="mt-1 text-[11px] text-slate-500">{file ? `${(file.size / (1024 * 1024)).toFixed(2)} MB · Ready to upload` : 'JPG, PNG or PDF · up to 10 MB'}</span>
             <input id="identity-proof-file" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={e => setFile(e.target.files?.[0] || null)} required className="sr-only" />
-            <span className="ml-auto inline-flex shrink-0 items-center rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-xs font-bold text-emerald-800 group-hover:border-emerald-300">{file ? 'Change file' : 'Browse files'}</span>
+            <span className="mt-3 inline-flex items-center rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-xs font-bold text-emerald-800 group-hover:border-emerald-300">{file ? 'Change file' : 'Choose file'}</span>
           </label>
-          <div className="flex flex-col gap-2 sm:col-span-3 sm:flex-row sm:items-center sm:justify-between sm:border-t sm:border-slate-100 sm:pt-3">
-            <p className="text-xs text-slate-500">Maximum file size: <strong className="text-slate-700">10 MB</strong></p>
-            <button disabled={busy} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <UploadCloud className="h-4 w-4" />} {busy ? 'Submitting…' : isAdmin ? 'Upload document' : 'Submit for verification'}</button>
+          <div className="flex flex-col gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-between">
+            <label className="block text-xs font-semibold text-slate-600">Document type
+              <select value={documentType} onChange={e => setDocumentType(e.target.value)} className="ml-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 outline-none focus:border-emerald-500">
+                {documentTypes.map(([value,label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </label>
+            <button disabled={busy || !file} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <UploadCloud className="h-4 w-4" />} {busy ? 'Uploading…' : isAdmin ? 'Upload document' : 'Upload document'}</button>
           </div>
         </div>
       </form>
