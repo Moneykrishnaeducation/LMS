@@ -401,3 +401,39 @@ class AdminWorkflowAuditTests(APITestCase):
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         items = res.data.get("results", res.data) if isinstance(res.data, dict) else res.data
         self.assertEqual(len(items), 0)
+
+    def test_admin_section_and_lesson_patch_and_sort_order_alias(self):
+        from admin.models import CourseSection, Lesson
+
+        sec1 = CourseSection.objects.create(course=self.course, title="Section 1", position=0, is_published=True)
+        sec2 = CourseSection.objects.create(course=self.course, title="Section 2", position=1, is_published=True)
+        les1 = Lesson.objects.create(section=sec1, title="Lesson 1", position=0, is_published=True)
+        les2 = Lesson.objects.create(section=sec1, title="Lesson 2", position=1, is_published=True)
+
+        self.client.force_authenticate(user=self.admin)
+
+        patch_sec = self.client.patch(f"/api/admin/sections/{sec2.id}/", {"position": 5}, format="json")
+        self.assertEqual(patch_sec.status_code, status.HTTP_200_OK)
+        self.assertEqual(patch_sec.data["position"], 5)
+        self.assertEqual(patch_sec.data["sort_order"], 5)
+
+        patch_sec_alias = self.client.patch(f"/api/admin/sections/{sec2.id}/", {"sort_order": 6}, format="json")
+        self.assertEqual(patch_sec_alias.status_code, status.HTTP_200_OK)
+        self.assertEqual(patch_sec_alias.data["position"], 6)
+        self.assertEqual(patch_sec_alias.data["sort_order"], 6)
+
+        dup_sec = self.client.patch(f"/api/admin/sections/{sec2.id}/", {"position": sec1.position}, format="json")
+        self.assertEqual(dup_sec.status_code, status.HTTP_400_BAD_REQUEST)
+
+        patch_les = self.client.patch(f"/api/admin/lessons/{les2.id}/", {"position": 5}, format="json")
+        self.assertEqual(patch_les.status_code, status.HTTP_200_OK)
+        self.assertEqual(patch_les.data["position"], 5)
+        self.assertEqual(patch_les.data["sort_order"], 5)
+
+        patch_les_alias = self.client.patch(f"/api/admin/lessons/{les2.id}/", {"sort_order": 6}, format="json")
+        self.assertEqual(patch_les_alias.status_code, status.HTTP_200_OK)
+        self.assertEqual(patch_les_alias.data["position"], 6)
+        self.assertEqual(patch_les_alias.data["sort_order"], 6)
+
+        dup_les = self.client.patch(f"/api/admin/lessons/{les2.id}/", {"position": les1.position}, format="json")
+        self.assertEqual(dup_les.status_code, status.HTTP_400_BAD_REQUEST)

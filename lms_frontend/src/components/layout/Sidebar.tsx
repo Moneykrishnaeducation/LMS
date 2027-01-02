@@ -228,7 +228,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </defs>
           </svg>
           <p className="mt-2 text-xs font-extrabold tracking-wide text-[#065f29]">
-            Learn <span className="mx-0.5 text-[#16a34a]">&bull;</span> Grow <span className="mx-0.5 text-[#16a34a]">&bull;</span> Achieve
+            Money Krishna Education
+          </p>
+          <p className="mt-0.5 text-[11px] font-semibold tracking-wider text-[#456352]">
+            v1.1.0
           </p>
         </div>
       ) : (

@@ -1162,7 +1162,8 @@ export const AdminCourses: React.FC<{ readOnly?: boolean }> = ({ readOnly = fals
                         src={ytEmbed}
                         title={inspectCourse.title}
                         className="aspect-video w-full"
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        referrerPolicy="strict-origin-when-cross-origin"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                         allowFullScreen
                       />
                     );

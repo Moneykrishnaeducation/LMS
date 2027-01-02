@@ -46,7 +46,8 @@ function getEmbedUrl(url?: string): { isEmbed: boolean; src: string } {
   if (!url) return { isEmbed: false, src: '' };
   const ytMatch = url.match(/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i);
   if (ytMatch && ytMatch[1]) {
-    return { isEmbed: true, src: `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&enablejsapi=1` };
+    const originParam = typeof window !== 'undefined' ? `&origin=${encodeURIComponent(window.location.origin)}` : '';
+    return { isEmbed: true, src: `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&rel=0&enablejsapi=1${originParam}` };
   }
   const vimeoMatch = url.match(/vimeo\.com\/(?:channels\/(?:\w+\/)?|groups\/([^\/]*)\/videos\/|album\/(\d+)\/video\/|)(\d+)(?:$|\/|\?)/i);
   if (vimeoMatch && vimeoMatch[3]) {
@@ -926,7 +927,8 @@ export const StudentLearningPlayer: React.FC = () => {
                 src={videoData.src}
                 title={currentLesson?.title || 'Lecture Video'}
                 className="w-full h-full border-0 z-10"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                referrerPolicy="strict-origin-when-cross-origin"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 allowFullScreen
                 onLoad={() => {
                   const win = iframeRef.current?.contentWindow;

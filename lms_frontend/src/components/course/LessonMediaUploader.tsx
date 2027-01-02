@@ -223,7 +223,8 @@ export const LessonMediaUploader: React.FC<LessonMediaUploaderProps> = ({
                       src={getYouTubeEmbedUrl(lesson.video_url)!}
                       title={lesson.title || 'Lecture Video'}
                       className="w-full h-full border-0"
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      referrerPolicy="strict-origin-when-cross-origin"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                       allowFullScreen
                     />
                   ) : (

@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 import uuid
 from django.db import OperationalError, ProgrammingError, transaction
 from django.db.models import Avg, Count, Q
@@ -263,11 +264,26 @@ class CourseStaffSerializer(serializers.ModelSerializer):
 
 
 class CourseSectionSerializer(serializers.ModelSerializer):
-    sort_order = serializers.IntegerField(source="position", required=False)
+    sort_order = serializers.IntegerField(required=False, min_value=0, write_only=True)
 
     class Meta:
         model = CourseSection
         fields = "__all__"
+
+    def to_internal_value(self, data):
+        if isinstance(data, Mapping) and "sort_order" in data and "position" not in data and data.get("sort_order") not in (None, ""):
+            data = data.copy()
+            data["position"] = data["sort_order"]
+        return super().to_internal_value(data)
+
+    def validate(self, attrs):
+        attrs.pop("sort_order", None)
+        return attrs
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        data["sort_order"] = data.get("position", 0)
+        return data
 
 
 class VideoAssetSerializer(serializer_for(VideoAsset)): pass
@@ -276,15 +292,22 @@ class VideoAssetSerializer(serializer_for(VideoAsset)): pass
 class LessonSerializer(serializers.ModelSerializer):
     video_url = serializers.CharField(required=False, allow_blank=True, allow_null=True, write_only=True)
     attachment_url = serializers.CharField(required=False, allow_blank=True, allow_null=True, write_only=True)
-    sort_order = serializers.IntegerField(source="position", required=False)
+    sort_order = serializers.IntegerField(required=False, min_value=0, write_only=True)
     lesson_type = serializers.CharField(required=False, write_only=True)
 
     class Meta:
         model = Lesson
         fields = "__all__"
 
+    def to_internal_value(self, data):
+        if isinstance(data, Mapping) and "sort_order" in data and "position" not in data and data.get("sort_order") not in (None, ""):
+            data = data.copy()
+            data["position"] = data["sort_order"]
+        return super().to_internal_value(data)
+
     def validate(self, attrs):
         attrs.pop("lesson_type", None)
+        attrs.pop("sort_order", None)
         video_url = attrs.pop("video_url", None)
         attachment_url = attrs.pop("attachment_url", None)
         if not attrs.get("content_url"):
