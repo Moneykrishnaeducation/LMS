@@ -59,6 +59,7 @@ export const AdminUsers: React.FC = () => {
     verified_count: 0,
   });
   const [showAddModal, setShowAddModal] = useState(false);
+  const [expandedUserId, setExpandedUserId] = useState<number | null>(null);
 
   useEffect(() => {
     if (searchParams.get('action') !== 'create') return;
@@ -835,116 +836,34 @@ export const AdminUsers: React.FC = () => {
                   <tbody className="divide-y divide-emerald-100/70 font-medium text-slate-700">
                     {users.map((user) => {
                       if (!user) return null;
-
+                      const expanded = expandedUserId === user.id;
+                      const displayName = [user.first_name, user.last_name].filter(Boolean).join(' ') || user.username || 'Unnamed user';
                       return (
-                        <tr key={user.id} className="align-middle odd:bg-white even:bg-[#fafdfb] transition-colors hover:bg-[#eef9f2]">
-                          <td className="whitespace-nowrap px-3 py-3 sm:px-4">
-                            <span className="inline-flex items-center rounded-lg border border-emerald-200/70 bg-emerald-50/70 px-2 py-1 font-mono text-[10px] font-bold text-[#075832]">
-                              #{user.id}
-                            </span>
-                          </td>
-
-                          <td className="px-3 py-3 sm:px-4">
-                            <div className="flex min-w-[148px] items-center gap-2.5">
-                              {user.profile_image ? (
-                                <img
-                                  src={user.profile_image}
-                                  alt=""
-                                  className="h-8 w-8 shrink-0 rounded-full border border-emerald-200 object-cover ring-2 ring-white shadow-2xs"
-                                />
-                              ) : (
-                                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#d9f5e6] to-[#b2e8cb] text-xs font-extrabold text-[#065730] ring-2 ring-white shadow-2xs">
-                                  {(user.first_name || user.username || 'U').charAt(0).toUpperCase()}
-                                </div>
-                              )}
-                              <div className="min-w-0">
-                                <p className="max-w-[145px] truncate text-xs font-bold leading-tight text-slate-900">
-                                  {user.first_name || user.last_name
-                                    ? `${user.first_name || ''} ${user.last_name || ''}`.trim()
-                                    : user.username || '—'}
-                                </p>
-                                {user.username && (
-                                  <p className="mt-0.5 max-w-[145px] truncate text-[10px] font-medium text-slate-500">
-                                    @{user.username}
-                                  </p>
-                                )}
+                        <React.Fragment key={user.id}>
+                          <tr
+                            onClick={() => setExpandedUserId((current) => current === user.id ? null : user.id)}
+                            aria-expanded={expanded}
+                            className={`cursor-pointer border-l-[3px] transition-colors ${expanded ? 'border-l-amber-400 bg-[#eaf2ff]' : 'border-l-transparent odd:bg-white even:bg-[#fafdfb] hover:bg-[#f1f6ff]'}`}
+                          >
+                            <td className="px-3 py-3 sm:px-4">
+                              <span className="inline-flex rounded-lg border border-blue-200 bg-blue-50 px-2 py-1 font-mono text-[10px] font-bold text-blue-900">#{user.id}</span>
+                            </td>
+                            <td className="px-3 py-3 sm:px-4">
+                              <div className="flex min-w-[150px] items-center gap-2.5">
+                                {user.profile_image ? <img src={user.profile_image} alt="" className="h-9 w-9 rounded-full border border-blue-200 object-cover" /> : <span className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-100 text-xs font-black text-blue-900">{displayName.charAt(0).toUpperCase()}</span>}
+                                <span className="min-w-0"><span className="block max-w-[180px] truncate text-xs font-bold text-slate-900">{displayName}</span><span className="block text-[10px] text-slate-500">@{user.username}</span></span>
                               </div>
-                            </div>
-                          </td>
-
-                          <td className="whitespace-nowrap px-3 py-3 text-slate-800 sm:px-4">
-                            {user.email ? (
-                              <a
-                                href={`mailto:${user.email}`}
-                                className="block max-w-[195px] truncate text-xs font-medium underline-offset-2 transition-colors hover:text-[#08683a] hover:underline"
-                                title={user.email}
-                              >
-                                {user.email}
-                              </a>
-                            ) : (
-                              <span className="text-slate-400">—</span>
-                            )}
-                          </td>
-
-                          <td className="whitespace-nowrap px-3 py-3 text-slate-600 sm:px-4">
-                            {user.phone ? (
-                              <span className="font-mono text-[11px]">{user.phone}</span>
-                            ) : (
-                              <span className="text-slate-400">—</span>
-                            )}
-                          </td>
-
-                          <td className="w-[120px] whitespace-nowrap px-3 py-3 text-center sm:px-4">
-                            <span className={`inline-flex min-w-[96px] items-center justify-center rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ${roleColors[user.role] || 'bg-slate-50 text-slate-700 border-slate-200'}`}>
-                              {user.role}
-                            </span>
-                          </td>
-
-                          <td className="whitespace-nowrap px-3 py-3 sm:px-4">
-                            {user.is_active ? (
-                              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700">
-                                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                                <span>Active</span>
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-[10px] font-bold text-red-700">
-                                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-red-500" />
-                                <span>Suspended</span>
-                              </span>
-                            )}
-                          </td>
-
-                          <td className="whitespace-nowrap px-3 py-3 sm:px-4">
-                            {renderVerificationStatus(user)}
-                          </td>
-
-                          {/* CREATED BY */}
-                          <td className="px-3 py-3 sm:px-4">
-                            {user.role === 'admin' || user.is_superuser ? (
-                              <span className="text-xs font-medium text-slate-400">—</span>
-                            ) : (
-                              <div className="min-w-[130px]">
-                                <p className="max-w-[150px] truncate text-xs font-semibold text-slate-800">
-                                  {user.created_by_name || 'Self / System'}
-                                </p>
-                                {user.created_by_email && (
-                                  <p className="mt-0.5 max-w-[150px] truncate text-[10px] text-slate-500" title={user.created_by_email}>
-                                    {user.created_by_email}
-                                  </p>
-                                )}
-                              </div>
-                            )}
-                          </td>
-
-                          {/* REGISTERED */}
-                          <td className="whitespace-nowrap px-3 py-3 text-[11px] font-medium text-slate-600 sm:px-4">
-                            {user.created_at ? new Date(user.created_at).toLocaleDateString() : '—'}
-                          </td>
-
-                          {/* ACTIONS */}
-                          <td className="whitespace-nowrap px-3 py-3 text-right sm:px-4">
-                            <div className="flex items-center justify-end gap-1.5">
-                              {/* Edit button */}
+                            </td>
+                            <td className="px-3 py-3 text-xs text-slate-700 sm:px-4">{user.email || '—'}</td>
+                            <td className="px-3 py-3 font-mono text-[11px] text-slate-600 sm:px-4">{user.phone || '—'}</td>
+                            <td className="px-3 py-3 text-center sm:px-4"><span className={`inline-flex min-w-[86px] justify-center rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase ${roleColors[user.role] || 'border-slate-200 bg-slate-50 text-slate-700'}`}>{user.role}</span></td>
+                            <td className="px-3 py-3 sm:px-4">{user.is_active ? <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700">Active</span> : <span className="rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-[10px] font-bold text-red-700">Suspended</span>}</td>
+                            <td className="px-3 py-3 sm:px-4">{renderVerificationStatus(user)}</td>
+                            <td className="px-3 py-3 text-xs text-slate-600 sm:px-4">{user.created_by_name || (user.role === 'admin' ? '—' : 'Self / System')}</td>
+                            <td className="px-3 py-3 text-[11px] text-slate-600 sm:px-4">{user.created_at ? new Date(user.created_at).toLocaleDateString() : '—'}</td>
+                            <td className="px-3 py-3 text-right sm:px-4">
+                              <div className="flex items-center justify-end gap-1.5">
+                                                              {/* Edit button */}
                               <button
                                 type="button"
                                 onClick={() => handleOpenEditModal(user)}
@@ -982,9 +901,26 @@ export const AdminUsers: React.FC = () => {
                                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                                 </button>
                               )}
-                            </div>
-                          </td>
-                        </tr>
+
+                                <button type="button" onClick={(event) => { event.stopPropagation(); setExpandedUserId(expanded ? null : user.id); }} aria-label={expanded ? 'Collapse user details' : 'Expand user details'} className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-blue-200 bg-blue-50 text-blue-800 hover:bg-blue-100">
+                                  {expanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                          {expanded && (
+                            <tr className="bg-[#f5f8ff]">
+                              <td colSpan={10} className="border-b border-blue-100 px-4 py-4 sm:px-6">
+                                <div className="grid gap-3 md:grid-cols-4">
+                                  <div className="rounded-xl border border-blue-100 bg-white p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Account</p><p className="mt-1 text-xs font-bold text-slate-800">{user.is_active ? 'Active' : 'Suspended'} · {user.is_verified ? 'Email verified' : 'Email unverified'}</p></div>
+                                  <div className="rounded-xl border border-blue-100 bg-white p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Contact</p><p className="mt-1 break-all text-xs font-semibold text-slate-800">{user.email || '—'}</p><p className="mt-1 text-xs text-slate-500">{user.phone || 'Phone not provided'}</p></div>
+                                  <div className="rounded-xl border border-blue-100 bg-white p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Created by</p><p className="mt-1 text-xs font-semibold text-slate-800">{user.created_by_name || 'Self / System'}</p><p className="mt-1 break-all text-xs text-slate-500">{user.created_by_email || '—'}</p></div>
+                                  <div className="rounded-xl border border-blue-100 bg-white p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Registered</p><p className="mt-1 text-xs font-semibold text-slate-800">{user.created_at ? new Date(user.created_at).toLocaleString() : '—'}</p></div>
+                                </div>
+                              </td>
+                            </tr>
+                          )}
+                        </React.Fragment>
                       );
                     })}
                   </tbody>
