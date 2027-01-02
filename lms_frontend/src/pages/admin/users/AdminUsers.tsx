@@ -904,12 +904,28 @@ export const AdminUsers: React.FC = () => {
                                   </button>}
                                 </div>
                                 {identityUserId === user.id && (
-                                  <div className="mt-4 border-t border-blue-100 pt-4">
-                                    <div className="mb-3 flex items-center justify-between gap-3">
-                                      <h3 className="text-sm font-bold text-slate-800">Identity verification · {displayName}</h3>
-                                      <button type="button" onClick={() => setIdentityUserId(null)} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50">Close</button>
+                                  <div
+                                    className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/55 p-3 backdrop-blur-sm sm:p-6"
+                                    role="dialog"
+                                    aria-modal="true"
+                                    aria-label={`Identity verification for ${displayName}`}
+                                    onClick={() => setIdentityUserId(null)}
+                                  >
+                                    <div
+                                      className="relative max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-2xl border border-slate-200 bg-slate-50 p-3 shadow-2xl sm:p-5"
+                                      onClick={event => event.stopPropagation()}
+                                    >
+                                      <div className="mb-3 flex items-center justify-between gap-3">
+                                        <div>
+                                          <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-emerald-700">User management</p>
+                                          <h3 className="mt-0.5 text-base font-bold text-slate-900">Identity verification · {displayName}</h3>
+                                        </div>
+                                        <button type="button" onClick={() => setIdentityUserId(null)} aria-label="Close identity verification popup" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100">
+                                          <X className="h-4 w-4" />
+                                        </button>
+                                      </div>
+                                      <AdminIdentityDocuments targetStudentId={user.id} />
                                     </div>
-                                    <AdminIdentityDocuments targetStudentId={user.id} />
                                   </div>
                                 )}
                               </td>
