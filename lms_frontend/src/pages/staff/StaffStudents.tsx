@@ -578,8 +578,8 @@ export const StaffStudents: React.FC = () => {
                                 setExpandedStudentId((prev) => (prev === student.id ? null : student.id));
                               }
                             }}
-                            className={`group cursor-pointer transition-colors focus:bg-emerald-50/45 focus:outline-none ${
-                              isExpanded ? 'bg-emerald-50/50' : 'hover:bg-emerald-50/35'
+                            className={`group cursor-pointer border-l-[3px] transition-colors focus:bg-emerald-50/45 focus:outline-none ${
+                              isExpanded ? 'border-l-amber-400 bg-[#eaf2ff]' : 'border-l-transparent hover:bg-[#f1f6ff]'
                             }`}
                           >
                             <td className="px-5 py-4">
