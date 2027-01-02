@@ -1,4 +1,4 @@
-from django.urls import include, path
+from django.urls import include, path\nfrom admin.views.identity_verification import IdentityVerificationViewSet
 from rest_framework.routers import DefaultRouter
 from admin.views.api import (
     AssignmentGradeViewSet, AssignmentSubmissionViewSet, AssignmentViewSet,
@@ -16,7 +16,7 @@ from admin.views.api import (
 )
 router = DefaultRouter()
 routes = [
-    ("users", UserViewSet, "admin-users"), ("signup-requests", SignupRequestViewSet, "signup-requests"),
+    ("identity-verifications", IdentityVerificationViewSet, "admin-identity-verifications"), ("users", UserViewSet, "admin-users"), ("signup-requests", SignupRequestViewSet, "signup-requests"),
     ("categories", CourseCategoryViewSet, "categories"), ("courses", CourseViewSet, "courses"),
     ("course-staff", CourseStaffViewSet, "course-staff"), ("sections", CourseSectionViewSet, "sections"),
     ("videos", VideoAssetViewSet, "videos"), ("lessons", LessonViewSet, "lessons"),
