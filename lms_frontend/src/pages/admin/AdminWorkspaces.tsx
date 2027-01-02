@@ -78,7 +78,7 @@ export const AdminUsersWorkspace: React.FC = () => (
     tabs={[
       { id: 'users', label: 'Users', icon: Users, render: () => renderLazyTab(AdminUsers) },
       { id: 'signup-requests', label: 'Signup Requests', icon: UserPlus, render: () => renderLazyTab(AdminSignupRequests) },
-      { id: 'identity-documents', label: 'Identity Documents', icon: FileCheck2, render: () => <AdminIdentityDocuments hideUpload /> },
+      { id: 'identity-documents', label: 'Identity Documents', icon: FileCheck2, render: () => <AdminIdentityDocuments /> },
     ]}
   />
 );

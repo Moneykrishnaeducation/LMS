@@ -909,7 +909,7 @@ export const AdminUsers: React.FC = () => {
                                       <h3 className="text-sm font-bold text-slate-800">Identity verification · {displayName}</h3>
                                       <button type="button" onClick={() => setIdentityUserId(null)} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50">Close</button>
                                     </div>
-                                    <AdminIdentityDocuments hideUpload targetStudentId={user.id} />
+                                    <AdminIdentityDocuments targetStudentId={user.id} />
                                   </div>
                                 )}
                               </td>
