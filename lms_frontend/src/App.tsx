@@ -21,6 +21,7 @@ const CommunityReviews = lazyNamed(() => import('./pages/public/CommunityReviews
 const CertificateVerification = lazyNamed(() => import('./pages/public/CertificateVerification'), 'CertificateVerification');
 
 // Student Panel pages (16 routes, lazy-loaded)
+const IdentityDocuments = lazyNamed(() => import('./pages/shared/IdentityDocuments'), 'IdentityDocuments');
 const StudentDashboard = lazyNamed(() => import('./pages/student/StudentDashboard'), 'StudentDashboard');
 const StudentRewards = lazyNamed(() => import('./pages/student/StudentRewards'), 'StudentRewards');
 const MyCourses = lazyNamed(() => import('./pages/student/MyCourses'), 'MyCourses');
@@ -135,6 +136,7 @@ const AppRoutes: React.FC = () => {
             <Route path="reviews" element={<StudentReviews />} />
             <Route path="messages" element={<StudentFeatureUnavailable title="Messages" description="Direct messaging is currently unavailable." />} />
             <Route path="wishlist" element={<StudentFeatureUnavailable title="Saved courses" description="Saving courses to a personal wishlist is currently unavailable." />} />
+            <Route path="identity-documents" element={<IdentityDocuments />} />
             <Route path="profile" element={<StudentProfile />} />
           </Route>
 
@@ -148,6 +150,7 @@ const AppRoutes: React.FC = () => {
             <Route path="lessons" element={<StaffLessons />} />
             <Route path="lesson-qa" element={<StaffLessonQandA />} />
             <Route path="students" element={<StaffStudents />} />
+            <Route path="identity-documents" element={<IdentityDocuments />} />
             <Route path="signup-requests" element={<StaffSignupRequests />} />
             <Route path="enrollments" element={<AdminEnrollments />} />
             <Route path="assignments" element={<StaffAssignments />} />
@@ -172,6 +175,7 @@ const AppRoutes: React.FC = () => {
 
             {/* Primary Tabbed Workspaces */}
             <Route path="users" element={<AdminUsersWorkspace />} />
+            <Route path="identity-documents" element={<IdentityDocuments />} />
             <Route path="enrollment-requests" element={<Navigate to="/admin/courses?tab=enrollment-requests" replace />} />
             <Route path="courses" element={<AdminCoursesWorkspace />} />
             <Route path="course-edit/:id" element={<StaffCourseEdit />} />
