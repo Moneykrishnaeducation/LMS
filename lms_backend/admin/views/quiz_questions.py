@@ -1,7 +1,9 @@
 """Shared quiz question parsing, batch saving, and template download actions."""
 
 import io
+import logging
 import re
+import sys
 from decimal import Decimal
 
 from django.db import transaction
@@ -91,6 +93,76 @@ def _normalise_extracted_text(text):
     return [line.strip() for line in text.splitlines() if line.strip()]
 
 
+logger = logging.getLogger(__name__)
+
+
+def _extract_pdf_text(raw_bytes):
+    """Extract text from a PDF using whichever supported PDF backend is installed."""
+    errors = []
+
+    try:
+        from pypdf import PdfReader
+        reader = PdfReader(io.BytesIO(raw_bytes))
+        return "\n".join((page.extract_text() or "") for page in reader.pages)
+    except ImportError as exc:
+        errors.append(f"pypdf: {exc}")
+
+    try:
+        from PyPDF2 import PdfReader
+        reader = PdfReader(io.BytesIO(raw_bytes))
+        return "\n".join((page.extract_text() or "") for page in reader.pages)
+    except ImportError as exc:
+        errors.append(f"PyPDF2: {exc}")
+
+    try:
+        import pdfplumber
+        with pdfplumber.open(io.BytesIO(raw_bytes)) as pdf:
+            return "\n".join((page.extract_text() or "") for page in pdf.pages)
+    except ImportError as exc:
+        errors.append(f"pdfplumber: {exc}")
+
+    try:
+        import pypdfium2 as pdfium
+        doc = pdfium.PdfDocument(raw_bytes)
+        pages = []
+        try:
+            for page in doc:
+                textpage = page.get_textpage()
+                try:
+                    pages.append(textpage.get_text_range() or "")
+                finally:
+                    textpage.close()
+                page.close()
+        finally:
+            doc.close()
+        return "\n".join(pages)
+    except ImportError as exc:
+        errors.append(f"pypdfium2: {exc}")
+
+    try:
+        import fitz
+        with fitz.open(stream=raw_bytes, filetype="pdf") as doc:
+            return "\n".join((page.get_text() or "") for page in doc)
+    except ImportError as exc:
+        errors.append(f"pymupdf: {exc}")
+
+    try:
+        from pdfminer.high_level import extract_text as pdfminer_extract_text
+        return pdfminer_extract_text(io.BytesIO(raw_bytes)) or ""
+    except ImportError as exc:
+        errors.append(f"pdfminer: {exc}")
+
+    logger.warning(
+        "No PDF extraction library available in Python %s (%s)",
+        sys.executable,
+        "; ".join(errors),
+    )
+    raise ValueError(
+        "PDF support is unavailable: install pypdf on the backend "
+        "(run `pip install pypdf==6.18.0` in the server's Django Python environment and restart the server)."
+    )
+
+
 def _extract_lines_from_file(file_obj):
     name = (getattr(file_obj, "name", "") or "").lower()
     raw_bytes = file_obj.read()
@@ -119,14 +191,7 @@ def _extract_lines_from_file(file_obj):
         return _normalise_extracted_text(text)
 
     if name.endswith(".pdf"):
-        try:
-            from pypdf import PdfReader
-        except ImportError as exc:
-            raise ValueError("PDF support is unavailable: install pypdf on the backend.") from exc
-
-        reader = PdfReader(io.BytesIO(raw_bytes))
-        page_texts = [(page.extract_text() or "") for page in reader.pages]
-        text = "\n".join(page_texts)
+        text = _extract_pdf_text(raw_bytes)
         if len(re.sub(r"\s+", "", text)) < 40:
             # Scanned/image-only PDFs need optional OCR dependencies and the Tesseract binary.
             try:
