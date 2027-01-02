@@ -18,7 +18,7 @@ SECRET_KEY = os.getenv("SECRET_KEY", "unsafe-development-key-change-before-deplo
 DEBUG = os.getenv("DEBUG", "True").lower() in {"1", "true", "yes"}
 
 
-ALLOWED_HOSTS = [host.strip() for host in os.getenv("ALLOWED_HOSTS", "127.0.0.1,localhost,lms.hi5trader.com,155.117.47.73").split(",") if host.strip()]
+ALLOWED_HOSTS = [host.strip() for host in os.getenv("ALLOWED_HOSTS", "lms.hi5trader.com,127.0.0.1,localhost,155.117.47.73").split(",") if host.strip()]
 
 
 if DEBUG and "testserver" not in ALLOWED_HOSTS:
