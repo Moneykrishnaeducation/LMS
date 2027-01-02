@@ -498,8 +498,10 @@ def dashboard(request):
         for ls in upcoming_sessions
     ]
 
+    from admin.views.governance_engagement import identity_proof_is_approved
     certs = CertificateSerializer(
-        Certificate.objects.filter(student=user, revoked_at__isnull=True).order_by("-issued_at"),
+        Certificate.objects.filter(student=user, revoked_at__isnull=True).order_by("-issued_at")
+        if identity_proof_is_approved(user) else Certificate.objects.none(),
         many=True,
     ).data
 
