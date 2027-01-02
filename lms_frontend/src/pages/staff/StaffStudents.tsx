@@ -539,12 +539,13 @@ export const StaffStudents: React.FC = () => {
                     <th className="px-5 py-3.5 text-[10px] font-black uppercase tracking-[0.12em] text-slate-400">Last Active</th>
                     <th className="px-5 py-3.5 text-[10px] font-black uppercase tracking-[0.12em] text-slate-400">Status</th>
                     <th className="px-5 py-3.5 text-[10px] font-black uppercase tracking-[0.12em] text-slate-400">Created Date</th>
+                    <th className="px-5 py-3.5 text-right text-[10px] font-black uppercase tracking-[0.12em] text-slate-400">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {loadError ? (
                     <tr>
-                      <td colSpan={7} className="px-6 py-14 text-center">
+                      <td colSpan={8} className="px-6 py-14 text-center">
                         <p role="alert" className="text-sm font-bold text-rose-700">{loadError}</p>
                         <button
                           type="button"
@@ -569,16 +570,8 @@ export const StaffStudents: React.FC = () => {
                       return (
                         <React.Fragment key={student.id}>
                           <tr
-                            tabIndex={0}
                             aria-expanded={isExpanded}
-                            onClick={() => setExpandedStudentId((prev) => (prev === student.id ? null : student.id))}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter' || e.key === ' ') {
-                                e.preventDefault();
-                                setExpandedStudentId((prev) => (prev === student.id ? null : student.id));
-                              }
-                            }}
-                            className={`group cursor-pointer border-l-[3px] transition-colors focus:bg-emerald-50/45 focus:outline-none ${
+                            className={`border-l-[3px] transition-colors ${
                               isExpanded ? 'border-l-amber-400 bg-[#eaf2ff]' : 'border-l-transparent hover:bg-[#f1f6ff]'
                             }`}
                           >
@@ -678,11 +671,23 @@ export const StaffStudents: React.FC = () => {
                                 {student.created_date || '—'}
                               </div>
                             </td>
+                            <td className="px-5 py-4 text-right">
+                              <button
+                                type="button"
+                                onClick={() => setExpandedStudentId((prev) => (prev === student.id ? null : student.id))}
+                                aria-expanded={isExpanded}
+                                aria-label={isExpanded ? "Close student actions" : "Open student actions"}
+                                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50 px-3 text-[11px] font-bold text-teal-800 transition hover:bg-teal-100"
+                              >
+                                {isExpanded ? "Close" : "Open"}
+                                <ChevronRight className={`h-3.5 w-3.5 transition-transform ${isExpanded ? 'rotate-90' : ''}`} />
+                              </button>
+                            </td>
                           </tr>
 
                           {isExpanded && (
                             <tr className="bg-emerald-50/45">
-                              <td colSpan={7} className="px-6 py-3.5">
+                              <td colSpan={8} className="px-6 py-3.5">
                                 <div className="flex flex-wrap items-center justify-between gap-3">
                                   <div className="flex items-center gap-2 text-xs font-semibold text-emerald-900">
                                     <span className="h-2 w-2 rounded-full bg-emerald-500" />
