@@ -4,7 +4,7 @@ import {
   LayoutDashboard, BookOpen, Video, Award, PlusCircle, CheckSquare, Users, UserCheck,
   Settings, Compass, HelpCircle, MessageSquare, User as UserIcon, Layers,
   Star, BarChart3, FolderTree, ShieldCheck, X, GraduationCap, ClipboardList,
-  TrendingUp, Key, ChevronRight, UserPlus
+  TrendingUp, Key, ChevronRight, UserPlus, FileCheck2
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
@@ -42,6 +42,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           { to: '/staff/my-courses', label: 'My Courses', icon: BookOpen },
           { to: '/staff/lessons', label: 'Lessons', icon: Layers },
           { to: '/staff/students', label: 'Students', icon: Users },
+          { to: '/staff/identity-documents', label: 'Identity Documents', icon: FileCheck2 },
           { to: '/staff/signup-requests', label: 'Signup Requests', icon: UserPlus },
           { to: '/staff/enrollments', label: 'Enrollments', icon: UserCheck },
           { to: '/staff/assignments', label: 'Assignments', icon: CheckSquare },
@@ -58,6 +59,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         return [
           { to: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
           { to: '/admin/users', label: 'Users & Access', icon: Users },
+          { to: '/admin/identity-documents', label: 'Identity Documents', icon: FileCheck2 },
           { to: '/admin/courses', label: 'Courses & Catalog', icon: BookOpen },
           { to: '/admin/assessments', label: 'Assessments', icon: CheckSquare },
           { to: '/admin/engagement', label: 'Live & Community', icon: Video },
@@ -74,6 +76,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           { to: '/student/quiz', label: 'Quizzes', icon: HelpCircle },
           { to: '/student/live-classes', label: 'Live Classes', icon: Video },
           { to: '/student/certificates', label: 'Certificates', icon: Award },
+          { to: '/student/identity-documents', label: 'Identity Documents', icon: FileCheck2 },
           { to: '/student/community', label: 'Community', icon: MessageSquare },
           { to: '/student/reviews', label: 'My Reviews', icon: Star },
           { to: '/student/profile', label: 'My Profile', icon: UserIcon },
