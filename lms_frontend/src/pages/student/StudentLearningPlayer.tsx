@@ -87,6 +87,7 @@ export const StudentLearningPlayer: React.FC = () => {
   const [lockedToast, setLockedToast] = useState<string | null>(null);
   const [showCompletionModal, setShowCompletionModal] = useState(false);
   const [detectedDurations, setDetectedDurations] = useState<Record<number, number>>({});
+  const [watchedSecondsByLesson, setWatchedSecondsByLesson] = useState<Record<number, number>>({});
   const savedPositionsRef = useRef<Record<number, number>>({});
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const watchBufferRef = useRef<{ lessonId: number | null; seconds: number; lastPos: number; duration: number }>({
@@ -235,6 +236,9 @@ export const StudentLearningPlayer: React.FC = () => {
           progressData.forEach((p: any) => {
             if (p.lesson && p.last_position_seconds > 0) {
               savedPositionsRef.current[p.lesson] = p.last_position_seconds;
+            }
+            if (p.lesson) {
+              setWatchedSecondsByLesson((prev) => ({ ...prev, [p.lesson]: Number(p.watched_seconds || 0) }));
             }
             if (p.is_completed && p.lesson) {
               initialCompleted.add(p.lesson);
@@ -417,6 +421,8 @@ export const StudentLearningPlayer: React.FC = () => {
       if (ytPlayingRef.current && watchBufferRef.current.lessonId) {
         watchBufferRef.current.seconds += 1;
         watchBufferRef.current.lastPos += 1;
+        const lessonId = watchBufferRef.current.lessonId;
+        setWatchedSecondsByLesson((prev) => ({ ...prev, [lessonId]: (prev[lessonId] || 0) + 1 }));
       }
       if (watchBufferRef.current.seconds >= 10) {
         void flushWatchProgress();
@@ -1000,6 +1006,8 @@ export const StudentLearningPlayer: React.FC = () => {
                       const elapsed = (now - lastVideoTickAtRef.current) / 1000;
                       if (elapsed > 0 && elapsed <= 5) {
                         watchBufferRef.current.seconds += elapsed;
+                        const lessonId = currentLesson?.id;
+                        if (lessonId) setWatchedSecondsByLesson((prev) => ({ ...prev, [lessonId]: (prev[lessonId] || 0) + elapsed }));
                       }
                     }
                     lastVideoTickAtRef.current = now;
@@ -1145,14 +1153,21 @@ export const StudentLearningPlayer: React.FC = () => {
               )}
 
               {/* Complete & Next Button */}
-              <button
-                onClick={() => handleMarkComplete(true)}
-                className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition-all shadow-md cursor-pointer ${
-                  isCurrentCompleted
-                    ? 'bg-teal-600 hover:bg-teal-500 text-white shadow-teal-600/30'
-                    : 'bg-teal-700 hover:bg-teal-600 text-white shadow-teal-700/30'
-                }`}
-              >
+              {(() => {
+                const isVideoLesson = Boolean(currentLesson?.video_url && !isPdf && !isPpt);
+                const duration = Number(detectedDurations[currentLesson?.id || 0] ?? currentLesson?.duration_seconds ?? 0);
+                const watched = Number(watchedSecondsByLesson[currentLesson?.id || 0] || 0);
+                const required = duration > 0 ? Math.ceil(duration * 0.9) : 0;
+                const canComplete = !isVideoLesson || (required > 0 && watched >= required);
+                const remaining = Math.max(0, required - Math.floor(watched));
+                return (
+                  <div className="flex flex-col items-end gap-1">
+                    <button
+                      onClick={() => handleMarkComplete(true)}
+                      disabled={!isCurrentCompleted && !canComplete}
+                      title={!canComplete ? "Watch at least 90% of this video to complete the lesson." : undefined}
+                      className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition-all shadow-md ${!isCurrentCompleted && !canComplete ? 'cursor-not-allowed bg-slate-300 text-slate-600 shadow-none' : 'cursor-pointer bg-teal-700 hover:bg-teal-600 text-white'}`}
+                    >
                 <CheckCircle2 className="w-4 h-4" />
                 <span>
                   {isCurrentCompleted 
@@ -1160,7 +1175,15 @@ export const StudentLearningPlayer: React.FC = () => {
                     : (nextLesson ? 'Mark as Complete & Next' : 'Complete Course')}
                 </span>
                 {nextLesson && <ChevronRight className="w-4 h-4" />}
-              </button>
+                    </button>
+                    {!isCurrentCompleted && isVideoLesson && (
+                      <span className="text-[10px] text-slate-500">
+                        {required > 0 ? (canComplete ? '90% watch requirement reached' : `Watch ${formatClockDuration(remaining)} more (${Math.min(100, Math.floor((watched / required) * 90))}% of required time)`) : 'Loading video duration…'}
+                      </span>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
           </div>
 
