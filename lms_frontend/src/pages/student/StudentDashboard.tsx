@@ -12,6 +12,7 @@ import {
   GraduationCap,
   ExternalLink,
   AlertCircle,
+  ShieldCheck,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
