@@ -1,9 +1,9 @@
 from django.urls import include, path
-from rest_framework.routers import DefaultRouter
+from rest_framework.routers import DefaultRouter\nfrom admin.views.identity_verification import IdentityVerificationViewSet
 from .views import CertificateViewSet, EnrollmentViewSet, EnrollmentRequestView, LessonViewSet, ProgressViewSet, QueryViewSet, QuizAttemptViewSet, ReferralViewSet, SubmissionViewSet, dashboard, submit_quiz, CourseCatalogView, QuizView, AssignmentView, LiveSessionView, ProfileView, RewardView
 from admin.views.governance_engagement import CommunityPostViewSet, CourseReviewViewSet
 router = DefaultRouter()
-router.register("enrollments", EnrollmentViewSet, basename="student-enrollments")
+router.register("identity-verifications", IdentityVerificationViewSet, basename="student-identity-verifications")\nrouter.register("enrollments", EnrollmentViewSet, basename="student-enrollments")
 router.register("lessons", LessonViewSet, basename="student-lessons")
 router.register("progress", ProgressViewSet, basename="student-progress")
 router.register("quiz-attempts", QuizAttemptViewSet, basename="student-quiz-attempts")
