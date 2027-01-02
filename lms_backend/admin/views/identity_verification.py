@@ -15,6 +15,11 @@ from admin.views.upload_validation import validate_uploaded_file_signature
 
 
 class IdentityVerificationSerializer(serializers.ModelSerializer):
+    # Student is assigned from request.user for student submissions and supplied
+    # explicitly by staff/admin uploads, so it must not be a globally required field.
+    student = serializers.PrimaryKeyRelatedField(
+        queryset=User.objects.filter(role=User.Role.STUDENT), required=False
+    )
     student_name = serializers.SerializerMethodField()
     student_email = serializers.EmailField(source="student.email", read_only=True)
     uploaded_by_name = serializers.SerializerMethodField()
