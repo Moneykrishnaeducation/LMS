@@ -71,6 +71,25 @@ class IdentityVerificationSerializer(serializers.ModelSerializer):
         validated_data["original_filename"] = os.path.basename(file_obj.name)[:255]
         return super().create({**validated_data, "document": file_obj})
 
+    def update(self, instance, validated_data):
+        file_obj = validated_data.get("document")
+        if file_obj:
+            old_document = instance.document
+            instance = super().update(instance, validated_data)
+            instance.original_filename = os.path.basename(file_obj.name)[:255]
+            instance.status = IdentityVerification.Status.PENDING
+            instance.reviewed_by = None
+            instance.reviewed_at = None
+            instance.rejection_reason = ""
+            instance.save(update_fields=[
+                "original_filename", "status", "reviewed_by", "reviewed_at",
+                "rejection_reason", "updated_at",
+            ])
+            if old_document and old_document.name != instance.document.name:
+                old_document.delete(save=False)
+            return instance
+        return super().update(instance, validated_data)
+
 
 class IdentityVerificationViewSet(viewsets.ModelViewSet):
     serializer_class = IdentityVerificationSerializer
@@ -112,14 +131,27 @@ class IdentityVerificationViewSet(viewsets.ModelViewSet):
         student = User.objects.filter(pk=student_id, role=User.Role.STUDENT).first()
         if not student:
             raise serializers.ValidationError({"student": "A valid student account is required."})
-        has_active_request = IdentityVerification.objects.filter(
-            student=student,
-            status__in=[IdentityVerification.Status.PENDING, IdentityVerification.Status.APPROVED],
+        pending_request = IdentityVerification.objects.filter(
+            student=student, status=IdentityVerification.Status.PENDING
         ).exists()
-        if has_active_request:
+        if pending_request:
             raise serializers.ValidationError({
-                "detail": "This student already has an active or approved identity verification. Only one request is allowed at a time."
+                "detail": "This student already has an identity verification pending review."
             })
+        if is_student:
+            approved_request = IdentityVerification.objects.filter(
+                student=student, status=IdentityVerification.Status.APPROVED
+            ).order_by("-created_at", "-id").first()
+            if approved_request:
+                serializer.instance = approved_request
+                serializer.save(
+                    uploaded_by=user,
+                    status=IdentityVerification.Status.PENDING,
+                    reviewed_by=None,
+                    reviewed_at=None,
+                    rejection_reason="",
+                )
+                return
         if path.startswith("/api/staff/") and not (user.is_superuser or user.role == User.Role.ADMIN):
             assigned_courses = CourseStaff.objects.filter(staff=user).values_list("course_id", flat=True)
             is_assigned = student.created_by_id == user.id or CourseEnrollment.objects.filter(
