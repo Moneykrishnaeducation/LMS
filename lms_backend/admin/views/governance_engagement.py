@@ -354,7 +354,16 @@ class CommunityPostViewSet(viewsets.ModelViewSet):
         return Response(CommunityCommentSerializer(comment_obj).data, status=status.HTTP_201_CREATED)
 
 
+def identity_proof_is_approved(student):
+    from admin.models import IdentityVerification
+    return IdentityVerification.objects.filter(
+        student=student, status=IdentityVerification.Status.APPROVED
+    ).exists()
+
+
 def issue_certificate_for_completed_course(student, course):
+    if not identity_proof_is_approved(student):
+        return None
     tpl = (
         CertificateTemplate.objects.filter(course=course, is_active=True).first()
         or CertificateTemplate.objects.filter(course__isnull=True, is_active=True).first()
@@ -375,6 +384,8 @@ def issue_certificate_for_completed_course(student, course):
 
 
 def sync_student_certificates(student):
+    if not identity_proof_is_approved(student):
+        return
     enrollments = CourseEnrollment.objects.filter(student=student).exclude(
         status=CourseEnrollment.Status.CANCELLED
     ).select_related("course")
@@ -426,6 +437,8 @@ class CertificateActionMixin:
             return Response({"error": "Complete all lessons before claiming your certificate."}, status=status.HTTP_400_BAD_REQUEST)
 
         cert = issue_certificate_for_completed_course(request.user, course)
+        if cert is None:
+            return Response({"detail": "Approve your identity proof before accessing certificates."}, status=status.HTTP_403_FORBIDDEN)
         return Response(self.get_serializer(cert).data, status=status.HTTP_201_CREATED)
 
     @action(detail=False, methods=["get"], url_path=r"verify/(?P<code>[^/.]+)", permission_classes=[permissions.AllowAny])
@@ -440,8 +453,8 @@ class CertificateActionMixin:
             query_filter,
             revoked_at__isnull=True,
         ).first()
-        if not cert:
-            return Response({"valid": False, "error": "Certificate not found or revoked."}, status=status.HTTP_404_NOT_FOUND)
+        if not cert or not identity_proof_is_approved(cert.student):
+            return Response({"valid": False, "error": "Certificate not found, revoked or identity verification is not approved."}, status=status.HTTP_404_NOT_FOUND)
         student_name = (cert.student.get_full_name() or "").strip() or cert.student.username or cert.student.email
         return Response(
             {
