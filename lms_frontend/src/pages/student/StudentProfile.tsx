@@ -38,6 +38,7 @@ import { api } from '../../services/api';
 import { Enrollment, Certificate, StudentDashboardData } from '../../types';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
+import { IdentityDocuments } from '../shared/IdentityDocuments';
 
 export const StudentProfile: React.FC = () => {
   const { user, updateUser } = useAuth();
@@ -50,7 +51,7 @@ export const StudentProfile: React.FC = () => {
   const [studyHours, setStudyHours] = useState<number>(0);
   const [completedLessonsCount, setCompletedLessonsCount] = useState<number>(0);
   const [streakDays, setStreakDays] = useState<number>(0);
-  const [activeTab, setActiveTab] = useState<'overview' | 'courses' | 'certificates' | 'about'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'courses' | 'certificates' | 'about' | 'identity'>('overview');
   const [courseSearch, setCourseSearch] = useState('');
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [copiedSummary, setCopiedSummary] = useState(false);
@@ -657,11 +658,29 @@ export const StudentProfile: React.FC = () => {
             <UserIcon className="w-3.5 h-3.5" />
             <span>Academic Identity</span>
           </button>
+
+          <button
+            onClick={() => setActiveTab('identity')}
+            role="tab"
+            aria-selected={activeTab === 'identity'}
+            tabIndex={activeTab === 'identity' ? 0 : -1}
+            className={`px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 ${
+              activeTab === 'identity'
+                ? 'bg-teal-700 text-white shadow-sm shadow-teal-700/25'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+            }`}
+          >
+            <ShieldCheck className="w-3.5 h-3.5" />
+            <span>Identity Documents</span>
+          </button>
         </div>
       </div>
 
       {/* 4. Tab Contents */}
       
+      {/* TAB: IDENTITY DOCUMENTS */}
+      {activeTab === 'identity' && <IdentityDocuments />}
+
       {/* TAB 1: OVERVIEW */}
       {activeTab === 'overview' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
