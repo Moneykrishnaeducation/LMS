@@ -34,8 +34,22 @@ export const StudentDashboard: React.FC = () => {
       try {
         setLoading(true);
         setError(null);
-        const dashboardData = await api.getStudentDashboard({ throwOnError: true });
-        if (isMounted) setData(dashboardData);
+        const [dashboardData, certificateData] = await Promise.all([
+          api.getStudentDashboard({ throwOnError: true }),
+          api.getCertificates({ throwOnError: true }),
+        ]);
+        if (isMounted) {
+          setData({
+            ...dashboardData,
+            certificates: certificateData,
+            stats: {
+              ...dashboardData.stats,
+              certificates_count: certificateData.filter(
+                (certificate) => certificate.status === 'approved' || certificate.status === 'issued',
+              ).length,
+            },
+          });
+        }
       } catch (err: any) {
         if (isMounted) setError(err?.message || 'Unable to load your dashboard right now.');
       } finally {
