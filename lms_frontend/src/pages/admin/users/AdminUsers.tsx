@@ -504,7 +504,7 @@ export const AdminUsers: React.FC = () => {
   );
 
   return (
-    <div className="space-y-6 pb-8 font-sans text-slate-800">
+    <div className="relative space-y-6 pb-8 font-sans text-slate-800">
       <header className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <p className="mb-1 flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#08683a]">
@@ -905,14 +905,14 @@ export const AdminUsers: React.FC = () => {
                                 </div>
                                 {identityUserId === user.id && (
                                   <div
-                                    className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/35 p-3 sm:p-6"
+                                    className="absolute inset-0 z-[80] flex items-center justify-center rounded-2xl bg-slate-950/10 p-3 sm:p-5"
                                     role="dialog"
                                     aria-modal="true"
                                     aria-label={`Identity verification for ${displayName}`}
                                     onClick={() => setIdentityUserId(null)}
                                   >
                                     <div
-                                      className="relative max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-2xl border border-slate-200 bg-slate-50 p-3 shadow-2xl sm:p-5"
+                                      className="relative max-h-[min(78vh,720px)] w-full max-w-4xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-3 shadow-xl sm:p-4"
                                       onClick={event => event.stopPropagation()}
                                     >
                                       <div className="mb-3 flex items-center justify-between gap-3">
@@ -923,7 +923,7 @@ export const AdminUsers: React.FC = () => {
                                           <X className="h-4 w-4" />
                                         </button>
                                       </div>
-                                      <AdminIdentityDocuments targetStudentId={user.id} />
+                                      <AdminIdentityDocuments targetStudentId={user.id} compact />
                                     </div>
                                   </div>
                                 )}
