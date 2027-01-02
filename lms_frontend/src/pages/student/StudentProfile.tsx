@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { 
   User as UserIcon, 
   Mail, 
@@ -42,6 +42,7 @@ import { IdentityDocuments } from '../shared/IdentityDocuments';
 
 export const StudentProfile: React.FC = () => {
   const { user, updateUser } = useAuth();
+  const [searchParams] = useSearchParams();
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [imageToast, setImageToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
@@ -103,6 +104,10 @@ export const StudentProfile: React.FC = () => {
   useEffect(() => {
     loadProfileData();
   }, [loadProfileData]);
+
+  useEffect(() => {
+    if (searchParams.get('tab') === 'identity') setActiveTab('identity');
+  }, [searchParams]);
 
   const isVerified = Boolean(dashboardData?.user?.is_verified ?? user?.is_verified);
 
