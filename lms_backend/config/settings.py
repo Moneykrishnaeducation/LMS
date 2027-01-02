@@ -184,7 +184,7 @@ SECURE_HSTS_PRELOAD = os.getenv("SECURE_HSTS_PRELOAD", "False").lower() in {"tru
 CSRF_TRUSTED_ORIGINS = list(dict.fromkeys([
     "http://localhost:5173",
     "http://127.0.0.1:5173",
-    "https://lms.hi5trader.com"
+    "https://lms.hi5trader.com",
     *[
         origin.strip()
         for origin in os.getenv("CSRF_TRUSTED_ORIGINS", "").split(",")
