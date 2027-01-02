@@ -18,6 +18,7 @@ import {
   LifeBuoy,
   Gift,
   MailCheck,
+  FileCheck2,
   Loader2,
 } from 'lucide-react';
 import { TabbedWorkspace } from '../../components/common/TabbedWorkspace';
@@ -50,6 +51,7 @@ const renderLazyTab = (Component: React.LazyExoticComponent<React.ComponentType>
 
 const AdminUsers = lazyNamed(() => import('./users/AdminUsers'), 'AdminUsers');
 const AdminSignupRequests = lazyNamed(() => import('./users/AdminSignupRequests'), 'AdminSignupRequests');
+const IdentityDocuments = lazyNamed(() => import('../shared/IdentityDocuments'), 'IdentityDocuments');
 const AdminCourses = lazyNamed(() => import('./learning/AdminCourses'), 'AdminCourses');
 const AdminCategories = lazyNamed(() => import('./learning/AdminCategories'), 'AdminCategories');
 const AdminEnrollments = lazyNamed(() => import('./learning/AdminEnrollments'), 'AdminEnrollments');
@@ -76,6 +78,7 @@ export const AdminUsersWorkspace: React.FC = () => (
     tabs={[
       { id: 'users', label: 'Users', icon: Users, render: () => renderLazyTab(AdminUsers) },
       { id: 'signup-requests', label: 'Signup Requests', icon: UserPlus, render: () => renderLazyTab(AdminSignupRequests) },
+      { id: 'identity-documents', label: 'Identity Documents', icon: FileCheck2, render: () => renderLazyTab(IdentityDocuments) },
     ]}
   />
 );
