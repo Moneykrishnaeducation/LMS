@@ -91,31 +91,6 @@ export const IdentityDocuments: React.FC = () => {
   const currentStatus = approvedCount ? 'Verified' : pendingCount ? 'Under review' : rejectedCount ? 'Action required' : 'Not submitted';
 
   return <div className="w-full max-w-none space-y-6 pb-10">
-    <header className="relative overflow-hidden rounded-3xl border border-emerald-100 bg-white p-6 shadow-sm sm:p-8">
-      <div className="pointer-events-none absolute -right-12 -top-16 h-56 w-56 rounded-full bg-emerald-50" />
-      <div className="relative flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
-        <div className="flex items-start gap-4">
-          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700"><ShieldCheck className="h-7 w-7" /></span>
-          <div>
-            <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-emerald-700">Account security</p>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{isAdmin ? 'Identity verification centre' : isStaff ? 'Student identity verification' : 'Verify your identity'}</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">{isAdmin ? 'Review student submissions, manage verification decisions, and upload documents on their behalf.' : isStaff ? 'Submit and monitor identity documents for students assigned to you.' : 'Complete this one-time check to unlock your certificates and secure your learning achievements.'}</p>
-          </div>
-        </div>
-        <div className="flex min-w-[210px] items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
-          <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${currentStatus === 'Verified' ? 'bg-emerald-100 text-emerald-700' : currentStatus === 'Action required' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700'}`}>
-            {currentStatus === 'Verified' ? <CheckCircle2 className="h-5 w-5" /> : currentStatus === 'Action required' ? <AlertCircle className="h-5 w-5" /> : <Clock3 className="h-5 w-5" />}
-          </span>
-          <div><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Current status</p><p className="mt-0.5 text-sm font-bold text-slate-900">{currentStatus}</p></div>
-        </div>
-      </div>
-      <div className="relative mt-7 grid grid-cols-3 gap-2 border-t border-slate-100 pt-5 sm:max-w-xl">
-        <div><p className="text-xl font-bold text-slate-950">{items.length}</p><p className="mt-0.5 text-[11px] font-medium text-slate-500">Submitted</p></div>
-        <div><p className="text-xl font-bold text-emerald-700">{approvedCount}</p><p className="mt-0.5 text-[11px] font-medium text-slate-500">Approved</p></div>
-        <div><p className="text-xl font-bold text-amber-600">{pendingCount}</p><p className="mt-0.5 text-[11px] font-medium text-slate-500">In review</p></div>
-      </div>
-    </header>
-
     {(error || message) && <div role={error ? 'alert' : 'status'} className={`flex items-start gap-2 rounded-2xl border p-4 text-sm ${error ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}>{error ? <AlertCircle className="h-4 w-4 shrink-0" /> : <CheckCircle2 className="h-4 w-4 shrink-0" />}{error || message}</div>}
 
     <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(280px,0.75fr)]">
