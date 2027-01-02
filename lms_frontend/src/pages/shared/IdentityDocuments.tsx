@@ -143,26 +143,7 @@ export const IdentityDocuments: React.FC = () => {
         </div>
       </form>
 
-      <aside className="space-y-4">
-        <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-          <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-emerald-700">How it works</p>
-          <h2 className="mt-1 text-lg font-bold text-slate-950">Three simple steps</h2>
-          <div className="mt-5 space-y-5">
-            <div className="flex gap-3"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-extrabold text-emerald-800">1</span><div><p className="text-sm font-bold text-slate-800">Upload your document</p><p className="mt-0.5 text-xs leading-5 text-slate-500">Choose a valid identity document and submit a clear copy.</p></div></div>
-            <div className="flex gap-3"><span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${items.length ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}`}>2</span><div><p className="text-sm font-bold text-slate-800">Wait for review</p><p className="mt-0.5 text-xs leading-5 text-slate-500">The verification team checks your submission.</p></div></div>
-            <div className="flex gap-3"><span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${approvedCount ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}`}>3</span><div><p className="text-sm font-bold text-slate-800">Unlock certificates</p><p className="mt-0.5 text-xs leading-5 text-slate-500">Approved identity verification unlocks certificate access.</p></div></div>
-          </div>
-        </section>
-        <section className="rounded-3xl border border-emerald-100 bg-emerald-50/70 p-5 sm:p-6">
-          <div className="flex items-center gap-2 text-emerald-800"><ShieldCheck className="h-4 w-4" /><h2 className="text-sm font-bold">Document guidelines</h2></div>
-          <ul className="mt-3 space-y-2 text-xs leading-5 text-slate-600">
-            <li>• Make sure your name and document details are readable.</li>
-            <li>• Upload the full document without cropped edges.</li>
-            <li>• Accepted formats: PDF, JPG and PNG.</li>
-            <li>• Keep the file size within 10 MB.</li>
-          </ul>
-        </section>
-      </aside>
+
     </div>
 
     <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
