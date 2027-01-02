@@ -111,6 +111,7 @@ export const StudentIdentityDocuments: React.FC = () => {
   const pendingCount = items.filter(item => item.status === 'pending').length;
   const rejectedCount = items.filter(item => item.status === 'rejected').length;
   const currentStatus = approvedCount ? 'Verified' : pendingCount ? 'Under review' : rejectedCount ? 'Action required' : 'Not submitted';
+  const canSubmit = pendingCount === 0 && approvedCount === 0;
 
   return <div className="w-full max-w-none space-y-6 pb-10">
     {(error || message) && <div role={error ? 'alert' : 'status'} className={`flex items-start gap-2 rounded-2xl border p-4 text-sm ${error ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}>{error ? <AlertCircle className="h-4 w-4 shrink-0" /> : <CheckCircle2 className="h-4 w-4 shrink-0" />}{error || message}</div>}
@@ -150,6 +151,18 @@ export const StudentIdentityDocuments: React.FC = () => {
           </div>
         </div>
       </form>
+    )}
+
+    {!canSubmit && (
+      <div className="mx-auto w-full max-w-3xl rounded-2xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-sm text-emerald-900">
+        <div className="flex items-start gap-2">
+          {approvedCount > 0 ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" /> : <Clock3 className="mt-0.5 h-4 w-4 shrink-0" />}
+          <div>
+            <p className="font-bold">{approvedCount > 0 ? 'Your identity is verified' : 'Your document is awaiting review'}</p>
+            <p className="mt-0.5 text-xs text-emerald-800">{approvedCount > 0 ? 'Your approved identity document is on record. You do not need to submit another document.' : 'Only one identity verification request can be active at a time. You can submit another document if this request is rejected.'}</p>
+          </div>
+        </div>
+      </div>
     )}
 
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
