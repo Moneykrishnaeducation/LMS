@@ -190,10 +190,15 @@ class ProgressViewSet(StudentBaseViewSet):
 
         newly_completed = False
         if request.data.get("completed") and prog.status != LessonProgress.Status.COMPLETED:
+            required_seconds = int((lesson.duration_seconds or 0) * 0.9 + 0.999)
+            if lesson.video_url and required_seconds <= 0:
+                raise ValidationError({"detail": "Video duration is not available yet. Play the lesson and try again."})
+            if lesson.video_url and (prog.watched_seconds or 0) < required_seconds:
+                raise ValidationError({
+                    "detail": f"Watch at least 90% of this video before completing it. Watched {prog.watched_seconds or 0}s of {lesson.duration_seconds}s."
+                })
             prog.status = LessonProgress.Status.COMPLETED
             prog.completed_at = timezone.now()
-            if (prog.watched_seconds or 0) == 0 and (lesson.duration_seconds or 0) > 0:
-                prog.watched_seconds = lesson.duration_seconds
             newly_completed = True
 
         prog.save()
@@ -249,14 +254,17 @@ class ProgressViewSet(StudentBaseViewSet):
             prog.last_position_seconds = self._safe_nonneg_int(request.data.get("last_position_seconds"), cap=86400)
 
         if prog.status == LessonProgress.Status.COMPLETED:
-            prog.status = LessonProgress.Status.IN_PROGRESS
-            prog.completed_at = None
-            completed = False
+            completed = True
         else:
+            required_seconds = int((lesson.duration_seconds or 0) * 0.9 + 0.999)
+            if lesson.video_url and required_seconds <= 0:
+                raise ValidationError({"detail": "Video duration is not available yet. Play the lesson and try again."})
+            if lesson.video_url and (prog.watched_seconds or 0) < required_seconds:
+                raise ValidationError({
+                    "detail": f"Watch at least 90% of this video before completing it. Watched {prog.watched_seconds or 0}s of {lesson.duration_seconds}s."
+                })
             prog.status = LessonProgress.Status.COMPLETED
             prog.completed_at = timezone.now()
-            if (prog.watched_seconds or 0) == 0 and (lesson.duration_seconds or 0) > 0:
-                prog.watched_seconds = lesson.duration_seconds
             completed = True
         prog.save()
 
