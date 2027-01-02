@@ -330,6 +330,9 @@ class CertificateViewSet(CertificateActionMixin, StudentBaseViewSet):
     serializer_class = CertificateSerializer
     http_method_names = ("get", "post", "head", "options")
     def get_queryset(self):
+        from admin.views.governance_engagement import identity_proof_is_approved
+        if not identity_proof_is_approved(self.request.user):
+            return Certificate.objects.none()
         sync_student_certificates(self.request.user)
         return Certificate.objects.filter(student=self.request.user, revoked_at__isnull=True).select_related("student", "course").order_by("-issued_at", "-id")
 
