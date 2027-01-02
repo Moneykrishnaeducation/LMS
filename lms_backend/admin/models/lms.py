@@ -507,6 +507,36 @@ class AssignmentGrade(TimestampedModel):
     graded_at = models.DateTimeField(default=timezone.now)
 
 
+
+class IdentityVerification(TimestampedModel):
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        APPROVED = "approved", "Approved"
+        REJECTED = "rejected", "Rejected"
+
+    class DocumentType(models.TextChoices):
+        AADHAAR = "aadhaar", "Aadhaar"
+        PAN = "pan", "PAN"
+        PASSPORT = "passport", "Passport"
+        DRIVING_LICENCE = "driving_licence", "Driving licence"
+        VOTER_ID = "voter_id", "Voter ID"
+        OTHER = "other", "Other government ID"
+
+    student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="identity_verifications")
+    document_type = models.CharField(max_length=24, choices=DocumentType.choices)
+    document = models.FileField(upload_to="private/identity_proofs/%Y/%m/")
+    original_filename = models.CharField(max_length=255, blank=True)
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.PENDING, db_index=True)
+    uploaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="identity_proofs_uploaded")
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="identity_proofs_reviewed")
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    rejection_reason = models.TextField(blank=True)
+
+    class Meta:
+        db_table = "identity_verifications"
+        ordering = ("-created_at",)
+        indexes = [models.Index(fields=["student", "status"]), models.Index(fields=["status", "created_at"])]
+
 class CertificateTemplate(TimestampedModel):
     course = models.ForeignKey(Course, null=True, blank=True, on_delete=models.SET_NULL, related_name="certificate_templates")
     name = models.CharField(max_length=180)
