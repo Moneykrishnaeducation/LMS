@@ -362,8 +362,6 @@ def identity_proof_is_approved(student):
 
 
 def issue_certificate_for_completed_course(student, course):
-    if not identity_proof_is_approved(student):
-        return None
     tpl = (
         CertificateTemplate.objects.filter(course=course, is_active=True).first()
         or CertificateTemplate.objects.filter(course__isnull=True, is_active=True).first()
@@ -384,8 +382,6 @@ def issue_certificate_for_completed_course(student, course):
 
 
 def sync_student_certificates(student):
-    if not identity_proof_is_approved(student):
-        return
     enrollments = CourseEnrollment.objects.filter(student=student).exclude(
         status=CourseEnrollment.Status.CANCELLED
     ).select_related("course")
