@@ -85,7 +85,7 @@ export const IdentityDocuments: React.FC = () => {
     } catch (err) { setError(errorText(err)); }
   };
 
-  return <div className="mx-auto w-full max-w-6xl space-y-5 pb-10">
+  return <div className="w-full max-w-none space-y-5 pb-10">
     <header className="rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm sm:p-7">
       <div className="flex items-start gap-3">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><ShieldCheck className="h-6 w-6" /></span>
