@@ -68,7 +68,10 @@ export const StudentProfile: React.FC = () => {
     try {
       setLoading(true);
       setLoadError(null);
-      const dash = await api.getStudentDashboard({ throwOnError: true });
+      const [dash, certificateData] = await Promise.all([
+        api.getStudentDashboard({ throwOnError: true }),
+        api.getCertificates({ throwOnError: true }),
+      ]);
 
       if (reqId !== requestIdRef.current) return;
 
@@ -78,7 +81,7 @@ export const StudentProfile: React.FC = () => {
           updateUser({ is_verified: dash.user.is_verified });
         }
         setEnrollments(dash.enrollments || []);
-        const validCerts = (dash.certificates || []).filter(
+        const validCerts = (certificateData || []).filter(
           (c) => c.status === 'approved' || c.status === 'issued'
         );
         setCertificates(validCerts);
