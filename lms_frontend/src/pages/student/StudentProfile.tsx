@@ -246,7 +246,7 @@ export const StudentProfile: React.FC = () => {
   };
 
   return (
-    <div className="w-full max-w-[1400px] mx-auto space-y-6 sm:space-y-8 pb-10 sm:pb-16 font-sans min-w-0">
+    <div className={`w-full ${activeTab === 'identity' ? 'max-w-none mx-0' : 'max-w-[1400px] mx-auto'} space-y-6 sm:space-y-8 pb-10 sm:pb-16 font-sans min-w-0`}>
       {loadError && (
         <div
           role="alert"
