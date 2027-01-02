@@ -16,9 +16,9 @@ const endpoint = (role: string) => role === 'admin' ? '/api/admin/identity-verif
 const errorText = (error: any) => error?.response?.data?.detail || Object.values(error?.response?.data || {}).flat().join(' ') || 'Something went wrong. Please try again.';
 const formatDate = (value?: string) => value ? new Date(value).toLocaleString() : '—';
 
-type IdentityDocumentsProps = { hideUpload?: boolean; studentId?: number };
+type IdentityDocumentsProps = { hideUpload?: boolean; targetStudentId?: number };
 
-export const IdentityDocuments: React.FC<IdentityDocumentsProps> = ({ hideUpload = false, studentId }) => {
+export const IdentityDocuments: React.FC<IdentityDocumentsProps> = ({ hideUpload = false, targetStudentId }) => {
   const { role } = useAuth();
   const [items, setItems] = useState<Proof[]>([]);
   const [loading, setLoading] = useState(true);
@@ -39,10 +39,10 @@ export const IdentityDocuments: React.FC<IdentityDocumentsProps> = ({ hideUpload
     try {
       const response = await apiClient.get(base);
       const records = Array.isArray(response.data) ? response.data : response.data?.results || [];
-      setItems(studentId ? records.filter((item: Proof) => item.student === studentId) : records);
+      setItems(targetStudentId ? records.filter((item: Proof) => item.student === targetStudentId) : records);
     } catch (err) { setError(errorText(err)); }
     finally { setLoading(false); }
-  }, [base, studentId]);
+  }, [base, targetStudentId]);
   useEffect(() => { void load(); }, [load]);
 
   const upload = async (event: React.FormEvent) => {
