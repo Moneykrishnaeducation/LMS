@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { 
   Users, 
   Search, 
@@ -862,50 +862,19 @@ export const AdminUsers: React.FC = () => {
                             <td className="px-3 py-3 text-xs text-slate-600 sm:px-4">{user.created_by_name || (user.role === 'admin' ? '—' : 'Self / System')}</td>
                             <td className="px-3 py-3 text-[11px] text-slate-600 sm:px-4">{user.created_at ? new Date(user.created_at).toLocaleDateString() : '—'}</td>
                             <td className="px-3 py-3 text-right sm:px-4">
-                              <div className="flex items-center justify-end gap-1.5">
-                                                              {/* Edit button */}
                               <button
                                 type="button"
-                                onClick={() => handleOpenEditModal(user)}
-                                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-[#08683a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a6d3e] cursor-pointer"
-                                title="Edit User Account"
-                                aria-label={`Edit ${user.email || 'user account'}`}
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  setExpandedUserId(expanded ? null : user.id);
+                                }}
+                                aria-expanded={expanded}
+                                aria-label={expanded ? "Close user actions" : "Open user actions"}
+                                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 text-[11px] font-bold text-blue-900 transition hover:bg-blue-100"
                               >
-                                <Edit2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                {expanded ? "Close" : "Open"}
+                                {expanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
                               </button>
-
-                              {/* Quick Active/Suspend Toggle */}
-                              <button
-                                type="button"
-                                onClick={() => handleOpenStatusConfirm(user)}
-                                className={`inline-flex h-8 w-8 items-center justify-center rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a6d3e] cursor-pointer ${
-                                  user.is_active
-                                    ? 'border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-700'
-                                    : 'bg-gradient-to-r from-[#0c7a45] to-[#055830] text-white shadow-xs hover:from-[#0e8a4e] hover:to-[#066638]'
-                                }`}
-                                title={user.is_active ? 'Suspend Account' : 'Reactivate Account'}
-                                aria-label={user.is_active ? `Suspend ${user.email || 'user account'}` : `Reactivate ${user.email || 'user account'}`}
-                              >
-                                {user.is_active ? <XCircle className="h-3.5 w-3.5" aria-hidden="true" /> : <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />}
-                              </button>
-
-                              {/* Delete button */}
-                              {currentUser?.id !== user.id && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleOpenDeleteConfirm(user)}
-                                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-red-200 bg-white text-red-600 transition hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 cursor-pointer"
-                                  title="Delete User Permanently"
-                                  aria-label={`Delete ${user.email || 'user account'}`}
-                                >
-                                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                                </button>
-                              )}
-
-                                <button type="button" onClick={(event) => { event.stopPropagation(); setExpandedUserId(expanded ? null : user.id); }} aria-label={expanded ? 'Collapse user details' : 'Expand user details'} className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-blue-200 bg-blue-50 text-blue-800 hover:bg-blue-100">
-                                  {expanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-                                </button>
-                              </div>
                             </td>
                           </tr>
                           {expanded && (
@@ -916,6 +885,18 @@ export const AdminUsers: React.FC = () => {
                                   <div className="rounded-xl border border-blue-100 bg-white p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Contact</p><p className="mt-1 break-all text-xs font-semibold text-slate-800">{user.email || '—'}</p><p className="mt-1 text-xs text-slate-500">{user.phone || 'Phone not provided'}</p></div>
                                   <div className="rounded-xl border border-blue-100 bg-white p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Created by</p><p className="mt-1 text-xs font-semibold text-slate-800">{user.created_by_name || 'Self / System'}</p><p className="mt-1 break-all text-xs text-slate-500">{user.created_by_email || '—'}</p></div>
                                   <div className="rounded-xl border border-blue-100 bg-white p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Registered</p><p className="mt-1 text-xs font-semibold text-slate-800">{user.created_at ? new Date(user.created_at).toLocaleString() : '—'}</p></div>
+                                </div>
+                                <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-blue-100 pt-3">
+                                  <button type="button" onClick={() => handleOpenEditModal(user)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-[#08683a]">
+                                    <Edit2 className="h-3.5 w-3.5" /> Edit User
+                                  </button>
+                                  <button type="button" onClick={() => handleOpenStatusConfirm(user)} className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3.5 text-xs font-bold transition ${user.is_active ? 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100' : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'}`}>
+                                    {user.is_active ? <XCircle className="h-3.5 w-3.5" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
+                                    {user.is_active ? "Suspend Account" : "Activate Account"}
+                                  </button>
+                                  {currentUser?.id !== user.id && <button type="button" onClick={() => handleOpenDeleteConfirm(user)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3.5 text-xs font-bold text-red-700 transition hover:bg-red-50">
+                                    <Trash2 className="h-3.5 w-3.5" /> Delete User
+                                  </button>}
                                 </div>
                               </td>
                             </tr>
