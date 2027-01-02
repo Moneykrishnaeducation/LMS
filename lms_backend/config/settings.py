@@ -162,7 +162,39 @@ EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
 EMAIL_TIMEOUT = int(os.getenv("EMAIL_TIMEOUT", "10"))
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", EMAIL_HOST_USER or "noreply@lms.local")
-FRONTEND_URL = os.getenv("FRONTEND_URL", "https://lms.hi5trader.com")
+# Host and URL configuration
+# Override these values in the environment when the deployment uses a
+# different frontend/backend hostname or port.
+PARENT_HOST = os.getenv(
+    "PARENT_HOST",
+    "localhost" if DEBUG else "lms.hi5trader.com",
+)
+HOST_PORT = os.getenv("HOST_PORT", "8000" if DEBUG else "")
+HOST_SCHEME = os.getenv("HOST_SCHEME", "http" if DEBUG else "https")
+
+# Vite runs on port 5173 locally. In production the frontend is served
+# from the LMS domain over HTTPS.
+_default_frontend_url = (
+    f"{HOST_SCHEME}://{PARENT_HOST}:{HOST_PORT}"
+    if DEBUG and HOST_PORT
+    else f"{HOST_SCHEME}://{PARENT_HOST}"
+)
+if DEBUG:
+    _default_frontend_url = os.getenv(
+        "FRONTEND_URL",
+        "http://localhost:5173",
+    )
+else:
+    _default_frontend_url = os.getenv(
+        "FRONTEND_URL",
+        "https://lms.hi5trader.com",
+    )
+
+FRONTEND_URL = _default_frontend_url
+BACKEND_URL = os.getenv(
+    "BACKEND_URL",
+    f"{HOST_SCHEME}://{PARENT_HOST}:{HOST_PORT}" if HOST_PORT else f"{HOST_SCHEME}://{PARENT_HOST}",
+).rstrip("/")
 if "EMAIL_BACKEND" not in os.environ:
     EMAIL_BACKEND = (
         "django.core.mail.backends.smtp.EmailBackend"
