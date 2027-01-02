@@ -17,15 +17,15 @@ from admin.models import CourseEnrollment, QuizAttempt, QuizOption, QuizQuestion
 
 
 QUESTION_RE = re.compile(
-    r"^\\s*(?:(?:question|q)\\s*)?(\\d{1,3})\\s*(?:[.)]|[:\\-])\\s*(.+?)\\s*$",
+    r"^\s*(?:(?:question|q)\s*)?(\d{1,3})\s*(?:\.(?!\d)|[):\-])\s*(.+?)\s*$",
     re.IGNORECASE,
 )
 OPTION_RE = re.compile(
-    r"^\\s*(\\*)?\\s*(?:\\(([A-Ha-h])\\)|([A-Ha-h])\\s*[.)\\:]|([A-Ha-h])\\s*[-–])\\s*(.+?)\\s*$"
+    r"^\s*(\*)?\s*(?:\(([A-Ha-h])\)|([A-Ha-h])\s*[.):]|([A-Ha-h])\s*[-–])\s*(.+?)\s*$"
 )
-ANSWER_RE = re.compile(r"^\\s*(?:(?:correct\\s*)?answer|ans|key)\\s*[:\\-]\\s*(.+)$", re.IGNORECASE)
-EXPLANATION_RE = re.compile(r"^\\s*(?:explanation|reason|solution)\\s*[:\\-]\\s*(.*)$", re.IGNORECASE)
-MARKS_RE = re.compile(r"^\\s*(?:marks|points|score)\\s*[:\\-]\\s*(\\d+(?:\\.\\d+)?)\\s*$", re.IGNORECASE)
+ANSWER_RE = re.compile(r"^\s*(?:(?:correct\s*)?answer|ans|key)\s*[:\-]\s*(.+)$", re.IGNORECASE)
+EXPLANATION_RE = re.compile(r"^\s*(?:explanation|reason|solution)\s*[:\-]\s*(.*)$", re.IGNORECASE)
+MARKS_RE = re.compile(r"^\s*(?:marks|points|score)\s*[:\-]\s*(\d+(?:\.\d+)?)\s*$", re.IGNORECASE)
 
 TYPE_TO_MODEL = {
     "mcq": QuizQuestion.QuestionType.SINGLE,
@@ -86,8 +86,8 @@ def serialize_quiz_with_questions(quiz):
 
 def _normalise_extracted_text(text):
     """Repair common PDF line-wrap and whitespace artefacts without merging paragraphs."""
-    text = (text or "").replace("\\x00", " ").replace("\\u00a0", " ")
-    text = re.sub(r"[ \\t]+", " ", text)
+    text = (text or "").replace("\x00", " ").replace("\u00a0", " ")
+    text = re.sub(r"[ \t]+", " ", text)
     return [line.strip() for line in text.splitlines() if line.strip()]
 
 
@@ -126,14 +126,14 @@ def _extract_lines_from_file(file_obj):
 
         reader = PdfReader(io.BytesIO(raw_bytes))
         page_texts = [(page.extract_text() or "") for page in reader.pages]
-        text = "\\n".join(page_texts)
-        if len(re.sub(r"\\s+", "", text)) < 40:
+        text = "\n".join(page_texts)
+        if len(re.sub(r"\s+", "", text)) < 40:
             # Scanned/image-only PDFs need optional OCR dependencies and the Tesseract binary.
             try:
                 from pdf2image import convert_from_bytes
                 import pytesseract
                 images = convert_from_bytes(raw_bytes)
-                text = "\\n".join(pytesseract.image_to_string(image) for image in images)
+                text = "\n".join(pytesseract.image_to_string(image) for image in images)
             except ImportError as exc:
                 raise ValueError(
                     "This PDF appears to be scanned or image-only. Install pdf2image and pytesseract, "
@@ -179,7 +179,7 @@ def parse_quiz_document(file_obj):
                 if option["char"] in answer_letters:
                     option["is_correct"] = True
         if answer_text:
-            normalized_answer = re.sub(r"\\s+", " ", answer_text).strip().casefold()
+            normalized_answer = re.sub(r"\s+", " ", answer_text).strip().casefold()
             for option in current["options"]:
                 if option["option_text"].strip().casefold() == normalized_answer:
                     option["is_correct"] = True
@@ -237,7 +237,7 @@ def parse_quiz_document(file_obj):
         if ans_match:
             raw = ans_match.group(1).strip()
             tokens = re.findall(r"(?<![A-Z])[A-H](?![A-Z])", raw.upper())
-            if tokens and re.fullmatch(r"[\\s,;/&ANDandA-Ha-h]+", raw):
+            if tokens and re.fullmatch(r"[\s,;/&ANDandA-Ha-h]+", raw):
                 answer_letters.update(tokens)
             else:
                 answer_text = raw
@@ -428,7 +428,7 @@ class QuizQuestionsActionMixin:
             )
         if getattr(upload_file, "size", 0) > self.MAX_QUIZ_UPLOAD_BYTES:
             return Response(
-                {"success": False, "error": "File exceeds the 5 MB upload limit."},
+                {"success": False, "error": "File exceeds the 20 MB upload limit."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 

@@ -437,3 +437,63 @@ class AdminWorkflowAuditTests(APITestCase):
 
         dup_les = self.client.patch(f"/api/admin/lessons/{les2.id}/", {"position": les1.position}, format="json")
         self.assertEqual(dup_les.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_quiz_upload_questions_parses_sample_templates_and_formats(self):
+        from admin.models import Quiz
+        from admin.views.quiz_questions import build_sample_template_response, parse_quiz_document
+
+        quiz = Quiz.objects.create(course=self.course, title="Upload Quiz", created_by=self.admin)
+        self.client.force_authenticate(user=self.admin)
+
+        txt_tpl = build_sample_template_response("txt")
+        txt_file = SimpleUploadedFile(
+            "quiz_questions_template.txt",
+            txt_tpl.content,
+            content_type="text/plain",
+        )
+        res_txt = self.client.post(
+            f"/api/admin/quizzes/{quiz.id}/upload-questions/",
+            {"file": txt_file, "replace_existing": "true"},
+            format="multipart",
+        )
+        self.assertEqual(res_txt.status_code, status.HTTP_200_OK, res_txt.data)
+        self.assertTrue(res_txt.data["success"])
+        self.assertEqual(res_txt.data["count"], 2)
+        q1, q2 = res_txt.data["quiz"]["questions"]
+        self.assertEqual(q1["question_text"], "What is the primary purpose of Retrieval Augmented Generation (RAG)?")
+        self.assertEqual(q1["marks"], 2.0)
+        self.assertEqual(q1["explanation"], "RAG supplements prompts with domain knowledge.")
+        self.assertEqual([o["is_correct"] for o in q1["options"]], [False, True, False, False])
+        self.assertEqual(q2["marks"], 1.0)
+        self.assertEqual([o["is_correct"] for o in q2["options"]], [False, True, False, False])
+
+        docx_tpl = build_sample_template_response("docx")
+        docx_file = SimpleUploadedFile(
+            "quiz_questions_template.docx",
+            docx_tpl.content,
+            content_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        )
+        res_docx = self.client.post(
+            f"/api/admin/quizzes/{quiz.id}/upload-questions/",
+            {"file": docx_file, "replace_existing": "true"},
+            format="multipart",
+        )
+        self.assertEqual(res_docx.status_code, status.HTTP_200_OK, res_docx.data)
+        self.assertEqual(res_docx.data["count"], 2)
+
+        tricky_text = (
+            "Q1: What is\t1.5\u00a0times 2?\n"
+            "1.5 is not a new question\n"
+            "(a) Two\n"
+            "(b) Three\n"
+            "(c) 3.0\n"
+            "Answer: B, C\n"
+            "Marks: 3\n"
+        ).encode("utf-8")
+        tricky_file = SimpleUploadedFile("tricky.txt", tricky_text, content_type="text/plain")
+        parsed = parse_quiz_document(tricky_file)
+        self.assertEqual(len(parsed), 1)
+        self.assertEqual(parsed[0]["question_type"], "multiple_select")
+        self.assertEqual(parsed[0]["question_text"], "What is 1.5 times 2? 1.5 is not a new question")
+        self.assertEqual(parsed[0]["marks"], 3.0)
+        self.assertEqual([o["is_correct"] for o in parsed[0]["options"]], [False, True, True])
