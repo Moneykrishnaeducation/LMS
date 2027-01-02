@@ -20,7 +20,7 @@ const endpoint = '/api/admin/identity-verifications/';
 const errorText = (error: any) => error?.response?.data?.detail || Object.values(error?.response?.data || {}).flat().join(' ') || 'Something went wrong. Please try again.';
 const formatDate = (value?: string) => value ? new Date(value).toLocaleString() : '—';
 
-export const AdminIdentityDocuments: React.FC<{ targetStudentId?: number }> = ({ targetStudentId }) => {
+export const AdminIdentityDocuments: React.FC<{ targetStudentId?: number; compact?: boolean }> = ({ targetStudentId, compact = false }) => {
   const [items, setItems] = useState<Proof[]>([]);
   const [previews, setPreviews] = useState<Record<number, string>>({});
   const [loading, setLoading] = useState(true);
@@ -137,7 +137,7 @@ export const AdminIdentityDocuments: React.FC<{ targetStudentId?: number }> = ({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      {!compact && <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-emerald-700">Identity verification</p>
           <h1 className="mt-1 text-xl font-bold text-slate-950">Document review</h1>
@@ -148,7 +148,7 @@ export const AdminIdentityDocuments: React.FC<{ targetStudentId?: number }> = ({
         </button>
       </div>
 
-      <div className="grid grid-cols-3 gap-3">
+      {!compact && <div className="grid grid-cols-3 gap-3">
         <div className="rounded-xl border border-slate-200 bg-white px-4 py-3"><p className="text-xs text-slate-500">Pending</p><p className="mt-1 text-xl font-bold text-amber-600">{pendingCount}</p></div>
         <div className="rounded-xl border border-slate-200 bg-white px-4 py-3"><p className="text-xs text-slate-500">Approved</p><p className="mt-1 text-xl font-bold text-emerald-700">{approvedCount}</p></div>
         <div className="rounded-xl border border-slate-200 bg-white px-4 py-3"><p className="text-xs text-slate-500">Rejected</p><p className="mt-1 text-xl font-bold text-rose-600">{rejectedCount}</p></div>
@@ -163,7 +163,7 @@ export const AdminIdentityDocuments: React.FC<{ targetStudentId?: number }> = ({
           <p className="mt-1 text-xs text-slate-500">Student verification requests will appear here.</p>
         </div>
       ) : (
-        <div className="grid gap-4 xl:grid-cols-2">
+        <div className={compact ? "grid gap-3" : "grid gap-4 xl:grid-cols-2"}>
           {items.map(item => (
             <article key={item.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
               <header className="flex items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/70 px-4 py-3">
