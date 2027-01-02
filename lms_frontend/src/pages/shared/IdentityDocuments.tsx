@@ -51,12 +51,12 @@ export const IdentityDocuments: React.FC = () => {
       const body = new FormData();
       body.append('document_type', documentType);
       body.append('document', file);
-      if (isStaff && studentId.trim()) body.append('student', studentId.trim());
+      if ((isStaff || isAdmin) && studentId.trim()) body.append('student', studentId.trim());
       await apiClient.post(base, body, { headers: { 'Content-Type': 'multipart/form-data' } });
       setFile(null); setStudentId('');
       const input = document.getElementById('identity-proof-file') as HTMLInputElement | null;
       if (input) input.value = '';
-      setMessage('Identity document submitted successfully.');
+      setMessage(isAdmin ? 'Identity document uploaded for the student. It is pending review.' : 'Identity document submitted successfully.');
       await load();
     } catch (err) { setError(errorText(err)); }
     finally { setBusy(false); }
@@ -89,18 +89,18 @@ export const IdentityDocuments: React.FC = () => {
     <header className="rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm sm:p-7">
       <div className="flex items-start gap-3">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><ShieldCheck className="h-6 w-6" /></span>
-        <div><p className="text-xs font-bold uppercase tracking-widest text-emerald-700">Identity verification</p><h1 className="mt-1 text-2xl font-bold text-slate-900">{isAdmin ? 'Student document review' : isStaff ? 'Student identity documents' : 'Submit identity document'}</h1><p className="mt-1 text-sm text-slate-500">{isAdmin ? 'Review submitted identity documents and approve or reject them.' : isStaff ? 'Upload identity documents for students assigned to you. Enter the student account ID.' : 'Upload a clear copy of an identity document. Approval is required before certificates can be issued.'}</p></div>
+        <div><p className="text-xs font-bold uppercase tracking-widest text-emerald-700">Identity verification</p><h1 className="mt-1 text-2xl font-bold text-slate-900">{isAdmin ? 'Student document review and upload' : isStaff ? 'Student identity documents' : 'Submit identity document'}</h1><p className="mt-1 text-sm text-slate-500">{isAdmin ? 'Upload proof for any student, or review submissions and approve or reject them.' : isStaff ? 'Upload identity documents for students assigned to you. Enter the student account ID.' : 'Upload a clear copy of an identity document. Approval is required before certificates can be issued.'}</p></div>
       </div>
     </header>
     {(error || message) && <div role={error ? 'alert' : 'status'} className={`flex items-start gap-2 rounded-xl border p-3 text-sm ${error ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}>{error ? <AlertCircle className="h-4 w-4 shrink-0" /> : <CheckCircle2 className="h-4 w-4 shrink-0" />}{error || message}</div>}
-    {!isAdmin && <form onSubmit={upload} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <h2 className="font-bold text-slate-900">Upload document</h2>
-      {isStaff && <label className="block text-sm font-semibold text-slate-700">Student account ID<input value={studentId} onChange={e => setStudentId(e.target.value)} required inputMode="numeric" className="mt-1.5 block w-full rounded-xl border border-slate-300 px-3 py-2.5 font-normal" placeholder="Enter student ID" /></label>}
+    {<form onSubmit={upload} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <h2 className="font-bold text-slate-900">{isAdmin ? 'Upload proof for a student' : 'Upload document'}</h2>
+      {(isStaff || isAdmin) && <label className="block text-sm font-semibold text-slate-700">Student account ID<input value={studentId} onChange={e => setStudentId(e.target.value)} required inputMode="numeric" className="mt-1.5 block w-full rounded-xl border border-slate-300 px-3 py-2.5 font-normal" placeholder="Enter student ID" /></label>}
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block text-sm font-semibold text-slate-700">Document type<select value={documentType} onChange={e => setDocumentType(e.target.value)} className="mt-1.5 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5">{documentTypes.map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></label>
         <label className="block text-sm font-semibold text-slate-700">Document file<input id="identity-proof-file" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={e => setFile(e.target.files?.[0] || null)} required className="mt-1.5 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-3 file:py-2 file:font-semibold file:text-emerald-800" /><span className="mt-1 block text-xs text-slate-500">PDF, JPG or PNG · maximum 10 MB</span></label>
       </div>
-      <button disabled={busy} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-800 disabled:opacity-60">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <UploadCloud className="h-4 w-4" />} Submit document</button>
+      <button disabled={busy} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-800 disabled:opacity-60">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <UploadCloud className="h-4 w-4" />} {isAdmin ? 'Upload for student' : 'Submit document'}</button>
     </form>}
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4"><div><h2 className="font-bold text-slate-900">{isAdmin ? 'Submitted documents' : 'Submission history'}</h2><p className="mt-0.5 text-xs text-slate-500">{items.length} document(s)</p></div><button onClick={() => void load()} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"><RefreshCw className="h-3.5 w-3.5" /> Refresh</button></div>
