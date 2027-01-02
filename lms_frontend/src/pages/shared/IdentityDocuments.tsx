@@ -16,7 +16,9 @@ const endpoint = (role: string) => role === 'admin' ? '/api/admin/identity-verif
 const errorText = (error: any) => error?.response?.data?.detail || Object.values(error?.response?.data || {}).flat().join(' ') || 'Something went wrong. Please try again.';
 const formatDate = (value?: string) => value ? new Date(value).toLocaleString() : '—';
 
-export const IdentityDocuments: React.FC = () => {
+type IdentityDocumentsProps = { hideUpload?: boolean; studentId?: number };
+
+export const IdentityDocuments: React.FC<IdentityDocumentsProps> = ({ hideUpload = false, studentId }) => {
   const { role } = useAuth();
   const [items, setItems] = useState<Proof[]>([]);
   const [loading, setLoading] = useState(true);
@@ -36,10 +38,11 @@ export const IdentityDocuments: React.FC = () => {
     setLoading(true); setError('');
     try {
       const response = await apiClient.get(base);
-      setItems(Array.isArray(response.data) ? response.data : response.data?.results || []);
+      const records = Array.isArray(response.data) ? response.data : response.data?.results || [];
+      setItems(studentId ? records.filter((item: Proof) => item.student === studentId) : records);
     } catch (err) { setError(errorText(err)); }
     finally { setLoading(false); }
-  }, [base]);
+  }, [base, studentId]);
   useEffect(() => { void load(); }, [load]);
 
   const upload = async (event: React.FormEvent) => {
@@ -94,6 +97,7 @@ export const IdentityDocuments: React.FC = () => {
     {(error || message) && <div role={error ? 'alert' : 'status'} className={`flex items-start gap-2 rounded-2xl border p-4 text-sm ${error ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}>{error ? <AlertCircle className="h-4 w-4 shrink-0" /> : <CheckCircle2 className="h-4 w-4 shrink-0" />}{error || message}</div>}
 
     <div className="block">
+      {!hideUpload && (
       <form onSubmit={upload} className="w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="border-b border-slate-100 px-4 py-3.5 sm:px-5">
           <div className="flex items-center gap-3">
@@ -120,6 +124,8 @@ export const IdentityDocuments: React.FC = () => {
 
 
     </div>
+
+      )}
 
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div className="flex flex-col gap-3 border-b border-slate-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
