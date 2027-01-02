@@ -191,9 +191,9 @@ class ProgressViewSet(StudentBaseViewSet):
         newly_completed = False
         if request.data.get("completed") and prog.status != LessonProgress.Status.COMPLETED:
             required_seconds = int((lesson.duration_seconds or 0) * 0.9 + 0.999)
-            if lesson.video_url and required_seconds <= 0:
+            if (lesson.video_id or lesson.content_url) and required_seconds <= 0:
                 raise ValidationError({"detail": "Video duration is not available yet. Play the lesson and try again."})
-            if lesson.video_url and (prog.watched_seconds or 0) < required_seconds:
+            if (lesson.video_id or lesson.content_url) and (prog.watched_seconds or 0) < required_seconds:
                 raise ValidationError({
                     "detail": f"Watch at least 90% of this video before completing it. Watched {prog.watched_seconds or 0}s of {lesson.duration_seconds}s."
                 })
@@ -257,9 +257,9 @@ class ProgressViewSet(StudentBaseViewSet):
             completed = True
         else:
             required_seconds = int((lesson.duration_seconds or 0) * 0.9 + 0.999)
-            if lesson.video_url and required_seconds <= 0:
+            if (lesson.video_id or lesson.content_url) and required_seconds <= 0:
                 raise ValidationError({"detail": "Video duration is not available yet. Play the lesson and try again."})
-            if lesson.video_url and (prog.watched_seconds or 0) < required_seconds:
+            if (lesson.video_id or lesson.content_url) and (prog.watched_seconds or 0) < required_seconds:
                 raise ValidationError({
                     "detail": f"Watch at least 90% of this video before completing it. Watched {prog.watched_seconds or 0}s of {lesson.duration_seconds}s."
                 })
