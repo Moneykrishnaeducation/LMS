@@ -45,6 +45,9 @@ export default defineConfig({
           if (id.includes('axios')) {
             return 'vendor-http';
           }
+          if (id.includes('lucide-react')) {
+            return 'vendor-icons';
+          }
           if (id.includes('clsx') || id.includes('tailwind-merge')) {
             return 'vendor-ui';
           }
